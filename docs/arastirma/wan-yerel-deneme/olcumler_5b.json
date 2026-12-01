@@ -1,0 +1,4 @@
+{"model": "Wan-AI/Wan2.2-TI2V-5B-Diffusers", "size": "704x1280", "frames": 121, "fps": 24, "seconds": 5.04, "steps": 30,
+ "gen_s": 1334, "gen_s_per_step": 44.47, "decode_s": 176.8, "decode_dtype": "bfloat16", "decode_peak_vram_gb": 4.18,
+ "t5_and_load_s": "olculmedi (ilk calistirma kod cozmede durdugu icin kayit yazilamadi)",
+ "notes": "Uretim group offload ile; float32 kod cozme ekran kartina sigmadi, CPU'ya dusunce RAM doldu ve islem durduruldu; bf16 kod cozme ayri adimda basarili."}
