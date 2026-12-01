@@ -14,13 +14,13 @@ Ajanlar, araçlar, panel ve orkestratör arasındaki **bütün veri** buradaki b
 
 ```bash
 # Bütün örnekleri doğrula (depo kökünden)
-docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q jsonschema && python sozlesme/dogrula.py"
+docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q 'jsonschema[format-nongpl]' && python sozlesme/dogrula.py"
 
 # Kendi ürettiğin bir dosyayı doğrula
-docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q jsonschema && python sozlesme/dogrula.py senaryo yol/senaryo.json"
+docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q 'jsonschema[format-nongpl]' && python sozlesme/dogrula.py senaryo yol/senaryo.json"
 ```
 
-Çıkış kodu 0 ise geçerli, 1 ise hata vardır. Kabul testlerinde "şemaya uygun" ifadesi bu komutun 0 döndürmesi demektir.
+Çıkış kodu 0 ise geçerli, 1 ise hata vardır. Kabul testlerinde "şemaya uygun" ifadesi bu komutun 0 döndürmesi demektir. `jsonschema[format-nongpl]` kurulumu biçim denetimini (ör. `uri`, `date-time`) de açar; yalnızca `jsonschema` kurulursa biçimler denetlenmez.
 
 ## Ortak kurallar
 
@@ -28,7 +28,9 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q jsonsc
 - Zamanlar ISO 8601 biçimindedir (UTC, ör. `2026-12-04T07:00:00Z`). Süreler saniye cinsindendir.
 - Alan adları Türkçe ve ASCII'dir (ör. `seslendirme_metni`). Metin içerikleri Türkçedir; görsel ve video modelleri için istemler İngilizcedir (`istem_en`).
 - Gizli bilgiler hiçbir JSON'da bulunmaz; yalnızca `.env` içindedir.
-- JSON dosyaları atomik yazılır: önce geçici dosyaya yazılır, sonra yeniden adlandırılır. Böylece panel yarım yazılmış dosya okumaz.
+- JSON dosyaları atomik yazılır: önce aynı klasörde geçici dosyaya yazılır, sonra yeniden adlandırılır. Böylece panel yarım yazılmış dosya okumaz.
+- **İstisna, `ayarlar.json`:** Tek dosya olarak bağlandığı için yeniden adlandırma ile yazılamaz. Tek yazıcısı paneldir; yeni içerik şemaya göre doğrulandıktan sonra dosyanın üzerine tek seferde yazılır.
+- **Birden çok yazıcısı olan dosya, `veri/onay-listesi.json`:** Orkestratör, panel ve `instagram-yayinla` yazar. Yazmadan önce `veri/onay-listesi.kilit` klasörü oluşturularak kilit alınır (klasör oluşturma atomiktir; varsa kısa aralıklarla yeniden denenir, 30 sn'den eski kilit bayat sayılıp kaldırılır). Kilit alınınca dosya **yeniden okunur**, yalnızca ilgili kaydın kendi alanları değiştirilir, atomik yazılır ve kilit klasörü silinir.
 
 ## Veri klasörü
 
@@ -37,7 +39,7 @@ Bütün servisler aynı `veri/` klasörünü paylaşır (Docker birimi, depoya g
 ```text
 veri/
 ├── onay-listesi.json                  onay-listesi
-├── hafiza/konu-gecmisi.json           konu-gecmisi (ajans hafızası)
+├── hafiza/konu-gecmisi.json           konu-gecmisi (ajans hafızası; orkestratör yazar, her çalıştırmanın başında onay-listesi'ndeki durumlarla eşitler)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
@@ -66,19 +68,22 @@ veri/
 | Konu | konu ajanı | `hafiza/konu-gecmisi.json`, son `analiz/*.json` | `konu.json` |
 | Senaryo | senaryo ajanı | `konu.json` | `senaryo.json` |
 | Doğrulama | doğrulama ajanı | `senaryo.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
-| Sahne planı | video yönetmeni | `senaryo.json` | `sahne-plani.json`, `istekler/*.json` |
+| Sahne planı | video yönetmeni | `senaryo.json` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
 | Three.js kodu | Three.js ajanı | sahne bilgisi | `sahneler/sahne-<n>.js` |
 | Üretim | threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
 | Seslendirme | seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
+| Altyazı aktarımı | orkestratör | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (seslendirme bitince, kurgudan önce) |
 | Kurgu | kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
 | Onaya sunma | orkestratör | `son-video.json`, `senaryo.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı |
 | Onay / ret | panel (hoca) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
 | Yayın | yayın ajanı + instagram-yayinla | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin`; `yayin.json` |
 | Analiz | istatistik-al + analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istatistik/*.json`, `analiz/*.json` |
 
-**Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` olmayan videoyu `ONAY_YOK` hatasıyla reddeder. Bu kontrol kodla yapılır.
+**Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` ya da `yayin_hatasi` (daha önce onaylanmış, yayını hata almış; yeniden deneme) olmayan videoyu `ONAY_YOK` hatasıyla reddeder. Bu kontrol kodla yapılır.
 
-**Yayın kaydını kim yazar:** Yayın ajanı (MD) yalnızca açıklama ve etiketleri son hâline getirip onay kaydına yazar ve `instagram-yayinla` işini başlatır. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle (`is_ai_generated`) gönderilir.
+**Yayın kaydını kim yazar:** Yayın ajanı (MD) yalnızca açıklama ve etiketleri son hâline getirip onay kaydına yazar ve `instagram-yayinla` işini başlatır. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır).
+
+**Yayın modu:** `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır. İstekteki `yayin_modu` alanı yalnızca araç testleri içindir ve ayarı geçersiz kılar; orkestratör ve yayın ajanı bu alanı **yazmaz**.
 
 ## Araçların ortak HTTP API'si
 
@@ -90,19 +95,19 @@ Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. 
 | `POST /isler` | İş başlatır; gövde aracın istek şemasıdır. HTTP 202 döner | istek → `is-baslatildi` |
 | `GET /isler/{is_id}` | İşin durumu, ilerlemesi ve bittiyse sonucu | `is-durumu` (`sonuc`, aracın sonuç şemasına uyar) |
 
-| Araç | İstek şeması | Sonuç şeması |
-|---|---|---|
-| threejs-render | `threejs-render-istegi` | `video-sonucu` |
-| wan-uret | `wan-uret-istegi` | `video-sonucu` |
-| gorsel-uret | `gorsel-uret-istegi` | `gorsel-sonucu` |
-| seslendir | `seslendir-istegi` | `ses-sonucu` |
-| kurgu | `kurgu-istegi` | `son-video` |
-| instagram-yayinla | `instagram-yayinla-istegi` | `yayin-sonucu` |
-| istatistik-al | `istatistik-al-istegi` | `istatistik` |
+| Araç | İstek şeması | Sonuç şeması | Sonuç dosyası (iş sonucunun ayrıca yazıldığı yer) |
+|---|---|---|---|
+| threejs-render | `threejs-render-istegi` | `video-sonucu` | `cikti_dosyasi` sonuna `.json` eklenerek (ör. `sahneler/sahne-2.mp4.json`) |
+| wan-uret | `wan-uret-istegi` | `video-sonucu` | `cikti_dosyasi` sonuna `.json` eklenerek (ör. `sahneler/sahne-1.mp4.json`) |
+| gorsel-uret | `gorsel-uret-istegi` | `gorsel-sonucu` | `cikti_dosyasi` sonuna `.json` eklenerek (ör. `sahneler/sahne-3.png.json`) |
+| seslendir | `seslendir-istegi` | `ses-sonucu` | `cikti_dosyasi` uzantısı `.json` ile değiştirilerek (ör. `ses/anlatim.json`) |
+| kurgu | `kurgu-istegi` | `son-video` | `cikti_dosyasi` uzantısı `.json` ile değiştirilerek (ör. `son-video.json`) |
+| instagram-yayinla | `instagram-yayinla-istegi` | `yayin-sonucu` | `<calistirma_klasoru>/yayin.json` (videonun çalıştırma klasörü) |
+| istatistik-al | `istatistik-al-istegi` | `istatistik` | istekte `cikti_dosyasi` varsa oraya |
 
 **Uzun işler:** Her iş hemen `is_id` döner; sonuç `GET /isler/{is_id}` ile sorgulanır (ör. wan-uret yaklaşık 25 dk sürebilir). Hata durumunda `durum: hata` ve `hata.kod` / `hata.mesaj` döner.
 
-**Sahte mod:** Ağır modelli ve dış servisli araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `instagram-yayinla`, `istatistik-al`) `sahte` modunu destekler. `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır; `istatistik-al` sahte modda `ornekler/istatistik.json` içeriğini döner. Bu modda model veya dış servis çağrılmaz; `ornekler/calistirma/2026-12-04-1/` içindeki örnek dosya çıktı olarak kopyalanır ve sonuçta `uretici: "sahte"` (yayında `yayin_modu: "sahte"`) yazar. Ekip üyeleri ağır modelleri kendi bilgisayarlarında çalıştırmadan bu modla test eder.
+**Sahte mod:** Ağır modelli ve dış servisli araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `instagram-yayinla`, `istatistik-al`) `sahte` modunu destekler. `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır; `istatistik-al` sahte modda, istekteki **her medya kimliği için** `ornekler/istatistik.json` içindeki ilk gönderinin sayısal değerlerini o kimlikle döner (`toplama_zamani` o anki zamandır). Bu modda model veya dış servis çağrılmaz; `ornekler/calistirma/2026-12-04-1/` içindeki örnek dosya çıktı olarak kopyalanır ve sonuçta `uretici: "sahte"` (yayında `yayin_modu: "sahte"`) yazar. Ekip üyeleri ağır modelleri kendi bilgisayarlarında çalıştırmadan bu modla test eder.
 
 ## Panel ↔ orkestratör çalıştırıcısı
 
@@ -115,6 +120,11 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
 
+- **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
+- **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
+- **Her çalıştırma kendi klasörünü açar:** `icerik`, `yayin` ve `analiz` çalıştırmalarının her biri `veri/calistirmalar/<calistirma_id>/` altında kendi `durum.json` ve `olaylar.jsonl` dosyalarına sahiptir. Yayın çalıştırmasının `durum.json`'u ilgili `video_id`'yi taşır.
+- **Dosya sahipliği:** Çalıştırıcı, Claude Code'u başlatmadan önce `durum.json`'u oluşturur (`durum: calisiyor`, adımlar `bekliyor`) ve `olaylar.jsonl`'nin **tek yazıcısıdır** (Claude Code'un `stream-json` çıktısından üretir). Çalıştırma sırasında `durum.json`'u orkestratör (Claude Code) günceller. Claude Code süreci bitip `durum` hâlâ `calisiyor` ise çalıştırıcı `durum: hata` yazar.
+
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 
 Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onaylanan bir video için yayını başlatmak üzere `POST /calistir` ile `{"tur": "yayin", "video_id": "..."}` gönderir.
@@ -125,8 +135,10 @@ Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onay
 - **Servis adı:** Bileşenin klasör adıdır (ör. `wan-uret`); konteyner içi port **8000** (panel: 3000). Adresler `ayarlar.json` → `servisler` içindedir.
 - **Veri klasörü:** Depo kökündeki `veri/` klasörü her konteynerde **`/app/veri`** olarak bağlanır ve çalışma dizini **`/app`**'tir. Böylece `veri/calistirmalar/...` yolları doğrudan çözülür.
 - **Ayarlar:** Depo kökündeki `ayarlar.json` (şema: `ayarlar`) her konteynerde **`/app/ayarlar.json`** olarak bağlanır; yolu `AYARLAR_DOSYASI` ortam değişkeniyle de verilir (varsayılan `/app/ayarlar.json`). Araçlar salt okunur bağlar; panel ayarlar ekranı için yazılabilir bağlar.
-- **Örnekler:** Testlerde `sozlesme/ornekler/` salt okunur kullanılır; örnek çalıştırma klasörü test için `veri/calistirmalar/` altına kopyalanır.
-- **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır.
+- **Örnekler:** Testlerde `sozlesme/ornekler/` salt okunur kullanılır; örnek çalıştırma klasörü test için `veri/calistirmalar/` altına kopyalanır. Sahte modu olan araçlar depodaki `sozlesme/` klasörünü konteynerde **`/app/sozlesme`** olarak salt okunur bağlar ve sahte çıktıları oradan kopyalar.
+- **Göreli yollar:** `include` edilen her `compose.yml` dosyasında göreli yollar o dosyanın kendi klasörüne göre çözülür. Araçlarda (`araclar/<arac>/compose.yml`): `env_file: ../../.env`, `../../veri:/app/veri`, `../../ayarlar.json:/app/ayarlar.json:ro`, `../../sozlesme:/app/sozlesme:ro`. Panel ve orkestratörde (`panel/compose.yml`, `orkestrator/compose.yml`) `../` ile başlar.
+- **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır. Yeni bir ad gerekiyorsa yalnızca kendi aracının başlık yorumunun altına eklenir (paralel PR'larda çakışmayı önler).
+- **Bileşene özel ayarlar:** `ayarlar.json` şeması yalnızca ortak seçimleri tutar. Bileşene özel, gizli olmayan ayarlar (ör. Hugging Face Space adı, uzak görsel sağlayıcısının seçimi) bileşenin kendi `compose.yml` dosyasında ortam değişkeni olarak verilir. `ayarlar` şemasının değişmesi gerekirse issue üzerinden ekip liderine sorulur.
 - **Ekran kartı:** Yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) ekran kartı ister; ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir.
 
 ## Ortak HTTP hata kuralları
@@ -137,7 +149,9 @@ Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onay
 | Bilinmeyen `is_id` | HTTP **404**, gövde `{"kod": "IS_BULUNAMADI", "mesaj": "..."}` |
 | İş çalışırken hata | İş `durum: "hata"` ve `hata.kod` / `hata.mesaj` ile biter (`is-durumu`) |
 
-Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlarda aynı anda tek iş çalışır; diğerleri `bekliyor` durumunda sıra bekler.
+Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlarda (`wan-uret`, `gorsel-uret`) **mod ne olursa olsun** aynı anda tek iş çalışır; diğerleri `bekliyor` durumunda sıra bekler.
+
+**`/saglik` → `mod` değeri:** `wan-uret` ve `gorsel-uret` etkin modu yazar (`yerel`, `uzak`, `sahte`). Diğer araçlar sahte moddaysa `sahte`, değilse `yok` yazar.
 
 ## Ayarlar
 

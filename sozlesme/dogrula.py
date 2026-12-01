@@ -1,7 +1,7 @@
 """Örnek JSON dosyalarını şemalara karşı doğrular.
 
 Kullanım (depo kökünden):
-  docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q jsonschema && python sozlesme/dogrula.py"
+  docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q 'jsonschema[format-nongpl]' && python sozlesme/dogrula.py"
 Kendi çıktını doğrulamak için:
   ... python sozlesme/dogrula.py <sema-adi> <dosya.json>     (ör. senaryo veri/.../senaryo.json)
 """
