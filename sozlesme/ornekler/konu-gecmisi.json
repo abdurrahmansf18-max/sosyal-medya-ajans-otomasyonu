@@ -1,6 +1,14 @@
 {
   "konular": [
     {
+      "konu_id": "2026-11-27-robot-denge",
+      "alan": "robotik",
+      "baslik": "Bir robot nasıl denge kurar?",
+      "tarih": "2026-11-27",
+      "video_id": "v-2026-11-27-1",
+      "onay_durumu": "yayin_hatasi"
+    },
+    {
       "konu_id": "2026-11-28-pi-sayisi",
       "alan": "matematik",
       "baslik": "Pi sayısı neden hiç bitmez?",

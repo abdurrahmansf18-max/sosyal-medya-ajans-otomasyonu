@@ -29,6 +29,8 @@ ESLESME = {
     CAL + "sahneler/sahne-1.mp4.json": "video-sonucu", CAL + "sahneler/sahne-2.mp4.json": "video-sonucu",
     CAL + "sahneler/sahne-3.png.json": "gorsel-sonucu", CAL + "ses/anlatim.json": "ses-sonucu",
     CAL + "son-video.json": "son-video", CAL + "durum.json": "calistirma-durumu",
+    CAL + "paylasim-metni.json": "paylasim-metni",
+    "yayin-calistirmasi/2026-12-04-2/istekler/instagram-yayinla.json": "instagram-yayinla-istegi",
 }
 
 
@@ -40,7 +42,13 @@ def dogrula(sema_adi, veri):
 
 def main():
     if len(sys.argv) == 3:
-        hatalar = dogrula(sys.argv[1], json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")))
+        yol = pathlib.Path(sys.argv[2])
+        metin = yol.read_text(encoding="utf-8")
+        if yol.suffix == ".jsonl":  # her satır ayrı bir JSON belgesidir
+            hatalar = [f"satır {i}: {h}" for i, s in enumerate(metin.splitlines(), 1) if s.strip()
+                       for h in dogrula(sys.argv[1], json.loads(s))]
+        else:
+            hatalar = dogrula(sys.argv[1], json.loads(metin))
         print("\n".join(hatalar) or "geçerli")
         sys.exit(1 if hatalar else 0)
     toplam = 0
