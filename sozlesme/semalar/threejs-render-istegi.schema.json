@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "threejs-render isteği",
+  "description": "POST /isler gövdesi.",
+  "type": "object",
+  "properties": {
+    "calistirma_klasoru": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
+    },
+    "sahne_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sahne_kodu_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    },
+    "sure": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 20
+    },
+    "genislik": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "yukseklik": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 23,
+      "maximum": 60
+    },
+    "cikti_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    }
+  },
+  "required": [
+    "calistirma_klasoru",
+    "sahne_no",
+    "sahne_kodu_dosyasi",
+    "sure",
+    "genislik",
+    "yukseklik",
+    "fps",
+    "cikti_dosyasi"
+  ],
+  "additionalProperties": false
+}

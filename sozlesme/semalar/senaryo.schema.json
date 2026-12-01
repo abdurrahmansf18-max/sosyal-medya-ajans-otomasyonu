@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Senaryo",
+  "description": "Senaryo ajanının çıktısı (senaryo.json). Toplam süre 5–20 sn; ilk sahne en fazla 5 sn ve bir bakışta anlaşılan, dikkat çekici bir görsel (pre-attentive) olmalı; sonra açıklama (bilişsel).",
+  "type": "object",
+  "properties": {
+    "konu_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baslik": {
+      "type": "string",
+      "minLength": 1
+    },
+    "dil": {
+      "const": "tr"
+    },
+    "toplam_sure": {
+      "type": "number",
+      "minimum": 5,
+      "maximum": 20
+    },
+    "sahneler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sahne_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sure": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 20
+          },
+          "tur_onerisi": {
+            "type": "string",
+            "enum": [
+              "threejs",
+              "wan",
+              "gorsel"
+            ]
+          },
+          "gorsel_tarif": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Sahnede ne görüneceği (Türkçe)"
+          },
+          "gorsel_istem_en": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Görsel/video modelleri için İngilizce istem"
+          },
+          "seslendirme_metni": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Türkçe anlatım; sayılar, formüller ve birimler kelimeyle yazılır"
+          },
+          "ekran_yazisi": {
+            "type": "string",
+            "description": "Kurguda ekrana eklenecek kısa Türkçe yazı (isteğe bağlı)"
+          }
+        },
+        "required": [
+          "sahne_no",
+          "sure",
+          "tur_onerisi",
+          "gorsel_tarif",
+          "gorsel_istem_en",
+          "seslendirme_metni"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "aciklama_metni": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Instagram açıklaması (Türkçe)"
+    },
+    "etiketler": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^#\\S+$"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "konu_id",
+    "baslik",
+    "dil",
+    "toplam_sure",
+    "sahneler",
+    "aciklama_metni",
+    "etiketler"
+  ],
+  "additionalProperties": false
+}

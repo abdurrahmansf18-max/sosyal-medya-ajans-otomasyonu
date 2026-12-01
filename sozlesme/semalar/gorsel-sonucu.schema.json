@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Görsel sonucu",
+  "description": "gorsel-uret iş sonucu.",
+  "type": "object",
+  "properties": {
+    "dosya": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    },
+    "genislik": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "yukseklik": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tur": {
+      "const": "gorsel"
+    },
+    "uretici": {
+      "type": "string",
+      "minLength": 1
+    },
+    "uretim_suresi_sn": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "dosya",
+    "genislik",
+    "yukseklik",
+    "tur",
+    "uretici"
+  ],
+  "additionalProperties": false
+}

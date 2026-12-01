@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Son video",
+  "description": "kurgu iş sonucu: Instagram'a uygun son video.",
+  "type": "object",
+  "properties": {
+    "dosya": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    },
+    "sure": {
+      "type": "number",
+      "minimum": 3,
+      "maximum": 900
+    },
+    "genislik": {
+      "const": 1080
+    },
+    "yukseklik": {
+      "const": 1920
+    },
+    "fps": {
+      "type": "number",
+      "minimum": 23,
+      "maximum": 60
+    },
+    "video_kodek": {
+      "const": "h264"
+    },
+    "ses_kodek": {
+      "const": "aac"
+    },
+    "boyut_bayt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 314572800
+    }
+  },
+  "required": [
+    "dosya",
+    "sure",
+    "genislik",
+    "yukseklik",
+    "fps",
+    "video_kodek",
+    "ses_kodek",
+    "boyut_bayt"
+  ],
+  "additionalProperties": false
+}

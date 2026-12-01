@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Çalıştır isteği",
+  "description": "Panel → orkestratör çalıştırıcısı: POST /calistir.",
+  "type": "object",
+  "properties": {
+    "tur": {
+      "type": "string",
+      "enum": [
+        "icerik",
+        "yayin",
+        "analiz"
+      ]
+    },
+    "video_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "tur=yayin için zorunlu"
+    },
+    "not": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tur"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "tur": {
+        "const": "yayin"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "tur",
+      "video_id"
+    ]
+  }
+}

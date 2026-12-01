@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Çalıştırma durumu",
+  "description": "<calistirma_klasoru>/durum.json: orkestratör yazar, panel okur.",
+  "type": "object",
+  "properties": {
+    "calistirma_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tur": {
+      "type": "string",
+      "enum": [
+        "icerik",
+        "yayin",
+        "analiz"
+      ]
+    },
+    "baslangic": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "bitis": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durum": {
+      "type": "string",
+      "enum": [
+        "calisiyor",
+        "onay_bekliyor",
+        "tamamlandi",
+        "hata"
+      ]
+    },
+    "adimlar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ad": {
+            "type": "string",
+            "enum": [
+              "konu",
+              "senaryo",
+              "dogrulama",
+              "sahne_plani",
+              "uretim",
+              "seslendirme",
+              "kurgu",
+              "onaya_sunma",
+              "yayin",
+              "analiz"
+            ]
+          },
+          "durum": {
+            "type": "string",
+            "enum": [
+              "bekliyor",
+              "calisiyor",
+              "tamamlandi",
+              "hata",
+              "atlandi"
+            ]
+          },
+          "baslangic": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bitis": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cikti": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Çalıştırma klasörüne göreli dosya yolu"
+          },
+          "hata": {
+            "type": "object",
+            "properties": {
+              "kod": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mesaj": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kod",
+              "mesaj"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "ad",
+          "durum"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "video_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hata": {
+      "type": "object",
+      "properties": {
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "calistirma_id",
+    "tur",
+    "baslangic",
+    "durum",
+    "adimlar"
+  ],
+  "additionalProperties": false
+}

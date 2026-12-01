@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "seslendir isteği",
+  "description": "POST /isler gövdesi.",
+  "type": "object",
+  "properties": {
+    "calistirma_klasoru": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
+    },
+    "metin": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ses": {
+      "type": "string",
+      "enum": [
+        "emel",
+        "ahmet"
+      ]
+    },
+    "hiz": {
+      "type": "string",
+      "pattern": "^[+-][0-9]{1,2}%$",
+      "description": "Ör. +0%, +10%"
+    },
+    "cikti_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    }
+  },
+  "required": [
+    "calistirma_klasoru",
+    "metin",
+    "ses",
+    "cikti_dosyasi"
+  ],
+  "additionalProperties": false
+}

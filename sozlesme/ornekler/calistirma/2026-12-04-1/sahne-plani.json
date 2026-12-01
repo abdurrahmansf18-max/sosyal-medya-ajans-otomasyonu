@@ -1,0 +1,35 @@
+{
+  "konu_id": "2026-12-04-disli-oranlari",
+  "genislik": 1080,
+  "yukseklik": 1920,
+  "fps": 30,
+  "sahneler": [
+    {
+      "sahne_no": 1,
+      "sure": 5,
+      "arac": "wan-uret",
+      "istek_dosyasi": "istekler/sahne-1.json",
+      "cikti_dosyasi": "sahneler/sahne-1.mp4"
+    },
+    {
+      "sahne_no": 2,
+      "sure": 5,
+      "arac": "threejs-render",
+      "istek_dosyasi": "istekler/sahne-2.json",
+      "cikti_dosyasi": "sahneler/sahne-2.mp4"
+    },
+    {
+      "sahne_no": 3,
+      "sure": 6.3,
+      "arac": "gorsel-uret",
+      "istek_dosyasi": "istekler/sahne-3.json",
+      "cikti_dosyasi": "sahneler/sahne-3.png"
+    }
+  ],
+  "seslendirme": {
+    "ses": "emel",
+    "istek_dosyasi": "istekler/seslendirme.json"
+  },
+  "kurgu_istek_dosyasi": "istekler/kurgu.json",
+  "notlar": "Sahne 1 dikkat çekici gerçek görüntü; sahne 2 kavramı gösteren animasyon; sahne 3 sabit görsel, kurguda yakınlaştırma."
+}

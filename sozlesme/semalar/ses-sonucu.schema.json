@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ses sonucu",
+  "description": "seslendir iş sonucu; kelime zamanlamaları saniye cinsinden, altyazı için kullanılır.",
+  "type": "object",
+  "properties": {
+    "dosya": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    },
+    "sure": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "kelimeler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kelime": {
+            "type": "string",
+            "minLength": 1
+          },
+          "baslangic": {
+            "type": "number",
+            "minimum": 0
+          },
+          "bitis": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kelime",
+          "baslangic",
+          "bitis"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "saglayici": {
+      "type": "string",
+      "enum": [
+        "edge-tts",
+        "azure",
+        "cevrimdisi",
+        "sahte"
+      ]
+    }
+  },
+  "required": [
+    "dosya",
+    "sure",
+    "kelimeler",
+    "saglayici"
+  ],
+  "additionalProperties": false
+}

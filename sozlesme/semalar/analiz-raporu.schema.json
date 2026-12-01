@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Analiz raporu",
+  "description": "Analiz ajanının çıktısı; konu ajanı bir sonraki çalıştırmada okur.",
+  "type": "object",
+  "properties": {
+    "rapor_zamani": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "donem": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ozet": {
+      "type": "string",
+      "minLength": 1
+    },
+    "one_cikanlar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "medya_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "neden": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "medya_id",
+          "neden"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "konu_onerileri": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alan": {
+            "type": "string",
+            "enum": [
+              "matematik",
+              "robotik",
+              "bilim"
+            ]
+          },
+          "oneri": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gerekce": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "alan",
+          "oneri",
+          "gerekce"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "rapor_zamani",
+    "donem",
+    "ozet",
+    "konu_onerileri"
+  ],
+  "additionalProperties": false
+}

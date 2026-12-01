@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sahne planı",
+  "description": "Video yönetmeni ajanının çıktısı (sahne-plani.json): her sahnenin hangi araçla üretileceği ve araç istekleri.",
+  "type": "object",
+  "properties": {
+    "konu_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "genislik": {
+      "const": 1080
+    },
+    "yukseklik": {
+      "const": 1920
+    },
+    "fps": {
+      "const": 30
+    },
+    "sahneler": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "sahne_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sure": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "arac": {
+            "type": "string",
+            "enum": [
+              "threejs-render",
+              "wan-uret",
+              "gorsel-uret"
+            ]
+          },
+          "istek_dosyasi": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Araca gönderilecek istek JSON'u (ör. istekler/sahne-1.json)"
+          },
+          "cikti_dosyasi": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Çalıştırma klasörüne göreli dosya yolu"
+          }
+        },
+        "required": [
+          "sahne_no",
+          "sure",
+          "arac",
+          "istek_dosyasi",
+          "cikti_dosyasi"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "seslendirme": {
+      "type": "object",
+      "properties": {
+        "ses": {
+          "type": "string",
+          "enum": [
+            "emel",
+            "ahmet"
+          ]
+        },
+        "istek_dosyasi": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Çalıştırma klasörüne göreli dosya yolu"
+        }
+      },
+      "required": [
+        "ses",
+        "istek_dosyasi"
+      ],
+      "additionalProperties": false
+    },
+    "kurgu_istek_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    },
+    "notlar": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "konu_id",
+    "genislik",
+    "yukseklik",
+    "fps",
+    "sahneler",
+    "seslendirme",
+    "kurgu_istek_dosyasi"
+  ],
+  "additionalProperties": false
+}

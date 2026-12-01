@@ -1,0 +1,23 @@
+{
+  "rapor_zamani": "2026-12-05T08:05:00Z",
+  "donem": "2026-11-28 / 2026-12-05",
+  "ozet": "Robotik videolar en çok izlendi; ilk sahnesi gerçek görüntü olan videoların izlenme süresi daha yüksek.",
+  "one_cikanlar": [
+    {
+      "medya_id": "17900000000000001",
+      "neden": "İlk 5 saniyede gerçek robot görüntüsü; kaydetme oranı yüksek."
+    }
+  ],
+  "konu_onerileri": [
+    {
+      "alan": "robotik",
+      "oneri": "Robot kavrama (gripper) türleri",
+      "gerekce": "Robotik konular öne çıktı."
+    },
+    {
+      "alan": "matematik",
+      "oneri": "Fibonacci dizisinin doğadaki örnekleri",
+      "gerekce": "Matematik konusu son bir haftadır işlenmedi."
+    }
+  ]
+}

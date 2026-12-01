@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "İş durumu",
+  "description": "Araç: GET /isler/{is_id} yanıtı. Sonuç, aracın kendi sonuç şemasına uyar.",
+  "type": "object",
+  "properties": {
+    "is_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arac": {
+      "type": "string",
+      "minLength": 1
+    },
+    "durum": {
+      "type": "string",
+      "enum": [
+        "bekliyor",
+        "calisiyor",
+        "tamamlandi",
+        "hata"
+      ]
+    },
+    "ilerleme": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "baslangic": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "bitis": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sonuc": {
+      "type": "object"
+    },
+    "hata": {
+      "type": "object",
+      "properties": {
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "is_id",
+    "arac",
+    "durum",
+    "ilerleme"
+  ],
+  "additionalProperties": false
+}

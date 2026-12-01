@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "İstatistik",
+  "description": "istatistik-al iş sonucu. Instagram'ın vermediği değerler yazılmaz.",
+  "type": "object",
+  "properties": {
+    "toplama_zamani": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "gonderiler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "medya_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "permalink": {
+            "type": "string"
+          },
+          "yayin_zamani": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "izlenme": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "erisim": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "begeni": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "yorum": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kaydetme": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paylasim": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "medya_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "toplama_zamani",
+    "gonderiler"
+  ],
+  "additionalProperties": false
+}

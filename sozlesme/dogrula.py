@@ -1,0 +1,66 @@
+"""Örnek JSON dosyalarını şemalara karşı doğrular.
+
+Kullanım (depo kökünden):
+  docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q jsonschema && python sozlesme/dogrula.py"
+Kendi çıktını doğrulamak için:
+  ... python sozlesme/dogrula.py <sema-adi> <dosya.json>     (ör. senaryo veri/.../senaryo.json)
+"""
+import json, pathlib, sys
+from jsonschema import Draft202012Validator, FormatChecker
+
+KOK = pathlib.Path(__file__).parent
+SEMALAR = KOK / "semalar"
+ORNEK = KOK / "ornekler"
+CAL = "calistirma/2026-12-04-1/"
+
+# örnek dosya -> şema adı
+ESLESME = {
+    "konu-gecmisi.json": "konu-gecmisi", "senaryo-hatali.json": "senaryo", "dogrulama-reddedildi.json": "dogrulama",
+    "ayarlar.json": "ayarlar", "is-baslatildi.json": "is-baslatildi", "is-durumu-calisiyor.json": "is-durumu",
+    "is-durumu-tamamlandi.json": "is-durumu", "is-durumu-hata.json": "is-durumu", "saglik.json": "saglik",
+    "instagram-yayinla-istegi.json": "instagram-yayinla-istegi", "yayin-sonucu.json": "yayin-sonucu",
+    "istatistik-al-istegi.json": "istatistik-al-istegi", "istatistik.json": "istatistik", "analiz-raporu.json": "analiz-raporu",
+    "calistir-istegi-icerik.json": "calistir-istegi", "calistir-istegi-yayin.json": "calistir-istegi",
+    "calistir-yaniti.json": "calistir-yaniti", "onay-listesi.json": "onay-listesi",
+    CAL + "konu.json": "konu", CAL + "senaryo.json": "senaryo", CAL + "dogrulama-1.json": "dogrulama",
+    CAL + "sahne-plani.json": "sahne-plani", CAL + "istekler/sahne-1.json": "wan-uret-istegi",
+    CAL + "istekler/sahne-2.json": "threejs-render-istegi", CAL + "istekler/sahne-3.json": "gorsel-uret-istegi",
+    CAL + "istekler/seslendirme.json": "seslendir-istegi", CAL + "istekler/kurgu.json": "kurgu-istegi",
+    CAL + "sahneler/sahne-1.mp4.json": "video-sonucu", CAL + "sahneler/sahne-2.mp4.json": "video-sonucu",
+    CAL + "sahneler/sahne-3.png.json": "gorsel-sonucu", CAL + "ses/anlatim.json": "ses-sonucu",
+    CAL + "son-video.json": "son-video", CAL + "durum.json": "calistirma-durumu",
+}
+
+
+def dogrula(sema_adi, veri):
+    sema = json.loads((SEMALAR / f"{sema_adi}.schema.json").read_text(encoding="utf-8"))
+    return [f"{'/'.join(map(str, e.absolute_path)) or '(kök)'}: {e.message}"
+            for e in Draft202012Validator(sema, format_checker=FormatChecker()).iter_errors(veri)]
+
+
+def main():
+    if len(sys.argv) == 3:
+        hatalar = dogrula(sys.argv[1], json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")))
+        print("\n".join(hatalar) or "geçerli")
+        sys.exit(1 if hatalar else 0)
+    toplam = 0
+    for dosya, sema_adi in ESLESME.items():
+        hatalar = dogrula(sema_adi, json.loads((ORNEK / dosya).read_text(encoding="utf-8")))
+        print(f"{'HATA' if hatalar else 'ok  '} {dosya} -> {sema_adi}")
+        for h in hatalar:
+            print("     ", h)
+        toplam += len(hatalar)
+    for satir_no, satir in enumerate((ORNEK / CAL / "olaylar.jsonl").read_text(encoding="utf-8").splitlines(), 1):
+        hatalar = dogrula("olay", json.loads(satir))
+        print(f"{'HATA' if hatalar else 'ok  '} {CAL}olaylar.jsonl:{satir_no} -> olay")
+        toplam += len(hatalar)
+    kullanilmayan = {p.name.removesuffix(".schema.json") for p in SEMALAR.glob("*.schema.json")} - set(ESLESME.values()) - {"olay"}
+    if kullanilmayan:
+        print("Örneği olmayan şemalar:", ", ".join(sorted(kullanilmayan)))
+        toplam += 1
+    print("SONUÇ:", "geçerli" if toplam == 0 else f"{toplam} hata")
+    sys.exit(1 if toplam else 0)
+
+
+if __name__ == "__main__":
+    main()

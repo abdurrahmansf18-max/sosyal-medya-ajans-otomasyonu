@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "İş başlatıldı",
+  "description": "Araç: POST /isler yanıtı (HTTP 202).",
+  "type": "object",
+  "properties": {
+    "is_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "durum": {
+      "const": "bekliyor"
+    }
+  },
+  "required": [
+    "is_id",
+    "durum"
+  ],
+  "additionalProperties": false
+}

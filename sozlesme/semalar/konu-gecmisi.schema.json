@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Konu geçmişi",
+  "description": "Ajans hafızasındaki işlenmiş konular; konu ajanı tekrarı önlemek ve alanları dengelemek için okur.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "konular"
+  ],
+  "properties": {
+    "konular": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "konu_id",
+          "alan",
+          "baslik",
+          "tarih"
+        ],
+        "properties": {
+          "konu_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "alan": {
+            "type": "string",
+            "enum": [
+              "matematik",
+              "robotik",
+              "bilim"
+            ]
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tarih": {
+            "type": "string",
+            "format": "date"
+          },
+          "video_id": {
+            "type": "string"
+          },
+          "onay_durumu": {
+            "type": "string",
+            "enum": [
+              "bekliyor",
+              "onaylandi",
+              "reddedildi",
+              "yayinlandi"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

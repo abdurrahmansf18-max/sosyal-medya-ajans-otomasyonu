@@ -1,0 +1,6 @@
+{"zaman": "2026-12-04T07:00:00Z", "tur": "baslangic", "mesaj": "İçerik çalıştırması başladı (2026-12-04-1)."}
+{"zaman": "2026-12-04T07:00:05Z", "tur": "adim", "adim": "konu", "ajan": "konu", "mesaj": "Konu ajanı çalışıyor."}
+{"zaman": "2026-12-04T07:00:40Z", "tur": "ajan_mesaji", "adim": "konu", "ajan": "konu", "mesaj": "Konu seçildi: Robot kollar dişlileri nasıl bu kadar hassas yerleştirir?"}
+{"zaman": "2026-12-04T07:02:41Z", "tur": "arac_cagrisi", "adim": "uretim", "ajan": "orkestrator", "mesaj": "wan-uret işi başlatıldı (sahne 1).", "veri": {"arac": "wan-uret", "is_id": "is-7f3a"}}
+{"zaman": "2026-12-04T07:26:21Z", "tur": "arac_sonucu", "adim": "uretim", "ajan": "orkestrator", "mesaj": "wan-uret tamamlandı (sahne 1, 5,04 sn).", "veri": {"arac": "wan-uret", "is_id": "is-7f3a"}}
+{"zaman": "2026-12-04T07:40:00Z", "tur": "bitis", "mesaj": "Video onaya sunuldu: v-2026-12-04-1."}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Yayın sonucu",
+  "description": "instagram-yayinla iş sonucu.",
+  "type": "object",
+  "properties": {
+    "video_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "medya_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "permalink": {
+      "type": "string"
+    },
+    "yayin_zamani": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "yayin_modu": {
+      "type": "string",
+      "enum": [
+        "gercek",
+        "sahte"
+      ]
+    }
+  },
+  "required": [
+    "video_id",
+    "medya_id",
+    "yayin_zamani",
+    "yayin_modu"
+  ],
+  "additionalProperties": false
+}

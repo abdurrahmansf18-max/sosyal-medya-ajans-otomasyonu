@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sağlık",
+  "description": "Araç: GET /saglik yanıtı.",
+  "type": "object",
+  "properties": {
+    "durum": {
+      "const": "ok"
+    },
+    "arac": {
+      "type": "string",
+      "minLength": 1
+    },
+    "surum": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mod": {
+      "type": "string",
+      "enum": [
+        "yerel",
+        "uzak",
+        "sahte",
+        "yok"
+      ],
+      "description": "Ağır modelli araçlarda hangi yolun etkin olduğu; diğerlerinde 'yok'"
+    }
+  },
+  "required": [
+    "durum",
+    "arac",
+    "surum",
+    "mod"
+  ],
+  "additionalProperties": false
+}

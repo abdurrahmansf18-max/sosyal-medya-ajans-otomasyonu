@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "wan-uret isteği",
+  "description": "POST /isler gövdesi.",
+  "type": "object",
+  "properties": {
+    "calistirma_klasoru": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
+    },
+    "sahne_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "istem_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "olumsuz_istem_en": {
+      "type": "string"
+    },
+    "baslangic_gorseli": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Varsa görselden videoya (I2V)"
+    },
+    "sure": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 5
+    },
+    "genislik": {
+      "const": 704
+    },
+    "yukseklik": {
+      "const": 1280
+    },
+    "tohum": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mod": {
+      "type": "string",
+      "enum": [
+        "yerel",
+        "uzak",
+        "sahte"
+      ],
+      "description": "Verilmezse ayarlar.json'daki mod"
+    },
+    "cikti_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    }
+  },
+  "required": [
+    "calistirma_klasoru",
+    "sahne_no",
+    "istem_en",
+    "sure",
+    "genislik",
+    "yukseklik",
+    "cikti_dosyasi"
+  ],
+  "additionalProperties": false
+}

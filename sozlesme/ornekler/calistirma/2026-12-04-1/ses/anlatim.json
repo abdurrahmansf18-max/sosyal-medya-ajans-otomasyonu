@@ -1,0 +1,182 @@
+{
+  "dosya": "ses/anlatim.mp3",
+  "sure": 16.32,
+  "kelimeler": [
+    {
+      "kelime": "Bu",
+      "baslangic": 0.1,
+      "bitis": 0.238
+    },
+    {
+      "kelime": "robot",
+      "baslangic": 0.237,
+      "bitis": 0.55
+    },
+    {
+      "kelime": "kol",
+      "baslangic": 0.562,
+      "bitis": 0.8
+    },
+    {
+      "kelime": "bir",
+      "baslangic": 0.8,
+      "bitis": 0.95
+    },
+    {
+      "kelime": "dişliyi",
+      "baslangic": 0.95,
+      "bitis": 1.35
+    },
+    {
+      "kelime": "milimetrenin",
+      "baslangic": 1.35,
+      "bitis": 2.0
+    },
+    {
+      "kelime": "onda",
+      "baslangic": 2.038,
+      "bitis": 2.35
+    },
+    {
+      "kelime": "biri",
+      "baslangic": 2.35,
+      "bitis": 2.587
+    },
+    {
+      "kelime": "hassaslıkla",
+      "baslangic": 2.587,
+      "bitis": 3.263
+    },
+    {
+      "kelime": "yerleştiriyor",
+      "baslangic": 3.263,
+      "bitis": 4.125
+    },
+    {
+      "kelime": "Sırrı",
+      "baslangic": 5.25,
+      "bitis": 5.562
+    },
+    {
+      "kelime": "dişli",
+      "baslangic": 5.562,
+      "bitis": 5.912
+    },
+    {
+      "kelime": "oranında",
+      "baslangic": 5.912,
+      "bitis": 6.438
+    },
+    {
+      "kelime": "küçük",
+      "baslangic": 6.75,
+      "bitis": 7.062
+    },
+    {
+      "kelime": "dişli",
+      "baslangic": 7.075,
+      "bitis": 7.388
+    },
+    {
+      "kelime": "dört",
+      "baslangic": 7.388,
+      "bitis": 7.65
+    },
+    {
+      "kelime": "tur",
+      "baslangic": 7.65,
+      "bitis": 7.838
+    },
+    {
+      "kelime": "dönerken",
+      "baslangic": 7.838,
+      "bitis": 8.45
+    },
+    {
+      "kelime": "büyük",
+      "baslangic": 8.475,
+      "bitis": 8.737
+    },
+    {
+      "kelime": "dişli",
+      "baslangic": 8.75,
+      "bitis": 9.05
+    },
+    {
+      "kelime": "yalnızca",
+      "baslangic": 9.05,
+      "bitis": 9.55
+    },
+    {
+      "kelime": "bir",
+      "baslangic": 9.55,
+      "bitis": 9.688
+    },
+    {
+      "kelime": "tur",
+      "baslangic": 9.688,
+      "bitis": 9.887
+    },
+    {
+      "kelime": "döner",
+      "baslangic": 9.887,
+      "bitis": 10.275
+    },
+    {
+      "kelime": "Böylece",
+      "baslangic": 11.35,
+      "bitis": 11.838
+    },
+    {
+      "kelime": "motor",
+      "baslangic": 11.838,
+      "bitis": 12.188
+    },
+    {
+      "kelime": "hızlı",
+      "baslangic": 12.188,
+      "bitis": 12.488
+    },
+    {
+      "kelime": "döner",
+      "baslangic": 12.488,
+      "bitis": 12.888
+    },
+    {
+      "kelime": "kol",
+      "baslangic": 13.05,
+      "bitis": 13.325
+    },
+    {
+      "kelime": "ise",
+      "baslangic": 13.325,
+      "bitis": 13.612
+    },
+    {
+      "kelime": "yavaş",
+      "baslangic": 13.637,
+      "bitis": 14.025
+    },
+    {
+      "kelime": "ve",
+      "baslangic": 14.025,
+      "bitis": 14.138
+    },
+    {
+      "kelime": "güçlü",
+      "baslangic": 14.137,
+      "bitis": 14.487
+    },
+    {
+      "kelime": "hareket",
+      "baslangic": 14.488,
+      "bitis": 14.875
+    },
+    {
+      "kelime": "eder",
+      "baslangic": 14.875,
+      "bitis": 15.213
+    }
+  ],
+  "saglayici": "edge-tts"
+}

@@ -1,0 +1,18 @@
+{
+  "is_id": "is-7f3a",
+  "arac": "wan-uret",
+  "durum": "tamamlandi",
+  "ilerleme": 1,
+  "baslangic": "2026-12-04T07:01:10Z",
+  "bitis": "2026-12-04T07:26:21Z",
+  "sonuc": {
+    "dosya": "sahneler/sahne-1.mp4",
+    "genislik": 704,
+    "yukseklik": 1280,
+    "tur": "video",
+    "sure": 5.04,
+    "fps": 24,
+    "uretici": "Wan2.2-TI2V-5B",
+    "uretim_suresi_sn": 1511
+  }
+}
