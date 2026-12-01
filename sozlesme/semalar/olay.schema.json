@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Olay",
-  "description": "<calistirma_klasoru>/olaylar.jsonl satırı ve GET /calistirmalar/{id}/olaylar akışındaki her olay. Orkestratör Claude Code'un stream-json çıktısından üretir.",
+  "description": "<calistirma_klasoru>/olaylar.jsonl satırı ve GET /calistirmalar/{id}/olaylar akışındaki her olay. Tek yazıcısı çalıştırıcıdır; Claude Code'un stream-json çıktısından üretir.",
   "type": "object",
   "properties": {
     "zaman": {

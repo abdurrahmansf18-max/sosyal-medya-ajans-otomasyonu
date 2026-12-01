@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Çalıştırma durumu",
-  "description": "<calistirma_klasoru>/durum.json: orkestratör yazar, panel okur.",
+  "description": "<calistirma_klasoru>/durum.json: çalıştırıcı oluşturur, çalıştırma sırasında orkestratör (Claude Code) günceller, süreç durum 'calisiyor' iken biterse çalıştırıcı 'hata' yazar; panel okur.",
   "type": "object",
   "properties": {
     "calistirma_id": {

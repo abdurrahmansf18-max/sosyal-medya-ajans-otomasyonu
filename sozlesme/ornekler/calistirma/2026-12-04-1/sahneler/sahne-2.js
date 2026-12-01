@@ -1,5 +1,5 @@
 // Sahne 2: Küçük dişli 4 tur dönerken büyük dişli 1 tur döner (oran 4:1).
-export default function olustur({ THREE, canvas, genislik, yukseklik }) {
+export default function olustur({ THREE, canvas, genislik, yukseklik, sure = 5 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(genislik, yukseklik, false);
   renderer.setClearColor(0x0f172a);
@@ -37,7 +37,6 @@ export default function olustur({ THREE, canvas, genislik, yukseklik }) {
   kucuk.position.set(0, -1.2 + 2.4 + 0.6 + 0.4, 0);
   sahne.add(buyuk, kucuk);
 
-  const sure = 5;
   return {
     renderAt(t) {
       const ilerleme = t / sure;                    // 0 → 1

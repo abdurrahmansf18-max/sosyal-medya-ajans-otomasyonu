@@ -4,7 +4,7 @@
   "alt_alan": "mekanik ve hareket aktarımı",
   "baslik": "Robot kollar dişlileri nasıl bu kadar hassas yerleştirir?",
   "aciklama": "Dişli oranlarıyla küçük bir motor dönüşünün çok hassas bir kol hareketine nasıl dönüştüğü.",
-  "neden_secildi": "Son üç konu matematik, bilim ve robotik; analiz raporu robotik konuların daha çok izlendiğini söylüyor ve dişli oranı tek bakışta gösterilebilen bir kavram.",
+  "neden_secildi": "Son üç konu matematik, bilim ve robotik; reddedilen nöron videosunun notu \"giriş yavaş\" olduğu için ilk saniyede dikkat çeken gerçek görüntülü bir robotik konu seçildi; dişli oranı tek bakışta gösterilebilen bir kavram.",
   "anahtar_kelimeler": [
     "dişli oranı",
     "robot kol",

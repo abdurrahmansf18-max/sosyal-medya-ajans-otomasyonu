@@ -71,6 +71,27 @@
         "permalink": "https://www.instagram.com/reel/ORNEK2/",
         "zaman": "2026-11-28T08:06:00Z"
       }
+    },
+    {
+      "video_id": "v-2026-11-27-1",
+      "calistirma_klasoru": "veri/calistirmalar/2026-11-27-1",
+      "video_dosyasi": "son-video.mp4",
+      "baslik": "Bir robot nasıl denge kurar?",
+      "aciklama_metni": "Düşmeden durmanın sırrı 🤖",
+      "etiketler": [
+        "#robotik",
+        "#denge"
+      ],
+      "durum": "yayin_hatasi",
+      "olusturma_zamani": "2026-11-27T07:30:00Z",
+      "karar": {
+        "karar_veren": "hoca",
+        "zaman": "2026-11-27T08:00:00Z"
+      },
+      "hata": {
+        "kod": "INSTAGRAM_HATASI",
+        "mesaj": "Instagram videoyu işleyemedi (status_code: ERROR); yeniden denenebilir."
+      }
     }
   ]
 }
