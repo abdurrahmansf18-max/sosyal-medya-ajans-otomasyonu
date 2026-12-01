@@ -74,14 +74,15 @@ veri/
 | Seslendirme | seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
 | Altyazı aktarımı | orkestratör | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (seslendirme bitince, kurgudan önce) |
 | Kurgu | kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
-| Onaya sunma | orkestratör | `son-video.json`, `senaryo.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı |
+| Paylaşım metni | yayın ajanı | `senaryo.json` | açıklama ve etiketlerin son hâli (onaya sunmadan önce; orkestratöre döner) |
+| Onaya sunma | orkestratör | `son-video.json`, yayın ajanının son metni | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
 | Onay / ret | panel (hoca) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
-| Yayın | yayın ajanı + instagram-yayinla | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin`; `yayin.json` |
+| Yayın | yayın ajanı (işi başlatır) + instagram-yayinla (yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |
 | Analiz | istatistik-al + analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istatistik/*.json`, `analiz/*.json` |
 
 **Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` ya da `yayin_hatasi` (daha önce onaylanmış, yayını hata almış; yeniden deneme) olmayan videoyu `ONAY_YOK` hatasıyla reddeder. Bu kontrol kodla yapılır.
 
-**Yayın kaydını kim yazar:** Yayın ajanı (MD) yalnızca açıklama ve etiketleri son hâline getirip onay kaydına yazar ve `instagram-yayinla` işini başlatır. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır).
+**Yayın kaydını kim yazar:** Yayın ajanı (MD) açıklama ve etiketleri **onaya sunmadan önce** son hâline getirir; orkestratör onay kaydını bu son metinle oluşturur ve hoca bu metni onaylar. **Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.** Yayın çalıştırmasında yayın ajanı yalnızca kaydın durumunun `onaylandi` veya `yayin_hatasi` olduğunu kontrol edip `instagram-yayinla` işini başlatır; `onay-listesi.json`'a yazmaz. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır).
 
 **Yayın modu:** `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır. İstekteki `yayin_modu` alanı yalnızca araç testleri içindir ve ayarı geçersiz kılar; orkestratör ve yayın ajanı bu alanı **yazmaz**.
 
@@ -107,7 +108,7 @@ Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. 
 
 **Uzun işler:** Her iş hemen `is_id` döner; sonuç `GET /isler/{is_id}` ile sorgulanır (ör. wan-uret yaklaşık 25 dk sürebilir). Hata durumunda `durum: hata` ve `hata.kod` / `hata.mesaj` döner.
 
-**Sahte mod:** Ağır modelli ve dış servisli araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `instagram-yayinla`, `istatistik-al`) `sahte` modunu destekler. `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır; `istatistik-al` sahte modda, istekteki **her medya kimliği için** `ornekler/istatistik.json` içindeki ilk gönderinin sayısal değerlerini o kimlikle döner (`toplama_zamani` o anki zamandır). Bu modda model veya dış servis çağrılmaz; `ornekler/calistirma/2026-12-04-1/` içindeki örnek dosya çıktı olarak kopyalanır ve sonuçta `uretici: "sahte"` (yayında `yayin_modu: "sahte"`) yazar. Ekip üyeleri ağır modelleri kendi bilgisayarlarında çalıştırmadan bu modla test eder.
+**Sahte mod:** Ağır modelli ve dış servisli araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `instagram-yayinla`, `istatistik-al`) `sahte` modunu destekler. `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır; `istatistik-al` sahte modda, istekteki **her medya kimliği için** `ornekler/istatistik.json` içindeki ilk gönderinin sayısal değerlerini o kimlikle döner (`toplama_zamani` o anki zamandır). Bu modda model veya dış servis çağrılmaz; `ornekler/calistirma/2026-12-04-1/` içindeki örnek dosya çıktı olarak kopyalanır ve sonuçta sahtelik şöyle gösterilir: `wan-uret`, `gorsel-uret` → `uretici: "sahte"`; `seslendir` → `saglayici: "sahte"`; `instagram-yayinla` → `yayin_modu: "sahte"`; `istatistik-al` sonucunda (şemada) işaret alanı yoktur, sahte mod `/saglik` → `mod: "sahte"` ile görülür. Ekip üyeleri ağır modelleri kendi bilgisayarlarında çalıştırmadan bu modla test eder.
 
 ## Panel ↔ orkestratör çalıştırıcısı
 
@@ -139,7 +140,7 @@ Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onay
 - **Göreli yollar:** `include` edilen her `compose.yml` dosyasında göreli yollar o dosyanın kendi klasörüne göre çözülür. Araçlarda (`araclar/<arac>/compose.yml`): `env_file: ../../.env`, `../../veri:/app/veri`, `../../ayarlar.json:/app/ayarlar.json:ro`, `../../sozlesme:/app/sozlesme:ro`. Panel ve orkestratörde (`panel/compose.yml`, `orkestrator/compose.yml`) `../` ile başlar.
 - **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır. Yeni bir ad gerekiyorsa yalnızca kendi aracının başlık yorumunun altına eklenir (paralel PR'larda çakışmayı önler).
 - **Bileşene özel ayarlar:** `ayarlar.json` şeması yalnızca ortak seçimleri tutar. Bileşene özel, gizli olmayan ayarlar (ör. Hugging Face Space adı, uzak görsel sağlayıcısının seçimi) bileşenin kendi `compose.yml` dosyasında ortam değişkeni olarak verilir. `ayarlar` şemasının değişmesi gerekirse issue üzerinden ekip liderine sorulur.
-- **Ekran kartı:** Yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) ekran kartı ister; ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir.
+- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir.
 
 ## Ortak HTTP hata kuralları
 

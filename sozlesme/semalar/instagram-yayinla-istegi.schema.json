@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "instagram-yayinla isteği",
-  "description": "POST /isler gövdesi. Araç onay listesini kendisi okur; video 'onaylandi' değilse ONAY_YOK hatasıyla reddeder.",
+  "description": "POST /isler gövdesi. Araç onay listesini kendisi okur; video 'onaylandi' veya 'yayin_hatasi' değilse ONAY_YOK hatasıyla reddeder. yayin_modu yalnızca testler içindir; orkestratör ve yayın ajanı yazmaz.",
   "type": "object",
   "properties": {
     "video_id": {

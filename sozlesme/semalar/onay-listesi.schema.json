@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Onay listesi",
-  "description": "veri/onay-listesi.json: onaya sunulan bütün videolar. Panel okur ve kararı yazar; instagram-yayinla yalnızca durumu 'onaylandi' olanı yayınlar.",
+  "description": "veri/onay-listesi.json: onaya sunulan bütün videolar. Panel okur ve kararı yazar; instagram-yayinla yalnızca durumu 'onaylandi' veya 'yayin_hatasi' (daha önce onaylanmış, yeniden deneme) olanı yayınlar. Onaydan sonra aciklama_metni ve etiketler değiştirilmez.",
   "type": "object",
   "properties": {
     "videolar": {
