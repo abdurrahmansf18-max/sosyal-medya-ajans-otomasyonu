@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Test ayar kopyaları (AYARLAR_DOSYASI ile verilir)
+ayarlar.test.json
+ayarlar.*.test.json
+
 # Çalıştırma kayıtları ve üretilen medya
 veri/
 *.mp4

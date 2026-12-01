@@ -161,6 +161,20 @@
                 "yayin"
               ]
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "durum": {
+                  "const": "yayin_hatasi"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "hata"
+              ]
+            }
           }
         ]
       }

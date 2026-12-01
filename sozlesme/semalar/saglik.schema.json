@@ -23,7 +23,7 @@
         "sahte",
         "yok"
       ],
-      "description": "Ağır modelli araçlarda hangi yolun etkin olduğu; diğerlerinde 'yok'"
+      "description": "wan-uret ve gorsel-uret: etkin mod (yerel/uzak/sahte); diğer araçlar: sahte moddaysa 'sahte', değilse 'yok'"
     }
   },
   "required": [
