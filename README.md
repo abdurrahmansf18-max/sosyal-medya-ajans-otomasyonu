@@ -1,0 +1,55 @@
+# Sosyal Medya Ajans Otomasyonu
+
+Matematik, robotik ve bilim konularında Türkçe Instagram Reels videoları üreten, yalnızca onaylanan videoları yayınlayan ve kendi kendini yöneten bir **yapay zekâ ajan ekibi**. Üniversite ajan dersi projesidir.
+
+> Durum: **V1 geliştiriliyor.** Hedef: 2026-12-04.
+
+## Nasıl çalışır?
+
+Sistem dört katmandan oluşur:
+
+| Katman | Ne | Teknoloji |
+|---|---|---|
+| 1. Arayüz | Çalıştırmayı başlatma, durum ve kayıtlar, videoyu onaylama / reddetme, geçmiş, ayarlar | Next.js + Tailwind CSS + TypeScript (`panel/`) |
+| 2. Orkestratör | Ajans ekibinin yöneticisi; işi alt ajanlara dağıtır ve süreci yönetir | Claude Code (`ajans/CLAUDE.md`) |
+| 3. Alt ajanlar | Konu, senaryo, doğrulama, video yönetmeni, Three.js, yayın, analiz | Claude Code alt ajanları (`ajans/.claude/agents/*.md`) |
+| 4. Araçlar | Claude'un tek başına yapamadığı işler | Docker'da HTTP servisleri (`araclar/`) |
+
+Bir çalıştırma: konu → senaryo (5–20 sn, ilk 5 sn dikkat çekici) → doğrulama → sahne üretimi (Three.js, gerçekçi video, yapay zekâ görseli) → Türkçe seslendirme ve kurgu → **onay paneli** → yalnızca onaylananın Instagram'da yayını → istatistik ve analiz.
+
+## Klasör yapısı
+
+```text
+ajans/          Orkestratör, alt ajanlar ve ajans hafızası (MD dosyaları)
+araclar/        threejs-render, wan-uret, gorsel-uret, seslendir, kurgu, instagram-yayinla, istatistik-al
+panel/          Yönetim ve onay paneli
+sozlesme/       Ajanlar ve araçlar arasındaki JSON şemaları ve örnek dosyalar
+docs/arastirma/ Araç raporları (ücretsiz ve ücretli seçenekler)
+veri/           Çalıştırma kayıtları (depoya girmez)
+```
+
+## Ekip
+
+| Kişi | Rol |
+|---|---|
+| [@abdurrahmansf18-max](https://github.com/abdurrahmansf18-max) | Ekip lideri: ajan tasarımı (MD dosyaları), orkestrasyon, entegrasyon |
+| [@Asif-Taash](https://github.com/Asif-Taash) | Arayüz ve yayın: panel, Instagram yayını, istatistik, seslendirme |
+| [@MuhammedR21](https://github.com/MuhammedR21) | Medya üretimi: gerçekçi video, Three.js render, kurgu, görsel üretimi |
+
+## Çalışma düzeni
+
+1. Her iş bir **issue**'dur. Issue; amaç, istenen, girdiler, beklenen çıktılar, kabul ölçütleri ve testler, kurallar, teslim tarihi ve istenen kanıtları içerir.
+2. Her issue için ayrı dal açılır: `issue-<numara>-<kisa-ad>` (ör. `issue-12-threejs-render`).
+3. İş bitince **kanıtlı PR** açılır (çıktı dosyaları, test komutu ve sonucu, kabul listesi) ve açıklamada `Closes #<numara>` yazılır.
+4. PR'ları ekip lideri inceler ve `main`'e birleştirir. `main`'e doğrudan gönderim yapılmaz.
+
+## Kurallar
+
+- Ücretli araç, servis veya API kullanılmaz.
+- Her şey Docker içinde çalışır; bilgisayara doğrudan paket kurulmaz.
+- Depoya gizli bilgi (anahtar, token, parola, `.env`) ve kişisel veri girmez. Anahtar adları yalnızca `.env.example` içindedir.
+- Ajanlar ve araçlar arasındaki bütün veri `sozlesme/` içindeki şemalara uyar.
+
+## Kurulum
+
+Kurulum ve çalıştırma adımları hazırlık aşamasında (orkestratör ortamı) eklenecek.

@@ -1,0 +1,33 @@
+# Gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# Çalıştırma kayıtları ve üretilen medya
+veri/
+*.mp4
+*.mov
+*.wav
+*.mp3
+!sozlesme/ornekler/**
+
+# Node / Next.js
+node_modules/
+.next/
+dist/
+coverage/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Model ve önbellek
+.cache/
+models/
+*.safetensors
+*.gguf
+
+# Sistem
+.DS_Store
