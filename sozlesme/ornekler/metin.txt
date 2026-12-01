@@ -1,0 +1,1 @@
+Bu robot kol bir dişliyi milimetrenin onda biri hassaslıkla yerleştiriyor. Sırrı dişli oranında: küçük dişli dört tur dönerken büyük dişli yalnızca bir tur döner. Böylece motor hızlı döner, kol ise yavaş ve güçlü hareket eder.

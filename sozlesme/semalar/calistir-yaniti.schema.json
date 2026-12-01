@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Çalıştır yanıtı",
+  "description": "Orkestratör çalıştırıcısı: POST /calistir yanıtı (HTTP 202).",
+  "type": "object",
+  "properties": {
+    "calistirma_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calistirma_klasoru": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
+    }
+  },
+  "required": [
+    "calistirma_id",
+    "calistirma_klasoru"
+  ],
+  "additionalProperties": false
+}

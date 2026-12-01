@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Olay",
+  "description": "<calistirma_klasoru>/olaylar.jsonl satırı ve GET /calistirmalar/{id}/olaylar akışındaki her olay. Orkestratör Claude Code'un stream-json çıktısından üretir.",
+  "type": "object",
+  "properties": {
+    "zaman": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tur": {
+      "type": "string",
+      "enum": [
+        "baslangic",
+        "adim",
+        "ajan_mesaji",
+        "arac_cagrisi",
+        "arac_sonucu",
+        "uyari",
+        "hata",
+        "bitis"
+      ]
+    },
+    "adim": {
+      "type": "string"
+    },
+    "ajan": {
+      "type": "string"
+    },
+    "mesaj": {
+      "type": "string",
+      "minLength": 1
+    },
+    "veri": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "zaman",
+    "tur",
+    "mesaj"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,64 @@
+{
+  "calistirma_id": "2026-12-04-1",
+  "tur": "icerik",
+  "baslangic": "2026-12-04T07:00:00Z",
+  "bitis": "2026-12-04T07:40:00Z",
+  "durum": "onay_bekliyor",
+  "video_id": "v-2026-12-04-1",
+  "adimlar": [
+    {
+      "ad": "konu",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:00:00Z",
+      "bitis": "2026-12-04T07:00:40Z",
+      "cikti": "konu.json"
+    },
+    {
+      "ad": "senaryo",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:00:40Z",
+      "bitis": "2026-12-04T07:01:30Z",
+      "cikti": "senaryo.json"
+    },
+    {
+      "ad": "dogrulama",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:01:30Z",
+      "bitis": "2026-12-04T07:02:00Z",
+      "cikti": "dogrulama-1.json"
+    },
+    {
+      "ad": "sahne_plani",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:02:00Z",
+      "bitis": "2026-12-04T07:02:40Z",
+      "cikti": "sahne-plani.json"
+    },
+    {
+      "ad": "uretim",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:02:40Z",
+      "bitis": "2026-12-04T07:35:00Z"
+    },
+    {
+      "ad": "seslendirme",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:02:45Z",
+      "bitis": "2026-12-04T07:02:55Z",
+      "cikti": "ses/anlatim.json"
+    },
+    {
+      "ad": "kurgu",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:35:00Z",
+      "bitis": "2026-12-04T07:39:30Z",
+      "cikti": "son-video.json"
+    },
+    {
+      "ad": "onaya_sunma",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T07:39:30Z",
+      "bitis": "2026-12-04T07:40:00Z"
+    }
+  ]
+}

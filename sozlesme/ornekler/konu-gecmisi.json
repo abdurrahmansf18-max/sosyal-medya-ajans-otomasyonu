@@ -1,0 +1,28 @@
+{
+  "konular": [
+    {
+      "konu_id": "2026-11-28-pi-sayisi",
+      "alan": "matematik",
+      "baslik": "Pi sayısı neden hiç bitmez?",
+      "tarih": "2026-11-28",
+      "video_id": "v-2026-11-28-1",
+      "onay_durumu": "yayinlandi"
+    },
+    {
+      "konu_id": "2026-11-29-noron",
+      "alan": "bilim",
+      "baslik": "Bir nöron sinyali nasıl iletir?",
+      "tarih": "2026-11-29",
+      "video_id": "v-2026-11-29-1",
+      "onay_durumu": "reddedildi"
+    },
+    {
+      "konu_id": "2026-11-30-lidar",
+      "alan": "robotik",
+      "baslik": "Otonom araçlar çevrelerini LiDAR ile nasıl görür?",
+      "tarih": "2026-11-30",
+      "video_id": "v-2026-11-30-1",
+      "onay_durumu": "onaylandi"
+    }
+  ]
+}

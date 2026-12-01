@@ -1,0 +1,10 @@
+{
+  "dosya": "sahneler/sahne-2.mp4",
+  "genislik": 1080,
+  "yukseklik": 1920,
+  "tur": "video",
+  "sure": 5.0,
+  "fps": 30,
+  "uretici": "threejs-render",
+  "uretim_suresi_sn": 6
+}

@@ -1,0 +1,12 @@
+{
+  "is_id": "is-91bc",
+  "arac": "instagram-yayinla",
+  "durum": "hata",
+  "ilerleme": 0,
+  "baslangic": "2026-12-04T09:00:00Z",
+  "bitis": "2026-12-04T09:00:01Z",
+  "hata": {
+    "kod": "ONAY_YOK",
+    "mesaj": "v-2026-12-04-2 onaylanmamış; yayınlanmadı."
+  }
+}

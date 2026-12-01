@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gorsel-uret isteği",
+  "description": "POST /isler gövdesi.",
+  "type": "object",
+  "properties": {
+    "calistirma_klasoru": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
+    },
+    "sahne_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "istem_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "genislik": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "yukseklik": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tohum": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "mod": {
+      "type": "string",
+      "enum": [
+        "yerel",
+        "uzak",
+        "sahte"
+      ]
+    },
+    "cikti_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Çalıştırma klasörüne göreli dosya yolu"
+    }
+  },
+  "required": [
+    "calistirma_klasoru",
+    "sahne_no",
+    "istem_en",
+    "genislik",
+    "yukseklik",
+    "cikti_dosyasi"
+  ],
+  "additionalProperties": false
+}

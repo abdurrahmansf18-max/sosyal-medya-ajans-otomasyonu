@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Doğrulama",
+  "description": "Doğrulama ajanının çıktısı (dogrulama-<tur>.json).",
+  "type": "object",
+  "properties": {
+    "konu_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tur_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sonuc": {
+      "type": "string",
+      "enum": [
+        "onaylandi",
+        "reddedildi"
+      ]
+    },
+    "kontrol_edilenler": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "gerekceler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sahne_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sorun": {
+            "type": "string",
+            "minLength": 1
+          },
+          "oneri": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sorun",
+          "oneri"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "konu_id",
+    "tur_no",
+    "sonuc",
+    "kontrol_edilenler",
+    "gerekceler"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "sonuc": {
+        "const": "reddedildi"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "gerekceler": {
+        "minItems": 1
+      }
+    }
+  }
+}

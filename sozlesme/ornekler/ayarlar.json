@@ -1,0 +1,27 @@
+{
+  "servisler": {
+    "orkestrator": "http://orkestrator:8000",
+    "threejs_render": "http://threejs-render:8000",
+    "wan_uret": "http://wan-uret:8000",
+    "gorsel_uret": "http://gorsel-uret:8000",
+    "seslendir": "http://seslendir:8000",
+    "kurgu": "http://kurgu:8000",
+    "instagram_yayinla": "http://instagram-yayinla:8000",
+    "istatistik_al": "http://istatistik-al:8000"
+  },
+  "wan_uret": {
+    "mod": "yerel",
+    "yerel_model": "FastWan2.2-TI2V-5B"
+  },
+  "gorsel_uret": {
+    "mod": "yerel"
+  },
+  "seslendir": {
+    "saglayici": "edge-tts",
+    "varsayilan_ses": "emel"
+  },
+  "instagram": {
+    "yayin_modu": "sahte"
+  },
+  "veri_klasoru": "veri"
+}

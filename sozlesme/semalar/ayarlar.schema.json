@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ayarlar",
+  "description": "ayarlar.json: model ve servis bağlantılarının tek yeri. Gizli anahtarlar burada değil, .env içindedir.",
+  "type": "object",
+  "properties": {
+    "servisler": {
+      "type": "object",
+      "properties": {
+        "orkestrator": {
+          "type": "string",
+          "format": "uri"
+        },
+        "threejs_render": {
+          "type": "string",
+          "format": "uri"
+        },
+        "wan_uret": {
+          "type": "string",
+          "format": "uri"
+        },
+        "gorsel_uret": {
+          "type": "string",
+          "format": "uri"
+        },
+        "seslendir": {
+          "type": "string",
+          "format": "uri"
+        },
+        "kurgu": {
+          "type": "string",
+          "format": "uri"
+        },
+        "instagram_yayinla": {
+          "type": "string",
+          "format": "uri"
+        },
+        "istatistik_al": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "orkestrator",
+        "threejs_render",
+        "wan_uret",
+        "gorsel_uret",
+        "seslendir",
+        "kurgu",
+        "instagram_yayinla",
+        "istatistik_al"
+      ],
+      "additionalProperties": false
+    },
+    "wan_uret": {
+      "type": "object",
+      "properties": {
+        "mod": {
+          "type": "string",
+          "enum": [
+            "yerel",
+            "uzak",
+            "sahte"
+          ]
+        },
+        "yerel_model": {
+          "type": "string",
+          "enum": [
+            "FastWan2.2-TI2V-5B",
+            "Wan2.2-TI2V-5B"
+          ]
+        }
+      },
+      "required": [
+        "mod",
+        "yerel_model"
+      ],
+      "additionalProperties": false
+    },
+    "gorsel_uret": {
+      "type": "object",
+      "properties": {
+        "mod": {
+          "type": "string",
+          "enum": [
+            "yerel",
+            "uzak",
+            "sahte"
+          ]
+        }
+      },
+      "required": [
+        "mod"
+      ],
+      "additionalProperties": false
+    },
+    "seslendir": {
+      "type": "object",
+      "properties": {
+        "saglayici": {
+          "type": "string",
+          "enum": [
+            "edge-tts",
+            "azure",
+            "cevrimdisi",
+            "sahte"
+          ]
+        },
+        "varsayilan_ses": {
+          "type": "string",
+          "enum": [
+            "emel",
+            "ahmet"
+          ]
+        }
+      },
+      "required": [
+        "saglayici",
+        "varsayilan_ses"
+      ],
+      "additionalProperties": false
+    },
+    "instagram": {
+      "type": "object",
+      "properties": {
+        "yayin_modu": {
+          "type": "string",
+          "enum": [
+            "gercek",
+            "sahte"
+          ]
+        }
+      },
+      "required": [
+        "yayin_modu"
+      ],
+      "additionalProperties": false
+    },
+    "veri_klasoru": {
+      "type": "string",
+      "default": "veri"
+    }
+  },
+  "required": [
+    "servisler",
+    "wan_uret",
+    "gorsel_uret",
+    "seslendir",
+    "instagram"
+  ],
+  "additionalProperties": false
+}

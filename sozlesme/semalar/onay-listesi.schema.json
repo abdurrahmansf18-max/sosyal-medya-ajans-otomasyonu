@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Onay listesi",
+  "description": "veri/onay-listesi.json: onaya sunulan bütün videolar. Panel okur ve kararı yazar; instagram-yayinla yalnızca durumu 'onaylandi' olanı yayınlar.",
+  "type": "object",
+  "properties": {
+    "videolar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calistirma_klasoru": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
+          },
+          "video_dosyasi": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Çalıştırma klasörüne göreli dosya yolu"
+          },
+          "kapak_dosyasi": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Çalıştırma klasörüne göreli dosya yolu"
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aciklama_metni": {
+            "type": "string",
+            "minLength": 1
+          },
+          "etiketler": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "durum": {
+            "type": "string",
+            "enum": [
+              "bekliyor",
+              "onaylandi",
+              "reddedildi",
+              "yayinlandi",
+              "yayin_hatasi"
+            ]
+          },
+          "olusturma_zamani": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "karar": {
+            "type": "object",
+            "properties": {
+              "karar_veren": {
+                "type": "string",
+                "minLength": 1
+              },
+              "zaman": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "not": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "karar_veren",
+              "zaman"
+            ],
+            "additionalProperties": false
+          },
+          "yayin": {
+            "type": "object",
+            "properties": {
+              "medya_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "permalink": {
+                "type": "string"
+              },
+              "zaman": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "medya_id",
+              "zaman"
+            ],
+            "additionalProperties": false
+          },
+          "hata": {
+            "type": "object",
+            "properties": {
+              "kod": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mesaj": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kod",
+              "mesaj"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "video_id",
+          "calistirma_klasoru",
+          "video_dosyasi",
+          "baslik",
+          "aciklama_metni",
+          "etiketler",
+          "durum",
+          "olusturma_zamani"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "durum": {
+                  "enum": [
+                    "onaylandi",
+                    "reddedildi",
+                    "yayinlandi",
+                    "yayin_hatasi"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "karar"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "durum": {
+                  "const": "yayinlandi"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "yayin"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "videolar"
+  ],
+  "additionalProperties": false
+}

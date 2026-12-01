@@ -1,0 +1,41 @@
+{
+  "konu_id": "2026-12-04-disli-oranlari",
+  "baslik": "Robot kollar dişlileri nasıl bu kadar hassas yerleştirir?",
+  "dil": "tr",
+  "toplam_sure": 16.3,
+  "sahneler": [
+    {
+      "sahne_no": 1,
+      "sure": 5,
+      "tur_onerisi": "wan",
+      "gorsel_tarif": "Parlak bir laboratuvarda robot kol küçük metal bir dişliyi dönen tablaya yerleştiriyor.",
+      "gorsel_istem_en": "A sleek robotic arm in a clean bright laboratory precisely places a small metal gear onto a rotating platform, realistic, cinematic lighting",
+      "seslendirme_metni": "Bu robot kol bir dişliyi milimetrenin onda biri hassaslıkla yerleştiriyor.",
+      "ekran_yazisi": "Milimetrenin onda biri!"
+    },
+    {
+      "sahne_no": 2,
+      "sure": 5,
+      "tur_onerisi": "threejs",
+      "gorsel_tarif": "Büyük ve küçük iki dişli birbirine geçmiş dönüyor; küçük dişli dört tur atarken büyük dişli bir tur atıyor.",
+      "gorsel_istem_en": "Two meshing gears, small gear turns four times while large gear turns once, clean 3D diagram",
+      "seslendirme_metni": "Sırrı dişli oranında: küçük dişli dört tur dönerken büyük dişli yalnızca bir tur döner.",
+      "ekran_yazisi": "Oran: dörde bir"
+    },
+    {
+      "sahne_no": 3,
+      "sure": 6.3,
+      "tur_onerisi": "gorsel",
+      "gorsel_tarif": "Robot kolun eklemindeki dişli kutusunun yakın çekim teknik görseli.",
+      "gorsel_istem_en": "Close-up technical render of a gearbox inside a robotic arm joint, clean studio lighting, vertical composition",
+      "seslendirme_metni": "Böylece motor hızlı döner, kol ise yavaş ve güçlü hareket eder."
+    }
+  ],
+  "aciklama_metni": "Robot kollar nasıl bu kadar hassas? Cevap dişli oranında. 🤖⚙️",
+  "etiketler": [
+    "#robotik",
+    "#mühendislik",
+    "#bilim",
+    "#dişli"
+  ]
+}

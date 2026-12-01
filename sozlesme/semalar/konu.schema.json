@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Konu",
+  "description": "Konu ajanının çıktısı (konu.json).",
+  "type": "object",
+  "properties": {
+    "konu_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "alan": {
+      "type": "string",
+      "enum": [
+        "matematik",
+        "robotik",
+        "bilim"
+      ]
+    },
+    "alt_alan": {
+      "type": "string",
+      "minLength": 1
+    },
+    "baslik": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aciklama": {
+      "type": "string",
+      "minLength": 1
+    },
+    "neden_secildi": {
+      "type": "string",
+      "minLength": 1
+    },
+    "anahtar_kelimeler": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "kaynaklar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "baslik": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "baslik"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "konu_id",
+    "alan",
+    "alt_alan",
+    "baslik",
+    "aciklama",
+    "neden_secildi",
+    "anahtar_kelimeler"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,15 @@
+{
+  "konu_id": "2026-12-04-disli-oranlari",
+  "tur_no": 1,
+  "sonuc": "reddedildi",
+  "kontrol_edilenler": [
+    "dişli oranı ve tur sayıları"
+  ],
+  "gerekceler": [
+    {
+      "sahne_no": 2,
+      "sorun": "Küçük dişli bir tur dönerken büyük dişlinin dört tur döndüğü söyleniyor; dörde bir oranında bunun tersi doğrudur.",
+      "oneri": "Küçük dişli dört tur dönerken büyük dişli bir tur döner şeklinde düzelt."
+    }
+  ]
+}
