@@ -9,6 +9,10 @@ ayarlar.*.test.json
 
 # Çalıştırma kayıtları ve üretilen medya
 veri/
+# Orkestratörde ajans/ -> /app iç içe bağlamasının ana bilgisayarda bıraktığı boş bağlama noktaları
+ajans/veri/
+ajans/sozlesme/
+ajans/ayarlar.json
 *.mp4
 *.mov
 *.wav
