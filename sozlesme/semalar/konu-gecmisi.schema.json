@@ -49,7 +49,8 @@
               "bekliyor",
               "onaylandi",
               "reddedildi",
-              "yayinlandi"
+              "yayinlandi",
+              "yayin_hatasi"
             ]
           }
         }
