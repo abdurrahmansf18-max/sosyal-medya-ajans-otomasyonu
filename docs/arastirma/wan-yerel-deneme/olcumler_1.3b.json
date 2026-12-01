@@ -1,0 +1,1 @@
+{"model": "Wan-AI/Wan2.1-T2V-1.3B-Diffusers", "size": "480x832", "frames": 81, "fps": 16, "seconds": 5.0625, "steps": 30, "load_s": 11.8, "t5_cpu_s": 30.5, "gen_s": 691.4, "decode_s": 71.1, "decode_device": "cuda (tiling)", "peak_vram_gen_gb": 4.21, "peak_vram_gb": 4.21}

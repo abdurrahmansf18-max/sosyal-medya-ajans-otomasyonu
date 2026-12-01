@@ -78,6 +78,8 @@ veri/
 
 **Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` olmayan videoyu `ONAY_YOK` hatasıyla reddeder. Bu kontrol kodla yapılır.
 
+**Yayın kaydını kim yazar:** Yayın ajanı (MD) yalnızca açıklama ve etiketleri son hâline getirip onay kaydına yazar ve `instagram-yayinla` işini başlatır. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle (`is_ai_generated`) gönderilir.
+
 ## Araçların ortak HTTP API'si
 
 Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. Docker ağı içindeki adresler `ayarlar.json` içindedir. Bütün araçlar `veri/` klasörünü aynı yolda görür.
@@ -100,7 +102,7 @@ Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. 
 
 **Uzun işler:** Her iş hemen `is_id` döner; sonuç `GET /isler/{is_id}` ile sorgulanır (ör. wan-uret yaklaşık 25 dk sürebilir). Hata durumunda `durum: hata` ve `hata.kod` / `hata.mesaj` döner.
 
-**Sahte mod:** Ağır modelli ve dış servisli araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `instagram-yayinla`) `sahte` modunu destekler. Bu modda model veya dış servis çağrılmaz; `ornekler/calistirma/2026-12-04-1/` içindeki örnek dosya çıktı olarak kopyalanır ve sonuçta `uretici: "sahte"` (yayında `yayin_modu: "sahte"`) yazar. Ekip üyeleri ağır modelleri kendi bilgisayarlarında çalıştırmadan bu modla test eder.
+**Sahte mod:** Ağır modelli ve dış servisli araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `instagram-yayinla`, `istatistik-al`) `sahte` modunu destekler. `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır; `istatistik-al` sahte modda `ornekler/istatistik.json` içeriğini döner. Bu modda model veya dış servis çağrılmaz; `ornekler/calistirma/2026-12-04-1/` içindeki örnek dosya çıktı olarak kopyalanır ve sonuçta `uretici: "sahte"` (yayında `yayin_modu: "sahte"`) yazar. Ekip üyeleri ağır modelleri kendi bilgisayarlarında çalıştırmadan bu modla test eder.
 
 ## Panel ↔ orkestratör çalıştırıcısı
 
@@ -116,6 +118,26 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 
 Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onaylanan bir video için yayını başlatmak üzere `POST /calistir` ile `{"tur": "yayin", "video_id": "..."}` gönderir.
+
+## Çalışma ortamı
+
+- **Compose düzeni:** Her bileşenin kendi `compose.yml` dosyası vardır (`orkestrator/`, `panel/`, `araclar/<arac>/`). Kökteki `docker-compose.yml` bunları `include` eder. Herkes yalnızca kendi bileşeninin `compose.yml` dosyasını değiştirir; kökteki dosya değiştirilmez.
+- **Servis adı:** Bileşenin klasör adıdır (ör. `wan-uret`); konteyner içi port **8000** (panel: 3000). Adresler `ayarlar.json` → `servisler` içindedir.
+- **Veri klasörü:** Depo kökündeki `veri/` klasörü her konteynerde **`/app/veri`** olarak bağlanır ve çalışma dizini **`/app`**'tir. Böylece `veri/calistirmalar/...` yolları doğrudan çözülür.
+- **Ayarlar:** Depo kökündeki `ayarlar.json` (şema: `ayarlar`) her konteynerde **`/app/ayarlar.json`** olarak bağlanır; yolu `AYARLAR_DOSYASI` ortam değişkeniyle de verilir (varsayılan `/app/ayarlar.json`). Araçlar salt okunur bağlar; panel ayarlar ekranı için yazılabilir bağlar.
+- **Örnekler:** Testlerde `sozlesme/ornekler/` salt okunur kullanılır; örnek çalıştırma klasörü test için `veri/calistirmalar/` altına kopyalanır.
+- **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır.
+- **Ekran kartı:** Yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) ekran kartı ister; ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir.
+
+## Ortak HTTP hata kuralları
+
+| Durum | Yanıt |
+|---|---|
+| İstek gövdesi şemaya uymuyor | HTTP **422**, gövde `{"kod": "GECERSIZ_ISTEK", "mesaj": "..."}`; iş oluşturulmaz |
+| Bilinmeyen `is_id` | HTTP **404**, gövde `{"kod": "IS_BULUNAMADI", "mesaj": "..."}` |
+| İş çalışırken hata | İş `durum: "hata"` ve `hata.kod` / `hata.mesaj` ile biter (`is-durumu`) |
+
+Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlarda aynı anda tek iş çalışır; diğerleri `bekliyor` durumunda sıra bekler.
 
 ## Ayarlar
 

@@ -1,0 +1,3 @@
+# seslendir servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
+# Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
+services: {}

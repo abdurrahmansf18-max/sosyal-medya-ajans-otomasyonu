@@ -1,3 +1,12 @@
-# Servisler hazırlık (orkestratör ortamı) ve ilgili issue'larla eklenecek:
-# orkestrator, panel, threejs-render, wan-uret, gorsel-uret, seslendir, kurgu, instagram-yayinla, istatistik-al
-services: {}
+# Bütün servisler bileşenlerin kendi compose.yml dosyalarında tanımlıdır (PR çakışmalarını önlemek için).
+# Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
+include:
+  - orkestrator/compose.yml
+  - panel/compose.yml
+  - araclar/threejs-render/compose.yml
+  - araclar/wan-uret/compose.yml
+  - araclar/gorsel-uret/compose.yml
+  - araclar/seslendir/compose.yml
+  - araclar/kurgu/compose.yml
+  - araclar/instagram-yayinla/compose.yml
+  - araclar/istatistik-al/compose.yml
