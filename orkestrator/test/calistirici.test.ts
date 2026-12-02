@@ -130,6 +130,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     expect(arg("--output-format")).toBe("stream-json");
     expect(arg("-p")).toContain(`calistirma_id=${govde.calistirma_id}`);
     expect(arg("-p")).toContain("Kullanıcı notu: Robotik olsun.");
+    expect(arg("-p")).toContain("Ayarlar dosyası: ayarlar.json.");
   });
 
   it("yayın çalıştırması: durum.json video_id taşır ve tek adımı yayin'dır", async () => {
@@ -348,6 +349,17 @@ describe("stream-json → olay çevirisi", () => {
   it("alt ajan çıktısındaki iç bilgiler temizlenir", () => {
     const ham = "[Subagent hand-back] The text below...\nselam, alt ajan çalışıyor\nagentId: a7f5 (use SendMessage ...)\n<usage>subagent_tokens: 2356</usage>";
     expect(altAjanCiktisi(ham)).toBe("selam, alt ajan çalışıyor");
+  });
+
+  it("hafıza dosyalarının okunması olay akışına yazılır", () => {
+    const c = new AkisCevirici();
+    const sonuc = ["/app/context/README.md", "veri/hafiza/konu-gecmisi.json", "/app/veri/onay-listesi.json", "/app/sozlesme/README.md"]
+      .flatMap((f, i) => c.cevir({ type: "assistant", message: { content: [{ type: "tool_use", id: `r${i}`, name: "Read", input: { file_path: f } }] } }));
+    expect(sonuc.map((o) => o.mesaj)).toEqual([
+      "Hafıza okunuyor: context/README.md",
+      "Hafıza okunuyor: veri/hafiza/konu-gecmisi.json",
+      "Hafıza okunuyor: veri/onay-listesi.json",
+    ]);
   });
 
   it("izin reddi tek uyarı olarak yazılır; okuma araçları sessizdir", () => {

@@ -8,6 +8,8 @@ const ARAC_DESENI = new RegExp(`\\b(${ARACLAR.join("|")})\\b`);
 /** Gürültü olmasın diye olay akışına yazılmayan okuma araçları (hata verirlerse uyarı yazılır). */
 const SESSIZ_ARACLAR = new Set(["Read", "Glob", "Grep", "TodoWrite", "ToolSearch"]);
 const ALT_AJAN_ARACLARI = new Set(["Agent", "Task"]);
+/** Okunması olay akışına yazılan hafıza dosyaları (ajans hafızası ve onay listesi). */
+const HAFIZA_DESENI = /(^|\/)(context\/|veri\/hafiza\/|veri\/onay-listesi\.json$)/;
 
 type Icerik = { type: string; [anahtar: string]: any };
 
@@ -139,6 +141,10 @@ export class AkisCevirici {
       return [{ tur: "arac_cagrisi", ajan, mesaj: `Dosya yazılıyor: ${yol}`, veri: { arac: p.name, dosya: yol } }];
     }
     this.cagrilar.set(p.id, { ad: p.name, ajan });
+    if (p.name === "Read" && HAFIZA_DESENI.test(String(girdi.file_path ?? ""))) {
+      const yol = String(girdi.file_path).replace(/^\/app\//, "");
+      return [{ tur: "arac_cagrisi", ajan, mesaj: `Hafıza okunuyor: ${yol}`, veri: { arac: "Read", dosya: yol } }];
+    }
     if (SESSIZ_ARACLAR.has(p.name)) return [];
     return [{ tur: "arac_cagrisi", ajan, mesaj: `${p.name} çağrıldı.`, veri: { arac: p.name } }];
   }
