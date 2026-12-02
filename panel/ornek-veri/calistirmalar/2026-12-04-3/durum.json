@@ -1,0 +1,56 @@
+{
+  "calistirma_id": "2026-12-04-3",
+  "tur": "icerik",
+  "baslangic": "2026-12-04T11:00:00Z",
+  "durum": "calisiyor",
+  "adimlar": [
+    {
+      "ad": "konu",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T11:00:00Z",
+      "bitis": "2026-12-04T11:00:30Z",
+      "cikti": "konu.json"
+    },
+    {
+      "ad": "senaryo",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T11:00:30Z",
+      "bitis": "2026-12-04T11:01:20Z",
+      "cikti": "senaryo.json"
+    },
+    {
+      "ad": "dogrulama",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T11:01:20Z",
+      "bitis": "2026-12-04T11:01:50Z",
+      "cikti": "dogrulama-1.json"
+    },
+    {
+      "ad": "sahne_plani",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T11:01:50Z",
+      "bitis": "2026-12-04T11:02:30Z",
+      "cikti": "sahne-plani.json"
+    },
+    {
+      "ad": "uretim",
+      "durum": "calisiyor",
+      "baslangic": "2026-12-04T11:02:30Z"
+    },
+    {
+      "ad": "seslendirme",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-04T11:02:35Z",
+      "bitis": "2026-12-04T11:02:45Z",
+      "cikti": "ses/anlatim.json"
+    },
+    {
+      "ad": "kurgu",
+      "durum": "bekliyor"
+    },
+    {
+      "ad": "onaya_sunma",
+      "durum": "bekliyor"
+    }
+  ]
+}

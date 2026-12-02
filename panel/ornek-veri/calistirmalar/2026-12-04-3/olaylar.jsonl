@@ -1,0 +1,4 @@
+{"zaman": "2026-12-04T11:00:00Z", "tur": "baslangic", "mesaj": "İçerik çalıştırması başladı (2026-12-04-3)."}
+{"zaman": "2026-12-04T11:00:05Z", "tur": "adim", "adim": "konu", "ajan": "konu", "mesaj": "Konu ajanı çalışıyor."}
+{"zaman": "2026-12-04T11:00:30Z", "tur": "ajan_mesaji", "adim": "konu", "ajan": "konu", "mesaj": "Konu seçildi: Güneş panelleri ışığı nasıl elektriğe çevirir?"}
+{"zaman": "2026-12-04T11:02:31Z", "tur": "arac_cagrisi", "adim": "uretim", "ajan": "orkestrator", "mesaj": "threejs-render işi başlatıldı (sahne 2).", "veri": {"arac": "threejs-render", "is_id": "is-a913"}}

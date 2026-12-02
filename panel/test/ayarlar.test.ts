@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ayarlariKaydet, ayarlariOku, ayarSecenekleri } from "../src/lib/ayarlar";
+import { dogrula } from "../src/lib/sema";
+import { ortamKur } from "./yardimci";
+
+let o: ReturnType<typeof ortamKur>;
+beforeEach(() => {
+  o = ortamKur("http://sahte-calistirici:8000");
+});
+
+describe("Ayarlar", () => {
+  it("test ayar dosyasındaki değerleri okur; seçenekler şemadan gelir", async () => {
+    const a = await ayarlariOku();
+    expect(a.servisler.orkestrator).toBe("http://sahte-calistirici:8000");
+    expect(a.instagram.yayin_modu).toBe("sahte");
+    expect(ayarSecenekleri()).toEqual({
+      wan_uret_mod: ["yerel", "uzak", "sahte"],
+      wan_uret_yerel_model: ["FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"],
+      gorsel_uret_mod: ["yerel", "uzak", "sahte"],
+      seslendir_saglayici: ["edge-tts", "azure", "cevrimdisi", "sahte"],
+      seslendir_varsayilan_ses: ["emel", "ahmet"],
+      instagram_yayin_modu: ["gercek", "sahte"],
+      servisler: ["orkestrator", "threejs_render", "wan_uret", "gorsel_uret", "seslendir", "kurgu", "instagram_yayinla", "istatistik_al"],
+    });
+  });
+
+  it("yayin_modu gercek + saglayici azure kaydedilir: dosya şemaya uygun, yalnızca bu iki değer değişti", async () => {
+    const once = await ayarlariOku();
+    const yeni = structuredClone(once);
+    yeni.instagram.yayin_modu = "gercek";
+    yeni.seslendir.saglayici = "azure";
+    await ayarlariKaydet(yeni);
+    const sonra = JSON.parse(readFileSync(o.ayarYolu, "utf8"));
+    expect(dogrula("ayarlar", sonra)).toBeNull();
+    const beklenen = structuredClone(once);
+    beklenen.instagram.yayin_modu = "gercek";
+    beklenen.seslendir.saglayici = "azure";
+    expect(sonra).toEqual(beklenen);
+  });
+
+  it("şemaya uymayan değer kaydedilmez (geçersiz servis adresi, izinsiz seçenek, eksik alan); dosya değişmez", async () => {
+    const once = readFileSync(o.ayarYolu);
+    const bozuklar = [
+      (a: any) => (a.servisler.kurgu = "bozuk adres"),
+      (a: any) => (a.seslendir.saglayici = "google"),
+      (a: any) => (a.wan_uret.yerel_model = "Wan3"),
+      (a: any) => delete a.instagram,
+      (a: any) => (a.gizli_anahtar = "x"),
+    ];
+    for (const boz of bozuklar) {
+      const a = await ayarlariOku();
+      boz(a);
+      await expect(ayarlariKaydet(a)).rejects.toMatchObject({ kod: "GECERSIZ_AYAR", http: 422 });
+    }
+    expect(readFileSync(o.ayarYolu).equals(once)).toBe(true);
+  });
+});

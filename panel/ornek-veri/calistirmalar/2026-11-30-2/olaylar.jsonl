@@ -1,0 +1,3 @@
+{"zaman": "2026-11-30T06:00:00Z", "tur": "baslangic", "mesaj": "Analiz çalıştırması başladı (2026-11-30-2)."}
+{"zaman": "2026-11-30T06:00:10Z", "tur": "arac_cagrisi", "adim": "analiz", "ajan": "analiz", "mesaj": "istatistik-al işi başlatıldı (3 gönderi).", "veri": {"arac": "istatistik-al", "is_id": "is-77d0"}}
+{"zaman": "2026-11-30T06:04:20Z", "tur": "bitis", "mesaj": "Haftalık analiz raporu hazır."}

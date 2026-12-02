@@ -1,0 +1,32 @@
+{
+  "name": "panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Yönetim ve onay paneli: çalıştırmalar, canlı olaylar, onay/ret, geçmiş ve ayarlar.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000 -H 0.0.0.0",
+    "test": "vitest run",
+    "sahte-calistirici": "node sahte-calistirici/sunucu.ts",
+    "test-verisi": "node betikler/test-verisi-kur.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans": "5.3.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

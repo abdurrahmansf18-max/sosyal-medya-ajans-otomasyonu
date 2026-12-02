@@ -1,0 +1,178 @@
+import { open, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { ayarlariOku } from "./ayarlar";
+import { jsonOku, veriYolu } from "./dosya";
+import { PanelHatasi } from "./hata";
+import { dogrula } from "./sema";
+import type { CalistirmaDurumu, Olay } from "./tipler";
+import { CALISTIRMALAR, KIMLIK_DESENI, yapilandirma } from "./yapilandirma";
+
+/** Çalıştırıcının adresi her istekte ayarlar.json → servisler.orkestrator'dan okunur. */
+export async function calistiriciAdresi(): Promise<string> {
+  const a = await ayarlariOku();
+  const adres = a?.servisler?.orkestrator;
+  if (typeof adres !== "string" || !adres) throw new PanelHatasi("AYARLAR_EKSIK", "ayarlar.json → servisler.orkestrator tanımlı değil.", 500);
+  return adres.replace(/\/$/, "");
+}
+
+export function calistirmaKlasoru(id: string): string | null {
+  if (!KIMLIK_DESENI.test(id)) return null;
+  return veriYolu(yapilandirma().calismaDizini, `${CALISTIRMALAR}/${id}`);
+}
+
+/** Veri klasöründen durum.json (çalıştırıcıya ulaşılamadığında ve ayrıntı ekranında). */
+export async function durumDosyadan(id: string): Promise<CalistirmaDurumu | null> {
+  const k = calistirmaKlasoru(id);
+  if (!k) return null;
+  try {
+    return await jsonOku<CalistirmaDurumu>(join(k, "durum.json"));
+  } catch {
+    return null;
+  }
+}
+
+/** Gerçek çalıştırıcıyla aynı sıralama: en yeni başlangıç önce, eşitse kimlik (sayısal) büyük olan önce. */
+export function sirala(liste: CalistirmaDurumu[]): CalistirmaDurumu[] {
+  return liste.sort(
+    (a, b) => b.baslangic.localeCompare(a.baslangic) || b.calistirma_id.localeCompare(a.calistirma_id, undefined, { numeric: true }),
+  );
+}
+
+export async function listeDosyadan(): Promise<CalistirmaDurumu[]> {
+  const kok = veriYolu(yapilandirma().calismaDizini, `${CALISTIRMALAR}/x`)!.replace(/\/x$/, "");
+  let adlar: string[] = [];
+  try {
+    adlar = await readdir(kok);
+  } catch {
+    return [];
+  }
+  const liste: CalistirmaDurumu[] = [];
+  for (const id of adlar.filter((a) => KIMLIK_DESENI.test(a))) {
+    const d = await durumDosyadan(id);
+    if (d) liste.push(d);
+  }
+  return sirala(liste);
+}
+
+async function istek(yol: string, init?: RequestInit): Promise<Response> {
+  const adres = await calistiriciAdresi();
+  try {
+    return await fetch(adres + yol, { ...init, signal: init?.signal ?? AbortSignal.timeout(yapilandirma().calistiriciZamanAsimiMs) });
+  } catch (e: any) {
+    throw new PanelHatasi("CALISTIRICI_ERISILEMIYOR", `Çalıştırıcıya ulaşılamıyor (${adres}): ${e?.cause?.code ?? e?.name ?? "bağlantı hatası"}`, 502);
+  }
+}
+
+/**
+ * Çalıştırmalar listesi: önce çalıştırıcıdan; ulaşılamazsa veri klasöründen (sayfa çökmez,
+ * ekranda uyarı gösterilir).
+ */
+export async function calistirmalar(): Promise<{ liste: CalistirmaDurumu[]; calistirici: { erisilebilir: boolean; adres?: string; hata?: string } }> {
+  let adres: string | undefined;
+  try {
+    adres = await calistiriciAdresi();
+    const y = await istek("/calistirmalar");
+    if (!y.ok) throw new PanelHatasi("CALISTIRICI_HATASI", `Çalıştırıcı HTTP ${y.status} döndü.`, 502);
+    const liste = (await y.json()) as CalistirmaDurumu[];
+    return { liste: sirala(liste), calistirici: { erisilebilir: true, adres } };
+  } catch (e: any) {
+    return { liste: await listeDosyadan(), calistirici: { erisilebilir: false, adres, hata: e?.mesaj ?? String(e?.message ?? e) } };
+  }
+}
+
+/** POST /calistir: gövde önce calistir-istegi şemasıyla doğrulanır; yanıt calistir-yaniti. */
+export async function calistir(govde: unknown): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+  const hata = dogrula("calistir-istegi", govde);
+  if (hata) throw new PanelHatasi("GECERSIZ_ISTEK", `İstek calistir-istegi şemasına uymuyor: ${hata}`, 422);
+  const y = await istek("/calistir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde) });
+  const cevap: any = await y.json().catch(() => ({}));
+  if (y.status !== 202 && !y.ok) {
+    throw new PanelHatasi(cevap?.kod ?? "CALISTIRICI_HATASI", cevap?.mesaj ?? `Çalıştırıcı HTTP ${y.status} döndü.`, 502);
+  }
+  return cevap;
+}
+
+/** olaylar.jsonl'den `konum` baytından sonrasını okur. */
+async function okuDan(dosya: string, konum: number): Promise<Buffer> {
+  let fh;
+  try {
+    fh = await open(dosya, "r");
+  } catch {
+    return Buffer.alloc(0);
+  }
+  try {
+    const { size } = await fh.stat();
+    if (size <= konum) return Buffer.alloc(0);
+    const tampon = Buffer.alloc(size - konum);
+    await fh.read(tampon, 0, tampon.length, konum);
+    return tampon;
+  } finally {
+    await fh.close();
+  }
+}
+
+/**
+ * Canlı olay akışı (SSE, sözleşmedeki biçim: `data: <olay JSON'u>`). Önce çalıştırıcının akışı
+ * aktarılır; çalıştırıcıya ulaşılamazsa aynı akış `olaylar.jsonl` dosyasından üretilir
+ * (geçmiş olaylar baştan, sonra yeni satırlar; `tur: bitis` sonrası kapanır).
+ */
+export async function olayAkisi(id: string, iptal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+  const klasor = calistirmaKlasoru(id);
+  if (!klasor) throw new PanelHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+  try {
+    const adres = await calistiriciAdresi();
+    const y = await fetch(`${adres}/calistirmalar/${encodeURIComponent(id)}/olaylar`, {
+      signal: AbortSignal.any([iptal, AbortSignal.timeout(24 * 3600_000)]),
+      headers: { accept: "text/event-stream" },
+    });
+    if (y.ok && y.body) return y.body;
+    if (y.status === 404 && !(await durumDosyadan(id))) throw new PanelHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+  } catch (e) {
+    if (e instanceof PanelHatasi) throw e;
+    // çalıştırıcı yok → dosyadan
+  }
+  if (!(await durumDosyadan(id))) throw new PanelHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+  return dosyadanOlayAkisi(join(klasor, "olaylar.jsonl"), iptal);
+}
+
+export function dosyadanOlayAkisi(dosya: string, iptal: AbortSignal, aralikMs = 300): ReadableStream<Uint8Array> {
+  const kodla = new TextEncoder();
+  return new ReadableStream({
+    async start(denetci) {
+      let konum = 0;
+      let artik = Buffer.alloc(0);
+      let son = Date.now();
+      let bitti = false;
+      try {
+        while (!iptal.aborted && !bitti) {
+          const yeni = await okuDan(dosya, konum);
+          if (yeni.length) {
+            konum += yeni.length;
+            artik = Buffer.concat([artik, yeni]);
+            let i: number;
+            while ((i = artik.indexOf(0x0a)) >= 0) {
+              const satir = artik.subarray(0, i).toString("utf8").trim();
+              artik = artik.subarray(i + 1);
+              if (!satir) continue;
+              denetci.enqueue(kodla.encode(`data: ${satir}\n\n`));
+              try {
+                if ((JSON.parse(satir) as Olay).tur === "bitis") bitti = true;
+              } catch {}
+              if (bitti) break;
+            }
+            continue;
+          }
+          if (Date.now() - son > 15_000) {
+            denetci.enqueue(kodla.encode(": canli\n\n"));
+            son = Date.now();
+          }
+          await new Promise((r) => setTimeout(r, aralikMs));
+        }
+      } finally {
+        try {
+          denetci.close();
+        } catch {}
+      }
+    },
+  });
+}

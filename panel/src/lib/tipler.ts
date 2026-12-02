@@ -1,0 +1,54 @@
+/** Sözleşme şemalarının panelin kullandığı alanları. */
+export type VideoDurumu = "bekliyor" | "onaylandi" | "reddedildi" | "yayinlandi" | "yayin_hatasi";
+
+export interface OnayKaydi {
+  video_id: string;
+  calistirma_klasoru: string;
+  video_dosyasi: string;
+  kapak_dosyasi?: string;
+  baslik: string;
+  aciklama_metni: string;
+  etiketler: string[];
+  durum: VideoDurumu;
+  olusturma_zamani: string;
+  karar?: { karar_veren: string; zaman: string; not?: string };
+  yayin?: { medya_id: string; permalink?: string; zaman: string };
+  hata?: { kod: string; mesaj: string };
+}
+
+export type AdimAdi =
+  | "konu" | "senaryo" | "dogrulama" | "sahne_plani" | "uretim" | "seslendirme" | "kurgu" | "onaya_sunma" | "yayin" | "analiz";
+
+export interface Adim {
+  ad: AdimAdi;
+  durum: "bekliyor" | "calisiyor" | "tamamlandi" | "hata" | "atlandi";
+  baslangic?: string;
+  bitis?: string;
+  cikti?: string;
+  hata?: { kod: string; mesaj: string };
+}
+
+export interface CalistirmaDurumu {
+  calistirma_id: string;
+  tur: "icerik" | "yayin" | "analiz";
+  baslangic: string;
+  bitis?: string;
+  durum: "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";
+  adimlar: Adim[];
+  video_id?: string;
+  hata?: { kod: string; mesaj: string };
+}
+
+export interface Olay {
+  zaman: string;
+  tur: "baslangic" | "adim" | "ajan_mesaji" | "arac_cagrisi" | "arac_sonucu" | "uyari" | "hata" | "bitis";
+  adim?: string;
+  ajan?: string;
+  mesaj: string;
+  veri?: Record<string, unknown>;
+}
+
+/** Yayın isteği yalnızca bu durumlarda gönderilebilir (sözleşme → "Onay kuralı"). */
+export const YAYINLANABILIR: VideoDurumu[] = ["onaylandi", "yayin_hatasi"];
+/** Karar veren seçenekleri (issue: varsayılan hoca; test hesabı için lider-test). */
+export const KARAR_VERENLER = ["hoca", "lider-test"];

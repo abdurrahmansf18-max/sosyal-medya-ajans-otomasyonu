@@ -1,0 +1,4 @@
+{"zaman": "2026-11-28T08:05:30Z", "tur": "baslangic", "mesaj": "Yayın çalıştırması başladı (2026-11-28-2, v-2026-11-28-1)."}
+{"zaman": "2026-11-28T08:05:35Z", "tur": "arac_cagrisi", "adim": "yayin", "ajan": "yayin", "mesaj": "instagram-yayinla işi başlatıldı.", "veri": {"arac": "instagram-yayinla", "is_id": "is-0b7e"}}
+{"zaman": "2026-11-28T08:06:10Z", "tur": "arac_sonucu", "adim": "yayin", "ajan": "yayin", "mesaj": "Reels yayınlandı: https://www.instagram.com/reel/ORNEK2/"}
+{"zaman": "2026-11-28T08:06:10Z", "tur": "bitis", "mesaj": "Yayın tamamlandı: v-2026-11-28-1."}

@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-lacivert: #16306e;
+  --color-amber: #f5b428;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  background-image: radial-gradient(circle at 100% 0%, rgb(245 180 40 / 0.06), transparent 35%),
+    radial-gradient(circle at 0% 100%, rgb(22 48 110 / 0.05), transparent 40%);
+}
+
+/* Tailwind 4'te varsayılan kenarlık rengi currentColor'dır; tablolar ve ayırıcılar için açık gri. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-slate-200, currentColor);
+  }
+}

@@ -1,0 +1,153 @@
+"use client";
+
+import { Simge, type SimgeAdi } from "./simgeler";
+
+/** Ekranda zaman: İstanbul saati, Türkçe biçim (dosyalarda UTC kalır). */
+export function zaman(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "medium" });
+}
+
+export function sure(bas?: string, bit?: string): string {
+  if (!bas || !bit) return "—";
+  let s = Math.round((new Date(bit).getTime() - new Date(bas).getTime()) / 1000);
+  if (!Number.isFinite(s) || s < 0) return "—";
+  const sa = Math.floor(s / 3600);
+  s -= sa * 3600;
+  const dk = Math.floor(s / 60);
+  s -= dk * 60;
+  return [sa ? `${sa} sa` : "", dk ? `${dk} dk` : "", `${s} sn`].filter(Boolean).join(" ");
+}
+
+/** durum → [etiket, rozet rengi, nokta rengi, kart kenar rengi] */
+export const DURUMLAR: Record<string, [string, string, string, string]> = {
+  // video durumları
+  bekliyor: ["Bekliyor", "bg-slate-100 text-slate-700 ring-slate-200", "bg-slate-400", "border-l-slate-300"],
+  onaylandi: ["Onaylandı", "bg-emerald-50 text-emerald-800 ring-emerald-200", "bg-emerald-500", "border-l-emerald-400"],
+  reddedildi: ["Reddedildi", "bg-rose-50 text-rose-800 ring-rose-200", "bg-rose-500", "border-l-rose-400"],
+  yayinlandi: ["Yayınlandı", "bg-sky-50 text-sky-800 ring-sky-200", "bg-sky-500", "border-l-sky-400"],
+  yayin_hatasi: ["Yayın hatası", "bg-orange-50 text-orange-800 ring-orange-200", "bg-orange-500", "border-l-orange-400"],
+  // çalıştırma ve adım durumları
+  calisiyor: ["Çalışıyor", "bg-amber-50 text-amber-800 ring-amber-200", "bg-amber animate-pulse", "border-l-amber"],
+  onay_bekliyor: ["Onay bekliyor", "bg-violet-50 text-violet-800 ring-violet-200", "bg-violet-500", "border-l-violet-400"],
+  tamamlandi: ["Tamamlandı", "bg-emerald-50 text-emerald-800 ring-emerald-200", "bg-emerald-500", "border-l-emerald-400"],
+  hata: ["Hata", "bg-rose-50 text-rose-800 ring-rose-200", "bg-rose-500", "border-l-rose-400"],
+  atlandi: ["Atlandı", "bg-slate-50 text-slate-500 ring-slate-200", "bg-slate-300", "border-l-slate-200"],
+};
+
+export function DurumRozeti({ durum }: { durum: string }) {
+  const [ad, renk, nokta] = DURUMLAR[durum] ?? [durum, "bg-slate-100 text-slate-700 ring-slate-200", "bg-slate-400"];
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${renk}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${nokta}`} aria-hidden />
+      {ad}
+    </span>
+  );
+}
+
+export const TUR_ADI: Record<string, string> = { icerik: "İçerik", yayin: "Yayın", analiz: "Analiz" };
+export const TUR_SIMGE: Record<string, SimgeAdi> = { icerik: "video", yayin: "yayin", analiz: "gecmis" };
+
+export function TurEtiketi({ tur }: { tur: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-slate-700">
+      <span className="grid h-6 w-6 place-items-center rounded-md bg-lacivert/10 text-lacivert">
+        <Simge ad={TUR_SIMGE[tur] ?? "calistir"} className="h-3.5 w-3.5" />
+      </span>
+      {TUR_ADI[tur] ?? tur}
+    </span>
+  );
+}
+
+export const ADIM_ADI: Record<string, string> = {
+  konu: "Konu",
+  senaryo: "Senaryo",
+  dogrulama: "Doğrulama",
+  sahne_plani: "Sahne planı",
+  uretim: "Üretim",
+  seslendirme: "Seslendirme",
+  kurgu: "Kurgu",
+  onaya_sunma: "Onaya sunma",
+  yayin: "Yayın",
+  analiz: "Analiz",
+};
+
+/** Tamamlanan (veya atlanan) adım oranı. */
+export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string }[]; genis?: boolean }) {
+  const biten = adimlar.filter((a) => a.durum === "tamamlandi" || a.durum === "atlandi").length;
+  const hata = adimlar.some((a) => a.durum === "hata");
+  const oran = adimlar.length ? Math.round((biten / adimlar.length) * 100) : 0;
+  return (
+    <div className={`flex items-center gap-2 ${genis ? "w-full" : "w-32"}`} title={`${biten}/${adimlar.length} adım`}>
+      <div className={`h-2 flex-1 overflow-hidden rounded-full bg-slate-100 ${genis ? "h-2.5" : ""}`}>
+        <div className={`h-full rounded-full ${hata ? "bg-rose-400" : oran === 100 ? "bg-emerald-500" : "bg-amber"}`} style={{ width: `${oran}%` }} />
+      </div>
+      <span className="w-10 text-right text-xs tabular-nums text-slate-500">
+        {biten}/{adimlar.length}
+      </span>
+    </div>
+  );
+}
+
+export function Uyari({ tur = "uyari", children }: { tur?: "uyari" | "hata" | "basari" | "bilgi"; children: React.ReactNode }) {
+  const [renk, simge] = {
+    uyari: ["border-amber bg-amber-50 text-amber-900", "uyari"],
+    hata: ["border-rose-400 bg-rose-50 text-rose-900", "uyari"],
+    basari: ["border-emerald-400 bg-emerald-50 text-emerald-900", "tamam"],
+    bilgi: ["border-sky-300 bg-sky-50 text-sky-900", "saat"],
+  }[tur] as [string, SimgeAdi];
+  return (
+    <div role={tur === "hata" ? "alert" : "status"} className={`my-3 flex items-start gap-3 rounded-lg border-l-4 px-4 py-3 text-sm shadow-sm ${renk}`}>
+      <Simge ad={simge} className="mt-0.5 h-4 w-4 shrink-0" />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function Baslik({ children, alt, sag }: { children: React.ReactNode; alt?: React.ReactNode; sag?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-lacivert sm:text-2xl">{children}</h1>
+        {alt && <p className="mt-1 text-sm text-slate-500">{alt}</p>}
+      </div>
+      {sag}
+    </div>
+  );
+}
+
+export function IstatistikKarti({ ad, deger, simge, renk }: { ad: string; deger: number | string; simge: SimgeAdi; renk: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:gap-4 sm:p-4">
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg sm:h-11 sm:w-11 ${renk}`}>
+        <Simge ad={simge} className="h-5 w-5" />
+      </span>
+      <div>
+        <div className="text-2xl font-bold tabular-nums leading-none text-slate-900">{deger}</div>
+        <div className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{ad}</div>
+      </div>
+    </div>
+  );
+}
+
+export const kart = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
+export const dugme =
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-lacivert px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber disabled:cursor-not-allowed disabled:opacity-50";
+export const basariDugme =
+  "inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+export const tehlikeDugme =
+  "inline-flex items-center justify-center gap-2 rounded-lg border border-rose-300 bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50";
+export const ikincilDugme =
+  "inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+export const girdi =
+  "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-lacivert focus:ring-2 focus:ring-lacivert/20";
+
+/** Panel API'sine JSON isteği; hata olursa {kod, mesaj} ile Error fırlatır. */
+export async function api<T = any>(yol: string, init?: RequestInit): Promise<T> {
+  const y = await fetch(yol, { cache: "no-store", ...init, headers: { "content-type": "application/json", ...(init?.headers ?? {}) } });
+  const g = await y.json().catch(() => ({}));
+  if (!y.ok) throw Object.assign(new Error(g?.mesaj ?? `HTTP ${y.status}`), { kod: g?.kod });
+  return g as T;
+}
