@@ -1,3 +1,21 @@
 # seslendir servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+# Göreli yollar bu dosyanın klasörüne (araclar/seslendir/) göre çözülür.
+services:
+  seslendir:
+    build: .
+    working_dir: /app
+    # Üretilen dosyalar ana bilgisayarda kullanıcıya ait olsun (root değil).
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      # Sabit yazılmaz (sözleşme → "Test ayarları"); test: AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+    env_file:                     # yalnızca Azure yedeği için: AZURE_SPEECH_KEY, AZURE_SPEECH_REGION
+      - path: ../../.env
+        required: false
+    volumes:
+      - ../../veri:/app/veri
+      - ../../ayarlar.json:/app/ayarlar.json:ro
+      - ../../sozlesme:/app/sozlesme:ro    # şemalar ve sahte mod örnekleri
+    ports:
+      - "127.0.0.1:${SESLENDIR_PORT:-8103}:8000"   # Docker ağında: http://seslendir:8000
