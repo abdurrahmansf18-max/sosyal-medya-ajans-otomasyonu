@@ -1,0 +1,7 @@
+{"zaman": "2026-12-03T07:00:00Z", "tur": "baslangic", "mesaj": "İçerik çalıştırması başladı (2026-12-03-1)."}
+{"zaman": "2026-12-03T07:00:05Z", "tur": "adim", "adim": "konu", "ajan": "konu", "mesaj": "Konu ajanı çalışıyor."}
+{"zaman": "2026-12-03T07:00:35Z", "tur": "ajan_mesaji", "adim": "konu", "ajan": "konu", "mesaj": "Konu seçildi: Mıknatıslar neden birbirini iter?"}
+{"zaman": "2026-12-03T07:02:51Z", "tur": "arac_cagrisi", "adim": "uretim", "ajan": "orkestrator", "mesaj": "wan-uret işi başlatıldı (sahne 1).", "veri": {"arac": "wan-uret", "is_id": "is-51c2"}}
+{"zaman": "2026-12-03T07:30:00Z", "tur": "uyari", "adim": "uretim", "ajan": "orkestrator", "mesaj": "wan-uret işi 27 dakikadır sürüyor."}
+{"zaman": "2026-12-03T07:48:10Z", "tur": "hata", "adim": "uretim", "ajan": "orkestrator", "mesaj": "wan-uret işi (sahne 1) 45 dakika içinde bitmedi (ARAC_ZAMAN_ASIMI).", "veri": {"kod": "ARAC_ZAMAN_ASIMI"}}
+{"zaman": "2026-12-03T07:48:10Z", "tur": "bitis", "mesaj": "Çalıştırma hata ile bitti: ARAC_ZAMAN_ASIMI."}

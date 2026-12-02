@@ -1,0 +1,66 @@
+{
+  "calistirma_id": "2026-12-03-1",
+  "tur": "icerik",
+  "baslangic": "2026-12-03T07:00:00Z",
+  "bitis": "2026-12-03T07:48:10Z",
+  "durum": "hata",
+  "adimlar": [
+    {
+      "ad": "konu",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-03T07:00:00Z",
+      "bitis": "2026-12-03T07:00:35Z",
+      "cikti": "konu.json"
+    },
+    {
+      "ad": "senaryo",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-03T07:00:35Z",
+      "bitis": "2026-12-03T07:01:40Z",
+      "cikti": "senaryo.json"
+    },
+    {
+      "ad": "dogrulama",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-03T07:01:40Z",
+      "bitis": "2026-12-03T07:02:05Z",
+      "cikti": "dogrulama-1.json"
+    },
+    {
+      "ad": "sahne_plani",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-03T07:02:05Z",
+      "bitis": "2026-12-03T07:02:50Z",
+      "cikti": "sahne-plani.json"
+    },
+    {
+      "ad": "uretim",
+      "durum": "hata",
+      "baslangic": "2026-12-03T07:02:50Z",
+      "bitis": "2026-12-03T07:48:10Z",
+      "hata": {
+        "kod": "ARAC_ZAMAN_ASIMI",
+        "mesaj": "wan-uret işi (sahne 1) 45 dakika içinde bitmedi."
+      }
+    },
+    {
+      "ad": "seslendirme",
+      "durum": "tamamlandi",
+      "baslangic": "2026-12-03T07:02:55Z",
+      "bitis": "2026-12-03T07:03:05Z",
+      "cikti": "ses/anlatim.json"
+    },
+    {
+      "ad": "kurgu",
+      "durum": "atlandi"
+    },
+    {
+      "ad": "onaya_sunma",
+      "durum": "atlandi"
+    }
+  ],
+  "hata": {
+    "kod": "ARAC_ZAMAN_ASIMI",
+    "mesaj": "Üretim adımı başarısız: wan-uret işi (sahne 1) 45 dakika içinde bitmedi; video onaya sunulmadı."
+  }
+}

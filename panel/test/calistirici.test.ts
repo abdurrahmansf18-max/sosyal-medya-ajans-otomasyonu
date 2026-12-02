@@ -1,0 +1,113 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { calistir, calistirmalar, durumDosyadan, olayAkisi } from "../src/lib/calistirici";
+import { dogrula } from "../src/lib/sema";
+import { yayinBaslat } from "../src/lib/yayin";
+import { ortamKur, sahteCalistiriciBaslat, sseOku } from "./yardimci";
+
+let o: ReturnType<typeof ortamKur>;
+let sahte: Awaited<ReturnType<typeof sahteCalistiriciBaslat>>;
+const kayitlar = () => (existsSync(sahte.kayit) ? readFileSync(sahte.kayit, "utf8").trim().split("\n").filter(Boolean).map((s) => JSON.parse(s).govde) : []);
+const TEST_CALISTIRMALARI = ["2026-12-04-3", "2026-12-04-1", "2026-12-03-1", "2026-11-30-2", "2026-11-28-2"];
+
+beforeAll(async () => {
+  o = ortamKur();
+  sahte = await sahteCalistiriciBaslat(join(o.dizin, "veri"));
+});
+afterAll(() => sahte.durdur());
+beforeEach(() => {
+  o.ayarlariYonlendir(sahte.adres);
+  writeFileSync(o.listeYolu, readFileSync(join(process.env.SOZLESME_KLASORU!, "ornekler/onay-listesi.json")));
+});
+
+describe("Çalıştırmalar ve başlatma (sahte çalıştırıcı açık)", () => {
+  it("liste çalıştırıcıdan gelir ve test çalıştırmalarını doğru durumlarıyla içerir", async () => {
+    const { liste, calistirici } = await calistirmalar();
+    expect(calistirici.erisilebilir).toBe(true);
+    const durumlar = Object.fromEntries(liste.map((c) => [c.calistirma_id, c.durum]));
+    expect(durumlar).toMatchObject({
+      "2026-12-04-3": "calisiyor",
+      "2026-12-04-1": "onay_bekliyor",
+      "2026-12-03-1": "hata",
+      "2026-11-30-2": "tamamlandi",
+      "2026-11-28-2": "tamamlandi",
+    });
+    for (const c of liste) expect(dogrula("calistirma-durumu", c)).toBeNull();
+  });
+
+  it("içerik ve analiz: istek calistir-istegi şemasına uygun, tur doğru; yanıt calistir-yaniti", async () => {
+    const once = kayitlar().length;
+    const y1 = await calistir({ tur: "icerik", not: "robotik olsun" });
+    const y2 = await calistir({ tur: "analiz" });
+    for (const y of [y1, y2]) expect(dogrula("calistir-yaniti", y)).toBeNull();
+    const yeni = kayitlar().slice(once);
+    expect(yeni).toEqual([{ tur: "icerik", not: "robotik olsun" }, { tur: "analiz" }]);
+    for (const g of yeni) expect(dogrula("calistir-istegi", g)).toBeNull();
+  });
+
+  it("şemaya uymayan istek çalıştırıcıya gönderilmez (422)", async () => {
+    const once = kayitlar().length;
+    await expect(calistir({ tur: "baska" })).rejects.toMatchObject({ kod: "GECERSIZ_ISTEK", http: 422 });
+    await expect(calistir({ tur: "yayin" })).rejects.toMatchObject({ http: 422 }); // video_id yok
+    expect(kayitlar().length).toBe(once);
+  });
+});
+
+describe("Yayınla / Yeniden dene", () => {
+  it("onaylandi → Yayınla, yayin_hatasi → Yeniden dene: tur yayin ve doğru video_id gönderilir", async () => {
+    const once = kayitlar().length;
+    await yayinBaslat("v-2026-11-30-1");
+    await yayinBaslat("v-2026-11-27-1");
+    const yeni = kayitlar().slice(once);
+    expect(yeni).toEqual([
+      { tur: "yayin", video_id: "v-2026-11-30-1" },
+      { tur: "yayin", video_id: "v-2026-11-27-1" },
+    ]);
+    for (const g of yeni) expect(dogrula("calistir-istegi", g)).toBeNull();
+  });
+
+  it("bekliyor, reddedildi, yayinlandi ve listede olmayan video için yayın isteği gönderilmez", async () => {
+    const once = kayitlar().length;
+    for (const id of ["v-2026-12-04-1", "v-2026-11-29-1", "v-2026-11-28-1"]) {
+      await expect(yayinBaslat(id)).rejects.toMatchObject({ kod: "YAYINLANAMAZ", http: 409 });
+    }
+    await expect(yayinBaslat("v-yok")).rejects.toMatchObject({ kod: "VIDEO_BULUNAMADI" });
+    expect(kayitlar().length).toBe(once);
+  });
+});
+
+describe("Canlı olaylar (SSE)", () => {
+  it("bitmiş çalıştırma: geçmiş olaylar baştan, bitis sonrası akış kapanır", async () => {
+    const olaylar = await sseOku(await olayAkisi("2026-12-04-1", new AbortController().signal));
+    expect(olaylar.map((x) => x.tur)).toEqual(["baslangic", "adim", "ajan_mesaji", "arac_cagrisi", "arac_sonucu", "bitis"]);
+    for (const x of olaylar) expect(dogrula("olay", x)).toBeNull();
+  });
+
+  it("yeni çalıştırmanın olayları geldikçe akar (sahte çalıştırıcı adımları ilerletir)", async () => {
+    const { calistirma_id } = await calistir({ tur: "analiz" });
+    const olaylar = await sseOku(await olayAkisi(calistirma_id, new AbortController().signal), 10_000);
+    expect(olaylar[0].tur).toBe("baslangic");
+    expect(olaylar.at(-1).tur).toBe("bitis");
+    expect(olaylar.length).toBeGreaterThanOrEqual(5);
+    expect((await durumDosyadan(calistirma_id))?.durum).toBe("tamamlandi");
+  });
+
+  it("bilinmeyen çalıştırma → CALISTIRMA_BULUNAMADI", async () => {
+    await expect(olayAkisi("2026-01-01-9", new AbortController().signal)).rejects.toMatchObject({ kod: "CALISTIRMA_BULUNAMADI", http: 404 });
+    await expect(olayAkisi("../../etc", new AbortController().signal)).rejects.toMatchObject({ http: 404 });
+  });
+});
+
+describe("Sahte çalıştırıcı kapalıyken", () => {
+  it("panel çökmez: liste veri klasöründen, uyarı bilgisi; Çalıştır anlaşılır hata; olaylar dosyadan", async () => {
+    o.ayarlariYonlendir("http://127.0.0.1:9"); // kapalı port
+    const { liste, calistirici } = await calistirmalar();
+    expect(calistirici.erisilebilir).toBe(false);
+    expect(calistirici.hata).toMatch(/Çalıştırıcıya ulaşılamıyor/);
+    expect(liste.map((c) => c.calistirma_id)).toEqual(expect.arrayContaining(TEST_CALISTIRMALARI));
+    await expect(calistir({ tur: "icerik" })).rejects.toMatchObject({ kod: "CALISTIRICI_ERISILEMIYOR", http: 502 });
+    const olaylar = await sseOku(await olayAkisi("2026-12-03-1", new AbortController().signal));
+    expect(olaylar.map((x) => x.tur)).toEqual(["baslangic", "adim", "ajan_mesaji", "arac_cagrisi", "uyari", "hata", "bitis"]);
+  });
+});

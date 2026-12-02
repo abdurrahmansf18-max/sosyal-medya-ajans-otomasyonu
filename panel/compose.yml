@@ -1,3 +1,36 @@
 # panel servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+# Göreli yollar bu dosyanın klasörüne (panel/) göre çözülür.
+services:
+  panel:
+    build: .
+    image: sosyal-medya-ajans/panel:yerel
+    working_dir: /app
+    # Panelin yazdığı onay-listesi.json ve ayarlar.json ana bilgisayarda kullanıcıya ait kalsın.
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      # Sabit yazılmaz (sözleşme → "Test ayarları"); test: AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+    volumes:
+      - ../veri:/app/veri
+      - ../ayarlar.json:/app/ayarlar.json      # panel ayarlar ekranı için yazılabilir
+      - ../sozlesme:/app/sozlesme:ro           # şemalar (doğrulama)
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-3000}:3000"  # tarayıcıda http://127.0.0.1:3000 (yalnızca yerel bilgisayar)
+
+  # YALNIZCA TEST: orkestratör çalıştırıcısını taklit eder (servis adı "orkestrator" olamaz).
+  # Başlatma: AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose --profile test up -d panel sahte-calistirici
+  sahte-calistirici:
+    profiles: ["test"]
+    image: sosyal-medya-ajans/panel:yerel
+    build: .
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    command: ["node", "/opt/panel/sahte-calistirici/sunucu.ts"]
+    environment:
+      SAHTE_OLAY_SN: ${SAHTE_OLAY_SN:-1}   # sahte çalıştırmada olaylar arası süre (sn)
+    volumes:
+      - ../veri:/app/veri
+      - ../sozlesme:/app/sozlesme:ro
+    ports:
+      - "127.0.0.1:${SAHTE_CALISTIRICI_PORT:-8190}:8000"  # Docker ağında: http://sahte-calistirici:8000
