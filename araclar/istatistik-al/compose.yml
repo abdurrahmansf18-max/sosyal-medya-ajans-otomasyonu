@@ -1,3 +1,25 @@
 # istatistik-al servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+# Göreli yollar bu dosyanın klasörüne (araclar/istatistik-al/) göre çözülür.
+services:
+  istatistik-al:
+    build: .
+    working_dir: /app
+    # Üretilen dosyalar ana bilgisayarda kullanıcıya ait olsun (root değil).
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      # Sabit yazılmaz (sözleşme → "Test ayarları"); test: AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      # Bileşene özel, gizli olmayan ayarlar (sözleşme → "Bileşene özel ayarlar").
+      # Sistem kullanıcısı anahtarı graph.facebook.com'da çalışır (docs/arastirma/istatistik-al.md).
+      INSTAGRAM_GRAPH_URL: ${INSTAGRAM_GRAPH_URL:-https://graph.facebook.com}
+      INSTAGRAM_GRAPH_SURUM: ${INSTAGRAM_GRAPH_SURUM:-v27.0}
+    env_file:                     # INSTAGRAM_ACCESS_TOKEN (yalnızca gerçek mod için)
+      - path: ../../.env
+        required: false
+    volumes:
+      - ../../veri:/app/veri
+      - ../../ayarlar.json:/app/ayarlar.json:ro
+      - ../../sozlesme:/app/sozlesme:ro    # şemalar ve sahte mod örneği
+    ports:
+      - "127.0.0.1:${ISTATISTIK_AL_PORT:-8107}:8000"   # Docker ağında: http://istatistik-al:8000
