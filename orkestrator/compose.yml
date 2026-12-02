@@ -1,3 +1,33 @@
 # orkestrator servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+services:
+  orkestrator:
+    build:
+      context: ..
+      dockerfile: orkestrator/Dockerfile
+      target: calisma
+    image: sosyal-medya-ajans/orkestrator:yerel
+    user: "${UID:-1000}:${GID:-1000}"
+    init: true
+    working_dir: /app
+    restart: unless-stopped
+    environment:
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      # Yalnızca orkestratörün anahtarı verilir (kökteki .env'den); diğer araçların anahtarları bu konteynere girmez.
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      CLAUDE_MODELI: opus
+      # Aboneliği kullanmadan deneme: CLAUDE_KOMUTU=/opt/calistirici/sahte/sahte-claude.mjs
+      CLAUDE_KOMUTU: ${CLAUDE_KOMUTU:-claude}
+      # Varsayılan kilitli mod (dontAsk + ajans/.claude/settings.json izin listesi).
+      # Hocanın gösterdiği izinsiz mod yalnızca izole konteynerde seçenek: CLAUDE_IZIN_MODU=bypassPermissions
+      CLAUDE_IZIN_MODU: ${CLAUDE_IZIN_MODU:-dontAsk}
+      # Zamanlayıcı (cron biçimi, saat dilimi TZ; boşsa kapalı). Ör. ZAMANLAMA_ICERIK="0 9 * * *"
+      ZAMANLAMA_ICERIK: ${ZAMANLAMA_ICERIK:-}
+      ZAMANLAMA_ANALIZ: ${ZAMANLAMA_ANALIZ:-}
+      CALISTIRMA_EN_UZUN_DK: "180"
+      TZ: Europe/Istanbul
+    volumes:
+      - ../ajans:/app
+      - ../veri:/app/veri
+      - ../ayarlar.json:/app/ayarlar.json:ro
+      - ../sozlesme:/app/sozlesme:ro

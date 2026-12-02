@@ -52,4 +52,21 @@ veri/           Çalıştırma kayıtları (depoya girmez)
 
 ## Kurulum
 
-Kurulum ve çalıştırma adımları hazırlık aşamasında (orkestratör ortamı) eklenecek.
+Gerekenler: Docker ve Docker Compose (v2.20 veya üstü; `include` için). Yerel Wan ve görsel modeli için NVIDIA ekran kartı ve NVIDIA Container Toolkit. Bilgisayara başka bir şey kurulmaz; her şey Docker içinde çalışır.
+
+1. Depoyu klonlayın ve kökte veri klasörünü oluşturun: `mkdir -p veri`
+2. `.env.example` dosyasını `.env` olarak kopyalayın. `UID` ve `GID` değerlerini `id -u` ve `id -g` komutlarının çıktısıyla doldurun.
+3. Claude aboneliği anahtarını alın (tarayıcıyla bir kez giriş gerekir):
+   `docker compose run --rm -it orkestrator claude setup-token`
+   Çıkan anahtarı `.env` içinde `CLAUDE_CODE_OAUTH_TOKEN=` satırına yazın.
+4. Orkestratörü başlatın: `docker compose up -d orkestrator`
+
+Diğer servislerin (panel ve araçlar) kurulum adımları ilgili bileşenler eklendikçe buraya yazılacak.
+
+## Çalıştırma
+
+- **Panelden:** "Çalıştır" düğmesi.
+- **Terminalden tek komutla:** `docker compose exec orkestrator baslat icerik`. Komut çalıştırmayı başlatır ve olayları ekranda gösterir; sonrasında müdahale gerekmez. Yayın: `baslat yayin --video-id <video_id>`. Analiz: `baslat analiz`.
+- **Zamanlayıcıyla:** `.env` içine cron ifadesi yazın, sonra `docker compose up -d orkestrator` komutunu çalıştırın. Örnek: `ZAMANLAMA_ICERIK="0 10 * * *"` her gün 10:00'da bir içerik çalıştırması başlatır. `ZAMANLAMA_ANALIZ` de aynı biçimde kullanılır.
+
+Orkestratör varsayılan olarak **kilitli izin moduyla** çalışır: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçları kullanabilir ve yalnızca `veri/` klasörüne yazabilir. Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir (`CLAUDE_IZIN_MODU=bypassPermissions`). Ayrıntılar: `orkestrator/README.md`.
