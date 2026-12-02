@@ -1,0 +1,30 @@
+# İçerik kuralları
+
+## Konu
+
+- Alanlar: **matematik**, **robotik**, **bilim** (fizik, astronomi, insan bedeni ve beyin, yer bilimi, bilgisayar bilimi gibi). Kimya gibi ekibin alanından uzak konular seçilmez.
+- Alanlar dengeli dağılır: Son konularda en az işlenen alan önceliklidir.
+- Konu daha önce işlenmiş bir konuyu tekrar etmez (aynı kavramın farklı başlığı da tekrardır).
+- Konu tek bakışta gösterilebilen **tek bir kavramdır**.
+
+## Video ve senaryo
+
+- Toplam süre **5–20 sn** (hedef 12–18 sn). Sahne süreleri toplamı `toplam_sure`'ye eşittir.
+- **İlk sahne en fazla 5 sn** ve bir bakışta anlaşılan, dikkat çekici bir görseldir (pre-attentive: hareket, parlak renk, gerçek görüntü, şaşırtıcı ölçek). İlk 5 sn'de bir soru veya şaşırtıcı bilgi verilir. Sonraki sahneler açıklar (bilişsel).
+- 2–4 sahne. Sahne türleri:
+  - `threejs`: kavramı gösteren animasyon (mekanizma, oran, geometri, grafik). Sahnede **yazı yoktur**; Türkçe yazılar kurguda eklenir.
+  - `wan`: gerçekçi video. **Bir videoda en fazla bir wan sahnesi**, en fazla **5 sn**. Üretimi uzun sürer (yaklaşık 25 dk).
+  - `gorsel`: yapay zekâ görseli; kurguda yakınlaştırma efektiyle hareket kazanır.
+- Wan veya görsel sahnesi olan videolar Instagram'a yapay zekâ etiketiyle gönderilir (yayın aracı ekler).
+
+## Seslendirme
+
+- Türkçe, sade, konuşma dilinde.
+- **Sayılar, formüller ve birimler kelimeyle yazılır**; seslendirme metninde rakam ve sembol bulunmaz (ör. "dört tur", "metrenin onda biri", "pi sayısı").
+- Seslendirme videoya sığar: Bütün sahnelerin toplam kelime sayısı en fazla `toplam_sure × 2,5` (Türkçe ses saniyede yaklaşık iki kelime okur). Ses tek parça aktığı için sahne başına küçük taşmalar sorun değildir; her sahnenin metni kabaca kendi süresine denk gelmelidir.
+
+## Ekran yazısı, açıklama ve etiketler
+
+- Ekran yazısı kısa (en fazla beş kelime) ve Türkçedir.
+- Instagram açıklaması 1–3 kısa Türkçe cümledir; merak uyandıran bir soruyla başlayabilir, emoji kullanılabilir. Videoda olmayan bir iddia içermez.
+- 3–8 etiket. Her etiket `#` ile başlar ve boşluk içermez.

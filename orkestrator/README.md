@@ -22,9 +22,38 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 
 Çalıştırmalar **sırayla** yürütülür (abonelik limiti ve tek ekran kartı); aynı anda gelen başlatmalar kimliğini hemen alır ve sırada bekler (olay akışında uyarı görünür). Claude Code'un ham çıktısı hata ayıklama için `claude-akisi.jsonl` dosyasında tutulur (sözleşme dosyası değildir, panel okumaz).
 
+## `ajans` komutları (orkestratörün defter tutması)
+
+Orkestratör (Claude Code) durum, onay listesi ve hafıza dosyalarını bu komutlarla değiştirir. Kararları orkestratör verir; komutlar dosyaları atomik, şemaya uygun ve (onay listesinde) kilit kuralıyla yazar. Çıktı JSON'dur; çıkış kodu 0 başarılı, 1 hata, 3 araç işi sürüyor.
+
+| Komut | Ne yapar |
+|---|---|
+| `ajans adim <id> <adim> <calisiyor\|tamamlandi\|hata\|atlandi> [--cikti <yol>] [--hata-kod K --hata-mesaj M]` | Adım durumunu ve zamanlarını yazar |
+| `ajans durum <id> <onay_bekliyor\|tamamlandi\|hata> [--video-id V] [--hata-kod K --hata-mesaj M]` | Çalıştırmayı bitirir |
+| `ajans is <arac> <istek_dosyasi> [--bekle-sn N]` | İsteği şemayla doğrular (`mod`/`yayin_modu` varsa reddeder), işi başlatır, bitene veya süre dolana kadar sorgular |
+| `ajans is-bekle <arac> <is_id> [--bekle-sn N]` | Süren işi sorgulamaya devam eder |
+| `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
+| `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
+| `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
+| `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
+
+## Sahte araçlarla uçtan uca deneme
+
+Araçlar hazır olmadan orkestratörü baştan sona denemek için `sahte-araclar.mjs`, yedi aracın HTTP API'sini sözleşmedeki sahte mod davranışıyla sunar (örnek dosyaları kopyalar; istekleri şemayla doğrular; Wan işi `SAHTE_WAN_SN` saniye sürer). Test ayar kopyasında (`veri/ayarlar.test.json`) servis adresleri `http://localhost:8101` … `8107` yapılır ve servis şu komutla başlatılır:
+
+```bash
+# compose geçersiz kılma dosyasında:
+#   environment: { AYARLAR_DOSYASI: /app/veri/ayarlar.test.json }
+#   command: ["sh", "-c", "node /opt/calistirici/sahte/sahte-araclar.mjs & exec node /opt/calistirici/dist/index.js"]
+docker compose exec orkestrator baslat icerik
+```
+
+Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, kurgu 8105, instagram-yayinla 8106, istatistik-al 8107.
+
 ## İzinler (kilitli mod)
 
-- Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir.
+- Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Bash'te izinli komutlar: `ajans`, `python3 sozlesme/dogrula.py`, `node --check`, `curl`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir.
+- Bash kurallarında `Bash(önek:*)` biçimi öneki kelime sınırıyla eşler: `Bash(node --check:*)` çalışır, `Bash(node --check veri/:*)` çalışmaz (2.1.314'te denendi).
 - İzin listesi `--settings` ile verilir. Claude Code, proje klasörü "güvenilir" olarak işaretlenmedikçe `.claude/settings.json` içindeki izinleri yok sayıyor (2.1.314'te denendi); `--settings` ile verilen dosya ise uygulanıyor.
 - Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir: `.env` içine `CLAUDE_IZIN_MODU=bypassPermissions`. Konteynerde Claude anahtarı bulunduğu için varsayılan değildir.
 - Alt ajanlar sırayla, ön planda çalışır (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`). Claude Code'un kendi otomatik hafızası kapalıdır (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); ajans hafızası `veri/hafiza/` altındadır. Bash komutlarının zaman aşımı varsayılan 5 dk, en fazla 10 dk; uzun araç işleri (Wan ~25 dk) "iş başlat, durumunu sor" düzeniyle izlenir.

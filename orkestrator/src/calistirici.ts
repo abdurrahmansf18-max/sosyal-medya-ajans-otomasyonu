@@ -150,6 +150,7 @@ export class Calistirici {
       `Yeni çalıştırma: tur=${tur}, calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
     ];
     if (video_id) satirlar.push(`video_id=${video_id}.`);
+    satirlar.push(`Ayarlar dosyası: ${relative(this.y.ajansKlasoru, this.y.ayarlarDosyasi)}.`);
     if (not) satirlar.push(`Kullanıcı notu: ${not}`);
     satirlar.push(
       "durum.json çalıştırıcı tarafından oluşturuldu. CLAUDE.md'deki talimatlara göre bu çalıştırmayı baştan sona, " +

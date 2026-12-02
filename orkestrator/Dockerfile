@@ -34,10 +34,12 @@ WORKDIR /opt/calistirici
 COPY orkestrator/package.json orkestrator/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=derleme /opt/calistirici/dist ./dist
-# Aboneliği kullanmadan deneme için sahte Claude komutu (CLAUDE_KOMUTU ile seçilir).
-COPY orkestrator/test/sahte-claude.mjs ./sahte/sahte-claude.mjs
+# Deneme için: sahte Claude komutu (CLAUDE_KOMUTU ile seçilir) ve sözleşmedeki sahte mod davranışıyla yedi sahte araç.
+COPY orkestrator/test/sahte-claude.mjs orkestrator/test/sahte-araclar.mjs ./sahte/
+# baslat: terminalden tek komutla çalıştırma; ajans: orkestratörün defter tutma komutları
 RUN printf '#!/bin/sh\nexec node /opt/calistirici/dist/cli.js "$@"\n' > /usr/local/bin/baslat \
- && chmod +x /usr/local/bin/baslat ./sahte/sahte-claude.mjs \
+ && printf '#!/bin/sh\nexec node /opt/calistirici/dist/ajans-cli.js "$@"\n' > /usr/local/bin/ajans \
+ && chmod +x /usr/local/bin/baslat /usr/local/bin/ajans ./sahte/sahte-claude.mjs \
  && mkdir -p /home/ajans && chmod 1777 /home/ajans
 # HOME her UID için yazılabilir olsun (compose.yml ana bilgisayardaki UID/GID ile çalıştırır).
 ENV HOME=/home/ajans \
