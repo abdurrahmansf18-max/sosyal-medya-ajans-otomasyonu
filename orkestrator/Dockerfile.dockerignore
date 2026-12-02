@@ -1,0 +1,9 @@
+# Derleme bağlamı depo köküdür; yalnızca orkestratörün ihtiyaç duyduğu dosyalar girer.
+*
+!orkestrator/package.json
+!orkestrator/package-lock.json
+!orkestrator/tsconfig.json
+!orkestrator/vitest.config.mjs
+!orkestrator/src/**
+!orkestrator/test/**
+!sozlesme/**

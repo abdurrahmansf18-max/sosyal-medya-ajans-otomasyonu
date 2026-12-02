@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "allow": [
+      "Read(//app/**)",
+      "Glob",
+      "Grep",
+      "Write(//app/veri/**)",
+      "Edit(//app/veri/**)",
+      "Agent",
+      "Task",
+      "Bash(curl:*)",
+      "Bash(python3 sozlesme/dogrula.py:*)",
+      "Bash(python3 /app/sozlesme/dogrula.py:*)",
+      "Bash(mkdir veri/:*)",
+      "Bash(mkdir -p veri/:*)",
+      "Bash(rmdir veri/onay-listesi.kilit)",
+      "Bash(mv veri/:*)",
+      "Bash(cp veri/:*)",
+      "Bash(ls veri/:*)",
+      "Bash(jq:*)",
+      "Bash(date:*)",
+      "Bash(sleep:*)"
+    ],
+    "deny": [
+      "WebFetch",
+      "WebSearch",
+      "Bash(rm:*)",
+      "Bash(sudo:*)"
+    ]
+  }
+}
