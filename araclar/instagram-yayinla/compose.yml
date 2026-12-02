@@ -1,3 +1,28 @@
 # instagram-yayinla servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+# Göreli yollar bu dosyanın klasörüne (araclar/instagram-yayinla/) göre çözülür.
+# Tünel için ayrı servis yoktur: cloudflared bu konteynerin içinde yalnızca gerçek yayın sırasında
+# çalışır ve yalnızca yayınlanan videoyu sunan iç sunucuya (127.0.0.1) yönlenir.
+services:
+  instagram-yayinla:
+    build: .
+    working_dir: /app
+    # Üretilen dosyalar ana bilgisayarda kullanıcıya ait olsun (root değil).
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      # Sabit yazılmaz (sözleşme → "Test ayarları"); test: AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      # Bileşene özel, gizli olmayan ayarlar (sözleşme → "Bileşene özel ayarlar").
+      # Sistem kullanıcısı anahtarı graph.facebook.com'da çalışır (docs/arastirma/instagram-yayinla.md).
+      INSTAGRAM_GRAPH_URL: ${INSTAGRAM_GRAPH_URL:-https://graph.facebook.com}
+      INSTAGRAM_GRAPH_SURUM: ${INSTAGRAM_GRAPH_SURUM:-v27.0}
+      TUNEL_PROTOKOLU: ${TUNEL_PROTOKOLU:-http2}
+    env_file:                     # INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN (yalnızca gerçek mod için)
+      - path: ../../.env
+        required: false
+    volumes:
+      - ../../veri:/app/veri
+      - ../../ayarlar.json:/app/ayarlar.json:ro
+      - ../../sozlesme:/app/sozlesme:ro    # şemalar
+    ports:
+      - "127.0.0.1:${INSTAGRAM_YAYINLA_PORT:-8106}:8000"   # Docker ağında: http://instagram-yayinla:8000
