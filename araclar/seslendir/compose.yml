@@ -18,4 +18,4 @@ services:
       - ../../ayarlar.json:/app/ayarlar.json:ro
       - ../../sozlesme:/app/sozlesme:ro    # şemalar ve sahte mod örnekleri
     ports:
-      - "127.0.0.1:${SESLENDIR_PORT:-8103}:8000"   # Docker ağında: http://seslendir:8000
+      - "127.0.0.1:${SESLENDIR_PORT:-8104}:8000"   # Docker ağında: http://seslendir:8000

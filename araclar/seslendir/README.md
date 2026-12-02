@@ -2,7 +2,7 @@
 
 Senaryonun anlatım metnini Türkçe sese (MP3) çevirir ve her kelimenin seste başladığı/bittiği zamanı verir. Kelime zamanları kurgu aracında altyazıyı sesle eş zamanlı yapmak için kullanılır.
 
-- Python + FastAPI, Docker'da **8000** portu. Docker ağında: `http://seslendir:8000`; ana bilgisayarda yalnızca `127.0.0.1:8103` (`SESLENDIR_PORT` ile değiştirilebilir).
+- Python + FastAPI, Docker'da **8000** portu. Docker ağında: `http://seslendir:8000`; ana bilgisayarda yalnızca `127.0.0.1:8104` (`SESLENDIR_PORT` ile değiştirilebilir).
 - API ve dosya biçimleri: `sozlesme/README.md` → "Araçların ortak HTTP API'si". İstek şeması `seslendir-istegi`, sonuç şeması `ses-sonucu`.
 
 ## Başlatma ve test
@@ -17,7 +17,7 @@ docker compose up -d --build seslendir
 docker compose run --rm --no-deps -w /opt/seslendir seslendir python -m pytest -v
 
 # Sağlık
-curl -s 127.0.0.1:8103/saglik
+curl -s 127.0.0.1:8104/saglik
 ```
 
 Testte sağlayıcıyı değiştirmek için kökteki `ayarlar.json` değiştirilmez; test kopyası kullanılır (sözleşme → "Test ayarları"):
@@ -68,7 +68,7 @@ Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte
 |---|---|---|
 | `AYARLAR_DOSYASI` | Hayır | Ayar dosyası yolu, varsayılan `/app/ayarlar.json` (compose: `${AYARLAR_DOSYASI:-/app/ayarlar.json}`) |
 | `SOZLESME_KLASORU` | Hayır | Şemalar ve sahte mod örnekleri, varsayılan `/app/sozlesme` (salt okunur bağlanır) |
-| `SESLENDIR_PORT` | Hayır | Ana bilgisayardaki port, varsayılan `8103` |
+| `SESLENDIR_PORT` | Hayır | Ana bilgisayardaki port, varsayılan `8104` |
 | `UID`, `GID` | Hayır | Konteyner kullanıcısı (kökteki `.env`), varsayılan `1000` |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | **Evet** | Yalnızca Azure yedeği için, `.env` içinde. Yanıtlarda ve kayıtlarda yazılmaz |
 
