@@ -27,3 +27,5 @@ services:
       retries: 3
 volumes:
   gorsel-modeller:
+    # Sabit ad: deneme ve asıl yığın aynı indirilmiş modeli kullanır (Wan'daki WAN_MODEL_VOLUME gibi).
+    name: ${GORSEL_MODEL_VOLUME:-gorsel-uret-modeller}

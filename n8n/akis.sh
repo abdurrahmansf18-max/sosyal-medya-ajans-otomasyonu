@@ -11,6 +11,7 @@ calistir() { $DC exec -T n8n sh -c "$1" 2>&1 | grep -v '^\[license SDK\]' || tru
 
 case "${1:-}" in
   ice-aktar)
+    $DC exec -T n8n node /n8n-betikler/akislar.mjs denetle /akislar
     calistir "n8n import:workflow --separate --input=/akislar"
     for id in $($DC exec -T n8n node /n8n-betikler/akislar.mjs etkinler /akislar); do
       calistir "n8n publish:workflow --id=$id"
@@ -21,6 +22,7 @@ case "${1:-}" in
   disa-aktar)
     calistir "rm -rf /tmp/akislar-ham /tmp/akislar-disa && n8n export:workflow --all --separate --output=/tmp/akislar-ham/ && node /n8n-betikler/akislar.mjs duzenle /tmp/akislar-ham /tmp/akislar-disa"
     $DC cp n8n:/tmp/akislar-disa/. n8n/akislar/
+    $DC exec -T n8n node /n8n-betikler/akislar.mjs denetle /tmp/akislar-disa || echo "UYARI: Yukarıdaki HTTP kutularında yanıt biçimini JSON yapın (Türkçe harfler bozulur)."
     echo "Depoya yazıldı: n8n/akislar/ (değişiklikleri git diff ile görün)"
     ;;
   yedekle)

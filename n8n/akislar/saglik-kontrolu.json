@@ -80,7 +80,12 @@
         "method": "GET",
         "url": "={{ $json.adres }}/saglik",
         "options": {
-          "timeout": 5000
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         }
       },
       "id": "9602baf5-2bc6-5d97-8030-0a3a207838d8",

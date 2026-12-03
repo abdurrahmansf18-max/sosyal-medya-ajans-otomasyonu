@@ -74,7 +74,7 @@ n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_
 | Araç işi → "Ayarlar" | `yeniden_deneme` (1) | Araç hata verirse kaç kez yeniden deneneceği (Yayın'da bilerek 0: çift paylaşım olmasın) |
 | Araç işi → "Ayarlar" | `en_uzun_dk` (60) | Bir araç işinin en uzun süresi; aşılırsa hata |
 
-**Dokunmayın:** webhook yolları ve "Webhook" kutuları, "Girdi" kutuları, çalıştırıcıya giden adresler (`/n8n/...`), kutular arasındaki bağlantılar, Akış hatası akışı. Bunlar çalıştırıcı ve araçlarla sözleşmeye göre konuşur. Değişirse şef veya panel akışı başlatamaz ya da sonucunu alamaz.
+**Dokunmayın:** webhook yolları ve "Webhook" kutuları, "Girdi" kutuları, çalıştırıcıya giden adresler (`/n8n/...`), kutular arasındaki bağlantılar, Akış hatası akışı, HTTP kutularının **Options → Response → Response Format: JSON** ayarı. Bu ayar "Autodetect" olursa n8n yanıtın kodlamasını tahmin eder ve Türkçe harfleri bozar (ör. "dişli" yerine "di艧li"); `sh n8n/akis.sh ice-aktar` ve `disa-aktar` bunu denetler. Bunlar çalıştırıcı ve araçlarla sözleşmeye göre konuşur. Değişirse şef veya panel akışı başlatamaz ya da sonucunu alamaz.
 
 **Değişikliği kaydetme:**
 1. Editörde **Save**, sonra **Publish** (yayınlanmayan değişiklik çalışmaz).
