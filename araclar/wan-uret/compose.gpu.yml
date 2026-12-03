@@ -6,6 +6,10 @@ services:
       context: ./araclar/wan-uret
       dockerfile: Dockerfile.gpu
       target: ""
+    environment:
+      # 8 GB ekran kartında ilk adım, parçalanmış (ayrılmış ama boş) bellek yüzünden CUDA OOM veriyordu;
+      # genişleyebilen bölütlerle tepe 5,7 GB'de kalır (lider denemesi, 2026-12-03).
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
     deploy:
       resources:
         reservations:
