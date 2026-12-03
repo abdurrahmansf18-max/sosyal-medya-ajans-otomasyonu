@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Akış hatası\nÜretim ve kurgu, Onaya sunma, Yayın ve İstatistik akışlarının **hata akışıdır** (her akışın ayarlarında seçili). Bir kutu beklenmedik biçimde çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter; hiçbir çalıştırma \"çalışıyor\" durumunda kalmaz.\n\n**Dokunmayın.**",
-        "height": 230,
+        "content": "## Akış hatası\nHata akışı: Diğer akışlardan birinin bir kutusu çökerse çalıştırıcıya bildirir; çalıştırma gerekçeli hata ile biter.\n\nÜretim ve kurgu, Onaya sunma, Yayın ve İstatistik akışlarının **hata akışıdır** (her akışın ayarlarında seçili). Bir kutu beklenmedik biçimde çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter; hiçbir çalıştırma \"çalışıyor\" durumunda kalmaz.\n\n**Dokunmayın.**",
+        "height": 270,
         "width": 520
       },
       "id": "4007dd29-6efa-5681-a127-4bb39a5c2a51",

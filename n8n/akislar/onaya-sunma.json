@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Onaya sunma\nYayın ajanı paylaşım metnini yazdıktan sonra şef başlatır.\n1. Son videoyu bu metinle onay listesine **bekliyor** olarak ekler (kilitle; aynı anda panel de yazabilir).\n2. Konuyu konu geçmişine yazar.\n3. Hafızayı eşitler.\n\nHoca videoyu panelden onaylar veya reddeder.\n\n**Değiştirilebilir ayar yok.** Onaylanan metin sonradan değiştirilmez.",
-        "height": 300,
+        "content": "## Onaya sunma\nSon videoyu paylaşım metniyle onay listesine 'bekliyor' olarak ekler, konuyu konu geçmişine yazar, hafızayı eşitler. Şef başlatır (ajans akis onaya-sunma).\n\nYayın ajanı paylaşım metnini yazdıktan sonra şef başlatır.\n1. Son videoyu bu metinle onay listesine **bekliyor** olarak ekler (kilitle; aynı anda panel de yazabilir).\n2. Konuyu konu geçmişine yazar.\n3. Hafızayı eşitler.\n\nHoca videoyu panelden onaylar veya reddeder.\n\n**Değiştirilebilir ayar yok.** Onaylanan metin sonradan değiştirilmez.",
+        "height": 340,
         "width": 560
       },
       "id": "c54421e8-3889-5bc7-a12c-2c479cc19051",

@@ -51,10 +51,25 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 | Ekran | Yol | İçerik |
 |---|---|---|
 | Çalıştırmalar | `/calistirmalar` | Liste (kimlik, tür, durum, başlangıç/bitiş, `video_id`; 3 sn'de bir yenilenir). "Çalıştır": İçerik veya Analiz + isteğe bağlı not; yanıttaki `calistirma_id` gösterilir. Çalıştırıcıya ulaşılamazsa sayfa çökmez: liste veri klasöründen gösterilir, uyarı görünür, "Çalıştır" anlaşılır hata verir. |
-| Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Adımlar (durum, başlangıç, süre, çıktı, hata), çalıştırmanın hata kodu ve mesajı. `durum.json` 2 sn'de bir yeniden okunur. Olaylar canlı akar (SSE; çalıştırıcı yoksa `olaylar.jsonl`'den). |
+| Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Adımlar (durum, **yürüten**: şef, n8n akışı ya da çalıştırıcı; başlangıç, süre, çıktı, hata), çalıştırmanın hata kodu ve mesajı. `durum.json` 2 sn'de bir yeniden okunur. Olaylar canlı akar (SSE; çalıştırıcı yoksa `olaylar.jsonl`'den); her olayın **kaynağı** rozetle görünür (Şef, alt ajan adı, `n8n · <akış>`, Çalıştırıcı) ve olaylar kaynağa göre süzülebilir. Kaynak, olayın `ajan` ve `veri.akis` alanlarından gelir (sözleşme → "Orkestratör ↔ n8n"); bu alanlar olmayan eski çalıştırmalarda adımın yürüteni "—" görünür. |
 | Onay | `/onay` | Yalnızca `bekliyor` videolar: oynatıcı, başlık, açıklama, etiketler. Karar veren seçilir (`hoca` varsayılan, `lider-test`, ya da ad yazılır); not isteğe bağlı. "Onayla" / "Reddet". |
 | Geçmiş | `/gecmis` | Bütün videolar, duruma göre filtre; karar veren, zaman, ret notu, Instagram bağlantısı, yayın hata mesajı, "video bulunamadı" uyarısı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (başka durumda düğme yok). Geçmiş çalıştırmalar ve ayrıntılarına bağlantı. |
+| Akışlar | `/akislar` | n8n akışları (sabit işler): Türkçe adı, ne yaptığı (akışın başındaki notun ilk satırı), etkin / kapalı, kim başlatır, zamanlama (ör. "Her gün 10:00"), son beş çalışması (başarılı / hatalı / sürüyor, zaman, süre) ve her biri için **n8n'de aç** bağlantısı (akış kutular hâlinde açılır; çalışmalar n8n'deki yürütme görünümüne gider). 10 sn'de bir yenilenir. n8n'e ulaşılamazsa veya anahtar yoksa sayfa çökmez, uyarı gösterir; diğer ekranlar etkilenmez. |
 | Ayarlar | `/ayarlar` | `wan_uret.mod`, `wan_uret.yerel_model`, `gorsel_uret.mod`, `seslendir.saglayici`, `seslendir.varsayilan_ses`, `instagram.yayin_modu` (seçenekler doğrudan `ayarlar` şemasından) ve servis adresleri. |
+
+## n8n bağlantısı ("Akışlar" ekranı)
+
+Panel, akışları ve son çalışmalarını n8n'in API'sinden okur (yalnızca okuma). Gerekenler (`panel/compose.yml`, değerler kökteki `.env`'den):
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `N8N_API_KEY` | — | n8n editörü → **Settings → n8n API → Create an API key**; okuma yetkisi yeterli. Yalnızca `.env`'de tutulur, depoya girmez |
+| `N8N_ADRESI` | `http://n8n:5678` | Panel sunucusunun n8n'e ulaştığı Docker ağı adresi |
+| `N8N_EDITOR_ADRESI` | `http://127.0.0.1:<N8N_PORT>` | Tarayıcıda açılan editör adresi (bağlantılar) |
+
+Görünüşleri: `panel/ekran/akislar.png`, `ayrinti-icerik.png` (adımları ve olayları kimin yaptığı), `ayrinti-icerik-n8n-suzgec.png`, `n8n-kapali-akislar.png`.
+
+Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır bir uyarı gösterir. Bu durumda çalıştırmalar `N8N_ULASILAMIYOR` ile biter; panelin diğer ekranları çalışır.
 
 ## Panelin yazdığı dosyalar ve kurallar
 

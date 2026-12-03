@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Yayın\nPanelde \"Yayınla\" denince çalıştırıcı başlatır (Claude çalışmaz).\n- Yalnızca onay listesinde **onaylandi** veya **yayin_hatasi** olan video yayınlanır.\n- Onaysız videoda yayın başlatılmaz (`ONAY_YOK`); onay listesi değişmez.\n- Araç da aynı kontrolü kodla ayrıca yapar.\n\nYayın sonucunu (`yayinlandi` / `yayin_hatasi`) araç yazar.\n\n**Değiştirilebilir ayar yok.** Yayında yeniden deneme bilerek kapalıdır (\"Yayın işi\" kutusunda `yeniden_deneme: 0`); çift paylaşım olmasın diye. Hata alan yayın panelden yeniden denenir.",
-        "height": 320,
+        "content": "## Yayın\nOnaylı (veya yayını hata almış) videoyu Instagram'a yayınlar; onaysız videoda yayın başlatılmaz (ONAY_YOK). Çalıştırıcı başlatır; Claude çalışmaz.\n\nPanelde \"Yayınla\" denince çalıştırıcı başlatır (Claude çalışmaz).\n- Yalnızca onay listesinde **onaylandi** veya **yayin_hatasi** olan video yayınlanır.\n- Onaysız videoda yayın başlatılmaz (`ONAY_YOK`); onay listesi değişmez.\n- Araç da aynı kontrolü kodla ayrıca yapar.\n\nYayın sonucunu (`yayinlandi` / `yayin_hatasi`) araç yazar.\n\n**Değiştirilebilir ayar yok.** Yayında yeniden deneme bilerek kapalıdır (\"Yayın işi\" kutusunda `yeniden_deneme: 0`); çift paylaşım olmasın diye. Hata alan yayın panelden yeniden denenir.",
+        "height": 360,
         "width": 600
       },
       "id": "0f675a4a-2cf9-50a3-bbbd-0668bd56ecb3",

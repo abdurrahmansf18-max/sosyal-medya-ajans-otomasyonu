@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Araç işi (alt akış)\nBir aracın (ör. wan-uret) işini başlatır, **bitene kadar** belirli aralıklarla durumunu sorar. İş hata verirse ayarlı sayıda yeniden dener; yine olmazsa hatayı çağıran akışa döner.\n\n**Değiştirilebilir:** \"Ayarlar\" kutusu\n- `bekleme_sn`: iki sorgu arası (saniye)\n- `yeniden_deneme`: hata sonrası kaç kez yeniden denenir\n- `en_uzun_dk`: bir denemenin en uzun süresi\n\n**Dokunmayın:** Diğer kutular (çalıştırıcı ve araçlarla sözleşmeye göre konuşur).",
-        "height": 330,
+        "content": "## Araç işi (alt akış)\nAlt akış: bir araç işini başlatır, bitene kadar durumunu sorar; hata olursa ayarlı sayıda yeniden dener. Diğer akışlar çağırır.\n\nBir aracın (ör. wan-uret) işini başlatır, **bitene kadar** belirli aralıklarla durumunu sorar. İş hata verirse ayarlı sayıda yeniden dener; yine olmazsa hatayı çağıran akışa döner.\n\n**Değiştirilebilir:** \"Ayarlar\" kutusu\n- `bekleme_sn`: iki sorgu arası (saniye)\n- `yeniden_deneme`: hata sonrası kaç kez yeniden denenir\n- `en_uzun_dk`: bir denemenin en uzun süresi\n\n**Dokunmayın:** Diğer kutular (çalıştırıcı ve araçlarla sözleşmeye göre konuşur).",
+        "height": 370,
         "width": 560
       },
       "id": "40f78c69-1f50-5b84-b9e0-9f8caadbdcb0",

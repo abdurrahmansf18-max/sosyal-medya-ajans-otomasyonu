@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## İstatistik\nAnaliz çalıştırmasında çalıştırıcı başlatır.\n1. Onay listesinde **yayinlandi** olan gönderilerin kimliklerini toplar (gerçek modda sahte kimlikler hariç).\n2. `istatistik-al` ile istatistikleri `veri/istatistik/<tarih>.json` dosyasına yazdırır.\n3. Ardından çalıştırıcı yalnızca analiz ajanını başlatır; yorum ve konu önerileri ondan gelir.\n\nUygun gönderi yoksa analiz adımı **atlandi** olur ve Claude çalışmaz.\n\n**Değiştirilebilir ayar yok** (yeniden deneme: \"Araç işi\" → \"Ayarlar\").",
-        "height": 300,
+        "content": "## İstatistik\nYayınlanmış gönderilerin istatistiklerini istatistik-al ile toplar; uygun kayıt yoksa analiz adımını atlar. Çalıştırıcı analiz çalıştırmasında başlatır; yorumu analiz ajanı yapar.\n\nAnaliz çalıştırmasında çalıştırıcı başlatır.\n1. Onay listesinde **yayinlandi** olan gönderilerin kimliklerini toplar (gerçek modda sahte kimlikler hariç).\n2. `istatistik-al` ile istatistikleri `veri/istatistik/<tarih>.json` dosyasına yazdırır.\n3. Ardından çalıştırıcı yalnızca analiz ajanını başlatır; yorum ve konu önerileri ondan gelir.\n\nUygun gönderi yoksa analiz adımı **atlandi** olur ve Claude çalışmaz.\n\n**Değiştirilebilir ayar yok** (yeniden deneme: \"Araç işi\" → \"Ayarlar\").",
+        "height": 340,
         "width": 600
       },
       "id": "f7afe0c4-ff5e-54e9-9821-fdcb38fc6322",

@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Sağlık kontrolü\nAraçların ve çalıştırıcının ayakta olup olmadığını ve hangi modda çalıştığını gösterir.\n\n**Değiştirilebilir:** \"Servis adresleri\" kutusu (adresler `ayarlar.json` → `servisler` ile aynıdır).\n\nElle (\"Execute\" düğmesi) veya `GET http://n8n:5678/webhook/saglik-kontrolu` ile çalışır.",
-        "height": 220,
+        "content": "## Sağlık kontrolü\nAraçların ve çalıştırıcının /saglik uçlarını sorgular.\n\nAraçların ve çalıştırıcının ayakta olup olmadığını ve hangi modda çalıştığını gösterir.\n\n**Değiştirilebilir:** \"Servis adresleri\" kutusu (adresler `ayarlar.json` → `servisler` ile aynıdır).\n\nElle (\"Execute\" düğmesi) veya `GET http://n8n:5678/webhook/saglik-kontrolu` ile çalışır.",
+        "height": 260,
         "width": 520
       },
       "id": "160e5ed5-eb1b-5dd9-b53c-462722fe14d4",

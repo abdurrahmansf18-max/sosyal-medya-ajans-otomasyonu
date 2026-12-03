@@ -5,7 +5,12 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ADIM_ADI, api, Baslik, DurumRozeti, Ilerleme, kart, sure, TUR_ADI, TurEtiketi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
 import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
+
+function KaynakRozeti({ k }: { k: Kaynak }) {
+  return <span className={`h-fit w-fit shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${KAYNAK_RENGI[k.tur]}`}>{k.ad}</span>;
+}
 
 /** Zaman çizelgesindeki nokta rengi (canlı renk; rozet renginden koyu). */
 const OLAY_NOKTASI: Record<string, string> = {
@@ -37,6 +42,7 @@ export default function CalistirmaAyrintisi() {
   const [olaylar, setOlaylar] = useState<Olay[]>([]);
   const [akis, setAkis] = useState<"baglaniyor" | "canli" | "bitti" | "kopuk">("baglaniyor");
   const [sonGuncelleme, setSonGuncelleme] = useState<string>("");
+  const [suzgec, setSuzgec] = useState<KaynakTuru | "hepsi">("hepsi");
   const listeRef = useRef<HTMLOListElement>(null);
 
   // durum.json: 2 sn'de bir yeniden okunur; dosya değişince ekran kendiliğinden güncellenir.
@@ -92,6 +98,10 @@ export default function CalistirmaAyrintisi() {
     const l = listeRef.current;
     if (l) l.scrollTop = l.scrollHeight;
   }, [olaylar.length]);
+
+  const yurutenler = adimKaynaklari(olaylar);
+  const sayilar = olaylar.reduce<Record<string, number>>((s, o) => ((s[kaynak(o).tur] = (s[kaynak(o).tur] ?? 0) + 1), s), {});
+  const gorunen = suzgec === "hepsi" ? olaylar : olaylar.filter((o) => kaynak(o).tur === suzgec);
 
   if (durumHata && !durum) {
     return (
@@ -167,12 +177,13 @@ export default function CalistirmaAyrintisi() {
           <div className="mb-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <h2 className="border-b border-slate-100 px-5 py-3 font-semibold text-slate-800">Adımlar</h2>
             <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="w-12 px-5 py-2.5">#</th>
                   <th className="px-3 py-2.5">Adım</th>
                   <th className="px-3 py-2.5">Durum</th>
+                  <th className="px-3 py-2.5">Yürüten</th>
                   <th className="px-3 py-2.5">Başlangıç</th>
                   <th className="px-3 py-2.5">Süre</th>
                   <th className="px-5 py-2.5">Çıktı / hata</th>
@@ -193,6 +204,9 @@ export default function CalistirmaAyrintisi() {
                     <td className="px-3 py-3 font-semibold text-slate-800">{ADIM_ADI[a.ad] ?? a.ad}</td>
                     <td className="px-3 py-3">
                       <DurumRozeti durum={a.durum} />
+                    </td>
+                    <td className="px-3 py-3" data-testid={`yuruten-${a.ad}`}>
+                      {yurutenler[a.ad] ? <KaynakRozeti k={yurutenler[a.ad]} /> : <span className="text-slate-400">—</span>}
                     </td>
                     <td className="px-3 py-3 tabular-nums text-slate-600">{zaman(a.baslangic)}</td>
                     <td className="px-3 py-3 tabular-nums text-slate-600">{a.durum === "calisiyor" ? "sürüyor…" : sure(a.baslangic, a.bitis)}</td>
@@ -227,17 +241,34 @@ export default function CalistirmaAyrintisi() {
             {olaylar.length} olay
           </span>
         </div>
+        <div className="mb-3 flex flex-wrap gap-1.5 text-xs" role="group" aria-label="Olay kaynağı">
+          {(["hepsi", "sef", "alt_ajan", "n8n", "calistirici"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setSuzgec(t)}
+              aria-pressed={suzgec === t}
+              data-testid={`suzgec-${t}`}
+              className={`rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset transition ${suzgec === t ? "bg-lacivert text-white ring-lacivert" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"}`}
+            >
+              {t === "hepsi" ? "Hepsi" : KAYNAK_TURU_ADI[t]} ({t === "hepsi" ? olaylar.length : (sayilar[t] ?? 0)})
+            </button>
+          ))}
+        </div>
         <ol ref={listeRef} className="relative max-h-[30rem] overflow-y-auto pl-7 text-sm">
-          {olaylar.map((o, i) => (
+          {gorunen.map((o, i) => (
             <li key={i} className="relative flex flex-col gap-0.5 py-1.5 before:absolute before:-left-[0.85rem] before:top-0 before:bottom-0 before:w-0.5 before:bg-slate-200 sm:flex-row sm:gap-3" data-testid="olay">
               <span className={`absolute -left-[1.18rem] top-3 z-10 h-3 w-3 rounded-full ring-2 ring-white ${OLAY_NOKTASI[o.tur] ?? "bg-slate-400"}`} aria-hidden />
               <span className="shrink-0 font-mono text-xs leading-6 text-slate-400 sm:w-40">{zaman(o.zaman)}</span>
               <span className={`h-fit w-fit shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${OLAY_RENGI[o.tur] ?? "bg-slate-100"}`}>{o.tur}</span>
-              {o.adim && <span className="shrink-0 text-xs text-slate-500">[{ADIM_ADI[o.adim] ?? o.adim}{o.ajan ? ` · ${o.ajan}` : ""}]</span>}
+              <span data-testid="olay-kaynagi" className="contents">
+                <KaynakRozeti k={kaynak(o)} />
+              </span>
+              {o.adim && <span className="shrink-0 text-xs text-slate-500">[{ADIM_ADI[o.adim] ?? o.adim}]</span>}
               <span>{o.mesaj}</span>
             </li>
           ))}
-          {olaylar.length === 0 && <li className="py-4 text-center text-slate-500">Henüz olay yok.</li>}
+          {gorunen.length === 0 && <li className="py-4 text-center text-slate-500">{olaylar.length ? "Bu kaynaktan olay yok." : "Henüz olay yok."}</li>}
         </ol>
       </div>
     </div>
