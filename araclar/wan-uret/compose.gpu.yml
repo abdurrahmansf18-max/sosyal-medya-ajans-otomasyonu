@@ -1,0 +1,15 @@
+# Depo kökünde: docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml
+# -f yolları ilk Compose dosyasının (depo kökü) dizinine göredir.
+services:
+  wan-uret:
+    build:
+      context: ./araclar/wan-uret
+      dockerfile: Dockerfile.gpu
+      target: ""
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
