@@ -1,8 +1,9 @@
-# Yalnızca liderin bilgisayarında compose.yml üzerine eklenir.
+# Depo kökünde: docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml
+# -f yolları ilk Compose dosyasının (depo kökü) dizinine göredir.
 services:
   wan-uret:
     build:
-      context: .
+      context: ./araclar/wan-uret
       dockerfile: Dockerfile.gpu
       target: ""
     deploy:

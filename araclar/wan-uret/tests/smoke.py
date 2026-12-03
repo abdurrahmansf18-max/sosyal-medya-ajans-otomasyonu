@@ -16,9 +16,11 @@ p.add_argument("--local", action="store_true")
 p.add_argument("--missing-token", action="store_true")
 p.add_argument("--missing-image", action="store_true")
 p.add_argument("--image")
+p.add_argument("--kanit-klasoru", default="/app/veri/b1-kanit")
+p.add_argument("--calistirma-klasoru")
 args = p.parse_args()
 prefix = "uzak-" if args.real else "yerel-" if args.local else "eksik-token-" if args.missing_token else "eksik-gorsel-" if args.missing_image else ""
-root = Path("/app/veri/b1-kanit")
+root = Path(args.kanit_klasoru)
 
 def kaydet(ad, obj):
     atomik_yaz(root / (prefix + ad), (json.dumps(obj,ensure_ascii=False,indent=2)+"\n").encode())
@@ -35,6 +37,8 @@ with httpx.Client(base_url="http://localhost:8000", timeout=10) as c:
     if args.missing_token:
         assert not os.getenv("HF_TOKEN","").strip(), "Bu kanıt yalnızca HF_TOKEN yokken çalışır."
     req = json.loads((sozlesme()/"ornekler/calistirma/2026-12-04-1/istekler/sahne-1.json").read_text())
+    if args.calistirma_klasoru:
+        req["calistirma_klasoru"] = args.calistirma_klasoru
     if args.real or args.missing_token:
         req.update(mod="uzak",cikti_dosyasi="sahneler/sahne-1-uzak.mp4")
     if args.local:

@@ -91,6 +91,6 @@ def test_tani_hata_ozeti_sirlari_temizler(tmp_path,monkeypatch):
     tani.baslat(path)
     tani.kayit("hata",mesaj="No GPU available hf_mySecretABC Bearer otherSecret https://hf.space/?token=secret")
     text=path.read_text()
-    assert "No GPU available" in text
+    assert "No GPU available" not in text and '"mesaj"' not in text
     for secret in ("hf_mySecretABC","otherSecret","token=secret"):
         assert secret not in text

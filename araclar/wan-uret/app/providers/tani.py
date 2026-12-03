@@ -1,9 +1,10 @@
-"""Sadece izinli aşama/timing alanları; kimlik bilgisi ve temizlenmiş hata özeti kaydeder."""
+"""İş ömrüyle sınırlı tanı; ham metin, başlık veya kişisel veri kaydetmez."""
 import json
 import os
 import re
 import time
 import threading
+import stat
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +13,12 @@ _yol=None
 _t0=0.0
 _kilit=threading.Lock()
 ALANLAR={"sure_sn","durum","sira","kuyruk","adim","toplam","protokol","gradio","sinif","kod","bayt","mesaj"}
+MAX_BAYT = 64 * 1024
+METINLER = {
+    "durum": {"STARTING", "JOINING_QUEUE", "IN_QUEUE", "SENDING_DATA", "PROCESSING", "ITERATING", "PROGRESS", "FINISHED", "CANCELLED", "LOG", "PENDING", "[GIZLENDI]"},
+    "protokol": {"sse", "sse_v1", "sse_v2", "sse_v3", "ws", "bilinmiyor"},
+    "sinif": {"AppError", "ValueError", "RuntimeError", "ConnectError", "ReadError", "WriteError", "RemoteProtocolError", "ConnectTimeout", "ReadTimeout", "TimeoutError", "HTTPStatusError", "AuthenticationError", "AracHatasi"},
+}
 
 def baslat(yol):
     global _yol,_t0
@@ -25,6 +32,8 @@ def kayit(asama,**alanlar):
          "zaman":datetime.now(timezone.utc).isoformat()}
     token=os.getenv("HF_TOKEN","")
     for key,value in alanlar.items():
+        if key == "mesaj":
+            continue  # Ham sağlayıcı metni kişisel veri içerebilir; asla kaydedilmez.
         if key not in ALANLAR or not isinstance(value,(str,int,float,bool,type(None))):
             continue
         if isinstance(value,str):
@@ -32,11 +41,21 @@ def kayit(asama,**alanlar):
             value=re.sub(r"hf_[A-Za-z0-9]+","[GIZLENDI]",value)
             value=re.sub(r"(?i)bearer\s+\S+","Bearer [GIZLENDI]",value)
             value=re.sub(r"https?://\S+","[URL_GIZLENDI]",value)[:600]
+            if key == "gradio":
+                if not re.fullmatch(r"\d{1,3}\.\d{1,3}\.\d{1,3}", value): continue
+            elif key == "kod":
+                if not re.fullmatch(r"[A-Z_]{2,64}", value): continue
+            elif value not in METINLER.get(key, set()):
+                continue
         obj[key]=value
     try:
         with _kilit:
-            with _yol.open("a",encoding="utf-8") as f:
-                f.write(json.dumps(obj,ensure_ascii=False)+"\n")
+            line=(json.dumps(obj,ensure_ascii=False)+"\n").encode("utf-8")
+            fd=os.open(_yol,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NONBLOCK|os.O_NOFOLLOW,0o600)
+            with os.fdopen(fd,"ab") as f:
+                info=os.fstat(f.fileno())
+                if stat.S_ISREG(info.st_mode) and info.st_size+len(line) <= MAX_BAYT:
+                    f.write(line)
     except OSError:
         pass  # Tanı kaydı üretimin sonucunu değiştirmez.
 

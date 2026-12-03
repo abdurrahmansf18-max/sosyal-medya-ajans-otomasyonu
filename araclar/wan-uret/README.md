@@ -14,8 +14,8 @@ ayarlanır; varsayılan 1000:1000. GPU veya HF_TOKEN sahte başlangıç için ge
 
 ```bash
 export AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml up -d --build --wait wan-uret
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - < araclar/wan-uret/tests/smoke.py
+docker compose -f docker-compose.yml up -d --build --wait wan-uret
+docker compose -f docker-compose.yml exec -T wan-uret python - < araclar/wan-uret/tests/smoke.py
 ```
 
 Kök Compose include düzeninde `docker compose up wan-uret` de kullanılabilir.
@@ -83,9 +83,9 @@ Space kopyalama veya ücretli donanım açma çağrısı yoktur.
 
 ```bash
 export HF_SPACE=KingNish/wan2-2-fast
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml up -d --force-recreate wan-uret
+docker compose -f docker-compose.yml up -d --force-recreate wan-uret
 # İş başına yalnızca bir submit; otomatik GPU yeniden denemesi yapılmaz.
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - --real < araclar/wan-uret/tests/smoke.py
+docker compose -f docker-compose.yml exec -T wan-uret python - --real < araclar/wan-uret/tests/smoke.py
 ```
 
 Gerçek test hedefi `sahneler/sahne-1-uzak.mp4` seçilerek sahte kanıt korunur.
@@ -99,10 +99,10 @@ Diğer Space yalnızca I2V'dir ve zorunlu görsel ister:
 
 ```bash
 export HF_SPACE=zerogpu-aoti/wan2-2-fp8da-aoti-faster
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml up -d --force-recreate wan-uret
+docker compose -f docker-compose.yml up -d --force-recreate wan-uret
 # Önce örnek PNG'yi resmî örneği değiştirmeden çalışma klasörüne kopyalayın:
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python -c 'import shutil; shutil.copyfile("/app/sozlesme/ornekler/calistirma/2026-12-04-1/sahneler/sahne-3.png","/app/veri/calistirmalar/2026-12-04-1/baslangic.png")'
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - --real --image baslangic.png < araclar/wan-uret/tests/smoke.py
+docker compose -f docker-compose.yml exec -T wan-uret python -c 'import shutil; shutil.copyfile("/app/sozlesme/ornekler/calistirma/2026-12-04-1/sahneler/sahne-3.png","/app/veri/calistirmalar/2026-12-04-1/baslangic.png")'
+docker compose -f docker-compose.yml exec -T wan-uret python - --real --image baslangic.png < araclar/wan-uret/tests/smoke.py
 ```
 
 Her çağrıda canlı API imzası doğrulanır. Tanınmayan imza GPU submit öncesi reddedilir;
@@ -159,17 +159,18 @@ eksik modelde `YEREL_MODEL_YOK` verir, gizlice indirmez.
 
 ```bash
 export AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml -f araclar/wan-uret/compose.gpu.yml build wan-uret
+docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml config --quiet
+docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml build wan-uret
 # Yalnızca yeni/boş birim için, 1000:1000 değerini .env UID:GID ile eşleyin.
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml -f araclar/wan-uret/compose.gpu.yml run --rm --no-deps --user 0 --entrypoint sh wan-uret -c 'mkdir -p /modeller/hub && chown 1000:1000 /modeller /modeller/hub'
+docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml run --rm --no-deps --user 0 --entrypoint sh wan-uret -c 'mkdir -p "$HF_HUB_CACHE" && chown 1000:1000 /modeller "$HF_HUB_CACHE"'
 # Mevcut Wan modelinin indirmeden hazır olduğunu kontrol eder:
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml -f araclar/wan-uret/compose.gpu.yml run --rm --no-deps --entrypoint python wan-uret /opt/wan-uret/betikler/model_hazirla.py --model Wan2.2-TI2V-5B
+docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml run --rm --no-deps --entrypoint python wan-uret /opt/wan-uret/betikler/model_hazirla.py --model Wan2.2-TI2V-5B
 # YALNIZCA LİDER: FastWan eksikse açık indirme; snapshot hash'ini kaydedin.
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml -f araclar/wan-uret/compose.gpu.yml run --rm --no-deps --entrypoint python wan-uret /opt/wan-uret/betikler/model_hazirla.py --model FastWan2.2-TI2V-5B --indir
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml -f araclar/wan-uret/compose.gpu.yml up -d --wait wan-uret
+docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml run --rm --no-deps --entrypoint python wan-uret /opt/wan-uret/betikler/model_hazirla.py --model FastWan2.2-TI2V-5B --indir
+docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml up -d --wait wan-uret
 # Yalnızca test ayarını değiştirir; kök ayarlara yazmaz.
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python -c 'import json; from pathlib import Path; p=Path("/app/veri/ayarlar.test.json"); a=json.loads(p.read_text()); a["wan_uret"]={"mod":"yerel","yerel_model":"FastWan2.2-TI2V-5B"}; p.write_text(json.dumps(a),encoding="utf-8")'
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - --local < araclar/wan-uret/tests/smoke.py
+docker compose -f docker-compose.yml exec -T wan-uret python -c 'import json; from pathlib import Path; p=Path("/app/veri/ayarlar.test.json"); a=json.loads(p.read_text()); a["wan_uret"]={"mod":"yerel","yerel_model":"FastWan2.2-TI2V-5B"}; p.write_text(json.dumps(a),encoding="utf-8")'
+docker compose -f docker-compose.yml exec -T wan-uret python - --local < araclar/wan-uret/tests/smoke.py
 ```
 
 Yedek modele geçişte aynı ayar komutunda sadece `yerel_model` değerini
@@ -240,6 +241,11 @@ FastWan başarısızsa ayardan Wan yedeğini seçin; başarısız üretim otomat
 | HF_ZAMAN_ASIMI | SDK/iş/istemci süreç zaman sınırı. |
 | HF_URETIM_HATASI | Diğer Space/model hatası; ham hata dışarı verilmez. |
 | HF_YANIT_GECERSIZ | Video/alt süreç yanıtı/köken/boyut geçersiz. |
+| HF_DNS | DNS çözümlemesi başarısız. |
+| HF_BAGLANTI_REDDEDILDI | Uzak uç bağlantıyı reddetti. |
+| HF_BAGLANTI_KESILDI | Okuma/yazma/protokol sırasında bağlantı kesildi. |
+| HF_TLS | TLS kurulumu veya sertifika doğrulaması başarısız. |
+| HF_BAGLANTI | Diğer taşıma/bağlantı hatası; kota sayılmaz. |
 | YEREL_BAGIMLILIK_YOK | Hafif imajda yerel mod istenmiş. |
 | GPU_YOK | CUDA GPU bulunamadı. |
 | YEREL_MODEL_YOK | Model cache'te hazır değil; indirme yapılmadı. |
@@ -255,9 +261,9 @@ FastWan başarısızsa ayardan Wan yedeğini seçin; başarısız üretim otomat
 docker build --target test -t b1-wan-test araclar/wan-uret
 docker run --rm --network none --user 1000:1000 -v "$PWD/sozlesme:/app/sozlesme:ro" b1-wan-test
 docker run --rm --network none --user 1000:1000 -v "$PWD/sozlesme:/app/sozlesme:ro" b1-wan-test python sozlesme/dogrula.py
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - --missing-token < araclar/wan-uret/tests/smoke.py
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - --missing-image < araclar/wan-uret/tests/smoke.py
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml down
+docker compose -f docker-compose.yml exec -T wan-uret python - --missing-token < araclar/wan-uret/tests/smoke.py
+docker compose -f docker-compose.yml exec -T wan-uret python - --missing-image < araclar/wan-uret/tests/smoke.py
+docker compose -f docker-compose.yml down
 ```
 
 Pytest ağsızdır. Yerel SDK taklitleri gerçek model/8 GB kabul testi sayılmaz.
@@ -289,7 +295,7 @@ Dört lider testi ayrıca beklemektedir.
 GPU işi göndermeyen ön kontrol:
 
 ```bash
-docker compose -p b1-wan -f araclar/wan-uret/compose.yml exec -T wan-uret python - < araclar/wan-uret/betikler/uzak_teshis.py
+docker compose -f docker-compose.yml exec -T wan-uret python - < araclar/wan-uret/betikler/uzak_teshis.py
 ```
 
 Bu betik whoami sonucundan yalnızca geçerlilik/PRO bayrağını, Space metadata,
@@ -300,12 +306,25 @@ Kimlik adı, token ve HTTP başlıklarını göstermez; submit/predict çağırm
 ile sorgulanabilir. Mevcut token için endpoint erişimi bu çalışmada 200 idi;
 yetki yoksa yeni token/hesap veya ödeme otomatik oluşturulmaz.
 
-Üretim aşamaları `veri/b1-kanit/teshis/uretim-<benzersiz>.jsonl` dosyasına
-UTC zamanıyla yazılır: SDK başlatma, API keşfi, yerel submit, gerçek kuyruk HTTP,
-SSE okuyucusu/durum olayları, sonuç/indirme ve kapanış. Satırlar thread kilidiyle
-yazılır. Hata özeti HF_TOKEN, Bearer değeri ve URL temizliğinden sonra sınırlı
-uzunlukta kaydedilir; istemciye genel Türkçe hata döner. Tanı klasörü yazılamazsa
-geçici dizin kullanılır ve kayıt hatası üretimi değiştirmez.
+Güncel servis varsayılan `WAN_TANI=0` ile tanı dosyası veya `b1-kanit` oluşturmaz.
+`WAN_TANI=1` yalnızca işin özel geçici dizinindeki `hf-tani.jsonl` dosyasına yazar;
+başarı/hata sonrasında bu dizin silinir. İş başına en fazla 64 KiB, thread kilidi,
+0600 dosya izni ve symlink reddi uygulanır. İzinli sayısal alanlar ve sınırlı durum,
+sürüm, sınıf, hata kodları kaydedilir; ham hata, istem, HTTP başlığı ve kimlik yoktur.
+Tanı yazma hatası üretim sonucunu değiştirmez. Kalıcı test kanıtını yalnızca açıkça
+çalıştırılan `tests/smoke.py` ve teşhis betikleri oluşturur. Yeni kanıt dizini seçmek
+için smoke'a `--kanit-klasoru /app/veri/b1-kanit/yeni` verilebilir; teşhis betiği
+`WAN_KANIT_KLASORU` ortamını kabul eder ve kota/ücretsiz hesap/API uygunluğu arar.
+
+GPU override yalnızca **kök Compose üzerine** uygulanır; `-f` yolları ilk dosyaya
+görelidir. Aynı proje adını (`-p` kullanılıyorsa), `.env`, model birimi ve cache yolunu
+hazırlama/üretim/orkestratör için koruyun. Araç Compose'u ile GPU override'ı tek başına
+birleştirmeyin. PowerShell doğrulaması: `./araclar/wan-uret/betikler/compose_dogrula.ps1`.
+Bu betik tam normalize modelde servis/ağ/build/UID/GID/volume assertionları yapar;
+env_file sırlarını yazdırmaz. Docker Compose v5.8.1 ile doğrulanmıştır.
+
+İlk teslim `2352465` commit'iyle push edildi. Bu denetim düzeltmeleri bağımsız inceleme
+için çalışma ağacındadır; güncel sonuçlar [lider denetimi raporunda](LIDER-DENETIMI.md).
 
 `calisiyor` veya SDK `LOG` durumu modelin çıkarıma başladığını kanıtlamaz.
 GPU tahsisi yokken ilerleme yüzdesi model adımı olarak yorumlanmaz. Space'in

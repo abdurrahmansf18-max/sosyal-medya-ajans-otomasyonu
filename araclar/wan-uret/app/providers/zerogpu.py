@@ -2,12 +2,15 @@
 import os
 import re
 import time
+import socket
+import ssl
 from concurrent.futures import TimeoutError as JobTimeout
 from pathlib import Path
 from urllib.parse import urlparse, quote
 
 import httpx
 from gradio_client import Client, handle_file
+from gradio_client.exceptions import AppError, AuthenticationError
 from app.core import AracHatasi
 from app.providers import tani
 
@@ -22,15 +25,40 @@ def hata_cevir(exc):
     # Sağlayıcı metni yalnızca sınıflandırılır; yanıt ve loglara taşınmaz.
     status = getattr(getattr(exc, "response", None), "status_code", None)
     text = str(exc).lower()
+    # httpcore/httpx neden zincirindeki somut ağ hataları sunucu metninden önce gelir.
+    chain, seen = [], set()
+    current = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        chain.append(current)
+        current = current.__cause__ or current.__context__
+    if any(isinstance(e, socket.gaierror) for e in chain):
+        return AracHatasi("HF_DNS", "Hugging Face adresi DNS üzerinden çözülemedi.")
+    if any(isinstance(e, ssl.SSLError) for e in chain):
+        return AracHatasi("HF_TLS", "Hugging Face ile güvenli TLS bağlantısı kurulamadı.")
+    if any(isinstance(e, ConnectionRefusedError) for e in chain):
+        return AracHatasi("HF_BAGLANTI_REDDEDILDI", "Hugging Face bağlantıyı reddetti.")
+    if any(isinstance(e, (JobTimeout, httpx.TimeoutException)) for e in chain):
+        return AracHatasi("HF_ZAMAN_ASIMI", "Space bekleme veya bağlantı zaman sınırını aştı; iptal istendi.")
+    if any(isinstance(e, (httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError, ConnectionResetError)) for e in chain):
+        return AracHatasi("HF_BAGLANTI_KESILDI", "Hugging Face bağlantısı veri aktarımı sırasında kesildi.")
+    if any(isinstance(e, httpx.TransportError) for e in chain):
+        return AracHatasi("HF_BAGLANTI", "Hugging Face bağlantısı kurulamadı; ağ erişimini kontrol edin.")
+    if status in (401, 403) or isinstance(exc, AuthenticationError):
+        return AracHatasi("HF_YETKI", "Hugging Face erişimi reddetti; HF_TOKEN yetkisini kontrol edin.")
+    if status in (404, 503):
+        return AracHatasi("HF_SPACE_KAPALI", "Space bulunamadı, uyuyor veya kullanılamıyor.")
+    # Yalnızca Gradio'nun sunucu hata türünde içerik sınıflandırılır.
+    text = text if isinstance(exc, AppError) else ""
     if "no gpu was available" in text or "no gpu is available" in text:
         return AracHatasi("HF_GPU_MESGUL", "ZeroGPU ücretsiz GPU tahsis edemedi; otomatik tekrar yapılmadı.")
-    if status == 429 or any(x in text for x in ("quota", "gpu quota", "exceeded", "daily limit")):
+    if status == 429 or any(x in text for x in ("gpu quota exceeded", "quota exceeded", "daily limit exceeded")):
         return AracHatasi("HF_KOTA", "ZeroGPU ücretsiz kota/hız sınırı doldu; otomatik tekrar yapılmadı.")
     if status in (401, 403) or any(x in text for x in ("unauthorized", "authentication", "invalid token")):
         return AracHatasi("HF_YETKI", "Hugging Face erişimi reddetti; HF_TOKEN yetkisini kontrol edin.")
     if isinstance(exc, (JobTimeout, httpx.TimeoutException)):
         return AracHatasi("HF_ZAMAN_ASIMI", "Space bekleme veya bağlantı zaman sınırını aştı; iptal istendi.")
-    if status in (404, 503) or any(x in text for x in ("sleeping", "runtimeerror", "not found", "unavailable")):
+    if status in (404, 503) or any(x in text for x in ("space sleeping", "space unavailable", "space not found")):
         return AracHatasi("HF_SPACE_KAPALI", "Space bulunamadı, uyuyor veya kullanılamıyor.")
     return AracHatasi("HF_URETIM_HATASI", "Space çağrısı başarısız oldu; API ve Space durumunu kontrol edin.")
 
@@ -156,7 +184,7 @@ def uret_impl(istek, ayar, gorsel, gecici, ilerle):
         raise
     except Exception as exc:
         err=hata_cevir(exc)
-        tani.kayit("hata",kod=err.kod,sinif=type(exc).__name__,mesaj=str(exc))
+        tani.kayit("hata",kod=err.kod,sinif=type(exc).__name__)
         raise err from None
     finally:
         if job is not None:
@@ -176,25 +204,16 @@ def uret(istek, ayar, gorsel, gecici, ilerle):
     import sys
     if not os.getenv("HF_TOKEN", "").strip():
         raise AracHatasi("HF_TOKEN_YOK", "Uzak mod için HF_TOKEN .env içinde tanımlanmalı.")
-    import uuid
-    trace_root=Path.cwd() / "veri/b1-kanit/teshis"
-    try:
-        trace_root.mkdir(parents=True,exist_ok=True)
-    except OSError:
-        trace_root=gecici
-    trace=trace_root / ("uretim-"+uuid.uuid4().hex+".jsonl")
-    tani.baslat(trace)
-    tani.kayit("alt_surec_baslatma")
-    print("ZeroGPU tani kaydi: "+str(trace),flush=True)
+    # Tanı işin geçici dizininde kalır; iş temizliğiyle silinir, kanıt üretmez.
+    trace = gecici / "hf-tani.jsonl" if os.getenv("WAN_TANI", "0") == "1" else None
     payload = {"istek": istek, "gorsel": str(gorsel) if gorsel else None, "gecici": str(gecici),
-               "diagnostik":str(trace)}
+               "diagnostik":str(trace) if trace else None}
     ilerle(0.15)
     try:
         result = subprocess.run([sys.executable, "-m", "app.providers.zerogpu"],
             input=json.dumps(payload).encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             timeout=360, check=False)
     except subprocess.TimeoutExpired:
-        tani.kayit("alt_surec_zaman_asimi")
         raise AracHatasi("HF_ZAMAN_ASIMI", "Space işlemi 360 saniye sınırını aştı; istemci süreci durduruldu.") from None
     try:
         data = json.loads((gecici / "hf-sonuc.json").read_text("utf-8"))
@@ -212,7 +231,8 @@ if __name__ == "__main__":
     import sys
     payload = json.load(sys.stdin)
     gecici = Path(payload["gecici"])
-    if payload.get("diagnostik"): tani.baslat(payload["diagnostik"])
+    if payload.get("diagnostik") and os.getenv("WAN_TANI", "0") == "1":
+        tani.baslat(gecici / "hf-tani.jsonl")
     try:
         kaynak, uretici = uret_impl(payload["istek"], {}, Path(payload["gorsel"]) if payload["gorsel"] else None,
                                   gecici, lambda n: None)

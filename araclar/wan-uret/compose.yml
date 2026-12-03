@@ -12,6 +12,7 @@ services:
     environment:
       AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
       HF_SPACE: ${HF_SPACE:-KingNish/wan2-2-fast}
+      WAN_TANI: ${WAN_TANI:-0}
       HF_HOME: /modeller
       HF_HUB_CACHE: ${WAN_HUB_CACHE:-/modeller/hub}
       GRADIO_ANALYTICS_ENABLED: "False"

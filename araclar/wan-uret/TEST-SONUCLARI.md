@@ -1,8 +1,33 @@
 # B1 test sonuçları ve ZeroGPU teşhisi
 
+## Güncel durum — 3 Aralık 2026 lider denetimi
+
+**125 geçti, 0 başarısız**, 1 Starlette/AnyIO deprecation uyarısı; Docker ağsız,
+çıkış 0. Önceki imajın 99 testlik paketi değişikliklerden önce ayrıca **99/99** geçti.
+Güncel `origin/main` sözleşmesinin salt okunur kopyasında da **125/125** ve ortak
+doğrulama çıkış **0**. Kök Compose + GPU override hem dalda hem güncel main
+referansında assertionlardan geçti. Ana dal ve sözleşme dosyaları değiştirilmedi.
+
+Gerçek sahte HTTP smoke çıkış 0: 202 → calisiyor → tamamlandi, H.264,
+704×1280, 24 fps, 5,041667 sn; kaynak/kopya SHA-256 eşit. İzole gerçek HTTP
+başarı ve eksik-token hata işleri sonunda `veri/b1-kanit` yok.
+Varsayılan tanı kapalı; açık tanı 64 KiB/iş sınırıyla geçici dizindedir ve silinir.
+
+Tek gerçek uzak deneme 14:12:04–14:12:15 Türkiye saati,
+`is-99b217f60378413093ac8456d2dfed0c`: **HF_URETIM_HATASI**, smoke çıkış 1,
+video yok. Tanı kapalı olduğundan bu hatanın alt nedeni bilinmiyor; önceki
+GPU kapasite hatasının tekrarı olduğu varsayılmıyor. Ölçülen kota farkı
+4,952560 GPU-sn; ücretsiz hesap, overquotaUsed=0, ücretli çağrı/retry yok.
+**U1/U2 açık**, dört lider kabulü işaretlenmedi. Tarihsel calisiyor kanıtları korunur.
+
+İlk teslim **2352465** ile commit/push edildi. Bu denetim turunda commit/push/PR
+yapılmadı. [Bulgu tablosu, komutlar, dosyalar, kanıtlar ve PR/Issue taslakları](LIDER-DENETIMI.md).
+
+## Tarihsel kayıt — 2 Aralık ve önceki 3 Aralık denemesi
+
 2 Aralık 2026, `issue-11-wan-uret`, başlangıç HEAD `efec431`.
 Bu rapor önceki 90 testlik teslim raporunun güncel sürümüdür.
-Issue #11 ve altı yorumu yeniden kontrol edildi. Commit, push, merge ve PR yapılmadı.
+O tarihte Issue #11 ve altı yorumu kontrol edilmiş, henüz commit/push yapılmamıştı.
 Dört lider kabul maddesi işaretlenmedi.
 
 ## Sonuç ve somut dış engel
@@ -197,7 +222,8 @@ olarak ölçüldü; bu belgeye eklenen son bölümle artar.
 Çalışma ağacındaki bütün B1 teslimi: 31 dosya, mevcut compose.yml ve 30 yeni dosya.
 Bu teşhis turunda bunların sekizi yazıldı: zerogpu.py, tani.py, uzak_teshis.py,
 test_remote.py, test_gradio_sse_regression.py ve üç doküman.
-İlk implementasyon henüz commit edilmediğinden Git yeni dosyaları untracked gösterir.
+Bu tarihsel ölçümde ilk implementasyon henüz commit edilmemişti; sonradan `2352465`
+ile commit/push edildi. Aşağıdaki eski diff sayıları güncel çalışma ağacı sayıları değildir.
 `git diff --stat HEAD`: 1 file changed, 33 insertions(+), 3 deletions(-)
 (yalnızca mevcut Compose farkı; untracked dosyaları içermez).
 

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from gradio_client.exceptions import AppError
 
 from app import media
 from app.core import AracHatasi
@@ -108,10 +109,10 @@ def test_bozulan_imza_gpu_cagirmadan_reddedilir(client, istek, sdk):
     assert not sdk["cagrilar"]
 
 @pytest.mark.parametrize("exc,kod", [
-    (ValueError("No GPU was available after 60s. Subscribe to Hugging Face PRO"), "HF_GPU_MESGUL"),
-    (ValueError("GPU quota exceeded hf-deneme-token"), "HF_KOTA"),
-    (ValueError("Invalid token hf-deneme-token"), "HF_YETKI"),
-    (ValueError("Space unavailable hf-deneme-token"), "HF_SPACE_KAPALI"),
+    (AppError("No GPU was available after 60s. Subscribe to Hugging Face PRO"), "HF_GPU_MESGUL"),
+    (AppError("GPU quota exceeded hf-deneme-token"), "HF_KOTA"),
+    (AppError("Invalid token hf-deneme-token"), "HF_YETKI"),
+    (AppError("Space unavailable hf-deneme-token"), "HF_SPACE_KAPALI"),
     (ValueError("model failed hf-deneme-token"), "HF_URETIM_HATASI"),
     (httpx.ReadTimeout("hf-deneme-token"), "HF_ZAMAN_ASIMI"),
 ])
@@ -130,7 +131,7 @@ def test_http_hata_siniflandirmasi(status,kod):
 
 def test_space_baglanti_hatasi(client, istek, sdk):
     sdk["init_error"] = httpx.ConnectError("Space unavailable")
-    assert bitir(client, dict(istek, mod="uzak"))["hata"]["kod"] == "HF_SPACE_KAPALI"
+    assert bitir(client, dict(istek, mod="uzak"))["hata"]["kod"] == "HF_BAGLANTI"
 
 def test_job_timeout_iptali(client, istek, sdk, monkeypatch):
     sdk["error"] = hf.JobTimeout()

@@ -1,6 +1,42 @@
 # B1 Wan video üretimi araştırması
 
-Doğrulama: 2 Aralık 2026. Ağır modeller/GPU imajları indirilmedi veya çalıştırılmadı;
+## 3 Aralık 2026: resmî sağlayıcı karşılaştırması
+
+Kontrol tarihi bütün satırlar için **2026-12-03**. T2V: metinden video;
+I2V: başlangıç görselinden video. USD fiyatları aşağıdaki belirli model/çözünürlük
+içindir; vergi, tekrar deneme ve ek özellik maliyetleri hesaplara dahil değildir.
+Ücretli sağlayıcı hesabı açılmadı, API çağrısı yapılmadı ve çalışma koduna eklenmedi.
+
+| Sağlayıcı / kullanılabilen Wan | T2V / I2V | Fiyat ve birim | Örnek 5 sn | Ücretsiz kota ve koşul | Hesap/API gerekliliği ve resmî kaynak |
+|---|---|---|---|---|---|
+| WaveSpeed — Wan 2.2 T2V 480p ve I2V 480p A14B | Ayrı endpointlerle ikisi de var | 480p için 5 saniyelik birim 0,15 USD; süreyle orantılı | T2V ve I2V: 5/5 × 0,15 = **0,15 USD** | İncelenen güncel resmî belgelerde herkese garanti edilmiş ücretsiz Wan/API kotası doğrulanamadı; sıfır maliyet varsayılmaz | Hesap/organizasyon, çalıştırma yetkili API anahtarı ve yeterli kredi gerekir. Anahtarın etkinleşmesi için yükleme şart değil; faturalandırılan çağrı için bakiye gerekir. [T2V fiyat/parametreler](https://wavespeed.ai/docs/docs-api/wavespeed-ai/wan-2.2/t2v-480p), [I2V fiyat](https://wavespeed.ai/docs/docs-api/wavespeed-ai/wan-2.2/i2v-480p), [API başlangıç/koşullar](https://wavespeed.ai/docs/get-started-api). |
+| SiliconFlow — Wan2.2-T2V-A14B / Wan2.2-I2V-A14B | İkisi de var; 480p/720p | Resmî model duyurusunda **0,29 USD/video**. Güncel fiyat sayfasının bu okumada Wan satırı görünmediğinden bu tutar yayımlanmış model fiyatıdır; anlık konsol fiyatı doğrulanmış sayılmaz | Duyuruda T2V klibi 5 sn: **0,29 USD**. I2V süresi aynı kaynakta belirtilmediği için I2V 5 sn hesabı yapılmadı | Güncel genel fiyat sayfası başlangıç için **1 USD kredi** bildiriyor; yenilenen günlük ücretsiz Wan kotası veya kart/kimlik koşulu doğrulanmadı | Hesap ve Bearer API anahtarı; `Wan-AI/Wan2.2-T2V-A14B` / I2V model seçimi. [Model, fiyat ve 5 sn desteği](https://www.siliconflow.com/blog/wan-2-2-series-now-available-on-siliconflow-generate-stable-realistic-and-cinematic-videos), [güncel genel fiyat ve başlangıç kredisi](https://www.siliconflow.com/pricing). |
+| Alibaba Model Studio — wan2.2-t2v-plus / wan2.2-i2v-plus; ayrıca i2v-flash | Ayrı modellerle ikisi de var | Singapur / International: T2V-plus ve I2V-plus 480p **0,02 USD/sn**, 1080p **0,10 USD/sn**; I2V-flash 480p **0,015 USD/sn**, 720p **0,036 USD/sn** | Plus 480p: 5 × 0,02 = **0,10 USD**; plus 1080p **0,50 USD**; flash 480p **0,075 USD** | Güncel tabloda seçilen Wan2.2 satırları **None**; eski 50 sn promosyonu bu modellere uygulanmış gibi sunulmaz. Model/bölgeye göre başka satırların ücretsiz hakları farklıdır | Alibaba Cloud hesabı, Model Studio etkinleştirme, bölgeyle eşleşen API anahtarı/endpoint ve faturalama gerekir. [Güncel bölgesel fiyat/kota](https://www.alibabacloud.com/help/en/model-studio/model-pricing), [T2V model desteği](https://help.aliyun.com/en/model-studio/text-to-video-guide). |
+| fal — Wan 2.2 A14B T2V / I2V | Ayrı endpointlerle ikisi de var | T2V: 480p **0,04 USD/video-sn**, 580p **0,06 USD/video-sn**, 720p **0,08 USD/video-sn**; faturalama saniyesi 16 kare üzerinden. Bu satırdaki fiyat I2V'ye genellenmez | T2V 480p **0,20 USD**; 580p **0,30 USD**; 720p **0,40 USD**. I2V için bu incelemede ayrıca kesin fiyat hesabı yapılmadı | Her kullanıcı için sabit ücretsiz Wan kotası doğrulanamadı. Ücretsiz kredi/kupon süresi tahsise göre 1 hafta–1 yıl; dashboard koşulu geçerli | fal hesabı, API anahtarı ve kullanılabilir kredi gerekir. [T2V fiyatı](https://fal.ai/models/fal-ai/wan/v2.2-a14b/text-to-video), [I2V desteği](https://fal.ai/models/fal-ai/wan/v2.2-a14b/image-to-video), [kredi koşulları](https://fal.ai/docs/documentation/model-apis/faq). Her iki model sayfası **4 Ocak 2027 kaldırma** bildiriyor; kalıcı entegrasyon adayı sayılmaz. |
+
+Bu bilgiler satın alma teklifi değildir. Resmî kaynakta doğrulanamayan ücretsiz hak,
+anlık konsol fiyatı, kart/kimlik koşulu ve I2V süreleri tahmin edilmedi.
+
+## 3 Aralık güncel gerçek uzak durum
+
+Yeni tek kontrollü iş `is-99b217f60378413093ac8456d2dfed0c`,
+14:12:04–14:12:15 Türkiye saati, **HF_URETIM_HATASI** ile bitti; MP4 yok.
+Tanı kapalıydı; alttaki istisna/sağlayıcı mesajı kaydedilmediğinden bu sonucun
+GPU kapasite veya kota aşımı olduğu iddia edilmez. Ön kontrol token/API/SSE 200,
+ücretsiz hesap, RUNNING ZeroGPU gösterdi. Ölçülen kalan kota
+295,899288 → 290,946728 sn; fark **4,952560 GPU-sn**. Sıfır tüketim denmez;
+bu fark tek başına başarılı model çıkarımı kanıtı değildir. Ücretli tüketim/otomatik
+retry yoktur. U1/U2 açık, önceki `calisiyor` ve kapasite hata kayıtları korunur.
+Kanıt: `veri/b1-kanit/lider-denetimi/`; ayrıntılar
+[lider denetimi raporunda](../../araclar/wan-uret/LIDER-DENETIMI.md).
+
+Servis artık `b1-kanit` oluşturmaz. Bu klasör yalnızca açık test/teşhis betiklerinin
+kanıt hedefidir. Varsayılan kapalı `WAN_TANI`, açılırsa işin geçici dizininde sınırlı
+kayıt tutar ve iş sonunda silinir. Aşağıdaki eski tanı kayıt yolları geçmişe aittir.
+
+Güncel denetim: 3 Aralık 2026. Aşağıdaki 2 Aralık Space gözlemleri tarihsel kayıttır.
+İlk uygulama `2352465` ile commit/push edildi; denetim düzeltmeleri henüz commit edilmedi.
+Ağır modeller/GPU imajları indirilmedi veya çalıştırılmadı;
 ücretli servis çağrısı yapılmadı. Kodun test sonuçları
 [servis raporunda](../../araclar/wan-uret/TEST-SONUCLARI.md).
 
@@ -118,12 +154,12 @@ Bu görevde Space kodu/ağırlıkları kopyalanmadı ve alternatifte GPU üretim
 HF ve Space koşulları, lisans etiketinden ayrı olarak geçerlidir.
 Varsayılan eğitim yolu resmî Apache-2.0 modellerdir.
 
-## Ücretli alternatifler — yalnızca araştırma
+## 2 Aralık tarihsel alternatif incelemesi
 
 | Seçenek | Resmî bulgu | Kullanım |
 |---|---|---|
 | [Higgsfield fiyat listesi](https://higgsfield.ai/pricing.md) | 2 Aralık 2026 ABD aylık Starter 19 USD/270 kredi; Plus 59 USD/1.200 kredi (yıllık ödemede 45 USD/ay). Web sınırsız/ücretsiz hakları API/MCP/CLI'ye taşınmaz. Bölge/vergi değişebilir. | Hesap açılmadı, çağrı/entegrasyon yazılmadı. Web fiyatı API fiyatı gibi sunulmaz. |
-| [fal Wan 2.2 5B](https://fal.ai/models/fal-ai/wan/v2.2-5b/text-to-video) | Resmî sayfa 720p/24fps/en çok 5 sn tanımlar; 4 Ocak 2027'de kaldırma bildirimi var. Okunan sayfada doğrulanabilir dolar fiyatı görünmedi; rakam uydurulmadı. | Yalnızca bilgi; güncel API fiyatı ve model devamlılığı ayrıca incelenmeli. |
+| [fal Wan 2.2 5B](https://fal.ai/models/fal-ai/wan/v2.2-5b/text-to-video) | 2 Aralık okuması: 720p/24fps/en çok 5 sn; 4 Ocak 2027 kaldırma bildirimi. O okumada dolar fiyatı doğrulanamadı. | Tarihsel kayıt; aşağıdaki 3 Aralık karşılaştırması farklı A14B endpointlerini kapsar. |
 
 Bu servis ücretli sağlayıcı kodu içermez. Gelecekte başka bir sağlayıcı eklenirse
 ortak istek/sonuç şemaları korunmalı, API imzası resmî kaynaktan doğrulanmalıdır.
