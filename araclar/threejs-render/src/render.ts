@@ -1,0 +1,75 @@
+import {spawn,execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {mkdtemp,rm,readFile,writeFile,mkdir} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {AracHatasi,type Istek} from './core.js';
+const exec=promisify(execFile);
+export async function olc(path:string){
+ try{
+  const {stdout}=await exec('ffprobe',['-v','error','-count_frames','-show_streams','-show_format','-of','json',path],{timeout:20000,maxBuffer:1048576});
+  const raw=JSON.parse(stdout),v=raw.streams.find((s:any)=>s.codec_type==='video');
+  const [n,d]=v.avg_frame_rate.split('/').map(Number);
+  return {raw,genislik:v.width,yukseklik:v.height,fps:n/d,sure:Number(raw.format.duration),codec:v.codec_name,piksel:v.pix_fmt,kare:Number(v.nb_read_frames)};
+ }catch{throw new AracHatasi('MEDYA_HATASI','ffprobe metaveriyi okuyamadı.');}
+}
+export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=process.env){
+ const dir=await mkdtemp(join(tmpdir(),'b2-'));
+ try{
+  const result:any=await new Promise((resolve,reject)=>{
+   const child=spawn(process.execPath,[fileURLToPath(new URL('./worker.js',import.meta.url))],{
+    detached:true,stdio:['pipe','pipe','pipe'],env:{
+     PATH:process.env.PATH,HOME:dir,TMPDIR:dir,PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH,
+     RENDER_BACKEND:env.RENDER_BACKEND??'auto',FFMPEG_BIN:env.FFMPEG_BIN??'ffmpeg',
+     CHROMIUM_EXECUTABLE:env.CHROMIUM_EXECUTABLE??''
+    }
+   });
+   let done=false,buffer='',stage:NodeJS.Timeout;
+   const browsers=new Set<number>();
+   const kill=()=>{
+    // Playwright Chromium'u kendi detached grubunda açar; yalnızca worker grubunu öldürmek yetmez.
+    for(const pid of [child.pid!,...browsers]){try{process.kill(-pid,'SIGKILL');}catch{}}
+   };
+   const finish=(error?:Error,value?:any)=>{
+    if(done)return;done=true;clearTimeout(total);clearTimeout(stage);kill();
+    error?reject(error):resolve(value);
+   };
+   const arm=(ms:number)=>{clearTimeout(stage);stage=setTimeout(()=>finish(new AracHatasi('RENDER_ZAMAN_ASIMI','Sahne aşama zaman sınırını aştı.')),ms);};
+   const total=setTimeout(()=>finish(new AracHatasi('RENDER_ZAMAN_ASIMI','İş toplam zaman sınırını aştı.')),
+     Math.min(600000,Math.max(1000,Number(env.RENDER_TIMEOUT_MS)||180000)));
+   arm(15000);
+   child.on('error',()=>finish(new AracHatasi('TARAYICI_HATASI','Render alt süreci başlatılamadı.')));
+   child.on('exit',()=>{if(!done)finish(new AracHatasi('TARAYICI_HATASI','Render süreci beklenmeden kapandı.'));});
+   child.stderr.on('data',()=>{}); // Ham sahne/kütüphane çıktısı API'ye veya loga taşınmaz.
+   child.stdout.on('data',(data)=>{
+    buffer+=data.toString();
+    if(buffer.length>65536){finish(new AracHatasi('TARAYICI_HATASI','Alt süreç yanıt sınırını aştı.'));return;}
+    let i;
+    while((i=buffer.indexOf('\n'))>=0){
+     const line=buffer.slice(0,i);buffer=buffer.slice(i+1);
+     try{
+      const m=JSON.parse(line);
+      if(m.type==='process'&&Number.isInteger(m.pid)&&m.pid>1)browsers.add(m.pid);
+      if(m.type==='process_exit')browsers.delete(m.pid);
+      if(m.type==='stage')arm(m.ms);
+      if(m.type==='progress')progress(m.value);
+      if(m.type==='error')finish(new AracHatasi(m.kod,m.mesaj));
+      if(m.type==='done')finish(undefined,m.diagnostic);
+     }catch{finish(new AracHatasi('TARAYICI_HATASI','Alt süreç yanıtı okunamadı.'));}
+    }
+   });
+   child.stdin.on('error',()=>{});
+   child.stdin.end(JSON.stringify({r,kod,dir}));
+  });
+  const path=join(dir,'video.mp4'),meta=await olc(path);
+  if(meta.codec!=='h264'||meta.piksel!=='yuv420p'||meta.kare!==r.fps*r.sure||
+     meta.genislik!==r.genislik||meta.yukseklik!==r.yukseklik||meta.fps!==r.fps||Math.abs(meta.sure-r.sure)>1/r.fps)
+   throw new AracHatasi('VIDEO_SOZLESME_HATASI','Video istenen boyut/fps/süre/kare koşulunu sağlamadı.');
+  // Kanıt dosyası sözleşme sonuç JSON'una ek alan katmaz.
+  await mkdir('veri/b2-kanit/tanilar',{recursive:true});
+  const id=dir.split('/').pop()!;
+  await writeFile('veri/b2-kanit/tanilar/'+id+'.json',JSON.stringify({...result,metaveri:meta},null,2));
+  return {bytes:await readFile(path),meta,diagnostic:result};
+ }finally{await rm(dir,{recursive:true,force:true});}
+}

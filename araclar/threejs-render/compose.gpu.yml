@@ -1,0 +1,7 @@
+# Yalnızca liderin NVIDIA Container Toolkit kurulu makinesinde kullanılır.
+services:
+  threejs-render:
+    gpus: all
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: graphics,utility,display
+      RENDER_BACKEND: ${RENDER_BACKEND:-auto}
