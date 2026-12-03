@@ -1,0 +1,19 @@
+# Depo kökünde docker-compose.yml üzerine yalnızca liderin bilgisayarında eklenir.
+# -f içindeki yollar ilk dosyanın (depo kökü) dizinine göre çözülür.
+services:
+  gorsel-uret:
+    build:
+      context: ./araclar/gorsel-uret
+      dockerfile: Dockerfile.gpu
+      target: ""
+    environment:
+      YEREL_MODEL_YOLU: /modeller/Z-Image-Turbo
+      HF_HOME: /modeller/hf
+      CUBLAS_WORKSPACE_CONFIG: :4096:8
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

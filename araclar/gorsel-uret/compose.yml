@@ -1,3 +1,29 @@
 # gorsel-uret servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+services:
+  gorsel-uret:
+    build:
+      context: .
+      target: runtime
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      UZAK_SAGLAYICI: ${UZAK_SAGLAYICI:-cloudflare}
+    volumes:
+      - ../../veri:/app/veri
+      - ../../ayarlar.json:/app/ayarlar.json:ro
+      - ../../sozlesme:/app/sozlesme:ro
+      - gorsel-modeller:/modeller
+    ports:
+      - "127.0.0.1:${GORSEL_URET_PORT:-8103}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/saglik', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  gorsel-modeller:
