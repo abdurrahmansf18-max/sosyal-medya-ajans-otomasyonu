@@ -28,7 +28,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 | `ajans adim <id> <adim> hata --hata-kod <KOD> --hata-mesaj "<metin>"` | Adımı hatayla bitirir |
 | `ajans durum <id> onay_bekliyor\|tamamlandi` | Çalıştırmayı bitirir (`onay_bekliyor`'da `video_id` = `v-<id>`) |
 | `ajans durum <id> hata --hata-kod <KOD> --hata-mesaj "<metin>"` | Çalıştırmayı hatayla bitirir |
-| `ajans akis <akis> <id>` | n8n akışını başlatır ve bitene kadar (en fazla ~4,5 dk) bekler. Çıkış 0: tamamlandı; 1: hata (`kod`, `hata`); 3: sürüyor |
+| `ajans akis <akis> <id>` | n8n akışını başlatır ve bitene kadar (en fazla ~4,5 dk) bekler. Çıkış 0: tamamlandı; 1: hata (akış hata verdiyse `hata.kod` / `hata.mesaj`, akış hiç başlatılamadıysa `kod` / `hata`); 3: sürüyor |
 | `ajans akis-bekle <akis_is_id>` | Süren akışı beklemeye devam eder (çıkış kodları aynı). Uzun akışlarda (Wan ~25 dk) çıkış 3 geldikçe yeniden çağır |
 
 ### n8n akışları (sabit işler)
@@ -66,7 +66,7 @@ Senin adımlarında (`konu`, `senaryo`, `dogrulama`, `sahne_plani`, `onaya_sunma
 5. **Three.js sahne kodları:** Sahne planında `arac` değeri `threejs-render` olan her sahne için `threejs` ajanı, istek dosyasındaki `sahne_kodu_dosyasi` yoluna sahne kodunu yazar (`<K>/sahneler/sahne-<n>.js`).
 6. **Üretim ve kurgu (n8n):** `ajans akis uretim-ve-kurgu <id>`. Çıkış 3 geldikçe `ajans akis-bekle <akis_is_id>`. Bitince:
    - Çıkış 0: `<K>/son-video.json` (şema `son-video`), `<K>/ses/anlatim.json` (şema `ses-sonucu`) ve sahne sonuçlarını doğrula, içerik denetimini yap (aşağıda).
-   - Çıkış 1: Yanıttaki `hata.kod` ve `hata.mesaj` ile **bitir** (`hata`). Akış ilgili adımı zaten `hata` yaptı.
+   - Çıkış 1: Yanıttaki hata koduyla ve mesajıyla **bitir** (`hata`); akış başlatılamadıysa önce "Hata yönetimi" → n8n kuralını uygula. Akış ilgili adımı zaten `hata` yaptı.
 7. **onaya_sunma:**
    - `yayin` ajanı (içerik modu) → `<K>/paylasim-metni.json` (şema `paylasim-metni`). Girdiler: `<K>/senaryo.json`, `<K>/sahne-plani.json`.
    - `ajans akis onaya-sunma <id>` (onay kaydı bu son metinle oluşur; onaydan sonra metin değişmez; konu geçmişi de güncellenir).

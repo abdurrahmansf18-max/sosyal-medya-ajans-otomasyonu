@@ -21,9 +21,6 @@ services:
       # Varsayılan kilitli mod (dontAsk + ajans/.claude/settings.json izin listesi).
       # Hocanın gösterdiği izinsiz mod yalnızca izole konteynerde seçenek: CLAUDE_IZIN_MODU=bypassPermissions
       CLAUDE_IZIN_MODU: ${CLAUDE_IZIN_MODU:-dontAsk}
-      # Zamanlayıcı (cron biçimi, saat dilimi TZ; boşsa kapalı). Ör. ZAMANLAMA_ICERIK="0 9 * * *"
-      ZAMANLAMA_ICERIK: ${ZAMANLAMA_ICERIK:-}
-      ZAMANLAMA_ANALIZ: ${ZAMANLAMA_ANALIZ:-}
       CALISTIRMA_EN_UZUN_DK: "180"
       # Sabit işlerin akışları (n8n/README.md); ulaşılamazsa çalıştırma N8N_ULASILAMIYOR ile biter.
       N8N_ADRESI: ${N8N_ADRESI:-http://n8n:5678}

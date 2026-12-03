@@ -1,0 +1,108 @@
+{
+  "id": "AkisHatasi",
+  "name": "Akış hatası",
+  "description": "Hata akışı: Diğer akışlardan birinin bir kutusu çökerse çalıştırıcıya bildirir; çalıştırma gerekçeli hata ile biter.",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Akış hatası\nÜretim ve kurgu, Onaya sunma, Yayın ve İstatistik akışlarının **hata akışıdır** (her akışın ayarlarında seçili). Bir kutu beklenmedik biçimde çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter; hiçbir çalıştırma \"çalışıyor\" durumunda kalmaz.\n\n**Dokunmayın.**",
+        "height": 230,
+        "width": 520
+      },
+      "id": "4007dd29-6efa-5681-a127-4bb39a5c2a51",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "1c5c38eb-c60b-5601-81e1-0d7f84a6f5f2",
+      "name": "Akış hata verdiğinde",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "594c830d-e1dd-5f03-91c0-8ac16e7c30e9",
+              "name": "orkestrator",
+              "value": "http://orkestrator:8000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "9e12227b-dcfb-5fcd-af52-3e6398f18aaa",
+      "name": "Ayarlar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ yurutme_id: String($('Akış hata verdiğinde').first().json.execution.id), durum: 'hata', hata: { kod: 'N8N_AKIS_HATASI', mesaj: '\"' + $('Akış hata verdiğinde').first().json.workflow.name + '\" akışında \"' + ($('Akış hata verdiğinde').first().json.execution.lastNodeExecuted ?? '?') + '\" kutusu hata verdi: ' + ($('Akış hata verdiğinde').first().json.execution.error?.message ?? 'ayrıntı yok') } }) }}"
+      },
+      "id": "d91bae75-bbe8-5025-ba92-0bfbe76976d0",
+      "name": "Çalıştırıcıya bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Akış hata verdiğinde": {
+      "main": [
+        [
+          {
+            "node": "Ayarlar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ayarlar": {
+      "main": [
+        [
+          {
+            "node": "Çalıştırıcıya bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

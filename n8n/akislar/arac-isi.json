@@ -1,0 +1,831 @@
+{
+  "id": "AracIsi",
+  "name": "Araç işi",
+  "description": "Alt akış: bir araç işini başlatır, bitene kadar durumunu sorar; hata olursa ayarlı sayıda yeniden dener. Diğer akışlar çağırır.",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Araç işi (alt akış)\nBir aracın (ör. wan-uret) işini başlatır, **bitene kadar** belirli aralıklarla durumunu sorar. İş hata verirse ayarlı sayıda yeniden dener; yine olmazsa hatayı çağıran akışa döner.\n\n**Değiştirilebilir:** \"Ayarlar\" kutusu\n- `bekleme_sn`: iki sorgu arası (saniye)\n- `yeniden_deneme`: hata sonrası kaç kez yeniden denenir\n- `en_uzun_dk`: bir denemenin en uzun süresi\n\n**Dokunmayın:** Diğer kutular (çalıştırıcı ve araçlarla sözleşmeye göre konuşur).",
+        "height": 330,
+        "width": 560
+      },
+      "id": "40f78c69-1f50-5b84-b9e0-9f8caadbdcb0",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e6c1e01e-8aef-5e6c-9811-fbc796aee13b",
+      "name": "Başlangıç",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5519109-c3c4-5978-8867-fbd674c68937",
+              "name": "bekleme_sn",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "914a3e4a-2afb-539d-8147-2bcce015ba05",
+              "name": "yeniden_deneme",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "5198c6cd-0397-5b7b-92d5-ed4ce4e6579a",
+              "name": "en_uzun_dk",
+              "value": 60,
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "58dfc0b6-1875-5092-854c-8eee2eced9c7",
+      "name": "Ayarlar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "215ac0d3-d6f8-5d88-8bdc-569c626f667b",
+              "name": "deneme",
+              "value": "={{ $runIndex + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "c309eab6-1998-5172-8e25-2050f634b61a",
+              "name": "baslangic",
+              "value": "={{ $now.toMillis() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6b406d86-6fe4-5121-ac6a-1fad8399fd19",
+      "name": "Deneme sayacı",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Başlangıç').first().json.adres }}/isler",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Başlangıç').first().json.istek) }}"
+      },
+      "id": "c92476ed-bae3-57f5-857a-d68c17476c9e",
+      "name": "İşi başlat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Başlangıç').first().json.orkestrator }}/n8n/olay",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Başlangıç').first().json.calistirma_id, akis: $('Başlangıç').first().json.akis, akis_is_id: $('Başlangıç').first().json.akis_is_id, tur: 'arac_cagrisi', adim: $('Başlangıç').first().json.adim, mesaj: $('Başlangıç').first().json.etiket + ': ' + $('Başlangıç').first().json.arac + ' işi başladı' + ($('Deneme sayacı').first().json.deneme > 1 ? ' (deneme ' + $('Deneme sayacı').first().json.deneme + ')' : '') + '.', veri: { arac: $('Başlangıç').first().json.arac, is_id: $('İşi başlat').first().json.is_id, sahne_no: $('Başlangıç').first().json.sahne_no, deneme: $('Deneme sayacı').first().json.deneme } }) }}"
+      },
+      "id": "6d01d731-ac74-5e0a-81b4-dfd562813f97",
+      "name": "Başladığını bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Ayarlar').first().json.bekleme_sn }}",
+        "unit": "seconds"
+      },
+      "id": "dbe47d19-80e2-5c5a-aa1e-6e6f84583b0b",
+      "name": "Bekle",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ],
+      "webhookId": "e3579e09-663a-52ee-b1c2-6ed29dc3182c"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Başlangıç').first().json.adres }}/isler/{{ $('İşi başlat').first().json.is_id }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "c80fdb2f-30e2-56b7-bcad-5d4565fae17b",
+      "name": "Durumu sor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b3e130ff-53f4-5800-8ec8-c68da89f6640",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "tamamlandi",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2eb5ed4f-ed90-5bf6-94b6-f6e5bd5e5706",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "hata",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6f296482-9e63-5e1d-98ed-ac53a19d5ed6",
+      "name": "Bitti mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "66e8e6e2-7433-5e35-96db-00faee0a1187",
+              "leftValue": "={{ ($now.toMillis() - $('Deneme sayacı').first().json.baslangic) / 60000 }}",
+              "rightValue": "={{ $('Ayarlar').first().json.en_uzun_dk }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "262e32f1-6dae-5838-ac48-c832abd76b26",
+      "name": "Süre doldu mu?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "52c8eee9-336c-5aaa-9599-f9908aec62cc",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "hata",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "60fabe26-ca6e-5006-8ab7-e930cc6651e5",
+      "name": "Hata mı?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Başlangıç').first().json.orkestrator }}/n8n/olay",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Başlangıç').first().json.calistirma_id, akis: $('Başlangıç').first().json.akis, akis_is_id: $('Başlangıç').first().json.akis_is_id, tur: 'arac_sonucu', adim: $('Başlangıç').first().json.adim, mesaj: $('Başlangıç').first().json.etiket + ' hazır (' + $('Başlangıç').first().json.arac + ').', veri: { arac: $('Başlangıç').first().json.arac, is_id: $('Durumu sor').first().json.is_id, durum: 'tamamlandi', sahne_no: $('Başlangıç').first().json.sahne_no } }) }}"
+      },
+      "id": "1edb7fa7-5055-53db-b251-f45eb7c107b0",
+      "name": "Bittiğini bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e612673a-8250-526c-85b7-01ed5bca5e16",
+              "name": "durum",
+              "value": "tamamlandi",
+              "type": "string"
+            },
+            {
+              "id": "19398874-e1a1-562a-8f7e-944758f79b7b",
+              "name": "arac",
+              "value": "={{ $('Başlangıç').first().json.arac }}",
+              "type": "string"
+            },
+            {
+              "id": "92865cf6-cce3-52c3-8c2d-2d6a8b22459f",
+              "name": "etiket",
+              "value": "={{ $('Başlangıç').first().json.etiket }}",
+              "type": "string"
+            },
+            {
+              "id": "91cdfb6d-1c23-540f-b8e3-5a135a130cda",
+              "name": "sahne_no",
+              "value": "={{ $('Başlangıç').first().json.sahne_no ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "c3f22c31-44a0-571c-a705-c57faa4ef864",
+              "name": "is_id",
+              "value": "={{ $('Durumu sor').first().json.is_id }}",
+              "type": "string"
+            },
+            {
+              "id": "d7583dbf-0030-5b4f-aa4e-9a0b81a8244e",
+              "name": "deneme",
+              "value": "={{ $('Deneme sayacı').first().json.deneme }}",
+              "type": "number"
+            },
+            {
+              "id": "f5a5af21-70ed-5733-91d9-f89f2ddb5f41",
+              "name": "sonuc",
+              "value": "={{ $('Durumu sor').first().json.sonuc }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "80bf2c58-96ca-578e-8325-b3c7f23e0ea8",
+      "name": "Sonuç: tamamlandı",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2200,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0acc4205-1f13-5629-816c-19d88a778ead",
+              "name": "kod",
+              "value": "={{ $json.hata?.kod ?? 'ARAC_HATASI' }}",
+              "type": "string"
+            },
+            {
+              "id": "5539e647-099e-5420-8414-3736202167bc",
+              "name": "mesaj",
+              "value": "={{ $json.hata?.mesaj ?? 'Araç işi hata verdi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bac4aaeb-b348-5241-9011-86c745306a3f",
+      "name": "İş hatası",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1980,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a6ffa185-65f8-5f0e-b899-770a5d5c0b09",
+              "name": "kod",
+              "value": "ARAC_ULASILAMIYOR",
+              "type": "string"
+            },
+            {
+              "id": "ffe75c0d-62cd-5b57-9ca5-b3b560ba7cb9",
+              "name": "mesaj",
+              "value": "={{ 'Araca ulaşılamadı veya istek reddedildi: ' + ($json.error?.message ?? JSON.stringify($json.error ?? $json)) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b030f6f6-9f86-5c5e-a1ac-2917fc937b60",
+      "name": "Bağlantı hatası",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0b4e56b6-a37a-54c4-8702-79fce6891bfe",
+              "name": "kod",
+              "value": "ARAC_ZAMAN_ASIMI",
+              "type": "string"
+            },
+            {
+              "id": "0eadcf91-c2ed-5e40-afa3-ff0f7c6f7fed",
+              "name": "mesaj",
+              "value": "={{ 'İş ' + $('Ayarlar').first().json.en_uzun_dk + ' dakikada bitmedi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10784430-26eb-55e5-b578-f7de7b1c1a37",
+      "name": "Zaman aşımı",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ad6639de-cf1d-5b4a-8b53-c49e31f041a9",
+              "leftValue": "={{ $('Deneme sayacı').first().json.deneme }}",
+              "rightValue": "={{ $('Başlangıç').first().json.yeniden_deneme ?? $('Ayarlar').first().json.yeniden_deneme }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            },
+            {
+              "id": "3f9cc1d9-f197-5963-a6bb-2307e0288bc6",
+              "leftValue": "={{ $json.kod }}",
+              "rightValue": "ARAC_ZAMAN_ASIMI",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a7c8765d-c39e-5047-890b-b6232e868458",
+      "name": "Yeniden denensin mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Başlangıç').first().json.orkestrator }}/n8n/olay",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Başlangıç').first().json.calistirma_id, akis: $('Başlangıç').first().json.akis, akis_is_id: $('Başlangıç').first().json.akis_is_id, tur: 'uyari', adim: $('Başlangıç').first().json.adim, mesaj: $('Başlangıç').first().json.etiket + ': ' + $('Başlangıç').first().json.arac + ' hata verdi (' + $('Yeniden denensin mi?').first().json.kod + '); yeniden deneniyor.', veri: { arac: $('Başlangıç').first().json.arac, hata: { kod: $('Yeniden denensin mi?').first().json.kod, mesaj: $('Yeniden denensin mi?').first().json.mesaj }, deneme: $('Deneme sayacı').first().json.deneme } }) }}"
+      },
+      "id": "cfa7112e-090a-5843-91b2-b3a7567ba075",
+      "name": "Yeniden denemeyi bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        80
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Başlangıç').first().json.orkestrator }}/n8n/olay",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Başlangıç').first().json.calistirma_id, akis: $('Başlangıç').first().json.akis, akis_is_id: $('Başlangıç').first().json.akis_is_id, tur: 'uyari', adim: $('Başlangıç').first().json.adim, mesaj: $('Başlangıç').first().json.etiket + ': ' + $('Başlangıç').first().json.arac + ' hata verdi: ' + $('Yeniden denensin mi?').first().json.kod + ' — ' + $('Yeniden denensin mi?').first().json.mesaj, veri: { arac: $('Başlangıç').first().json.arac, durum: 'hata', hata: { kod: $('Yeniden denensin mi?').first().json.kod, mesaj: $('Yeniden denensin mi?').first().json.mesaj }, deneme: $('Deneme sayacı').first().json.deneme } }) }}"
+      },
+      "id": "c9397209-c690-5f52-9fe6-511bd74f907e",
+      "name": "Hatayı bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        320
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ca465a8b-2362-5a21-812d-ba7bf9e92363",
+              "name": "durum",
+              "value": "hata",
+              "type": "string"
+            },
+            {
+              "id": "2e8a161b-3668-5e76-b613-f8a4d4c1c888",
+              "name": "arac",
+              "value": "={{ $('Başlangıç').first().json.arac }}",
+              "type": "string"
+            },
+            {
+              "id": "36579ec0-54b1-55b8-8cee-fd834f1eeba7",
+              "name": "etiket",
+              "value": "={{ $('Başlangıç').first().json.etiket }}",
+              "type": "string"
+            },
+            {
+              "id": "cd3c50e4-97df-5c8d-978c-18de09713f28",
+              "name": "sahne_no",
+              "value": "={{ $('Başlangıç').first().json.sahne_no ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "c62cbcbe-77fb-56c3-91c3-e24388621e73",
+              "name": "deneme",
+              "value": "={{ $('Deneme sayacı').first().json.deneme }}",
+              "type": "number"
+            },
+            {
+              "id": "5c830317-5b90-5c49-9a45-a0ead63a2beb",
+              "name": "hata",
+              "value": "={{ { kod: $('Yeniden denensin mi?').first().json.kod, mesaj: $('Yeniden denensin mi?').first().json.mesaj } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "58c9b58f-42a9-52c3-9d5b-a25fb46bc5a1",
+      "name": "Sonuç: hata",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Başlangıç": {
+      "main": [
+        [
+          {
+            "node": "Ayarlar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ayarlar": {
+      "main": [
+        [
+          {
+            "node": "Deneme sayacı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deneme sayacı": {
+      "main": [
+        [
+          {
+            "node": "İşi başlat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İşi başlat": {
+      "main": [
+        [
+          {
+            "node": "Başladığını bildir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bağlantı hatası",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Başladığını bildir": {
+      "main": [
+        [
+          {
+            "node": "Bekle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bekle": {
+      "main": [
+        [
+          {
+            "node": "Durumu sor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Durumu sor": {
+      "main": [
+        [
+          {
+            "node": "Bitti mi?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bağlantı hatası",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitti mi?": {
+      "main": [
+        [
+          {
+            "node": "Hata mı?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Süre doldu mu?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Süre doldu mu?": {
+      "main": [
+        [
+          {
+            "node": "Zaman aşımı",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bekle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hata mı?": {
+      "main": [
+        [
+          {
+            "node": "İş hatası",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bittiğini bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bittiğini bildir": {
+      "main": [
+        [
+          {
+            "node": "Sonuç: tamamlandı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İş hatası": {
+      "main": [
+        [
+          {
+            "node": "Yeniden denensin mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bağlantı hatası": {
+      "main": [
+        [
+          {
+            "node": "Yeniden denensin mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zaman aşımı": {
+      "main": [
+        [
+          {
+            "node": "Yeniden denensin mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yeniden denensin mi?": {
+      "main": [
+        [
+          {
+            "node": "Yeniden denemeyi bildir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hatayı bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yeniden denemeyi bildir": {
+      "main": [
+        [
+          {
+            "node": "Deneme sayacı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hatayı bildir": {
+      "main": [
+        [
+          {
+            "node": "Sonuç: hata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

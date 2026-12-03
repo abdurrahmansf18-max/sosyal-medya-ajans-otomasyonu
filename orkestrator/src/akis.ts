@@ -30,8 +30,9 @@ export function altAjanCiktisi(metin: string): string {
     .trim();
 }
 
+/** Araç adı yalnızca araç iş API'sine giden komutta (…/isler) araç çağrısı sayılır; ör. şema adı (wan-uret-istegi) sayılmaz. */
 function aracAdi(komut: string): string | undefined {
-  return ARAC_DESENI.exec(komut)?.[1];
+  return /\/isler\b/.test(komut) ? ARAC_DESENI.exec(komut)?.[1] : undefined;
 }
 
 /** `ajans akis <akis> ...` / `ajans akis-bekle <akis_is_id>`: şefin n8n'e verdiği işler. */
