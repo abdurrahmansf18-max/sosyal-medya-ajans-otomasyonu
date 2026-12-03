@@ -21,6 +21,7 @@ Bir çalıştırma: konu → senaryo (5–20 sn, ilk 5 sn dikkat çekici) → do
 
 ```text
 ajans/          Orkestratör, alt ajanlar ve ajans hafızası (MD dosyaları)
+n8n/            Sabit işlerin akışları (n8n; şefin emri altında, token harcamaz)
 araclar/        threejs-render, wan-uret, gorsel-uret, seslendir, kurgu, instagram-yayinla, istatistik-al
 panel/          Yönetim ve onay paneli
 sozlesme/       Ajanlar ve araçlar arasındaki JSON şemaları ve örnek dosyalar
@@ -60,6 +61,7 @@ Gerekenler: Docker ve Docker Compose (v2.20 veya üstü; `include` için). Yerel
    `docker compose run --rm -it orkestrator claude setup-token`
    Çıkan anahtarı `.env` içinde `CLAUDE_CODE_OAUTH_TOKEN=` satırına yazın.
 4. Orkestratörü başlatın: `docker compose up -d orkestrator`
+5. n8n'i başlatın: `docker compose up -d n8n`; http://127.0.0.1:5678 adresinde sahip hesabını oluşturun ve akışları yükleyin: `sh n8n/akis.sh ice-aktar` (ayrıntılar: `n8n/README.md`).
 
 Diğer servislerin (panel ve araçlar) kurulum adımları ilgili bileşenler eklendikçe buraya yazılacak.
 

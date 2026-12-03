@@ -1,0 +1,238 @@
+{
+  "id": "SaglikKontrolu",
+  "name": "Sağlık kontrolü",
+  "description": null,
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sağlık kontrolü\nAraçların ve çalıştırıcının ayakta olup olmadığını ve hangi modda çalıştığını gösterir.\n\n**Değiştirilebilir:** \"Servis adresleri\" kutusu (adresler `ayarlar.json` → `servisler` ile aynıdır).\n\nElle (\"Execute\" düğmesi) veya `GET http://n8n:5678/webhook/saglik-kontrolu` ile çalışır.",
+        "height": 220,
+        "width": 520
+      },
+      "id": "160e5ed5-eb1b-5dd9-b53c-462722fe14d4",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "571aae81-2c6d-51ec-9ff7-29fe4625eb7e",
+      "name": "Elle başlat",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "path": "saglik-kontrolu",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "722c787a-cddb-5f0a-9824-335b369b5070",
+      "name": "Webhook ile başlat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "26fb29cc-91ea-5ebb-a07d-f180bb16c684"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"servisler\": [\n    {\n      \"ad\": \"orkestrator\",\n      \"adres\": \"http://orkestrator:8000\"\n    },\n    {\n      \"ad\": \"threejs-render\",\n      \"adres\": \"http://threejs-render:8000\"\n    },\n    {\n      \"ad\": \"wan-uret\",\n      \"adres\": \"http://wan-uret:8000\"\n    },\n    {\n      \"ad\": \"gorsel-uret\",\n      \"adres\": \"http://gorsel-uret:8000\"\n    },\n    {\n      \"ad\": \"seslendir\",\n      \"adres\": \"http://seslendir:8000\"\n    },\n    {\n      \"ad\": \"kurgu\",\n      \"adres\": \"http://kurgu:8000\"\n    },\n    {\n      \"ad\": \"instagram-yayinla\",\n      \"adres\": \"http://instagram-yayinla:8000\"\n    },\n    {\n      \"ad\": \"istatistik-al\",\n      \"adres\": \"http://istatistik-al:8000\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "34a534de-f0c9-54d9-8e57-71d3975417ea",
+      "name": "Servis adresleri",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "servisler",
+        "options": {}
+      },
+      "id": "a41b191f-dfdc-51af-999c-8c375b7fff18",
+      "name": "Servisleri ayır",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        460,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.adres }}/saglik",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "9602baf5-2bc6-5d97-8030-0a3a207838d8",
+      "name": "Sağlık sor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "09d65fe7-0b70-5524-8253-12b6d0d889c6",
+              "name": "ad",
+              "value": "={{ $('Servisleri ayır').item.json.ad }}",
+              "type": "string"
+            },
+            {
+              "id": "db098d20-6e58-542c-b30e-591f8f7bc10b",
+              "name": "adres",
+              "value": "={{ $('Servisleri ayır').item.json.adres }}",
+              "type": "string"
+            },
+            {
+              "id": "4213bb2f-922b-550c-b849-3b95b51d6720",
+              "name": "ayakta",
+              "value": "={{ $json.durum === 'ok' }}",
+              "type": "boolean"
+            },
+            {
+              "id": "43317d25-7c5a-55f9-9dc9-6a563dc3912b",
+              "name": "mod",
+              "value": "={{ $json.mod ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a2798470-1943-5aaa-ab02-acadcab1216f",
+              "name": "surum",
+              "value": "={{ $json.surum ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c64cb640-9ff9-55cb-9792-aeba9ef44515",
+              "name": "hata",
+              "value": "={{ $json.error ? ($json.error.message ?? String($json.error)) : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a09146dd-a8d8-543f-8a07-6fb6e52bdf88",
+      "name": "Sonucu düzenle",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        900,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "servisler",
+        "options": {}
+      },
+      "id": "120716a8-2891-5312-b5ed-43e3f058cfe6",
+      "name": "Özet",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Elle başlat": {
+      "main": [
+        [
+          {
+            "node": "Servis adresleri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook ile başlat": {
+      "main": [
+        [
+          {
+            "node": "Servis adresleri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Servis adresleri": {
+      "main": [
+        [
+          {
+            "node": "Servisleri ayır",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Servisleri ayır": {
+      "main": [
+        [
+          {
+            "node": "Sağlık sor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sağlık sor": {
+      "main": [
+        [
+          {
+            "node": "Sonucu düzenle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonucu düzenle": {
+      "main": [
+        [
+          {
+            "node": "Özet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

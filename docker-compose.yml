@@ -2,6 +2,7 @@
 # Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
 include:
   - orkestrator/compose.yml
+  - n8n/compose.yml
   - panel/compose.yml
   - araclar/threejs-render/compose.yml
   - araclar/wan-uret/compose.yml

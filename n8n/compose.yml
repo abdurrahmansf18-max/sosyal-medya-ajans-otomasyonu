@@ -1,0 +1,41 @@
+# n8n servisinin Docker Compose tanımı (sabit işlerin akışları; şefin emri altında çalışır).
+# Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
+# Göreli yollar bu dosyanın klasörüne (n8n/) göre çözülür. Ayrıntılar: n8n/README.md
+services:
+  n8n:
+    # Community sürümü, sabit sürüm (yükseltme: README → "Sürüm").
+    image: n8nio/n8n:3.4.2
+    # Kalıptaki root olmayan "node" kullanıcısı (UID 1000) ile çalışır. n8n veri/ klasörüne yazmaz;
+    # dosya işlerini çalıştırıcının uçlarıyla yaptırır (sozlesme/README.md → "Orkestratör ↔ n8n").
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Istanbul
+      GENERIC_TIMEZONE: Europe/Istanbul
+      # Kullanım verisi ve dış istekler kapalı (telemetri, sürüm bildirimi, şablon galerisi, anket).
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # Ayakta olmayan bir aracın adı çözülürken (DNS ~5 sn) diğer isteklerin beklememesi için.
+      UV_THREADPOOL_SIZE: "16"
+      # Editör yalnızca bu bilgisayardan açılır; webhook adresleri Docker ağındaki adla gösterilir.
+      N8N_EDITOR_BASE_URL: http://127.0.0.1:${N8N_PORT:-5678}/
+      WEBHOOK_URL: http://n8n:5678/
+    ports:
+      - "127.0.0.1:${N8N_PORT:-5678}:5678"   # editör ve API: http://127.0.0.1:5678 (Docker ağında: http://n8n:5678)
+    volumes:
+      - n8n-verisi:/home/node/.n8n          # akışlar, çalışma geçmişi, sahip hesabı (konteyner silinse de kalır)
+      - ./akislar:/akislar:ro               # depodaki akış tanımları (içe aktarma)
+      - ./betikler:/n8n-betikler:ro         # içe/dışa aktarma yardımcıları
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5678/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  n8n-verisi:
