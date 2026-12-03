@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { CalistirIstegi, Calistirici } from "./calistirici.js";
 import { n8nUclariniKur } from "./n8n-uclari.js";
 import type { Dogrulayici } from "./sema.js";
+import { SohbetHatasi, type Sohbetler } from "./sohbet.js";
 
 const SURUM = "1.0.0";
 
@@ -30,7 +31,7 @@ async function okuDan(dosya: string, konum: number): Promise<Buffer> {
   }
 }
 
-export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici): FastifyInstance {
+export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: Sohbetler): FastifyInstance {
   const app = Fastify({ logger: false });
 
   app.setErrorHandler((hata: any, _istek, yanit) => {
@@ -113,5 +114,77 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici): FastifyInst
     ham.end();
   });
 
+  if (sohbetler) sohbetUclariniKur(app, sohbetler);
   return app;
+}
+
+/** Şefle konuşma uçları (sözleşme → "Şefle konuşma"). */
+function sohbetUclariniKur(app: FastifyInstance, s: Sohbetler): void {
+  const hata = (yanit: any, e: unknown) => {
+    if (e instanceof SohbetHatasi) return yanit.code(e.http).send({ kod: e.kod, mesaj: e.message });
+    throw e;
+  };
+  app.post("/sohbetler", async (_istek, yanit) => yanit.code(201).send(await s.yeni()));
+  app.get("/sohbetler", async () => s.liste());
+  app.get<{ Params: { id: string } }>("/sohbetler/:id", async (istek, yanit) => {
+    try {
+      return { sohbet: await s.oku(istek.params.id), mesajlar: await s.mesajlar(istek.params.id) };
+    } catch (e) {
+      return hata(yanit, e);
+    }
+  });
+  app.post<{ Params: { id: string } }>("/sohbetler/:id/mesajlar", async (istek, yanit) => {
+    const g: any = istek.body ?? {};
+    if (typeof g.metin !== "string") return yanit.code(422).send({ kod: "GECERSIZ_ISTEK", mesaj: "Gövde {metin} olmalı." });
+    try {
+      return yanit.code(202).send(await s.mesajGonder(istek.params.id, g.metin));
+    } catch (e) {
+      return hata(yanit, e);
+    }
+  });
+  /** Canlı mesaj akışı (SSE): `sira`'dan (satır sırası) itibaren; bağlantı açık kalır, yeni mesajlar geldikçe gönderilir. */
+  app.get<{ Params: { id: string }; Querystring: { sira?: string } }>("/sohbetler/:id/akis", async (istek, yanit) => {
+    try {
+      await s.oku(istek.params.id);
+    } catch (e) {
+      return hata(yanit, e);
+    }
+    const dosya = s.mesajDosyasi(istek.params.id);
+    let atla = Math.max(0, Number(istek.query.sira ?? 0) || 0);
+    yanit.hijack();
+    const ham = yanit.raw;
+    ham.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" });
+    let kapandi = false;
+    istek.raw.on("close", () => {
+      kapandi = true;
+    });
+    let konum = 0;
+    let artik = Buffer.alloc(0);
+    let sonCanlilik = Date.now();
+    while (!kapandi) {
+      const yeni = await okuDan(dosya, konum);
+      if (yeni.length > 0) {
+        konum += yeni.length;
+        artik = Buffer.concat([artik, yeni]);
+        let i: number;
+        while ((i = artik.indexOf(0x0a)) >= 0) {
+          const satir = artik.subarray(0, i).toString("utf8").trim();
+          artik = artik.subarray(i + 1);
+          if (!satir) continue;
+          if (atla > 0) {
+            atla--;
+            continue;
+          }
+          ham.write(`data: ${satir}\n\n`);
+        }
+        continue;
+      }
+      if (Date.now() - sonCanlilik > 15_000) {
+        ham.write(": canli\n\n");
+        sonCanlilik = Date.now();
+      }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    ham.end();
+  });
 }

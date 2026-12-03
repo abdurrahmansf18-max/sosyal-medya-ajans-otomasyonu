@@ -9,6 +9,7 @@ const BAGLANTILAR: { yol: string; ad: string; simge: SimgeAdi }[] = [
   { yol: "/onay", ad: "Onay", simge: "onay" },
   { yol: "/gecmis", ad: "Geçmiş", simge: "gecmis" },
   { yol: "/akislar", ad: "Akışlar", simge: "akis" },
+  { yol: "/sohbet", ad: "Sohbet", simge: "sohbet" },
   { yol: "/ayarlar", ad: "Ayarlar", simge: "ayar" },
 ];
 
@@ -57,7 +58,7 @@ export function Gezinti() {
         aria-label="Ana menü"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-gradient-to-r from-[#081630] via-lacivert to-[#1d4a8a] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(8_22_48/0.25)] sm:hidden"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {BAGLANTILAR.map((b) => {
             const etkin = etkinMi(b.yol);
             return (

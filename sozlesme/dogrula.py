@@ -34,7 +34,10 @@ ESLESME = {
     "n8n/akis-istegi.json": "akis-istegi", "n8n/akis-baslatildi.json": "akis-baslatildi",
     "n8n/akis-bildirimi.json": "akis-bildirimi", "n8n/akis-sonucu.json": "akis-sonucu", "n8n/akis-durumu.json": "akis-durumu",
     "n8n/defter-istegi.json": "defter-istegi", "n8n/arac-isi.json": "arac-isi",
+    "sohbet/sohbet.json": "sohbet",
 }
+# satır başına bir belge olan örnekler
+SATIRLI = {CAL + "olaylar.jsonl": "olay", "sohbet/mesajlar.jsonl": "sohbet-mesaji"}
 
 
 def dogrula(sema_adi, veri):
@@ -61,11 +64,12 @@ def main():
         for h in hatalar:
             print("     ", h)
         toplam += len(hatalar)
-    for satir_no, satir in enumerate((ORNEK / CAL / "olaylar.jsonl").read_text(encoding="utf-8").splitlines(), 1):
-        hatalar = dogrula("olay", json.loads(satir))
-        print(f"{'HATA' if hatalar else 'ok  '} {CAL}olaylar.jsonl:{satir_no} -> olay")
-        toplam += len(hatalar)
-    kullanilmayan = {p.name.removesuffix(".schema.json") for p in SEMALAR.glob("*.schema.json")} - set(ESLESME.values()) - {"olay"}
+    for dosya, sema_adi in SATIRLI.items():
+        for satir_no, satir in enumerate((ORNEK / dosya).read_text(encoding="utf-8").splitlines(), 1):
+            hatalar = dogrula(sema_adi, json.loads(satir))
+            print(f"{'HATA' if hatalar else 'ok  '} {dosya}:{satir_no} -> {sema_adi}")
+            toplam += len(hatalar)
+    kullanilmayan = {p.name.removesuffix(".schema.json") for p in SEMALAR.glob("*.schema.json")} - set(ESLESME.values()) - set(SATIRLI.values())
     if kullanilmayan:
         print("Örneği olmayan şemalar:", ", ".join(sorted(kullanilmayan)))
         toplam += 1

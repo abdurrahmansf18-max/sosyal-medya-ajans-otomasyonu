@@ -14,6 +14,7 @@
       "Bash(ajans akis:*)",
       "Bash(ajans akis-bekle:*)",
       "Bash(ajans karar:*)",
+      "Bash(ajans calistir:*)",
       "Bash(python3 sozlesme/dogrula.py:*)",
       "Bash(python3 /app/sozlesme/dogrula.py:*)",
       "Bash(node --check:*)",

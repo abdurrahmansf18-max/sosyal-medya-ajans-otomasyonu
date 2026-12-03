@@ -49,6 +49,8 @@ veri/
 │   └── eski/                          biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
+├── sohbetler/<sohbet_id>/             şefle konuşma (ör. s-2026-12-05-1): sohbet.json (sohbet), mesajlar.jsonl (sohbet-mesaji), claude-akisi.jsonl
+├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için)
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
     ├── durum.json                     calistirma-durumu   (çalıştırıcı oluşturur, orkestratör günceller, panel okur)
     ├── olaylar.jsonl                  olay (satır başına bir olay; panel canlı gösterir)
@@ -150,6 +152,24 @@ Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştı
 Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onaylanan (`onaylandi`) veya yayını hata almış (`yayin_hatasi`) bir video için yayını başlatmak ya da yeniden denemek üzere `POST /calistir` ile `{"tur": "yayin", "video_id": "..."}` gönderir.
 
 Panel testinde kullanılan sahte çalıştırıcının servis adı `orkestrator` olamaz (ör. `sahte-calistirici`); test ayar kopyasında `servisler.orkestrator` bu servise yönlendirilir.
+
+### Şefle konuşma
+
+Hoca (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: durum sorar, konu ve biçim isteklerini söyler (şef hafızaya işler, `ajans/context/README.md` → "İki katman"), istenirse çalıştırma başlatılır. Ana yapıyla ilgili istekler şefte uygulanmaz, `veri/hafiza/ekip-talepleri.md`'ye yazılır. **Onay ve yayın panelde kalır**; şef konuşmada video onaylamaz ve yayın başlatmaz.
+
+| Uç nokta | Gövde / yanıt |
+|---|---|
+| `POST /sohbetler` | Yeni konuşma → HTTP 201, `sohbet` |
+| `GET /sohbetler` | Konuşmalar (son mesaja göre yeniden eskiye), `sohbet` listesi |
+| `GET /sohbetler/{sohbet_id}` | `{sohbet, mesajlar: [sohbet-mesaji]}`; bilinmeyen: HTTP 404 `SOHBET_BULUNAMADI` |
+| `POST /sohbetler/{sohbet_id}/mesajlar` | `{metin}` (1–4000 karakter) → HTTP 202 `{sohbet_id, sira}` (`sira`: kullanıcının mesajının satır sırası). Şef önceki mesaja yanıt yazıyorsa HTTP 409 `SOHBET_MESGUL`; boş mesaj HTTP 422 `GECERSIZ_ISTEK` |
+| `GET /sohbetler/{sohbet_id}/akis?sira=<n>` | Canlı akış (SSE, `data: <sohbet-mesaji>`): `n`. satırdan itibaren; bağlantı açık kalır, yeni mesajlar geldikçe gönderilir. Bir yanıtın sonu `tur: bitti` |
+
+Kurallar:
+
+- `mesajlar.jsonl` ve `sohbet.json`'un tek yazıcısı çalıştırıcıdır. Her yanıt ayrı bir `claude -p` sürecidir (aynı kilitli izin modu ve `ajans/CLAUDE.md` → "Konuşma"); ikinci mesajdan itibaren aynı Claude Code oturumu `--resume <oturum_id>` ile sürer. Oturum kayıtları `veri/sohbetler/.claude/` altındadır, konteyner yeniden başlasa da konuşma kaldığı yerden sürer. Yeniden başlatmada yarım kalan yanıt `uyari` + `bitti` ile kapatılır.
+- Bir konuşmada aynı anda tek yanıt yazılır; konuşmalar birbirinden ayrıdır. Konuşma, çalıştırmalarla aynı anda sürebilir; konuşmada başlatılan çalıştırma (`ajans calistir`) çalıştırıcıda sıraya girer (tek giriş noktası ve sıralı çalıştırma kuralı).
+- Terminalden: `docker compose exec -it orkestrator sohbet` (yeni), `sohbet --devam <sohbet_id>`, `sohbet --liste`. Panelden: "Sohbet" ekranı.
 
 ## Orkestratör ↔ n8n
 
