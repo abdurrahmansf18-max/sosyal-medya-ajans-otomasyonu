@@ -1,3 +1,33 @@
-# wan-uret servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
-# Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+# Göreli yollar bu bileşenin dizinine göredir.
+services:
+  wan-uret:
+    build:
+      context: .
+      target: runtime
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    env_file:
+      - path: ../../.env
+        required: false
+    environment:
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      HF_SPACE: ${HF_SPACE:-KingNish/wan2-2-fast}
+      HF_HOME: /modeller
+      HF_HUB_CACHE: ${WAN_HUB_CACHE:-/modeller/hub}
+      GRADIO_ANALYTICS_ENABLED: "False"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - ../../veri:/app/veri
+      - ../../ayarlar.json:/app/ayarlar.json:ro
+      - ../../sozlesme:/app/sozlesme:ro
+      - wan-modeller:/modeller
+    ports:
+      - "127.0.0.1:${WAN_URET_PORT:-8101}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/saglik', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  wan-modeller:
+    name: ${WAN_MODEL_VOLUME:-wan-uret-modeller}

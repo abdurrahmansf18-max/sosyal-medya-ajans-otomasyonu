@@ -1,0 +1,14 @@
+# Yalnızca liderin bilgisayarında compose.yml üzerine eklenir.
+services:
+  wan-uret:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+      target: ""
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
