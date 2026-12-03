@@ -77,6 +77,7 @@ Bu bilgisayarda ölçülen (RTX 4060 Laptop 8 GB, 30 GB RAM): FastWan 5 sn klip 
 
 - **Panelden:** "Çalıştır" düğmesi.
 - **Terminalden tek komutla:** `docker compose exec orkestrator baslat icerik`. Komut çalıştırmayı başlatır ve olayları ekranda gösterir; sonrasında müdahale gerekmez. Yayın: `baslat yayin --video-id <video_id>`. Analiz: `baslat analiz`.
+- **Şefle konuşarak:** Panelde "Sohbet" ekranı ya da terminalden `docker compose exec -it orkestrator sohbet`. Durum sorulur, içerik istekleri söylenir (şef hafızaya işler), "şimdi bir video üret" denebilir. Onay ve yayın panelde kalır.
 - **Zamanlamayla:** n8n editöründe "Zamanlama" akışı (varsayılan kapalı): saatleri kutularda değiştirilir, akış yayınlanınca (Publish) çalıştırmalar kendiliğinden başlar. Ayrıntılar: `n8n/README.md`.
 
 Orkestratör varsayılan olarak **kilitli izin moduyla** çalışır: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçları kullanabilir ve yalnızca `veri/` klasörüne yazabilir. Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir (`CLAUDE_IZIN_MODU=bypassPermissions`). Ayrıntılar: `orkestrator/README.md`.

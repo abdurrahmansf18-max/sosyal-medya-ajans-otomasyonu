@@ -14,6 +14,7 @@ const KULLANIM = `Kullanım:
   ajans altyazi-aktar <calistirma_id>
   ajans onaya-sun <calistirma_id>
   ajans karar <calistirma_id> <yeniden-dene|geri-gonder|talep-kabul|talep-red|atla|bitir> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]
+  ajans calistir <icerik|analiz> [--not <metin>]   (çalıştırıcıya yeni çalıştırma; sıraya girer)
   ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;
@@ -115,6 +116,12 @@ async function main(): Promise<number> {
       if (k.length < 3) break;
       const ek = Object.fromEntries(Object.entries({ kimden: s.kimden, kime: s.kime }).filter(([, d]) => d));
       yaz({ tamam: true, karar: await y.karar(k[0], k[1], k.slice(2).join(" "), ek) });
+      return 0;
+    }
+    case "calistir": {
+      // Konuşmada hocanın isteğiyle: çalıştırma her zaman çalıştırıcı üzerinden başlar ve sıraya girer.
+      if (k.length !== 1 || !["icerik", "analiz"].includes(k[0])) break;
+      yaz({ tamam: true, ...(await calistiriciya("/calistir", { tur: k[0], ...(s.not ? { not: s.not } : {}) })) });
       return 0;
     }
     case "hafiza-hazirla": {

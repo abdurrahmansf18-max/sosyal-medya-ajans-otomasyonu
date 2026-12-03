@@ -5,6 +5,8 @@
 // SAHTE_ARG_DOSYASI: verilirse aldığı argümanları bu dosyaya JSON olarak yazar.
 // --agent verilirse (analiz çalıştırması) yalnızca o ajan gibi davranır: örnek analiz raporunu
 // istemdeki "Çıktı yolu"na yazar, durum.json'a dokunmaz.
+// İstem "Sohbet modu:" ile başlarsa şefle konuşma gibi davranır: oturumu CLAUDE_CONFIG_DIR altında
+// tutar (--resume ile sürer) ve önceki mesajları sayarak bağlamın korunduğunu gösterir.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -17,7 +19,7 @@ const senaryo = process.env.SAHTE_SENARYO ?? "basarili";
 const bekleme = Number(process.env.SAHTE_BEKLEME_MS ?? 30);
 if (process.env.SAHTE_ARG_DOSYASI) writeFileSync(process.env.SAHTE_ARG_DOSYASI, JSON.stringify({ argv, cwd: process.cwd(), pid: process.pid }));
 
-const durumDosyasi = join(klasor, "durum.json");
+const durumDosyasi = join(klasor ?? ".", "durum.json"); // sohbet modunda klasör yoktur
 const yaz = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 const zaman = () => new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -27,6 +29,30 @@ const durumYaz = (d) => {
   renameSync(durumDosyasi + ".tmp", durumDosyasi);
 };
 const modeller = { opus: "claude-opus-5-5", sonnet: "claude-sonnet-5-5", haiku: "claude-haiku-5-5" };
+
+if (istem.startsWith("Sohbet modu:")) {
+  const { randomUUID } = await import("node:crypto");
+  const oturum = deger("--resume") ?? randomUUID();
+  const dosya = join(process.env.CLAUDE_CONFIG_DIR ?? "/tmp", "sahte-oturumlar", `${oturum}.json`);
+  let gecmis = [];
+  try {
+    gecmis = JSON.parse(readFileSync(dosya, "utf8"));
+  } catch {}
+  const mesaj = /Mesaj: ([\s\S]*)$/.exec(istem)?.[1] ?? "";
+  yaz({ type: "system", subtype: "init", session_id: oturum, model: modeller[deger("--model")] ?? deger("--model"), permissionMode: deger("--permission-mode"), claude_code_version: "sahte" });
+  await uyu(bekleme);
+  yaz({ type: "assistant", message: { content: [{ type: "tool_use", id: "t-oku", name: "Read", input: { file_path: "/app/veri/onay-listesi.json" } }] } });
+  yaz({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t-oku", content: "{}" }] } });
+  if (senaryo === "sohbet-hata") {
+    yaz({ type: "result", subtype: "error_during_execution", is_error: true, result: "Sahte hata.", num_turns: 1, duration_ms: 100, permission_denials: [] });
+    process.exit(1);
+  }
+  yaz({ type: "assistant", message: { content: [{ type: "text", text: `Sahte şef: "${mesaj}" aldım. Bu oturumda önceki mesaj sayısı: ${gecmis.length}${gecmis.length ? ` (ilk: "${gecmis[0]}")` : ""}.` }] } });
+  mkdirSync(dirname(dosya), { recursive: true });
+  writeFileSync(dosya, JSON.stringify([...gecmis, mesaj]));
+  yaz({ type: "result", subtype: "success", is_error: false, result: "tamam", num_turns: 2, duration_ms: 1200, permission_denials: [] });
+  process.exit(0);
+}
 
 const anaAjan = deger("--agent");
 if (argv.includes("--agent")) {

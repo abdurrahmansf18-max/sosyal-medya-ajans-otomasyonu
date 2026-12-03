@@ -10,6 +10,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `GET /calistirmalar` | Bütün çalıştırmaların `durum.json` içerikleri (yeniden eskiye) |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu; bilinmeyen kimlik: HTTP 404 `CALISTIRMA_BULUNAMADI` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (SSE): her mesaj `data: <olay JSON'u>`; önce geçmiş olaylar, sonra yenileri; `bitis` olayından sonra akış kapanır |
+| `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
 | `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
 
@@ -39,6 +40,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Şefin kararını denetler (çalıştırma var mı, tür geçerli mi: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`). Dosyaya yazmaz; çalıştırıcı komutu olay akışına `ajan_mesaji` + `veri.karar` olarak yazar |
+| `ajans calistir <icerik\|analiz> [--not <metin>]` | Yalnızca konuşmada (şef, hocanın isteğiyle): çalıştırıcıya `POST /calistir`; çalıştırma sıraya girer |
 | `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki `hoca-tercihleri.md`'yi kayıpsız tabloya taşır (öncesinin kopyası `veri/hafiza/eski/`); var olan dosyaya dokunmaz |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
 | `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
