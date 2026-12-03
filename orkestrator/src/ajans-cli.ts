@@ -1,6 +1,7 @@
 /**
- * `ajans`: orkestratörün (Claude Code) defter tutma komutları. Çıktı her zaman JSON'dur.
- * Çıkış kodu: 0 başarılı, 1 hata, 3 araç işi hâlâ sürüyor (ajans is-bekle ile devam edilir).
+ * `ajans`: şefin (Claude Code) defter tutma ve n8n akışı başlatma komutları. Çıktı her zaman JSON'dur.
+ * Çıkış kodu: 0 başarılı, 1 hata, 3 akış hâlâ sürüyor (ajans akis-bekle ile devam edilir).
+ * Sabit işler (araç işleri, altyazı aktarımı, onay kaydı) n8n akışlarındadır; şef araç işi başlatmaz.
  */
 import type { AdimDurumu } from "./durum.js";
 import { Yardimci, YardimciHatasi, yollariOku } from "./yardimci.js";
@@ -8,8 +9,8 @@ import { Yardimci, YardimciHatasi, yollariOku } from "./yardimci.js";
 const KULLANIM = `Kullanım:
   ajans adim <calistirma_id> <adim> <calisiyor|tamamlandi|hata|atlandi> [--cikti <yol>] [--hata-kod <KOD> --hata-mesaj <metin>]
   ajans durum <calistirma_id> <onay_bekliyor|tamamlandi|hata> [--video-id <id>] [--hata-kod <KOD> --hata-mesaj <metin>]
-  ajans is <arac> <istek_dosyasi> [--bekle-sn <sn>]      (iş başlatır, bitene veya süre dolana kadar bekler)
-  ajans is-bekle <arac> <is_id> [--bekle-sn <sn>]
+  ajans akis <akis> <calistirma_id> [--bekle-sn <sn>]   (n8n akışını başlatır, bitene veya süre dolana kadar bekler)
+  ajans akis-bekle <akis_is_id> [--bekle-sn <sn>]
   ajans altyazi-aktar <calistirma_id>
   ajans onaya-sun <calistirma_id>
   ajans hafiza-esitle
@@ -25,6 +26,39 @@ function ayir(argv: string[]): { konumlu: string[]; secenek: Record<string, stri
   return { konumlu, secenek };
 }
 
+const CALISTIRICI = (process.env.CALISTIRICI_ADRESI ?? `http://localhost:${process.env.CALISTIRICI_PORT ?? 8000}`).replace(/\/$/, "");
+
+/** Çalıştırıcıya istek; hata yanıtını ({kod, mesaj}) YardimciHatasi'na çevirir. */
+async function calistiriciya(yol: string, govde?: unknown): Promise<any> {
+  let yanit: Response;
+  try {
+    yanit = await fetch(`${CALISTIRICI}${yol}`, govde === undefined ? {} : {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(govde),
+    });
+  } catch (hata) {
+    throw new YardimciHatasi(`Çalıştırıcıya ulaşılamadı (${CALISTIRICI}): ${(hata as Error).message}`);
+  }
+  const j: any = await yanit.json().catch(() => ({}));
+  if (!yanit.ok) {
+    const e = new YardimciHatasi(j.mesaj ?? `HTTP ${yanit.status}`);
+    (e as any).kod = j.kod;
+    throw e;
+  }
+  return j;
+}
+
+/** Akış bitene veya `sn` dolana kadar bekler (uzun beklemeyi kısa sorgulara böler). */
+async function akisBekle(akisIsId: string, sn: number): Promise<any> {
+  const son = Date.now() + sn * 1000;
+  for (;;) {
+    const kalan = Math.max(0, Math.min(60, Math.ceil((son - Date.now()) / 1000)));
+    const durum = await calistiriciya(`/n8n/akis/${encodeURIComponent(akisIsId)}?bekle_sn=${kalan}`);
+    if (durum.durum !== "calisiyor" || Date.now() >= son) return durum;
+  }
+}
+
 function hataNesnesi(s: Record<string, string>) {
   return s["hata-kod"] || s["hata-mesaj"]
     ? { kod: s["hata-kod"] || "HATA", mesaj: s["hata-mesaj"] || s["hata-kod"] }
@@ -34,7 +68,7 @@ function hataNesnesi(s: Record<string, string>) {
 async function main(): Promise<number> {
   const [komut, ...geri] = process.argv.slice(2);
   const { konumlu: k, secenek: s } = ayir(geri);
-  const y = new Yardimci(yollariOku(), Number(process.env.AJANS_SORGU_ARALIGI_SN ?? 10) * 1000);
+  const y = new Yardimci(yollariOku());
   const bekleSn = Number(s["bekle-sn"] ?? 270);
   const yaz = (o: unknown) => console.log(JSON.stringify(o));
 
@@ -51,16 +85,19 @@ async function main(): Promise<number> {
       yaz({ tamam: true, durum: d.durum, video_id: d.video_id, hata: d.hata });
       return 0;
     }
-    case "is":
-    case "is-bekle": {
-      if (k.length !== 2) break;
-      const { sonuc, bitti } = komut === "is" ? await y.isBaslat(k[0], k[1], bekleSn) : await y.isBekle(k[0], k[1], bekleSn);
-      if (!bitti) {
-        yaz({ ...sonuc, not: `İş sürüyor; devam etmek için: ajans is-bekle ${k[0]} ${sonuc.is_id}` });
+    case "akis":
+    case "akis-bekle": {
+      if (komut === "akis" ? k.length !== 2 : k.length !== 1) break;
+      const id = komut === "akis"
+        ? (await calistiriciya("/n8n/akis-baslat", { akis: k[0], calistirma_id: y.kimlik(k[1]) })).akis_is_id
+        : k[0];
+      const durum = await akisBekle(id, bekleSn);
+      if (durum.durum === "calisiyor") {
+        yaz({ ...durum, not: `Akış sürüyor; devam etmek için: ajans akis-bekle ${durum.akis_is_id}` });
         return 3;
       }
-      yaz(sonuc);
-      return sonuc.durum === "tamamlandi" ? 0 : 1;
+      yaz(durum);
+      return durum.durum === "tamamlandi" ? 0 : 1;
     }
     case "altyazi-aktar": {
       if (k.length !== 1) break;
@@ -90,7 +127,8 @@ main().then(
   (kod) => process.exit(kod),
   (hata) => {
     const mesaj = hata instanceof YardimciHatasi ? hata.message : String((hata as Error).message ?? hata);
-    console.log(JSON.stringify({ tamam: false, hata: mesaj }));
+    const kod = (hata as any).kod;
+    console.log(JSON.stringify(kod ? { tamam: false, kod, hata: mesaj } : { tamam: false, hata: mesaj }));
     process.exit(1);
   },
 );

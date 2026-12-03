@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Testler için Claude Code yerine geçen sahte komut. Abonelik kullanmadan çalıştırıcının
 // davranışını (olay akışı, durum.json, çökme, zorla durdurma) sınamaya yarar.
-// SAHTE_SENARYO: basarili (varsayılan) | hata | cokme | asili
+// SAHTE_SENARYO: basarili (varsayılan) | hata | cokme | asili | rapor-yok (analiz ajanı raporu yazmaz)
 // SAHTE_ARG_DOSYASI: verilirse aldığı argümanları bu dosyaya JSON olarak yazar.
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// --agent verilirse (analiz çalıştırması) yalnızca o ajan gibi davranır: örnek analiz raporunu
+// istemdeki "Çıktı yolu"na yazar, durum.json'a dokunmaz.
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const argv = process.argv.slice(2);
 const deger = (ad) => argv[argv.indexOf(ad) + 1];
@@ -25,6 +27,22 @@ const durumYaz = (d) => {
   renameSync(durumDosyasi + ".tmp", durumDosyasi);
 };
 const modeller = { opus: "claude-opus-5-5", sonnet: "claude-sonnet-5-5", haiku: "claude-haiku-5-5" };
+
+const anaAjan = deger("--agent");
+if (argv.includes("--agent")) {
+  const tanim = JSON.parse(deger("--agents") ?? "{}")[anaAjan] ?? {};
+  yaz({ type: "system", subtype: "init", model: modeller[tanim.model] ?? tanim.model, permissionMode: deger("--permission-mode"), agents: [anaAjan, "claude", "general-purpose"], claude_code_version: "sahte" });
+  const cikti = /Çıktı yolu: (\S+)/.exec(istem)?.[1];
+  if (senaryo !== "rapor-yok" && cikti) {
+    const ornek = JSON.parse(readFileSync(join(process.env.SOZLESME_KLASORU ?? join(process.cwd(), "sozlesme"), "ornekler", "analiz-raporu.json"), "utf8"));
+    mkdirSync(dirname(cikti), { recursive: true });
+    writeFileSync(cikti, JSON.stringify({ ...ornek, rapor_zamani: zaman() }, null, 2));
+    yaz({ type: "assistant", message: { content: [{ type: "tool_use", id: "t-yaz", name: "Write", input: { file_path: `/app/${cikti}`, content: "{}" } }] } });
+    yaz({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t-yaz", content: "ok" }] } });
+  }
+  yaz({ type: "result", subtype: "success", is_error: false, result: "Analiz: 2 gönderi.", duration_ms: 500, num_turns: 3, permission_denials: [] });
+  process.exit(0);
+}
 
 yaz({
   type: "system",

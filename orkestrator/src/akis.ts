@@ -34,12 +34,18 @@ function aracAdi(komut: string): string | undefined {
   return ARAC_DESENI.exec(komut)?.[1];
 }
 
+/** `ajans akis <akis> ...` / `ajans akis-bekle <akis_is_id>`: şefin n8n'e verdiği işler. */
+const AKIS_KOMUTU = /\bajans\s+akis(-bekle)?\s+(\S+)/;
+
 /**
  * Claude Code'un `--output-format stream-json --verbose` satırlarını sözleşmedeki
  * `olay` kayıtlarına çevirir. Adım olayları (`adim`) buradan değil, durum.json
  * izlenerek üretilir.
  */
 export class AkisCevirici {
+  /** @param anaAjan Oturumun ana ajanı: şef ("orkestrator") ya da analiz çalıştırmasında "analiz". */
+  constructor(private readonly anaAjan = "orkestrator") {}
+
   private readonly altAjanlar = new Map<string, string>();
   private readonly cagrilar = new Map<string, { ad: string; arac?: string; ajan: string }>();
   private readonly reddedilenler = new Set<string>();
@@ -67,7 +73,7 @@ export class AkisCevirici {
 
   private ajanAdi(o: any): string {
     const ust = o.parent_tool_use_id as string | null | undefined;
-    return (ust && this.altAjanlar.get(ust)) || "orkestrator";
+    return (ust && this.altAjanlar.get(ust)) || this.anaAjan;
   }
 
   private sistem(o: any): OlayGirdisi[] {
@@ -76,12 +82,13 @@ export class AkisCevirici {
       this.oturumAcildi = true;
       this.model = o.model;
       const varsayilan = new Set(["claude", "Explore", "general-purpose", "Plan", "statusline-setup"]);
-      const altAjanlar = (o.agents ?? []).filter((a: string) => !varsayilan.has(a));
+      const altAjanlar = (o.agents ?? []).filter((a: string) => !varsayilan.has(a) && a !== this.anaAjan);
       return [{
         tur: "ajan_mesaji",
-        ajan: "orkestrator",
-        mesaj: `Orkestratör oturumu açıldı (model: ${o.model}, izin modu: ${o.permissionMode}).`,
+        ajan: this.anaAjan,
+        mesaj: `${this.oturumAdi()} oturumu açıldı (model: ${o.model}, izin modu: ${o.permissionMode}).`,
         veri: {
+          ana_ajan: this.anaAjan,
           model: o.model,
           izin_modu: o.permissionMode,
           alt_ajanlar: altAjanlar,
@@ -94,7 +101,7 @@ export class AkisCevirici {
       const cagri = o.tool_use_id ? this.cagrilar.get(o.tool_use_id) : undefined;
       return [{
         tur: "uyari",
-        ajan: cagri?.ajan ?? "orkestrator",
+        ajan: cagri?.ajan ?? this.anaAjan,
         mesaj: `İzin reddedildi: ${o.tool_name}${o.message ? ` (${kisalt(String(o.message), 160)})` : ""}`,
         veri: { arac: o.tool_name, izin_reddi: true },
       }];
@@ -130,6 +137,13 @@ export class AkisCevirici {
     }
     if (p.name === "Bash") {
       const komut = String(girdi.command ?? "");
+      const akis = AKIS_KOMUTU.exec(komut);
+      if (akis) {
+        this.cagrilar.set(p.id, { ad: p.name, arac: "n8n", ajan });
+        const veri: Record<string, unknown> = { arac: "n8n", komut: kisalt(komut, 500) };
+        veri[akis[1] ? "akis_is_id" : "akis"] = akis[2];
+        return [{ tur: "arac_cagrisi", ajan, mesaj: kisalt(String(girdi.description || komut), 300), veri }];
+      }
       const arac = aracAdi(komut);
       this.cagrilar.set(p.id, { ad: p.name, arac, ajan });
       const veri: Record<string, unknown> = { arac: arac ?? "bash", komut: kisalt(komut, 500) };
@@ -197,17 +211,21 @@ export class AkisCevirici {
     if (o.is_error || o.subtype !== "success") {
       return [{
         tur: "uyari",
-        ajan: "orkestrator",
-        mesaj: `Orkestratör oturumu hatayla bitti (${o.subtype}): ${kisalt(String(o.result ?? ""), 300) || "ayrıntı yok"}`,
+        ajan: this.anaAjan,
+        mesaj: `${this.oturumAdi()} oturumu hatayla bitti (${o.subtype}): ${kisalt(String(o.result ?? ""), 300) || "ayrıntı yok"}`,
         veri,
       }];
     }
     return [{
       tur: "ajan_mesaji",
-      ajan: "orkestrator",
-      mesaj: `Orkestratör oturumu bitti (${veri.sure_sn} sn, ${veri.tur_sayisi ?? "?"} tur, ${veri.izin_reddi_sayisi} izin reddi).`,
+      ajan: this.anaAjan,
+      mesaj: `${this.oturumAdi()} oturumu bitti (${veri.sure_sn} sn, ${veri.tur_sayisi ?? "?"} tur, ${veri.izin_reddi_sayisi} izin reddi).`,
       veri,
     }];
+  }
+
+  private oturumAdi(): string {
+    return this.anaAjan === "orkestrator" ? "Orkestratör" : `${this.anaAjan} ajanı`;
   }
 
   private limit(o: any): OlayGirdisi[] {
@@ -215,7 +233,7 @@ export class AkisCevirici {
     if (bilgi.status === "allowed") return [];
     return [{
       tur: "uyari",
-      ajan: "orkestrator",
+      ajan: this.anaAjan,
       mesaj: `Claude aboneliği kullanım limiti: ${bilgi.status} (${bilgi.rateLimitType ?? "?"}).`,
       veri: { limit: bilgi },
     }];

@@ -17,8 +17,13 @@ export interface Yapilandirma {
   izinModu: IzinModu;
   zamanlamaIcerik: string;
   zamanlamaAnaliz: string;
-  /** Bir çalıştırmanın en uzun süresi; aşılırsa süreç durdurulur. */
+  /** Bir çalıştırmanın (ve bir n8n akışının) en uzun süresi; aşılırsa durdurulur. */
   enUzunSureDk: number;
+  /** n8n'in Docker ağındaki adresi. */
+  n8nAdresi: string;
+  /** n8n'e ulaşılamazsa kaç kez, hangi aralıkla yeniden denenir. */
+  n8nDenemeSayisi: number;
+  n8nDenemeAraligiMs: number;
 }
 
 export function yapilandirmaOku(env: NodeJS.ProcessEnv = process.env): Yapilandirma {
@@ -40,5 +45,8 @@ export function yapilandirmaOku(env: NodeJS.ProcessEnv = process.env): Yapilandi
     zamanlamaIcerik: (env.ZAMANLAMA_ICERIK ?? "").trim(),
     zamanlamaAnaliz: (env.ZAMANLAMA_ANALIZ ?? "").trim(),
     enUzunSureDk: Number(env.CALISTIRMA_EN_UZUN_DK ?? 180),
+    n8nAdresi: (env.N8N_ADRESI ?? "http://n8n:5678").replace(/\/$/, ""),
+    n8nDenemeSayisi: Number(env.N8N_DENEME_SAYISI ?? 3),
+    n8nDenemeAraligiMs: Number(env.N8N_DENEME_ARALIGI_SN ?? 5) * 1000,
   };
 }

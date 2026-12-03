@@ -25,6 +25,8 @@ services:
       ZAMANLAMA_ICERIK: ${ZAMANLAMA_ICERIK:-}
       ZAMANLAMA_ANALIZ: ${ZAMANLAMA_ANALIZ:-}
       CALISTIRMA_EN_UZUN_DK: "180"
+      # Sabit işlerin akışları (n8n/README.md); ulaşılamazsa çalıştırma N8N_ULASILAMIYOR ile biter.
+      N8N_ADRESI: ${N8N_ADRESI:-http://n8n:5678}
       TZ: Europe/Istanbul
     volumes:
       - ../ajans:/app

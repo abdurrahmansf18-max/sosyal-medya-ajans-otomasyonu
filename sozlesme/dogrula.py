@@ -31,6 +31,9 @@ ESLESME = {
     CAL + "son-video.json": "son-video", CAL + "durum.json": "calistirma-durumu",
     CAL + "paylasim-metni.json": "paylasim-metni",
     "yayin-calistirmasi/2026-12-04-2/istekler/instagram-yayinla.json": "instagram-yayinla-istegi",
+    "n8n/akis-istegi.json": "akis-istegi", "n8n/akis-baslatildi.json": "akis-baslatildi",
+    "n8n/akis-bildirimi.json": "akis-bildirimi", "n8n/akis-sonucu.json": "akis-sonucu", "n8n/akis-durumu.json": "akis-durumu",
+    "n8n/defter-istegi.json": "defter-istegi", "n8n/arac-isi.json": "arac-isi",
 }
 
 

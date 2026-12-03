@@ -1,6 +1,6 @@
 # orkestrator — Claude Code konteyneri ve çalıştırıcı servisi
 
-Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerinde, arayüzsüz (`claude -p`) ve müdahalesiz çalışır. Konteynerdeki **çalıştırıcı servisi** (port 8000) çalıştırmaları başlatır, Claude Code'u çağırır, olay akışını üretir ve panele sunar. Sözleşme: `sozlesme/README.md` → "Panel ↔ orkestratör çalıştırıcısı".
+Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerinde, arayüzsüz (`claude -p`) ve müdahalesiz çalışır. Konteynerdeki **çalıştırıcı servisi** (port 8000) çalıştırmaları başlatır, çalıştırmanın türüne göre Claude Code'u (şef) ve n8n akışlarını yürütür, olay akışını üretir ve panele sunar. Sözleşme: `sozlesme/README.md` → "Panel ↔ orkestratör çalıştırıcısı" ve "Orkestratör ↔ n8n".
 
 ## Uç noktalar
 
@@ -11,27 +11,31 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu; bilinmeyen kimlik: HTTP 404 `CALISTIRMA_BULUNAMADI` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (SSE): her mesaj `data: <olay JSON'u>`; önce geçmiş olaylar, sonra yenileri; `bitis` olayından sonra akış kapanır |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
+| `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
 
 ## Bir çalıştırma nasıl yürür?
 
 1. Çalıştırıcı `veri/calistirmalar/<calistirma_id>/` klasörünü açar. Kimlik (`YYYY-AA-GG-<sıra>`, saat dilimi `TZ`) klasörün atomik oluşturulmasıyla ayrılır; aynı anda iki başlatma aynı kimliği alamaz.
 2. `durum.json`'u oluşturur (`durum: calisiyor`, türe göre adımlar `bekliyor`) ve ilk olayı (`baslangic`; istekteki `not` mesaja eklenir) yazar.
-3. Claude Code'u başlatır: `claude -p "<çalıştırma bilgisi>" --model opus --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `CLAUDE.md` ve `.claude/agents/` buradan yüklenir.
-4. `stream-json` çıktısını `olaylar.jsonl`'ye çevirir (tek yazıcı): ajan mesajları, alt ajan çağrıları, komutlar ve araç işleri (`veri.arac`, varsa `veri.is_id`), izin reddi ve kullanım limiti uyarıları. `durum.json`'daki adım değişikliklerini izleyip `adim` olayları yazar.
+3. n8n'e ulaşılabildiğini denetler (`GET /healthz`, `N8N_DENEME_SAYISI` deneme). Ulaşılamazsa çalıştırma Claude başlatılmadan `N8N_ULASILAMIYOR` ile biter: Sabit işler n8n olmadan yapılmaz. Sonra türe göre yürütür:
+   - `icerik`: Ajans hafızasını onay listesiyle eşitler, şefi başlatır: `claude -p "<çalıştırma bilgisi>" --model opus --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `CLAUDE.md` ve `.claude/agents/` buradan yüklenir. Şef sabit işleri `ajans akis` ile n8n'e verir.
+   - `yayin`: **Claude'u başlatmaz**; n8n "Yayın" akışını başlatır ve sonucunu bekler.
+   - `analiz`: n8n "İstatistik" akışını başlatır; uygun kayıt yoksa adım `atlandi` olur ve Claude başlatılmaz. Varsa **yalnızca analiz ajanını** başlatır: `claude -p ... --agent analiz --agents <analiz.md'den> --setting-sources user --settings ...` (şefin talimatı yüklenmez; model ajan tanımındaki Sonnet). Ajan bitince raporu (`veri/analiz/<tarih>.json`) şemayla denetler ve adımı bitirir.
+4. `stream-json` çıktısını ve n8n bildirimlerini `olaylar.jsonl`'ye yazar (tek yazıcı): ajan mesajları, alt ajan çağrıları, komutlar, n8n akışları ve araç işleri (`ajan: "n8n"`, `veri.akis`, varsa `veri.is_id`), izin reddi ve kullanım limiti uyarıları. `durum.json`'daki adım değişikliklerini izleyip `adim` olayları yazar; olayın `ajan` alanı adımı kimin yürüttüğünü gösterir (`orkestrator`, `n8n`, `calistirici`).
 5. Süreç nasıl biterse bitsin son olayı yazar: Durum hâlâ `calisiyor` ise `durum: hata` (`ORKESTRATOR_DURDU` veya `SURE_ASIMI`), önce `hata` sonra `bitis` olayı. Çalıştırıcı yeniden başlarsa yarım kalmış çalıştırmalar aynı biçimde kapatılır.
 
 Çalıştırmalar **sırayla** yürütülür (abonelik limiti ve tek ekran kartı); aynı anda gelen başlatmalar kimliğini hemen alır ve sırada bekler (olay akışında uyarı görünür). Claude Code'un ham çıktısı hata ayıklama için `claude-akisi.jsonl` dosyasında tutulur (sözleşme dosyası değildir, panel okumaz).
 
-## `ajans` komutları (orkestratörün defter tutması)
+## `ajans` komutları (şefin defter tutması ve n8n akışları)
 
-Orkestratör (Claude Code) durum, onay listesi ve hafıza dosyalarını bu komutlarla değiştirir. Kararları orkestratör verir; komutlar dosyaları atomik, şemaya uygun ve (onay listesinde) kilit kuralıyla yazar. Çıktı JSON'dur; çıkış kodu 0 başarılı, 1 hata, 3 araç işi sürüyor.
+Şef (Claude Code) durum dosyasını bu komutlarla değiştirir ve sabit işleri n8n akışlarına verir. Kararları şef verir; komutlar dosyaları atomik, şemaya uygun ve (onay listesinde) kilit kuralıyla yazar. Çıktı JSON'dur; çıkış kodu 0 başarılı, 1 hata, 3 akış sürüyor. Şefin izin listesinde yalnızca `adim`, `durum`, `akis`, `akis-bekle` vardır; diğer komutlar n8n'in defter uçlarıyla aynı işi yapar ve elle onarım içindir. Şef araç işi başlatamaz.
 
 | Komut | Ne yapar |
 |---|---|
 | `ajans adim <id> <adim> <calisiyor\|tamamlandi\|hata\|atlandi> [--cikti <yol>] [--hata-kod K --hata-mesaj M]` | Adım durumunu ve zamanlarını yazar |
 | `ajans durum <id> <onay_bekliyor\|tamamlandi\|hata> [--video-id V] [--hata-kod K --hata-mesaj M]` | Çalıştırmayı bitirir |
-| `ajans is <arac> <istek_dosyasi> [--bekle-sn N]` | İsteği şemayla doğrular (`mod`/`yayin_modu` varsa reddeder), işi başlatır, bitene veya süre dolana kadar sorgular |
-| `ajans is-bekle <arac> <is_id> [--bekle-sn N]` | Süren işi sorgulamaya devam eder |
+| `ajans akis <akis> <id> [--bekle-sn N]` | n8n akışını çalıştırıcı üzerinden başlatır (`POST /n8n/akis-baslat`), bitene veya süre dolana kadar (varsayılan 270 sn) bekler. n8n'e ulaşılamazsa `{"tamam": false, "kod": "N8N_ULASILAMIYOR"}` |
+| `ajans akis-bekle <akis_is_id> [--bekle-sn N]` | Süren akışı beklemeye devam eder |
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
@@ -39,7 +43,7 @@ Orkestratör (Claude Code) durum, onay listesi ve hafıza dosyalarını bu komut
 
 ## Sahte araçlarla uçtan uca deneme
 
-Araçlar hazır olmadan orkestratörü baştan sona denemek için `sahte-araclar.mjs`, yedi aracın HTTP API'sini sözleşmedeki sahte mod davranışıyla sunar (örnek dosyaları kopyalar; istekleri şemayla doğrular; Wan işi `SAHTE_WAN_SN` saniye sürer). Test ayar kopyasında (`veri/ayarlar.test.json`) servis adresleri `http://localhost:8101` … `8107` yapılır ve servis şu komutla başlatılır:
+Araçlar hazır olmadan orkestratörü baştan sona denemek için `sahte-araclar.mjs`, yedi aracın HTTP API'sini sözleşmedeki sahte mod davranışıyla sunar (örnek dosyaları kopyalar; istekleri şemayla doğrular; Wan işi `SAHTE_WAN_SN` saniye sürer). Sahte araçlar orkestratör konteynerinde çalışır; n8n akışlarının da ulaşabilmesi için test ayar kopyasında (`veri/ayarlar.test.json`) servis adresleri `http://orkestrator:8101` … `8107` yapılır ve servis şu komutla başlatılır:
 
 ```bash
 # compose geçersiz kılma dosyasında:
@@ -52,11 +56,11 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 
 ## İzinler (kilitli mod)
 
-- Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Bash'te izinli komutlar: `ajans`, `python3 sozlesme/dogrula.py`, `node --check`, `curl`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir.
+- Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Bash'te izinli komutlar: `ajans adim|durum|akis|akis-bekle`, `python3 sozlesme/dogrula.py`, `node --check`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir. Araç servislerine doğrudan istek (`curl`) izinli değildir: Sabit işler n8n akışlarındadır.
 - Bash kurallarında `Bash(önek:*)` biçimi öneki kelime sınırıyla eşler: `Bash(node --check:*)` çalışır, `Bash(node --check veri/:*)` çalışmaz (2.1.314'te denendi).
 - İzin listesi `--settings` ile verilir. Claude Code, proje klasörü "güvenilir" olarak işaretlenmedikçe `.claude/settings.json` içindeki izinleri yok sayıyor (2.1.314'te denendi); `--settings` ile verilen dosya ise uygulanıyor.
 - Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir: `.env` içine `CLAUDE_IZIN_MODU=bypassPermissions`. Konteynerde Claude anahtarı bulunduğu için varsayılan değildir.
-- Alt ajanlar sırayla, ön planda çalışır (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`). Claude Code'un kendi otomatik hafızası kapalıdır (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); ajans hafızası `veri/hafiza/` altındadır. Bash komutlarının zaman aşımı varsayılan 5 dk, en fazla 10 dk; uzun araç işleri (Wan ~25 dk) "iş başlat, durumunu sor" düzeniyle izlenir.
+- Alt ajanlar sırayla, ön planda çalışır (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`). Claude Code'un kendi otomatik hafızası kapalıdır (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); ajans hafızası `veri/hafiza/` altındadır. Bash komutlarının zaman aşımı varsayılan 5 dk, en fazla 10 dk; uzun akışlar (Wan ~25 dk) `ajans akis` / `ajans akis-bekle` ile parça parça beklenir.
 - Konteynere `.env`'den yalnızca `CLAUDE_CODE_OAUTH_TOKEN` verilir; diğer araçların anahtarları bu konteynere girmez. `ANTHROPIC_API_KEY` tanımlanmaz.
 
 ## Ortam değişkenleri (`compose.yml`)
@@ -67,7 +71,9 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_MODELI` | `opus` | Orkestratörün ana oturumu |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
 | `ZAMANLAMA_ICERIK`, `ZAMANLAMA_ANALIZ` | boş (kapalı) | Cron ifadesi, saat dilimi `TZ` (ör. `0 10 * * *`; 6 alan yazılırsa ilki saniyedir) |
-| `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma durdurulur ve `hata` olur |
+| `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |
+| `N8N_ADRESI` | `http://n8n:5678` | n8n'in Docker ağındaki adresi |
+| `N8N_DENEME_SAYISI`, `N8N_DENEME_ARALIGI_SN` | `3`, `5` | n8n'e ulaşılamazsa yeniden deneme; sonra `N8N_ULASILAMIYOR` |
 | `CLAUDE_KOMUTU` | `claude` | Aboneliği kullanmadan deneme: `/opt/calistirici/sahte/sahte-claude.mjs` |
 | `AYARLAR_DOSYASI` | `/app/ayarlar.json` | Test kopyası: `/app/veri/ayarlar.test.json` |
 

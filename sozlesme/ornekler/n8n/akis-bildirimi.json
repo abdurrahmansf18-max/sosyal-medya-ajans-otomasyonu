@@ -1,0 +1,14 @@
+{
+  "akis_is_id": "2026-12-04-1-uretim-ve-kurgu-1",
+  "akis": "uretim-ve-kurgu",
+  "calistirma_id": "2026-12-04-1",
+  "tur": "arac_sonucu",
+  "adim": "uretim",
+  "mesaj": "Sahne 1 hazır (wan-uret).",
+  "veri": {
+    "arac": "wan-uret",
+    "is_id": "is-7f3a",
+    "durum": "tamamlandi",
+    "sahne_no": 1
+  }
+}

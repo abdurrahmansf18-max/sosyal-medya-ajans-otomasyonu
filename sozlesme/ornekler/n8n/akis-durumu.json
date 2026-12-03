@@ -1,0 +1,12 @@
+{
+  "akis_is_id": "2026-12-04-1-uretim-ve-kurgu-1",
+  "akis": "uretim-ve-kurgu",
+  "calistirma_id": "2026-12-04-1",
+  "durum": "tamamlandi",
+  "baslangic": "2026-12-04T07:03:10Z",
+  "bitis": "2026-12-04T07:31:52Z",
+  "yurutme_id": "42",
+  "sonuc": {
+    "son_video": "son-video.json"
+  }
+}

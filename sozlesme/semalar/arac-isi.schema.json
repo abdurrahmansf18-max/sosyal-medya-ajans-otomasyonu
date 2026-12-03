@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Araç işi",
+  "description": "Çalıştırıcının hazırlayıp n8n'e verdiği tek araç işi (POST /n8n/hazirla/... ve /n8n/defter/istek-yaz yanıtı); n8n \"Araç işi\" akışı istek'i adres/isler'e gönderir.",
+  "type": "object",
+  "properties": {
+    "calistirma_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+    },
+    "arac": {
+      "type": "string",
+      "enum": [
+        "threejs-render",
+        "wan-uret",
+        "gorsel-uret",
+        "seslendir",
+        "kurgu",
+        "instagram-yayinla",
+        "istatistik-al"
+      ]
+    },
+    "adres": {
+      "type": "string",
+      "format": "uri",
+      "description": "ayarlar.json → servisler"
+    },
+    "istek_dosyasi": {
+      "type": "string",
+      "pattern": "^veri/",
+      "description": "/app'e göreli"
+    },
+    "istek": {
+      "type": "object",
+      "description": "Aracın istek şemasına uyar; mod ve yayin_modu alanı yoktur"
+    },
+    "sahne_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cikti_dosyasi": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "calistirma_id",
+    "arac",
+    "adres",
+    "istek_dosyasi",
+    "istek"
+  ],
+  "additionalProperties": false
+}

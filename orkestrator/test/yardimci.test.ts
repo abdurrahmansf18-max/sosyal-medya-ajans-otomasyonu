@@ -3,7 +3,6 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import Fastify from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { ilkDurum } from "../src/durum.js";
 import { Yardimci } from "../src/yardimci.js";
@@ -36,7 +35,7 @@ function kur(id = "2026-12-05-1", servisAdresi = "http://127.0.0.1:9") {
   for (const ad of Object.keys(ayarlar.servisler)) ayarlar.servisler[ad] = servisAdresi;
   writeFileSync(join(kok, "ayarlar.json"), JSON.stringify(ayarlar));
   const y = { kok, veri, sozlesme: SOZLESME, ayarlar: join(kok, "ayarlar.json") };
-  return { kok, veri, klasor, y, yardimci: new Yardimci(y, 50) };
+  return { kok, veri, klasor, y, yardimci: new Yardimci(y) };
 }
 
 describe("durum.json yardımcıları", () => {
@@ -155,55 +154,46 @@ describe("ajans hafızası", () => {
   });
 });
 
-describe("araç işleri", () => {
-  async function sahteArac() {
-    const app = Fastify();
-    let sorgu = 0;
-    const gelen: any[] = [];
-    app.post("/isler", async (istek, yanit) => {
-      gelen.push(istek.body);
-      return yanit.code(202).send({ is_id: "is-1", durum: "bekliyor" });
-    });
-    app.get("/isler/:id", async () => {
-      sorgu++;
-      return sorgu < 3
-        ? { is_id: "is-1", arac: "wan-uret", durum: "calisiyor", ilerleme: sorgu / 3 }
-        : { is_id: "is-1", arac: "wan-uret", durum: "tamamlandi", ilerleme: 1, sonuc: { dosya: "sahneler/sahne-1.mp4" } };
-    });
-    await app.listen({ host: "127.0.0.1", port: 0 });
-    kapat.push(() => app.close());
-    const adres = app.server.address() as { port: number };
-    return { adres: `http://127.0.0.1:${adres.port}`, gelen };
-  }
+describe("n8n için hazırlık", () => {
+  it("istatistik: yayınlanmış kayıtların medya kimlikleri; gerçek modda sahte- kimlikler hariç", async () => {
+    const { kok, veri, yardimci } = kur();
+    const liste = oku(join(ORNEK, "onay-listesi.json"));
+    const sahte = { ...liste.videolar.find((v: any) => v.durum === "yayinlandi") };
+    sahte.video_id = "v-2026-12-03-9";
+    sahte.yayin = { ...sahte.yayin, medya_id: "sahte-v-2026-12-03-9", yayin_modu: "sahte" };
+    liste.videolar.push(sahte);
+    writeFileSync(join(veri, "onay-listesi.json"), JSON.stringify(liste));
+    const gercekId = liste.videolar.find((v: any) => v.durum === "yayinlandi").yayin.medya_id;
 
-  it("is: isteği doğrular, başlatır ve bitene kadar sorgular", async () => {
-    const { adres, gelen } = await sahteArac();
-    const { yardimci } = kur("2026-12-05-1", adres);
-    const { sonuc, bitti } = await yardimci.isBaslat("wan-uret", "veri/calistirmalar/2026-12-05-1/istekler/sahne-1.json", 10);
-    expect(bitti).toBe(true);
-    expect(sonuc.durum).toBe("tamamlandi");
-    expect(gelen[0].istem_en).toContain("robotic arm");
+    expect((await yardimci.hazirlaIstatistik("2026-12-05-1")).medya_idleri).toEqual([gercekId, "sahte-v-2026-12-03-9"]);
+    const ayarlar = oku(join(kok, "ayarlar.json"));
+    ayarlar.instagram.yayin_modu = "gercek";
+    writeFileSync(join(kok, "ayarlar.json"), JSON.stringify(ayarlar));
+    const h = await yardimci.hazirlaIstatistik("2026-12-05-1");
+    expect(h).toMatchObject({ medya_idleri: [gercekId], uygun_sayisi: 1 });
+    expect(h.cikti_dosyasi).toMatch(/^veri\/istatistik\/\d{4}-\d{2}-\d{2}\.json$/);
   });
 
-  it("süre dolarsa iş kimliğiyle döner (is-bekle ile sürdürülür)", async () => {
-    const { adres } = await sahteArac();
-    const { yardimci } = kur("2026-12-05-1", adres);
-    const { sonuc, bitti } = await yardimci.isBaslat("wan-uret", "veri/calistirmalar/2026-12-05-1/istekler/sahne-1.json", 0);
-    expect(bitti).toBe(false);
-    expect(sonuc.is_id).toBe("is-1");
-    const devam = await yardimci.isBekle("wan-uret", "is-1", 10);
-    expect(devam.bitti).toBe(true);
+  it("yayın: yalnızca onaylandi ve yayin_hatasi uygun", async () => {
+    const { veri, yardimci } = kur();
+    const liste = oku(join(ORNEK, "onay-listesi.json"));
+    writeFileSync(join(veri, "onay-listesi.json"), JSON.stringify(liste));
+    for (const v of liste.videolar) {
+      expect((await yardimci.hazirlaYayin("2026-12-05-1", v.video_id)).uygun).toBe(["onaylandi", "yayin_hatasi"].includes(v.durum));
+    }
+    expect(await yardimci.hazirlaYayin("2026-12-05-1", "v-2026-01-01-1")).toEqual({ video_id: "v-2026-01-01-1", kayit_durumu: "yok", uygun: false });
   });
 
-  it("mod alanı yazılmış veya şemaya uymayan istek gönderilmez", async () => {
-    const { adres, gelen } = await sahteArac();
-    const { klasor, yardimci } = kur("2026-12-05-1", adres);
+  it("istek-yaz: şemaya uygun isteği yazar; mod/yayin_modu veya şemaya uymayan istek yazılmaz", async () => {
+    const { klasor, yardimci } = kur();
+    const is = await yardimci.istekYaz("2026-12-05-1", "instagram-yayinla", { video_id: "v-2026-12-04-1" });
+    expect(is).toMatchObject({ arac: "instagram-yayinla", istek_dosyasi: "veri/calistirmalar/2026-12-05-1/istekler/instagram-yayinla.json" });
+    semayaUygun("instagram-yayinla-istegi", join(klasor, "istekler", "instagram-yayinla.json"));
+    await expect(yardimci.istekYaz("2026-12-05-1", "instagram-yayinla", { video_id: "v-2026-12-04-1", yayin_modu: "gercek" })).rejects.toThrow(/yayin_modu/);
+    await expect(yardimci.istekYaz("2026-12-05-1", "istatistik-al", { medya_idleri: [] })).rejects.toThrow(/şemaya uymuyor/);
     const istek = oku(join(klasor, "istekler", "sahne-1.json"));
     writeFileSync(join(klasor, "istekler", "modlu.json"), JSON.stringify({ ...istek, mod: "sahte" }));
-    await expect(yardimci.isBaslat("wan-uret", "veri/calistirmalar/2026-12-05-1/istekler/modlu.json", 5)).rejects.toThrow(/mod/);
-    writeFileSync(join(klasor, "istekler", "bozuk.json"), JSON.stringify({ ...istek, sure: 9 }));
-    await expect(yardimci.isBaslat("wan-uret", "veri/calistirmalar/2026-12-05-1/istekler/bozuk.json", 5)).rejects.toThrow(/şemaya uymuyor/);
-    expect(gelen).toHaveLength(0);
+    await expect(yardimci.hazirlaIs("2026-12-05-1", "wan-uret", "istekler/modlu.json")).rejects.toThrow(/mod/);
   });
 });
 
