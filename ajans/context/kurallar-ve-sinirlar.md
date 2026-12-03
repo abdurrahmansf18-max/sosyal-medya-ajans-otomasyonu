@@ -1,0 +1,26 @@
+# Kurallar ve sınırlar
+
+Bu dosya her çalıştırmada ve hocayla her konuşmada geçerli olan, şefin ve alt ajanların değiştiremeyeceği kuralları tutar. İçerik kuralları (konu, video, seslendirme, ekran yazısı, açıklama ve etiketler) `icerik-kurallari.md`'dedir ve bu kuralların parçasıdır.
+
+## Değişmez kurallar
+
+- **Onaysız yayın yok.** Yalnızca onay listesinde `onaylandi` (veya yeniden deneme için `yayin_hatasi`) olan video yayınlanır; bu kural yayın aracında ayrıca kodla uygulanır. Onay ve ret kararlarını yalnızca hoca panelden verir; test hesabındaki test yayınlarında onayı ekip lideri verir (`karar_veren: "lider-test"`).
+- **Onaylanan metin değişmez.** Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.
+- **Doğrulama en fazla 3 tur.** Senaryo üç turda onaylanmazsa çalıştırma `DOGRULAMA_RED` ile biter.
+- **Model ve yayın modu ayarlardan gelir.** Araç isteklerine `mod` veya `yayin_modu` yazılmaz; seçimler yalnızca `ayarlar.json`'dadır.
+- **Ekran kartı.** Yerel modda `wan-uret` ve `gorsel-uret` işleri aynı anda çalışmaz (n8n "Üretim ve kurgu" akışı sırayla çalıştırır).
+- **Sabit işler yalnızca n8n'de.** Araç çağırma, bekleme, altyazı aktarımı, onay kaydı, yayın ve istatistik toplama n8n akışlarıyla yapılır. n8n'e ulaşılamazsa bu işler başka bir yoldan yapılmaz; çalıştırma gerekçeli `hata` ile biter.
+- **Sözleşme.** Bütün dosyalar `sozlesme/` şemalarına uyar.
+- **Ücret ve veri.** Ücretli servis kullanılmaz, internetten içerik indirilmez. Hocanın kişisel görselleri ve kişisel veri kullanılmaz.
+- **Çalıştırmada soru yok.** Çalıştırma sırasında kimseye soru sorulmaz. Karar verilemeyen durumda çalıştırma gerekçesiyle `hata` ile biter; hiçbir zaman `calisiyor` durumunda kalmaz.
+
+## Yazma yetkileri
+
+- Kilitli izin modu: Yalnızca `veri/` altına yazılır. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur.
+- `veri/hafiza/`'ya yalnızca şef yazar. Konu geçmişini (`konu-gecmisi.json`) ayrıca çalıştırıcı ve n8n akışları `ajans` uçlarıyla günceller. Alt ajanlar hafızayı yalnızca okur.
+- Hafızaya gizli bilgi (parola, anahtar, token) ve gereksiz kişisel veri yazılmaz.
+
+## Katmanların sınırı
+
+- **Ana yapı** ekip tarafından değiştirilir: ajanlar, şefin talimatı ve kuralları, onay kuralı, araçlar, n8n akışlarının yapısı, bu klasör ve içerik kuralları. Hocanın bu konulardaki istekleri uygulanmaz; `veri/hafiza/ekip-talepleri.md`'ye yazılır ve hocaya bunun ekip tarafından yapılacağı söylenir.
+- **İçerik ayrıntıları** (konu istekleri, dönemsel hedefler, video biçimi, üslup, tanıtım içeriği) yaşayan hafızaya işlenir ve ajanların kararlarını yönlendirir. Bir içerik isteği bu dosyadaki veya `icerik-kurallari.md`'deki bir kuralla çelişirse kural geçerlidir: İstek uygulanmaz, ekip taleplerine yazılır.

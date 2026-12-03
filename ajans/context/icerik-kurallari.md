@@ -3,7 +3,7 @@
 ## Konu
 
 - Alanlar: **matematik**, **robotik**, **bilim** (fizik, astronomi, insan bedeni ve beyin, yer bilimi, bilgisayar bilimi gibi). Kimya gibi ekibin alanından uzak konular seçilmez.
-- Alanlar dengeli dağılır: Son konularda en az işlenen alan önceliklidir.
+- Alanlar dengeli dağılır: Son konularda en az işlenen alan önceliklidir. Hocanın `aktif` bir hedefi (`veri/hafiza/hedefler.md`) alan veya konu önceliği belirtiyorsa hedef geçerlidir.
 - Konu daha önce işlenmiş bir konuyu tekrar etmez (aynı kavramın farklı başlığı da tekrardır).
 - Konu tek bakışta gösterilebilen **tek bir kavramdır**.
 

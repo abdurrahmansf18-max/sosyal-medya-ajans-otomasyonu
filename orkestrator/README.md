@@ -18,7 +18,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 1. Çalıştırıcı `veri/calistirmalar/<calistirma_id>/` klasörünü açar. Kimlik (`YYYY-AA-GG-<sıra>`, saat dilimi `TZ`) klasörün atomik oluşturulmasıyla ayrılır; aynı anda iki başlatma aynı kimliği alamaz.
 2. `durum.json`'u oluşturur (`durum: calisiyor`, türe göre adımlar `bekliyor`) ve ilk olayı (`baslangic`; istekteki `not` mesaja eklenir) yazar.
 3. n8n'e ulaşılabildiğini denetler (`GET /healthz`, `N8N_DENEME_SAYISI` deneme). Ulaşılamazsa çalıştırma Claude başlatılmadan `N8N_ULASILAMIYOR` ile biter: Sabit işler n8n olmadan yapılmaz. Sonra türe göre yürütür:
-   - `icerik`: Ajans hafızasını onay listesiyle eşitler, şefi başlatır: `claude -p "<çalıştırma bilgisi>" --model opus --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `CLAUDE.md` ve `.claude/agents/` buradan yüklenir. Şef sabit işleri `ajans akis` ile n8n'e verir.
+   - `icerik`: Yaşayan hafızayı hazırlar (eksik dosyaları `hafiza-sablonu/`'ndan oluşturur, eski biçimi taşır) ve konu geçmişini onay listesiyle eşitler, şefi başlatır: `claude -p "<çalıştırma bilgisi>" --model opus --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `CLAUDE.md`, `.claude/agents/` ve şefin `hafiza` becerisi (`.claude/skills/hafiza/`) buradan yüklenir. Şef sabit işleri `ajans akis` ile n8n'e verir.
    - `yayin`: **Claude'u başlatmaz**; n8n "Yayın" akışını başlatır ve sonucunu bekler.
    - `analiz`: n8n "İstatistik" akışını başlatır; uygun kayıt yoksa adım `atlandi` olur ve Claude başlatılmaz. Varsa **yalnızca analiz ajanını** başlatır: `claude -p ... --agent analiz --agents <analiz.md'den> --setting-sources user --settings ...` (şefin talimatı yüklenmez; model ajan tanımındaki Sonnet). Ajan bitince raporu (`veri/analiz/<tarih>.json`) şemayla denetler ve adımı bitirir.
 4. `stream-json` çıktısını ve n8n bildirimlerini `olaylar.jsonl`'ye yazar (tek yazıcı): ajan mesajları, alt ajan çağrıları, komutlar, n8n akışları ve araç işleri (`ajan: "n8n"`, `veri.akis`, varsa `veri.is_id`), izin reddi ve kullanım limiti uyarıları. `durum.json`'daki adım değişikliklerini izleyip `adim` olayları yazar; olayın `ajan` alanı adımı kimin yürüttüğünü gösterir (`orkestrator`, `n8n`, `calistirici`).
@@ -38,6 +38,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans akis-bekle <akis_is_id> [--bekle-sn N]` | Süren akışı beklemeye devam eder |
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
+| `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki `hoca-tercihleri.md`'yi kayıpsız tabloya taşır (öncesinin kopyası `veri/hafiza/eski/`); var olan dosyaya dokunmaz |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
 | `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
 

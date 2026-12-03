@@ -1,24 +1,46 @@
 # Ajans hafızası haritası
 
-Bu klasör ajansın **kalıcı hafızasıdır**: kim olduğumuz, içerik kuralları ve kararlar. Orkestratör her çalıştırmanın başında bu haritayı ve aşağıdaki dosyaları okur. Bu klasör depodadır ve çalıştırma sırasında **değiştirilmez**; değişiklik ekip tarafından PR ile yapılır.
+Bu dosya ajans hafızasının ana haritasıdır: Hangi bilginin nerede olduğunu ve ne zaman okunacağını gösterir. Bilgiyi tekrar etmez.
 
-Çalıştırmalarla dolan kayıtlar `veri/hafiza/` altındadır (depoya girmez) ve her çalıştırmanın sonunda orkestratör tarafından güncellenir.
+## İki katman
 
-## Her çalıştırmada oku
+| Katman | Yer | İçerik | Kim yönetir | Şef |
+|---|---|---|---|---|
+| **Temel hafıza** (ana yapı) | `context/` (bu klasör, depoda) | Ajans kim, kurallar ve sınırlar, görev haritası, içerik kuralları, sistem kararları | Ekip; değişiklik PR ile yapılır | Salt okur, değiştiremez |
+| **Yaşayan hafıza** (içerik ayrıntıları) | `veri/hafiza/` (depoya girmez; haritası `veri/hafiza/README.md`) | Hocanın hedefleri, tercihleri ve kararları, konu geçmişi, hocanın verdiği kaynaklar, ekip talepleri | Şef; hocayla konuşmalar ve çalıştırmalarla dolar | Okur ve günceller |
 
-| Dosya | İçerik |
-|---|---|
-| `context/ajans-ozeti.md` | Ajans kim, kime içerik üretir, hedef ve sınırlar |
-| `context/icerik-kurallari.md` | Video, senaryo, seslendirme, açıklama ve etiket kuralları |
-| `context/kararlar.md` | Ajansın çalışma kararları (modeller, araçlar, onay kuralı) |
+Hocanın ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kuralını değiştirmek, yeni araç, n8n akışlarının yapısı) şefte uygulanmaz: `veri/hafiza/ekip-talepleri.md`'ye yazılır ve ekip tarafından ele alınır.
 
-## Çalıştırmalarla dolan hafıza (`veri/hafiza/`)
+## Okuma düzeni
 
-| Dosya | Kim yazar | Kim okur | İçerik |
+### Her çalıştırmada oku (şef)
+
+- `context/ajans-ozeti.md`: Ajansın ne olduğunu, kime ve ne için içerik ürettiğini bilmek için.
+- `context/kurallar-ve-sinirlar.md`: Değişmez kuralları, yazma yetkilerini ve katmanların sınırını uygulamak için.
+- `context/gorev-haritasi.md`: Hangi işin hangi alt ajanda veya n8n akışında olduğunu ve alt ajanlara hangi girdilerin verileceğini bilmek için.
+- `veri/hafiza/README.md` ve orada "Her çalıştırmada oku" olarak yazılı dosyalar.
+
+### Göreve göre oku
+
+- `context/icerik-kurallari.md`: İçerik üreten veya denetleyen işlerde (şefin içerik denetimi; konu, senaryo, doğrulama ve yayın ajanları).
+- `context/kararlar.md`: Bir kuralın gerekçesi gerektiğinde, iki bilgi çelişir göründüğünde veya hocanın bir isteğinin ana yapıya dokunup dokunmadığına karar verirken.
+
+Alt ajanlar yalnızca `context/gorev-haritasi.md`'de kendileri için yazılı dosyaları okur.
+
+## Harita
+
+| Dosya | İçerik | Kim okur | Ne zaman |
 |---|---|---|---|
-| `veri/hafiza/konu-gecmisi.json` | Çalıştırıcı (çalıştırma başında eşitleme), n8n "Onaya sunma" ve "Yayın" akışları (konu ekleme, eşitleme) | Konu ajanı | İşlenen konular, alanları ve onay durumları (şema: `konu-gecmisi`) |
-| `veri/hafiza/hoca-tercihleri.md` | Orkestratör | Konu ve senaryo ajanları | Onay listesindeki karar ve ret notlarından çıkarılan tercihler |
-| `veri/onay-listesi.json` | n8n "Onaya sunma" akışı, panel, `instagram-yayinla` | Herkes | Onaya sunulan videolar ve hocanın kararları |
-| `veri/analiz/<tarih>.json` | Analiz ajanı | Konu ajanı | Yayınlanan gönderilerin istatistik yorumu ve konu önerileri |
+| `ajans-ozeti.md` | Ajans kim, kime içerik üretir, amaç, ekip ve akış | Şef | Her çalıştırmada |
+| `kurallar-ve-sinirlar.md` | Değişmez kurallar, yazma yetkileri, katmanların sınırı | Şef | Her çalıştırmada |
+| `gorev-haritasi.md` | Alt ajanların, n8n akışlarının ve çalıştırıcının işleri; girdiler, çıktılar ve okunan hafıza dosyaları | Şef | Her çalıştırmada |
+| `icerik-kurallari.md` | Konu, video, senaryo, seslendirme, ekran yazısı, açıklama ve etiket kuralları | Şef; konu, senaryo, doğrulama ve yayın ajanları | İçerik işlerinde |
+| `kararlar.md` | Sistem kararları: tarih, karar, gerekçe, durum, etkilediği alanlar | Şef | Gerekçe veya çelişki durumunda |
 
-Dosya yoksa ilk çalıştırmadır: Konu geçmişi boş kabul edilir; `hoca-tercihleri.md` orkestratör tarafından oluşturulur.
+## Bu klasörü değiştirme (ekip için)
+
+- Değişiklik yalnızca PR ile yapılır. Dosya eklenir, taşınır, yeniden adlandırılır, amacı değişir veya silinirse bu harita aynı PR'da güncellenir. Yalnızca içerik değiştiyse harita değişmez.
+- Her dosyanın başında amacı yazılır ve her dosya bu haritadan ulaşılabilir olur.
+- Yalnızca kesinleşmiş ve kalıcı bilgi yazılır. Çalıştırma kayıtları ve hocanın içerik tercihleri buraya değil, `veri/hafiza/`'ya girer.
+- Kararlar `kararlar.md`'ye tarih, gerekçe ve durumla eklenir; eski karar silinmez, durumu değiştirilir.
+- Gizli bilgi (parola, anahtar, token) ve kişisel veri yazılmaz.

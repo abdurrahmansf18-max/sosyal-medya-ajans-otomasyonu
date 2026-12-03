@@ -1,17 +1,18 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { ilkDurum } from "../src/durum.js";
-import { Yardimci } from "../src/yardimci.js";
+import { hafizaFarki, Yardimci } from "../src/yardimci.js";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
 const ORNEK = join(SOZLESME, "ornekler");
 const PYTHON = process.env.PYTHON ?? "python3";
 const CLI = resolve(BURASI, "../dist/ajans-cli.js");
+const SABLON = process.env.HAFIZA_SABLONU ?? resolve(BURASI, "../../ajans/hafiza-sablonu");
 
 function semayaUygun(sema: string, dosya: string): void {
   execFileSync(PYTHON, [join(SOZLESME, "dogrula.py"), sema, dosya], { stdio: "pipe" });
@@ -151,6 +152,93 @@ describe("ajans hafızası", () => {
     sonra = oku(join(veri, "hafiza", "konu-gecmisi.json"));
     expect(sonra.konular.at(-1)).toMatchObject({ konu_id: "2026-12-04-disli-oranlari", alan: "robotik", video_id: "v-2026-12-05-1", onay_durumu: "bekliyor" });
     semayaUygun("konu-gecmisi", join(veri, "hafiza", "konu-gecmisi.json"));
+  });
+});
+
+describe("yaşayan hafızanın hazırlanması", () => {
+  const SABLON_DOSYALARI = ["README.md", "ekip-talepleri.md", "hedefler.md", "hoca-tercihleri.md", join("kaynaklar", "kaynak-indeksi.md")];
+  /** Çalıştırmalardaki eski (madde işaretli) biçim; son satır biçime uymaz ve aynen korunmalıdır. */
+  const ESKI = [
+    "# Hoca tercihleri",
+    "",
+    '- 2026-11-29 · ret · "Giriş çok yavaş, ilk saniyeler dikkat çekmiyor." → İlk sahne gerçek görüntülü ve hareketli olmalı.',
+    "- 2026-11-28, 2026-11-30 · onay · Matematik ve robotik konular, kısa ve tek kavramlı anlatım onaylandı.",
+    "Elle eklenmiş serbest not | dikey çizgili",
+    "",
+  ].join("\n");
+
+  function hazirla() {
+    const k = kur();
+    cpSync(SABLON, join(k.kok, "hafiza-sablonu"), { recursive: true });
+    return k;
+  }
+
+  it("eksik başlangıç dosyalarını şablondan oluşturur; var olana dokunmaz; ikinci kez bir şey yapmaz", async () => {
+    const { veri, yardimci } = hazirla();
+    mkdirSync(join(veri, "hafiza"));
+    writeFileSync(join(veri, "hafiza", "hedefler.md"), "hocanın elle yazdığı hedefler");
+    const ilk = await yardimci.hafizaHazirla();
+    expect(ilk).toEqual({ olusturulan: SABLON_DOSYALARI.filter((d) => d !== "hedefler.md"), tasinan: [] });
+    expect(readFileSync(join(veri, "hafiza", "hedefler.md"), "utf8")).toBe("hocanın elle yazdığı hedefler");
+    for (const d of SABLON_DOSYALARI.filter((d) => d !== "hedefler.md")) {
+      expect(readFileSync(join(veri, "hafiza", d), "utf8")).toBe(readFileSync(join(SABLON, d), "utf8"));
+    }
+    expect(await yardimci.hafizaHazirla()).toEqual({ olusturulan: [], tasinan: [] });
+  });
+
+  it("eski biçimdeki tercihleri kayıpsız tabloya taşır; kararların video_id'leri dayanağa eklenir; öncesinin kopyası saklanır", async () => {
+    const { veri, yardimci } = hazirla();
+    mkdirSync(join(veri, "hafiza"));
+    writeFileSync(join(veri, "hafiza", "hoca-tercihleri.md"), ESKI);
+    cpSync(join(ORNEK, "onay-listesi.json"), join(veri, "onay-listesi.json"));
+
+    const sonuc = await yardimci.hafizaHazirla();
+    expect(sonuc.tasinan).toEqual(["hoca-tercihleri.md"]);
+    expect(sonuc.olusturulan).not.toContain("hoca-tercihleri.md");
+    const yeni = readFileSync(join(veri, "hafiza", "hoca-tercihleri.md"), "utf8");
+    expect(yeni.startsWith(readFileSync(join(SABLON, "hoca-tercihleri.md"), "utf8").trimEnd())).toBe(true);
+    const satirlar = yeni.split("\n").filter((s) => /^\| 2026/.test(s));
+    expect(satirlar).toEqual([
+      '| 2026-11-29 | İlk sahne gerçek görüntülü ve hareketli olmalı. | ret · v-2026-11-29-1 · "Giriş çok yavaş, ilk saniyeler dikkat çekmiyor." (eski kayıttan taşındı) | aktif | belirtilmemiş (eski kayıt) |',
+      "| 2026-11-28, 2026-11-30 | Matematik ve robotik konular, kısa ve tek kavramlı anlatım onaylandı. | onay · v-2026-11-30-1, v-2026-11-28-1 (eski kayıttan taşındı) | aktif | belirtilmemiş (eski kayıt) |",
+    ]);
+    // Biçime uymayan satır kaybolmaz.
+    expect(yeni).toContain("## Eski biçimden taşınan diğer satırlar");
+    expect(yeni).toContain("Elle eklenmiş serbest not | dikey çizgili");
+    // Taşıma öncesinin kopyası birebir.
+    const yedekler = readdirSync(join(veri, "hafiza", "eski"));
+    expect(yedekler).toHaveLength(1);
+    expect(readFileSync(join(veri, "hafiza", "eski", yedekler[0]), "utf8")).toBe(ESKI);
+    // Yeni biçim bir daha taşınmaz.
+    expect((await yardimci.hafizaHazirla()).tasinan).toEqual([]);
+  });
+
+  it("hafıza özeti ve farkı: değişen dosyalar ve kayıt sayıları; eski/ sayılmaz", async () => {
+    const { veri, yardimci } = hazirla();
+    await yardimci.hafizaHazirla();
+    cpSync(join(ORNEK, "konu-gecmisi.json"), join(veri, "hafiza", "konu-gecmisi.json"));
+    const once = await yardimci.hafizaOzeti();
+    expect(once["hoca-tercihleri.md"].kayit).toBe(0);
+    expect(once["konu-gecmisi.json"].kayit).toBe(4);
+    expect(hafizaFarki(once, await yardimci.hafizaOzeti())).toEqual({ mesaj: "Yaşayan hafıza bu çalıştırmada değişmedi.", degisen: [] });
+
+    const tercihler = join(veri, "hafiza", "hoca-tercihleri.md");
+    writeFileSync(tercihler, readFileSync(tercihler, "utf8") + "| 2026-12-03 | Açıklama takip çağrısıyla bitsin | onay · v-2026-12-03-1 | aktif | paylaşım metni |\n");
+    writeFileSync(join(veri, "hafiza", "hedefler.md"), readFileSync(join(veri, "hafiza", "hedefler.md"), "utf8").replace("Durum değerleri", "Durumlar"));
+    mkdirSync(join(veri, "hafiza", "eski"));
+    writeFileSync(join(veri, "hafiza", "eski", "kopya.md"), "eski");
+    expect(hafizaFarki(once, await yardimci.hafizaOzeti())).toEqual({
+      mesaj: "Yaşayan hafıza bu çalıştırmada güncellendi: hedefler.md (değişti, 0 kayıt), hoca-tercihleri.md (0 → 1 kayıt).",
+      degisen: ["hedefler.md", "hoca-tercihleri.md"],
+    });
+  });
+
+  it("ajans hafiza-hazirla komutu JSON döner", () => {
+    const { kok, veri } = hazirla();
+    const r = spawnSync("node", [CLI, "hafiza-hazirla"], { env: { ...process.env, AJANS_KLASORU: kok, VERI_KLASORU: veri }, encoding: "utf8" });
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ tamam: true, tasinan: [] });
+    expect(JSON.parse(r.stdout).olusturulan).toHaveLength(SABLON_DOSYALARI.length);
   });
 });
 

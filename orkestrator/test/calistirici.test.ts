@@ -413,6 +413,8 @@ describe("stream-json → olay çevirisi", () => {
   it("alt ajan çıktısındaki iç bilgiler temizlenir", () => {
     const ham = "[Subagent hand-back] The text below...\nselam, alt ajan çalışıyor\nagentId: a7f5 (use SendMessage ...)\n<usage>subagent_tokens: 2356</usage>";
     expect(altAjanCiktisi(ham)).toBe("selam, alt ajan çalışıyor");
+    const araclarla = "  <tools-used-before-summary>Write</tools-used-before-summary>\n  \n[Subagent hand-back] The text below...\n  Konu: robotik";
+    expect(altAjanCiktisi(araclarla)).toBe("Konu: robotik");
   });
 
   it("hafıza dosyalarının okunması olay akışına yazılır", () => {
@@ -424,6 +426,12 @@ describe("stream-json → olay çevirisi", () => {
       "Hafıza okunuyor: veri/hafiza/konu-gecmisi.json",
       "Hafıza okunuyor: veri/onay-listesi.json",
     ]);
+  });
+
+  it("beceri kullanımı (hafıza becerisi) olay akışına yazılır", () => {
+    const c = new AkisCevirici();
+    const [o] = c.cevir({ type: "assistant", message: { content: [{ type: "tool_use", id: "s1", name: "Skill", input: { skill: "hafiza", args: "hafızayı güncelle" } }] } });
+    expect(o).toMatchObject({ tur: "arac_cagrisi", ajan: "orkestrator", mesaj: "Beceri kullanılıyor: hafiza (hafızayı güncelle)", veri: { arac: "Skill", beceri: "hafiza" } });
   });
 
   it("araç adı yalnızca araç iş API'sine giden komutta araç çağrısı sayılır", () => {

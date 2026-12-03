@@ -13,6 +13,7 @@ const KULLANIM = `Kullanım:
   ajans akis-bekle <akis_is_id> [--bekle-sn <sn>]
   ajans altyazi-aktar <calistirma_id>
   ajans onaya-sun <calistirma_id>
+  ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;
 
@@ -107,6 +108,10 @@ async function main(): Promise<number> {
     case "onaya-sun": {
       if (k.length !== 1) break;
       yaz({ tamam: true, kayit: await y.onayaSun(k[0]) });
+      return 0;
+    }
+    case "hafiza-hazirla": {
+      yaz({ tamam: true, ...(await y.hafizaHazirla()) });
       return 0;
     }
     case "hafiza-esitle": {

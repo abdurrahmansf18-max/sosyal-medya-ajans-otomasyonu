@@ -14,7 +14,7 @@ import { type AkisIsi, N8nHatasi, N8nKoprusu } from "./n8n.js";
 import { OlayYazici, type OlayGirdisi } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
 import type { Yapilandirma } from "./yapilandirma.js";
-import { Yardimci } from "./yardimci.js";
+import { hafizaFarki, Yardimci } from "./yardimci.js";
 
 export interface CalistirIstegi {
   tur: CalistirmaTuru;
@@ -286,12 +286,35 @@ export class Calistirici {
     if (tur === "analiz") return this.analizYurut(is, izleyici, iptal);
 
     try {
+      const h = await this.yardimci.hafizaHazirla();
+      if (h.olusturulan.length || h.tasinan.length) {
+        const parcalar = [
+          ...(h.olusturulan.length ? [`şablondan oluşturuldu: ${h.olusturulan.join(", ")}`] : []),
+          ...(h.tasinan.length ? [`yeni biçime taşındı: ${h.tasinan.join(", ")} (öncesinin kopyası veri/hafiza/eski/)`] : []),
+        ];
+        await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `Yaşayan hafıza hazırlandı; ${parcalar.join("; ")}.`, veri: { ...h } });
+      }
+    } catch (hata) {
+      await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Yaşayan hafıza hazırlanamadı: ${(hata as Error).message}` });
+    }
+    try {
       const n = await this.yardimci.hafizaEsitle();
       await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `Ajans hafızası onay listesiyle eşitlendi (${n} kayıt güncellendi).` });
     } catch (hata) {
       await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Hafıza eşitlenemedi: ${(hata as Error).message}` });
     }
-    return this.claudeCalistir(is, this.sefArgumanlari(is), new AkisCevirici(), iptal);
+    const once = await this.yardimci.hafizaOzeti().catch(() => undefined);
+    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is), new AkisCevirici(), iptal);
+    // Hafızanın güncellendiğinin kanıtı şefin beyanına bırakılmaz: değişen dosyalar burada ölçülür.
+    if (once) {
+      try {
+        const fark = hafizaFarki(once, await this.yardimci.hafizaOzeti());
+        await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: fark.mesaj, veri: { degisen: fark.degisen } });
+      } catch (hata) {
+        await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Hafıza farkı ölçülemedi: ${(hata as Error).message}` });
+      }
+    }
+    return sonuc;
   }
 
   private async analizYurut(is: Is, izleyici: DurumIzleyici, iptal: AbortSignal): Promise<SurecSonu> {
