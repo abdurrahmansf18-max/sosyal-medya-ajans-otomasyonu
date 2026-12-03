@@ -1,3 +1,30 @@
-# kurgu servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
-# Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
-services: {}
+services:
+  kurgu:
+    build: .
+    image: b3-kurgu:latest
+    init: true
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    environment:
+      AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      KURGU_TIMEOUT_MS: ${KURGU_TIMEOUT_MS:-300000}
+    volumes:
+      - ../../veri:/app/veri
+      - ../../ayarlar.json:/app/ayarlar.json:ro
+      - ../../sozlesme:/app/sozlesme:ro
+    ports:
+      - "127.0.0.1:${KURGU_PORT:-8105}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    shm_size: 128mb
+    cpus: 8
+    mem_limit: 4g
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:8000/saglik').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
