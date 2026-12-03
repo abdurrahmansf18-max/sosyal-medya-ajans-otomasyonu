@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Akış başlatma isteği",
+  "description": "Çalıştırıcının bir n8n akışını başlatırken webhook'a gönderdiği gövde: POST http://n8n:5678/webhook/<akis>.",
+  "type": "object",
+  "properties": {
+    "akis_is_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*-[a-z][a-z0-9-]*-[1-9]\\d*$",
+      "description": "Akış işinin kimliği: <calistirma_id>-<akis>-<sıra>"
+    },
+    "akis": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Akışın webhook yolu (ör. uretim-ve-kurgu)"
+    },
+    "calistirma_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+    },
+    "video_id": {
+      "type": "string",
+      "pattern": "^v-\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$",
+      "description": "Yalnızca yayın akışında"
+    },
+    "orkestrator": {
+      "type": "string",
+      "format": "uri",
+      "description": "Çalıştırıcının Docker ağındaki adresi (ayarlar.json → servisler.orkestrator); akış bildirimlerini buraya gönderir"
+    }
+  },
+  "required": [
+    "akis_is_id",
+    "akis",
+    "calistirma_id",
+    "orkestrator"
+  ],
+  "additionalProperties": false
+}

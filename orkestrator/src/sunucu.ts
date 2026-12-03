@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import type { CalistirIstegi, Calistirici } from "./calistirici.js";
+import { n8nUclariniKur } from "./n8n-uclari.js";
 import type { Dogrulayici } from "./sema.js";
 
 const SURUM = "1.0.0";
@@ -49,6 +50,8 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici): FastifyInst
   });
 
   app.get("/calistirmalar", async () => c.liste());
+
+  n8nUclariniKur(app, c, dogrulayici);
 
   app.get<{ Params: { id: string } }>("/calistirmalar/:id", async (istek, yanit) => {
     const durum = await c.durumOku(istek.params.id);

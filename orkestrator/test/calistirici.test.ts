@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AkisCevirici, altAjanCiktisi } from "../src/akis.js";
 import { Calistirici } from "../src/calistirici.js";
@@ -17,6 +18,7 @@ const BURASI = dirname(fileURLToPath(import.meta.url));
 const SAHTE_CLAUDE = join(BURASI, "sahte-claude.mjs");
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
 const PYTHON = process.env.PYTHON ?? "python3";
+const CLI = resolve(BURASI, "../dist/ajans-cli.js");
 const sessiz = { log: () => {}, warn: () => {}, error: () => {} };
 
 /** Sözleşmedeki "şemaya uygun" tanımı: dogrula.py çıkış kodu 0. */
@@ -30,9 +32,98 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
-function kur(ek: Partial<Yapilandirma> = {}) {
+const oku = (d: string) => JSON.parse(readFileSync(d, "utf8"));
+const post = (adres: string, yol: string, govde: unknown) =>
+  fetch(`${adres}${yol}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde) })
+    .then(async (r) => ({ kod: r.status, govde: (await r.json()) as any }));
+
+type Davranis = (g: any, yurutmeId: string, kok: string) => Promise<unknown>;
+
+/**
+ * Akışları taklit eden sahte n8n: /healthz, POST /webhook/<akis>. Akış, gerçek n8n akışları gibi
+ * çalıştırıcının /n8n uçlarını (defter, hazırlık, olay, sonuç) çağırır.
+ */
+const AKISLAR: Record<string, Davranis> = {
+  async yayin(g) {
+    const b = { calistirma_id: g.calistirma_id, akis: "yayin" };
+    const o = g.orkestrator;
+    await post(o, "/n8n/defter/adim", { ...b, adim: "yayin", durum: "calisiyor" });
+    const h = (await post(o, "/n8n/hazirla/yayin", { ...b, video_id: g.video_id })).govde;
+    if (!h.uygun) {
+      const hata = { kod: "ONAY_YOK", mesaj: `${g.video_id} onaylı değil (${h.kayit_durumu}); yayın başlatılmadı.` };
+      await post(o, "/n8n/defter/adim", { ...b, adim: "yayin", durum: "hata", hata });
+      return post(o, "/n8n/akis-sonucu", { akis_is_id: g.akis_is_id, durum: "hata", hata });
+    }
+    const is = (await post(o, "/n8n/defter/istek-yaz", { ...b, arac: "instagram-yayinla", istek: { video_id: g.video_id } })).govde;
+    await post(o, "/n8n/olay", { ...b, akis_is_id: g.akis_is_id, tur: "arac_cagrisi", adim: "yayin", mesaj: "Instagram'a yayın başlatıldı.", veri: { arac: is.arac, is_id: "is-1" } });
+    await post(o, "/n8n/olay", { ...b, akis_is_id: g.akis_is_id, tur: "arac_sonucu", adim: "yayin", mesaj: "Yayınlandı (sahte).", veri: { arac: is.arac, is_id: "is-1", durum: "tamamlandi" } });
+    await post(o, "/n8n/defter/adim", { ...b, adim: "yayin", durum: "tamamlandi" });
+    return post(o, "/n8n/akis-sonucu", { akis_is_id: g.akis_is_id, durum: "tamamlandi", sonuc: { medya_id: `sahte-${g.video_id}` } });
+  },
+  async istatistik(g, _id, kok) {
+    const b = { calistirma_id: g.calistirma_id, akis: "istatistik" };
+    const o = g.orkestrator;
+    await post(o, "/n8n/defter/adim", { ...b, adim: "analiz", durum: "calisiyor" });
+    const h = (await post(o, "/n8n/hazirla/istatistik", b)).govde;
+    if (h.uygun_sayisi === 0) {
+      await post(o, "/n8n/defter/adim", { ...b, adim: "analiz", durum: "atlandi" });
+      return post(o, "/n8n/akis-sonucu", { akis_is_id: g.akis_is_id, durum: "tamamlandi", sonuc: { atlandi: true } });
+    }
+    await post(o, "/n8n/defter/istek-yaz", { ...b, arac: "istatistik-al", istek: { medya_idleri: h.medya_idleri, cikti_dosyasi: h.cikti_dosyasi } });
+    mkdirSync(join(kok, "veri", "istatistik"), { recursive: true });
+    cpSync(join(SOZLESME, "ornekler", "istatistik.json"), join(kok, h.cikti_dosyasi));
+    return post(o, "/n8n/akis-sonucu", { akis_is_id: g.akis_is_id, durum: "tamamlandi", sonuc: { istatistik_dosyasi: h.cikti_dosyasi } });
+  },
+  async "uretim-ve-kurgu"(g) {
+    const b = { calistirma_id: g.calistirma_id, akis: "uretim-ve-kurgu" };
+    const o = g.orkestrator;
+    for (const adim of ["uretim", "seslendirme", "kurgu"]) {
+      await post(o, "/n8n/defter/adim", { ...b, adim, durum: "calisiyor" });
+      await new Promise((r) => setTimeout(r, 1200)); // izleyici her değişikliği görsün
+      await post(o, "/n8n/defter/adim", { ...b, adim, durum: "tamamlandi" });
+    }
+    return post(o, "/n8n/akis-sonucu", { akis_is_id: g.akis_is_id, durum: "tamamlandi", sonuc: { son_video: "son-video.json" } });
+  },
+  /** Akış bir kutuda çöker; n8n'in hata akışı ("Akış hatası") yürütme kimliğiyle bildirir. */
+  async cokme(g, yurutmeId) {
+    return post(g.orkestrator, "/n8n/akis-sonucu", { yurutme_id: yurutmeId, durum: "hata", hata: { kod: "N8N_AKIS_HATASI", mesaj: "\"Aracı başlat\" kutusu hata verdi." } });
+  },
+};
+
+async function sahteN8n(kok: string) {
+  const app = Fastify();
+  const gelen: any[] = [];
+  const davranis: Record<string, Davranis> = { ...AKISLAR };
+  let yurutme = 0;
+  app.get("/healthz", async () => ({ status: "ok" }));
+  app.post<{ Params: { akis: string } }>("/webhook/:akis", async (istek, yanit) => {
+    const g: any = istek.body;
+    gelen.push(g);
+    const d = davranis[istek.params.akis];
+    if (!d) return yanit.code(404).send({ code: 404, message: `The requested webhook "POST ${istek.params.akis}" is not registered.` });
+    const id = String(++yurutme);
+    setTimeout(() => void d(g, id, kok).catch((h) => console.error(h)), 20);
+    return { akis_is_id: g.akis_is_id, yurutme_id: id };
+  });
+  await app.listen({ host: "127.0.0.1", port: 0 });
+  kapatilacaklar.push(() => app.close());
+  return { adres: `http://127.0.0.1:${(app.server.address() as { port: number }).port}`, gelen, davranis };
+}
+
+async function dinle(app: ReturnType<typeof sunucuKur>): Promise<string> {
+  await app.listen({ host: "127.0.0.1", port: 0 });
+  const adres = app.server.address();
+  if (!adres || typeof adres === "string") throw new Error("adres yok");
+  return `http://127.0.0.1:${adres.port}`;
+}
+
+async function kur(ek: Partial<Yapilandirma> = {}, secenek: { n8n?: boolean } = {}) {
   const kok = mkdtempSync(join(tmpdir(), "calistirici-"));
   mkdirSync(join(kok, "veri"));
+  const n8n = secenek.n8n === false ? undefined : await sahteN8n(kok);
+  // Analiz çalıştırmasında yalnızca analiz ajanı başlatılır; tanımı buradan okunur.
+  mkdirSync(join(kok, ".claude", "agents"), { recursive: true });
+  writeFileSync(join(kok, ".claude", "agents", "analiz.md"), "---\nname: analiz\ndescription: Test analiz ajanı\ntools: Read, Write, Bash\nmodel: sonnet\n---\n\nTest analiz ajanı.\n");
   const y: Yapilandirma = {
     port: 0,
     ajansKlasoru: kok,
@@ -46,20 +137,28 @@ function kur(ek: Partial<Yapilandirma> = {}) {
     zamanlamaIcerik: "",
     zamanlamaAnaliz: "",
     enUzunSureDk: 5,
+    n8nAdresi: n8n?.adres ?? "http://127.0.0.1:9",
+    n8nDenemeSayisi: 2,
+    n8nDenemeAraligiMs: 50,
     ...ek,
   };
   const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
   const c = new Calistirici(y, dogrulayici, sessiz);
   const app = sunucuKur(c, dogrulayici);
   kapatilacaklar.push(() => c.durdur(), () => app.close());
-  return { kok, y, c, app };
+  const adres = await dinle(app);
+  const ayarlar = oku(join(SOZLESME, "ornekler", "ayarlar.json"));
+  ayarlar.servisler.orkestrator = adres;
+  writeFileSync(y.ayarlarDosyasi, JSON.stringify(ayarlar));
+  return { kok, y, c, app, adres, n8n };
 }
 
-async function dinle(app: ReturnType<typeof sunucuKur>): Promise<string> {
-  await app.listen({ host: "127.0.0.1", port: 0 });
-  const adres = app.server.address();
-  if (!adres || typeof adres === "string") throw new Error("adres yok");
-  return `http://127.0.0.1:${adres.port}`;
+/** Onay listesine (örnekteki beş kayıt) yazar; `degistir` ile kayıtlar ayarlanır. */
+function onayListesi(kok: string, degistir: (v: any[]) => void = () => {}) {
+  const liste = oku(join(SOZLESME, "ornekler", "onay-listesi.json"));
+  degistir(liste.videolar);
+  writeFileSync(join(kok, "veri", "onay-listesi.json"), JSON.stringify(liste, null, 2));
+  return join(kok, "veri", "onay-listesi.json");
 }
 
 function olaylar(kok: string, id: string): any[] {
@@ -89,7 +188,7 @@ async function baslat(app: ReturnType<typeof sunucuKur>, govde: unknown) {
 describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
   it("içerik çalıştırması: 202, durum.json ve olaylar.jsonl şemaya uygun, olay akışı bitis ile kapanır", async () => {
     vi.stubEnv("SAHTE_BEKLEME_MS", "150");
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     const argDosyasi = join(kok, "argumanlar.json");
     vi.stubEnv("SAHTE_ARG_DOSYASI", argDosyasi);
 
@@ -134,7 +233,8 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
   });
 
   it("yayın çalıştırması: durum.json video_id taşır ve tek adımı yayin'dır", async () => {
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
+    onayListesi(kok, (v) => Object.assign(v[0], { durum: "onaylandi", karar: { karar_veren: "lider-test", zaman: "2026-12-04T09:00:00Z" } }));
     const { kod, govde } = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" });
     expect(kod).toBe(202);
     await bitmesiniBekle(kok, govde.calistirma_id);
@@ -144,7 +244,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
   });
 
   it("şemaya uymayan veya okunamayan gövde: HTTP 422 GECERSIZ_ISTEK, çalıştırma açılmaz", async () => {
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     for (const govde of [{}, { tur: "yayin" }, { tur: "baska" }, { tur: "icerik", fazla: 1 }]) {
       const { kod, govde: yanit } = await baslat(app, govde);
       expect(kod).toBe(422);
@@ -159,7 +259,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
   });
 
   it("bilinmeyen kimlik: HTTP 404 CALISTIRMA_BULUNAMADI", async () => {
-    const { app } = kur();
+    const { app } = await kur();
     for (const url of ["/calistirmalar/2026-01-01-9", "/calistirmalar/2026-01-01-9/olaylar", "/calistirmalar/..%2F..%2Fetc"]) {
       const yanit = await app.inject({ method: "GET", url });
       expect(yanit.statusCode).toBe(404);
@@ -168,7 +268,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
   });
 
   it("GET /calistirmalar ve /calistirmalar/{id}: şemaya uygun durumlar", async () => {
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     const { govde } = await baslat(app, { tur: "analiz" });
     await bitmesiniBekle(kok, govde.calistirma_id);
     const liste = (await app.inject({ method: "GET", url: "/calistirmalar" })).json();
@@ -181,7 +281,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
   });
 
   it("aynı anda iki başlatma farklı calistirma_id alır; ikincisi sırada bekler", async () => {
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     const [a, b] = await Promise.all([baslat(app, { tur: "icerik" }), baslat(app, { tur: "icerik" })]);
     expect(a.kod).toBe(202);
     expect(b.kod).toBe(202);
@@ -194,7 +294,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
 
   it("orkestratör hatayı kendisi yazarsa: durum hata, önce hata sonra bitis olayı", async () => {
     vi.stubEnv("SAHTE_SENARYO", "hata");
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     const { govde } = await baslat(app, { tur: "icerik" });
     const o = await bitmesiniBekle(kok, govde.calistirma_id);
     expect(o.at(-2)).toMatchObject({ tur: "hata", veri: { kod: "DOGRULAMA_RED" } });
@@ -206,7 +306,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
 describe("çökme ve zorla durdurma", () => {
   it("Claude Code süreci zorla durdurulduğunda durum.json hata olur ve olay akışı bitis ile kapanır", async () => {
     vi.stubEnv("SAHTE_SENARYO", "asili");
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     const argDosyasi = join(kok, "argumanlar.json");
     vi.stubEnv("SAHTE_ARG_DOSYASI", argDosyasi);
     const { govde } = await baslat(app, { tur: "icerik" });
@@ -237,7 +337,7 @@ describe("çökme ve zorla durdurma", () => {
 
   it("süreç durum yazmadan çıkarsa (çıkış kodu 3) çalıştırma hata olur", async () => {
     vi.stubEnv("SAHTE_SENARYO", "cokme");
-    const { kok, app } = kur();
+    const { kok, app } = await kur();
     const { govde } = await baslat(app, { tur: "icerik" });
     const o = await bitmesiniBekle(kok, govde.calistirma_id);
     expect(o.at(-2)).toMatchObject({ tur: "hata", veri: { kod: "ORKESTRATOR_DURDU" } });
@@ -245,14 +345,14 @@ describe("çökme ve zorla durdurma", () => {
   });
 
   it("Claude Code başlatılamazsa çalıştırma hata olur", async () => {
-    const { kok, app } = kur({ claudeKomutu: "/yok/claude" });
-    const { govde } = await baslat(app, { tur: "analiz" });
+    const { kok, app } = await kur({ claudeKomutu: "/yok/claude" });
+    const { govde } = await baslat(app, { tur: "icerik" });
     const o = await bitmesiniBekle(kok, govde.calistirma_id);
     expect(o.at(-2).mesaj).toContain("başlatılamadı");
   });
 
   it("çalıştırıcı yeniden başlayınca yarım kalan çalıştırma hata olarak kapatılır", async () => {
-    const { kok, c } = kur();
+    const { kok, c } = await kur();
     const klasor = join(kok, "veri", "calistirmalar", "2026-12-02-1");
     mkdirSync(klasor, { recursive: true });
     const d = ilkDurum("2026-12-02-1", "icerik");
@@ -271,8 +371,7 @@ describe("çökme ve zorla durdurma", () => {
 describe("canlı olay akışı (SSE)", () => {
   it("geçmiş olayları baştan, yenileri geldikçe gönderir; event: alanı yok; bitis sonrası kapanır", async () => {
     vi.stubEnv("SAHTE_BEKLEME_MS", "250");
-    const { kok, app } = kur();
-    const adres = await dinle(app);
+    const { kok, app, adres } = await kur();
     const { govde } = await baslat(app, { tur: "icerik" });
 
     const alinan: { zaman: number; ham: string }[] = [];
@@ -304,7 +403,7 @@ describe("canlı olay akışı (SSE)", () => {
 
 describe("zamanlayıcı", () => {
   it("kısa aralıklı zamanlamayla çalıştırma kendiliğinden başlar", async () => {
-    const { kok, c } = kur();
+    const { kok, c } = await kur();
     const isler = zamanlayicilariKur(c, { zamanlamaIcerik: "* * * * * *", zamanlamaAnaliz: "" }, sessiz);
     kapatilacaklar.push(() => isler.forEach((i) => i.stop()));
     expect(isler).toHaveLength(1);
@@ -321,15 +420,15 @@ describe("zamanlayıcı", () => {
   });
 
   it("zamanlama boşken hiçbir çalıştırma başlamaz", async () => {
-    const { c } = kur();
+    const { c } = await kur();
     const isler = zamanlayicilariKur(c, { zamanlamaIcerik: "", zamanlamaAnaliz: "" }, sessiz);
     expect(isler).toHaveLength(0);
     await new Promise((r) => setTimeout(r, 2500));
     expect(await c.liste()).toEqual([]);
   });
 
-  it("geçersiz cron ifadesi açık bir hatayla reddedilir", () => {
-    const { c } = kur();
+  it("geçersiz cron ifadesi açık bir hatayla reddedilir", async () => {
+    const { c } = await kur();
     expect(() => zamanlayicilariKur(c, { zamanlamaIcerik: "her gün", zamanlamaAnaliz: "" }, sessiz)).toThrow(/ZAMANLAMA_ICERIK/);
   });
 });
@@ -373,5 +472,264 @@ describe("stream-json → olay çevirisi", () => {
     ].flatMap((o) => c.cevir(o));
     expect(sonuc.map((o) => o.tur)).toEqual(["arac_cagrisi", "uyari"]);
     expect(sonuc[1].veri).toEqual({ arac: "Write", izin_reddi: true });
+  });
+});
+
+describe("n8n köprüsü: çalıştırma türüne göre yönlendirme", () => {
+  /** Sahte Claude'un başlatılıp başlatılmadığı (argüman dosyası yazılır mı). */
+  function claudeIzle(kok: string) {
+    const dosya = join(kok, "claude-argumanlari.json");
+    vi.stubEnv("SAHTE_ARG_DOSYASI", dosya);
+    return { basladi: () => existsSync(dosya), argv: (): string[] => oku(dosya).argv };
+  }
+
+  it("yayın: Claude başlamaz; n8n Yayın akışı onaylı videoyu yayınlar; n8n işleri olay akışında ayırt edilir", async () => {
+    const { kok, app } = await kur();
+    const claude = claudeIzle(kok);
+    onayListesi(kok, (v) => Object.assign(v[0], { durum: "onaylandi", karar: { karar_veren: "lider-test", zaman: "2026-12-04T09:00:00Z" } }));
+    const { govde } = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" });
+    const o = await bitmesiniBekle(kok, govde.calistirma_id);
+    const klasor = join(kok, govde.calistirma_klasoru);
+
+    expect(claude.basladi()).toBe(false);
+    expect(o.some((x) => x.veri?.model)).toBe(false); // Claude oturumu açılmadı
+    expect(oku(join(klasor, "durum.json"))).toMatchObject({ durum: "tamamlandi", adimlar: [{ ad: "yayin", durum: "tamamlandi" }] });
+    semayaUygun("calistirma-durumu", join(klasor, "durum.json"));
+    semayaUygun("olay", join(klasor, "olaylar.jsonl"));
+    semayaUygun("instagram-yayinla-istegi", join(klasor, "istekler", "instagram-yayinla.json"));
+    expect(o).toContainEqual(expect.objectContaining({ tur: "arac_cagrisi", ajan: "n8n", veri: expect.objectContaining({ arac: "n8n", akis: "yayin", yurutme_id: "1" }) }));
+    expect(o).toContainEqual(expect.objectContaining({ tur: "arac_sonucu", ajan: "n8n", adim: "yayin", veri: expect.objectContaining({ akis: "yayin", arac: "instagram-yayinla" }) }));
+    expect(o).toContainEqual(expect.objectContaining({ tur: "adim", adim: "yayin", ajan: "n8n", veri: { durum: "tamamlandi", akis: "yayin" } }));
+    expect(o).toContainEqual(expect.objectContaining({ tur: "arac_sonucu", ajan: "n8n", mesaj: 'n8n "Yayın" akışı tamamlandı.' }));
+    expect(o.at(-1)).toMatchObject({ tur: "bitis", mesaj: "Yayın çalıştırması tamamlandı." });
+  });
+
+  it("yayın: onaysız videoda ONAY_YOK; onay listesi birebir aynı kalır; Claude başlamaz", async () => {
+    const { kok, app } = await kur();
+    const claude = claudeIzle(kok);
+    const liste = onayListesi(kok);
+    const once = readFileSync(liste, "utf8");
+    const { govde } = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" }); // örnekte "bekliyor"
+    const o = await bitmesiniBekle(kok, govde.calistirma_id);
+    expect(claude.basladi()).toBe(false);
+    expect(readFileSync(liste, "utf8")).toBe(once);
+    const durum = oku(join(kok, govde.calistirma_klasoru, "durum.json"));
+    expect(durum).toMatchObject({ durum: "hata", hata: { kod: "ONAY_YOK" }, adimlar: [{ ad: "yayin", durum: "hata" }] });
+    expect(existsSync(join(kok, govde.calistirma_klasoru, "istekler", "instagram-yayinla.json"))).toBe(false);
+    expect(o.at(-2)).toMatchObject({ tur: "hata", veri: { kod: "ONAY_YOK" } });
+    semayaUygun("olay", join(kok, govde.calistirma_klasoru, "olaylar.jsonl"));
+  });
+
+  it("analiz: istatistik n8n akışıyla toplanır; yorum için yalnızca analiz ajanı çalışır", async () => {
+    const { kok, app } = await kur();
+    const claude = claudeIzle(kok);
+    onayListesi(kok); // örnekte bir "yayinlandi" kaydı var
+    const { govde } = await baslat(app, { tur: "analiz" });
+    const o = await bitmesiniBekle(kok, govde.calistirma_id);
+    const klasor = join(kok, govde.calistirma_klasoru);
+
+    const argv = claude.argv();
+    const arg = (ad: string) => argv[argv.indexOf(ad) + 1];
+    expect(arg("--agent")).toBe("analiz");
+    expect(arg("--setting-sources")).toBe("user"); // şefin talimatı (CLAUDE.md) yüklenmez
+    expect(Object.keys(JSON.parse(arg("--agents")))).toEqual(["analiz"]);
+    expect(argv).not.toContain("--model"); // model ajan tanımından (sonnet)
+    expect(arg("-p")).toMatch(/İstatistik dosyası: veri\/istatistik\/\d{4}-\d{2}-\d{2}\.json/);
+
+    const giris = o.find((x) => x.veri?.model);
+    expect(giris).toMatchObject({ ajan: "analiz", veri: { ana_ajan: "analiz", model: "claude-sonnet-5-5", alt_ajanlar: [] } });
+    expect(o.some((x) => x.ajan === "orkestrator")).toBe(false);
+    expect(oku(join(klasor, "durum.json"))).toMatchObject({ durum: "tamamlandi", adimlar: [{ ad: "analiz", durum: "tamamlandi" }] });
+    semayaUygun("istatistik-al-istegi", join(klasor, "istekler", "istatistik-al.json"));
+    const rapor = /Çıktı yolu: (\S+)/.exec(arg("-p"))![1];
+    semayaUygun("analiz-raporu", join(kok, rapor));
+    semayaUygun("calistirma-durumu", join(klasor, "durum.json"));
+    semayaUygun("olay", join(klasor, "olaylar.jsonl"));
+  });
+
+  it("analiz: yayınlanmış kayıt yoksa adım atlandi, Claude başlamaz", async () => {
+    const { kok, app } = await kur();
+    const claude = claudeIzle(kok);
+    onayListesi(kok, (v) => v.forEach((k) => k.durum === "yayinlandi" && Object.assign(k, { durum: "onaylandi", yayin: undefined })));
+    const { govde } = await baslat(app, { tur: "analiz" });
+    await bitmesiniBekle(kok, govde.calistirma_id);
+    expect(claude.basladi()).toBe(false);
+    expect(oku(join(kok, govde.calistirma_klasoru, "durum.json"))).toMatchObject({ durum: "tamamlandi", adimlar: [{ ad: "analiz", durum: "atlandi" }] });
+  });
+
+  it("analiz: ajan raporu yazmazsa ANALIZ_RAPORU_YOK", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "rapor-yok");
+    const { kok, app } = await kur();
+    onayListesi(kok);
+    const { govde } = await baslat(app, { tur: "analiz" });
+    await bitmesiniBekle(kok, govde.calistirma_id);
+    expect(oku(join(kok, govde.calistirma_klasoru, "durum.json"))).toMatchObject({ durum: "hata", hata: { kod: "ANALIZ_RAPORU_YOK" } });
+  });
+
+  it("n8n kapalıyken içerik, yayın ve analiz N8N_ULASILAMIYOR ile biter; Claude başlamaz; hiçbiri calisiyor kalmaz", async () => {
+    const { kok, app, c } = await kur({}, { n8n: false });
+    const claude = claudeIzle(kok);
+    onayListesi(kok, (v) => Object.assign(v[0], { durum: "onaylandi", karar: { karar_veren: "lider-test", zaman: "2026-12-04T09:00:00Z" } }));
+    const kimlikler = [];
+    for (const g of [{ tur: "icerik" }, { tur: "yayin", video_id: "v-2026-12-04-1" }, { tur: "analiz" }]) {
+      kimlikler.push((await baslat(app, g)).govde.calistirma_id);
+    }
+    for (const id of kimlikler) {
+      const o = await bitmesiniBekle(kok, id);
+      const durum = oku(join(kok, "veri", "calistirmalar", id, "durum.json"));
+      expect(durum.durum).toBe("hata");
+      expect(durum.hata.kod).toBe("N8N_ULASILAMIYOR");
+      expect(o.at(-2)).toMatchObject({ tur: "hata", veri: { kod: "N8N_ULASILAMIYOR" } });
+      expect(o.some((x) => x.tur === "arac_cagrisi")).toBe(false); // hiçbir araç işi başlatılmadı
+      semayaUygun("olay", join(kok, "veri", "calistirmalar", id, "olaylar.jsonl"));
+    }
+    expect(claude.basladi()).toBe(false);
+    expect((await c.liste()).every((d) => d.durum !== "calisiyor")).toBe(true);
+  });
+
+  it("n8n akışı çökerse (hata akışı yürütme kimliğiyle bildirir) çalıştırma gerekçeli hata ile biter", async () => {
+    const { kok, app, n8n } = await kur();
+    n8n!.davranis.yayin = AKISLAR.cokme;
+    onayListesi(kok, (v) => Object.assign(v[0], { durum: "onaylandi", karar: { karar_veren: "lider-test", zaman: "2026-12-04T09:00:00Z" } }));
+    const { govde } = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" });
+    const o = await bitmesiniBekle(kok, govde.calistirma_id);
+    expect(oku(join(kok, govde.calistirma_klasoru, "durum.json"))).toMatchObject({ durum: "hata", hata: { kod: "N8N_AKIS_HATASI" } });
+    expect(o).toContainEqual(expect.objectContaining({ tur: "uyari", ajan: "n8n", veri: expect.objectContaining({ akis: "yayin", durum: "hata" }) }));
+  });
+
+  it("akış n8n'de yüklü değilse N8N_AKIS_YOK", async () => {
+    const { kok, app, n8n } = await kur();
+    delete n8n!.davranis.istatistik;
+    const { govde } = await baslat(app, { tur: "analiz" });
+    await bitmesiniBekle(kok, govde.calistirma_id);
+    expect(oku(join(kok, govde.calistirma_klasoru, "durum.json"))).toMatchObject({ durum: "hata", hata: { kod: "N8N_AKIS_YOK" } });
+  });
+});
+
+describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçları", () => {
+  function ajans(kok: string, adres: string, ...arg: string[]): Promise<{ kod: number | null; cikti: any }> {
+    const env = { ...process.env, AJANS_KLASORU: kok, VERI_KLASORU: join(kok, "veri"), SOZLESME_KLASORU: SOZLESME, AYARLAR_DOSYASI: join(kok, "ayarlar.json"), CALISTIRICI_ADRESI: adres };
+    return new Promise((coz) => {
+      const p = spawn("node", [CLI, ...arg], { env });
+      let cikti = "";
+      p.stdout.on("data", (d) => (cikti += d));
+      p.on("close", (kod) => coz({ kod, cikti: JSON.parse(cikti || "{}") }));
+    });
+  }
+
+  it("ajans akis: akışı başlatır, bitene kadar bekler; n8n'in yürüttüğü adımlar olay akışında n8n olarak görünür", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "asili"); // şef konu adımında beklerken akış çalışır
+    const { kok, app, adres } = await kur();
+    const { govde } = await baslat(app, { tur: "icerik" });
+    const id = govde.calistirma_id;
+    const sonuc = await ajans(kok, adres, "akis", "uretim-ve-kurgu", id);
+    expect(sonuc.kod).toBe(0);
+    expect(sonuc.cikti).toMatchObject({ akis: "uretim-ve-kurgu", calistirma_id: id, durum: "tamamlandi", yurutme_id: "1", sonuc: { son_video: "son-video.json" } });
+    const yanitDosyasi = join(kok, "akis-durumu.json");
+    writeFileSync(yanitDosyasi, JSON.stringify(sonuc.cikti));
+    semayaUygun("akis-durumu", yanitDosyasi);
+    await new Promise((r) => setTimeout(r, 1500));
+    const o = olaylar(kok, id);
+    for (const adim of ["uretim", "seslendirme", "kurgu"]) {
+      expect(o).toContainEqual(expect.objectContaining({ tur: "adim", adim, ajan: "n8n", veri: { durum: "tamamlandi", akis: "uretim-ve-kurgu" } }));
+    }
+    expect(o).toContainEqual(expect.objectContaining({ tur: "adim", adim: "konu", ajan: "orkestrator" }));
+    semayaUygun("olay", join(kok, "veri", "calistirmalar", id, "olaylar.jsonl"));
+  });
+
+  it("ajans akis: n8n kapalıysa kısa yeniden denemeden sonra N8N_ULASILAMIYOR (çıkış 1)", async () => {
+    const { kok, app, adres } = await kur({}, { n8n: false });
+    const klasor = join(kok, "veri", "calistirmalar", "2026-12-05-1");
+    mkdirSync(klasor, { recursive: true });
+    writeFileSync(join(klasor, "durum.json"), JSON.stringify(ilkDurum("2026-12-05-1", "icerik")));
+    const sonuc = await ajans(kok, adres, "akis", "uretim-ve-kurgu", "2026-12-05-1");
+    expect(sonuc.kod).toBe(1);
+    expect(sonuc.cikti).toMatchObject({ tamam: false, kod: "N8N_ULASILAMIYOR" });
+    expect(olaylar(kok, "2026-12-05-1")).toContainEqual(expect.objectContaining({ tur: "uyari", ajan: "n8n", veri: expect.objectContaining({ hata: expect.objectContaining({ kod: "N8N_ULASILAMIYOR" }) }) }));
+    void app;
+  });
+
+  it("defter uçları ajans komutlarıyla aynı sonucu verir (durum, altyazı, onay kaydı, hafıza)", async () => {
+    const { kok, adres } = await kur();
+    const ornek = join(SOZLESME, "ornekler", "calistirma", "2026-12-04-1");
+    for (const id of ["2026-12-05-1", "2026-12-05-2"]) {
+      const k = join(kok, "veri", "calistirmalar", id);
+      cpSync(ornek, k, { recursive: true });
+      writeFileSync(join(k, "durum.json"), JSON.stringify(ilkDurum(id, "icerik")));
+      const kurgu = oku(join(k, "istekler", "kurgu.json"));
+      kurgu.altyazi.kelimeler = [];
+      kurgu.calistirma_klasoru = `veri/calistirmalar/${id}`;
+      writeFileSync(join(k, "istekler", "kurgu.json"), JSON.stringify(kurgu));
+    }
+    // 1: ajans komutları (şefin kullandığı yol)
+    for (const arg of [["adim", "2026-12-05-1", "uretim", "tamamlandi", "--cikti", "sahneler/sahne-3.png"], ["altyazi-aktar", "2026-12-05-1"], ["onaya-sun", "2026-12-05-1"], ["konu-ekle", "2026-12-05-1", "--video-id", "v-2026-12-05-1"], ["hafiza-esitle"]]) {
+      expect((await ajans(kok, adres, ...arg)).kod).toBe(0);
+    }
+    // 2: n8n defter uçları
+    const b = { calistirma_id: "2026-12-05-2", akis: "uretim-ve-kurgu" };
+    for (const [yol, g] of [["adim", { ...b, adim: "uretim", durum: "tamamlandi", cikti: "sahneler/sahne-3.png" }], ["altyazi-aktar", b], ["onaya-sun", b], ["konu-ekle", { ...b, video_id: "v-2026-12-05-2" }], ["hafiza-esitle", b]] as const) {
+      const y = await post(adres, `/n8n/defter/${yol}`, g);
+      expect(y.kod, JSON.stringify(y.govde)).toBe(200);
+      expect(y.govde.tamam).toBe(true);
+    }
+    const k1 = join(kok, "veri", "calistirmalar", "2026-12-05-1");
+    const k2 = join(kok, "veri", "calistirmalar", "2026-12-05-2");
+    const adim = (k: string) => oku(join(k, "durum.json")).adimlar.map(({ baslangic: _b, bitis: _s, ...a }: any) => a);
+    expect(adim(k2)).toEqual(adim(k1));
+    expect(oku(join(k2, "istekler", "kurgu.json")).altyazi).toEqual(oku(join(k1, "istekler", "kurgu.json")).altyazi);
+    const liste = oku(join(kok, "veri", "onay-listesi.json")).videolar;
+    const kayit = (vid: string) => {
+      const { video_id: _v, calistirma_klasoru: _c, olusturma_zamani: _o, ...geri } = liste.find((v: any) => v.video_id === vid);
+      return geri;
+    };
+    expect(kayit("v-2026-12-05-2")).toEqual(kayit("v-2026-12-05-1"));
+    expect(liste.find((v: any) => v.video_id === "v-2026-12-05-2").durum).toBe("bekliyor");
+    semayaUygun("onay-listesi", join(kok, "veri", "onay-listesi.json"));
+    semayaUygun("konu-gecmisi", join(kok, "veri", "hafiza", "konu-gecmisi.json"));
+    expect(existsSync(join(kok, "veri", "onay-listesi.kilit"))).toBe(false);
+    // Defter işleri olay akışına n8n kaynağıyla yazılır.
+    expect(olaylar(kok, "2026-12-05-2")).toContainEqual(expect.objectContaining({ ajan: "n8n", mesaj: expect.stringContaining("Altyazı aktarıldı"), veri: expect.objectContaining({ akis: "uretim-ve-kurgu" }) }));
+  });
+
+  it("hazırlık uçları: sahne planından araç işleri; Three.js kodu yoksa SAHNE_KODU_YOK; mod yazılmış istek reddedilir", async () => {
+    const { kok, adres } = await kur();
+    const k = join(kok, "veri", "calistirmalar", "2026-12-05-1");
+    cpSync(join(SOZLESME, "ornekler", "calistirma", "2026-12-04-1"), k, { recursive: true });
+    writeFileSync(join(k, "durum.json"), JSON.stringify(ilkDurum("2026-12-05-1", "icerik")));
+
+    const plan = await post(adres, "/n8n/hazirla/uretim", { calistirma_id: "2026-12-05-1" });
+    expect(plan.kod).toBe(200);
+    expect(plan.govde.isler.map((i: any) => [i.sahne_no, i.arac])).toEqual([[1, "wan-uret"], [2, "threejs-render"], [3, "gorsel-uret"]]);
+    expect(plan.govde.seslendirme.arac).toBe("seslendir");
+    expect(plan.govde.gpu_sirali).toBe(true); // örnek ayarlarda iki ağır araç da yerel
+    for (const [i, is] of plan.govde.isler.entries()) {
+      const dosya = join(kok, `arac-isi-${i}.json`);
+      writeFileSync(dosya, JSON.stringify(is));
+      semayaUygun("arac-isi", dosya);
+    }
+
+    const kod = join(k, "sahneler", "sahne-2.js");
+    rmSync(kod);
+    const eksik = await post(adres, "/n8n/hazirla/uretim", { calistirma_id: "2026-12-05-1" });
+    expect(eksik.kod).toBe(422);
+    expect(eksik.govde.kod).toBe("SAHNE_KODU_YOK");
+
+    const modlu = await post(adres, "/n8n/defter/istek-yaz", { calistirma_id: "2026-12-05-1", arac: "instagram-yayinla", istek: { video_id: "v-2026-12-04-1", yayin_modu: "gercek" } });
+    expect(modlu.kod).toBe(422);
+    const bozuk = await post(adres, "/n8n/defter/adim", { calistirma_id: "2026-12-05-1", adim: "yok", durum: "tamamlandi" });
+    expect(bozuk.kod).toBe(422);
+    expect(bozuk.govde.kod).toBe("GECERSIZ_ISTEK");
+  });
+
+  it("n8n ilerleme bildirimi olay akışına ajan n8n ve akış adıyla yazılır; şemaya uymayan bildirim reddedilir", async () => {
+    const { kok, adres } = await kur();
+    const k = join(kok, "veri", "calistirmalar", "2026-12-05-1");
+    mkdirSync(k, { recursive: true });
+    writeFileSync(join(k, "durum.json"), JSON.stringify(ilkDurum("2026-12-05-1", "icerik")));
+    const iyi = await post(adres, "/n8n/olay", { calistirma_id: "2026-12-05-1", akis: "uretim-ve-kurgu", akis_is_id: "2026-12-05-1-uretim-ve-kurgu-1", tur: "arac_cagrisi", adim: "uretim", mesaj: "Sahne 1 üretimi başladı (wan-uret).", veri: { arac: "wan-uret", is_id: "is-1" } });
+    expect(iyi.kod).toBe(200);
+    expect((await post(adres, "/n8n/olay", { calistirma_id: "2026-12-05-1", akis: "x", tur: "bitis", mesaj: "?" })).kod).toBe(422);
+    expect(olaylar(kok, "2026-12-05-1")).toEqual([expect.objectContaining({ tur: "arac_cagrisi", ajan: "n8n", adim: "uretim", veri: { arac: "wan-uret", is_id: "is-1", akis: "uretim-ve-kurgu", akis_is_id: "2026-12-05-1-uretim-ve-kurgu-1" } })]);
+    semayaUygun("olay", join(k, "olaylar.jsonl"));
   });
 });

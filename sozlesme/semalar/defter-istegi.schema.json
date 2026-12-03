@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Defter ve hazırlık isteği",
+  "description": "n8n akışlarının çalıştırıcıya defter işi (POST /n8n/defter/<islem>) veya hazırlık (POST /n8n/hazirla/<islem>) için gönderdiği gövde. Hangi alanların gerektiği işleme göre değişir (sozlesme/README.md → \"Orkestratör ↔ n8n\").",
+  "type": "object",
+  "properties": {
+    "calistirma_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+    },
+    "akis": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "İsteği gönderen akış (olay kaydında kaynak olarak görünür)"
+    },
+    "adim": {
+      "type": "string",
+      "enum": [
+        "konu",
+        "senaryo",
+        "dogrulama",
+        "sahne_plani",
+        "uretim",
+        "seslendirme",
+        "kurgu",
+        "onaya_sunma",
+        "yayin",
+        "analiz"
+      ]
+    },
+    "durum": {
+      "type": "string",
+      "enum": [
+        "calisiyor",
+        "tamamlandi",
+        "hata",
+        "atlandi",
+        "onay_bekliyor"
+      ]
+    },
+    "cikti": {
+      "type": "string"
+    },
+    "hata": {
+      "type": "object",
+      "properties": {
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
+    },
+    "video_id": {
+      "type": "string",
+      "pattern": "^v-\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+    },
+    "arac": {
+      "type": "string",
+      "enum": [
+        "threejs-render",
+        "wan-uret",
+        "gorsel-uret",
+        "seslendir",
+        "kurgu",
+        "instagram-yayinla",
+        "istatistik-al"
+      ]
+    },
+    "istek": {
+      "type": "object"
+    },
+    "istek_dosyasi": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

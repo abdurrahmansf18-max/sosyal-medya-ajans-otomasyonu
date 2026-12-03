@@ -1,15 +1,15 @@
 import { mkdir, readFile, rmdir, stat } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
 import { Dogrulayici } from "./sema.js";
 
 /**
- * Orkestratörün (Claude Code) defter tutma işleri için yardımcılar: durum.json,
- * araç işleri, altyazı aktarımı, onay listesi (kilitli) ve ajans hafızası.
- * Kararları orkestratör verir; bunlar yalnızca dosyaları sözleşmeye uygun,
- * atomik ve doğrulanmış biçimde yazar.
+ * Defter tutma ve hazırlık işleri: durum.json, araç isteklerinin hazırlanması, altyazı
+ * aktarımı, onay listesi (kilitli) ve ajans hafızası. Şef `ajans` komutlarıyla, n8n akışları
+ * çalıştırıcının /n8n uçlarıyla kullanır. Kararları şef ve akışlar verir; bunlar yalnızca
+ * dosyaları sözleşmeye uygun, atomik ve doğrulanmış biçimde yazar.
  */
 export interface Yollar {
   kok: string; // çalışma dizini (/app)
@@ -38,12 +38,23 @@ export const ARAC_ISTEK_SEMALARI: Record<string, string> = {
   "istatistik-al": "istatistik-al-istegi",
 };
 
+/** sozlesme/semalar/arac-isi.schema.json */
+export interface AracIsi {
+  calistirma_id: string;
+  arac: string;
+  adres: string;
+  istek_dosyasi: string;
+  istek: any;
+  sahne_no?: number;
+  cikti_dosyasi?: string;
+}
+
 export class YardimciHatasi extends Error {}
 
 export class Yardimci {
   private readonly dogrulayici: Dogrulayici;
 
-  constructor(readonly y: Yollar, private readonly sorguAraligiMs = 10_000) {
+  constructor(readonly y: Yollar) {
     this.dogrulayici = new Dogrulayici(join(y.sozlesme, "semalar"));
   }
 
@@ -113,54 +124,113 @@ export class Yardimci {
     return durum;
   }
 
-  private async servisAdresi(arac: string): Promise<string> {
-    const ayarlar = JSON.parse(await readFile(this.y.ayarlar, "utf8"));
-    const adres = ayarlar?.servisler?.[arac.replace(/-/g, "_")];
-    if (!adres) throw new YardimciHatasi(`ayarlar.json → servisler içinde ${arac} adresi yok`);
+  private async ayarlar(): Promise<any> {
+    return JSON.parse(await readFile(this.y.ayarlar, "utf8"));
+  }
+
+  async servisAdresi(ad: string): Promise<string> {
+    const adres = (await this.ayarlar())?.servisler?.[ad.replace(/-/g, "_")];
+    if (!adres) throw new YardimciHatasi(`ayarlar.json → servisler içinde ${ad} adresi yok`);
     return String(adres).replace(/\/$/, "");
   }
 
-  /** Araç işini başlatır ve bitene ya da süre dolana kadar bekler. */
-  async isBaslat(arac: string, istekDosyasi: string, bekleSn: number): Promise<{ sonuc: any; bitti: boolean }> {
+  /** Bir araç isteğini doğrular ve n8n'in göndereceği araç işini (arac-isi) hazırlar. */
+  private async aracIsi(id: string, arac: string, istekDosyasi: string, istek?: any): Promise<AracIsi> {
     const sema = ARAC_ISTEK_SEMALARI[arac];
     if (!sema) throw new YardimciHatasi(`Bilinmeyen araç: ${arac} (araçlar: ${Object.keys(ARAC_ISTEK_SEMALARI).join(", ")})`);
-    const yol = istekDosyasi.startsWith("/") ? istekDosyasi : join(this.y.kok, istekDosyasi);
-    const istek = JSON.parse(await readFile(yol, "utf8"));
+    const klasor = this.klasor(id);
+    const yol = istekDosyasi.startsWith("veri/") ? join(this.y.kok, istekDosyasi) : join(klasor, istekDosyasi);
+    istek ??= await jsonOku<any>(yol);
     this.dogrulaVeyaHata(sema, istek, istekDosyasi);
     if ("mod" in istek || "yayin_modu" in istek) {
-      throw new YardimciHatasi("Orkestratör araç isteğine mod veya yayin_modu yazmaz; seçim ayarlar.json'dan gelir.");
+      throw new YardimciHatasi("Araç isteğine mod veya yayin_modu yazılmaz; seçim ayarlar.json'dan gelir.");
     }
-    const adres = await this.servisAdresi(arac);
-    const yanit = await fetch(`${adres}/isler`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(istek),
-    });
-    const govde: any = await yanit.json().catch(() => ({}));
-    if (yanit.status !== 202 || !govde.is_id) {
-      throw new YardimciHatasi(`${arac} işi başlatmadı (HTTP ${yanit.status}): ${JSON.stringify(govde)}`);
-    }
-    return this.isBekle(arac, govde.is_id, bekleSn);
+    return {
+      calistirma_id: id,
+      arac,
+      adres: await this.servisAdresi(arac),
+      istek_dosyasi: relative(this.y.kok, yol),
+      istek,
+    };
   }
 
-  async isBekle(arac: string, isId: string, bekleSn: number): Promise<{ sonuc: any; bitti: boolean }> {
-    const adres = await this.servisAdresi(arac);
-    const son = Date.now() + bekleSn * 1000;
-    let hataSayisi = 0;
-    let durum: any = { is_id: isId, arac, durum: "bekliyor" };
-    for (;;) {
-      try {
-        const yanit = await fetch(`${adres}/isler/${encodeURIComponent(isId)}`);
-        durum = await yanit.json();
-        if (yanit.status === 404) throw new YardimciHatasi(`${arac}: iş bulunamadı (${isId})`);
-        hataSayisi = 0;
-      } catch (hata) {
-        if (hata instanceof YardimciHatasi || ++hataSayisi >= 5) throw hata;
+  /** Çalıştırma klasöründeki bir istek dosyasından araç işi hazırlar (ör. seslendirme, kurgu). */
+  async hazirlaIs(girdi: string, arac: string, istekDosyasi: string): Promise<AracIsi> {
+    return this.aracIsi(this.kimlik(girdi), arac, istekDosyasi);
+  }
+
+  /**
+   * Sahne planından üretim işlerini sahne sırasıyla hazırlar. Three.js sahnelerinin kodu
+   * (sahne_kodu_dosyasi) yazılmış olmalıdır; yoksa SAHNE_KODU_YOK.
+   */
+  async hazirlaUretim(girdi: string): Promise<{ calistirma_id: string; isler: AracIsi[]; seslendirme: AracIsi; kurgu_istek_dosyasi: string; gpu_sirali: boolean }> {
+    const id = this.kimlik(girdi);
+    const klasor = this.klasor(id);
+    const plan = await jsonOku<any>(join(klasor, "sahne-plani.json"));
+    this.dogrulaVeyaHata("sahne-plani", plan, "sahne-plani.json");
+    const isler: AracIsi[] = [];
+    for (const sahne of plan.sahneler) {
+      const is = await this.aracIsi(id, sahne.arac, sahne.istek_dosyasi);
+      if (sahne.arac === "threejs-render") {
+        const kod = join(klasor, is.istek.sahne_kodu_dosyasi);
+        if (!(await stat(kod).catch(() => undefined))) {
+          throw new YardimciHatasi(`SAHNE_KODU_YOK: Sahne ${sahne.sahne_no} için Three.js kodu yazılmamış (${is.istek.sahne_kodu_dosyasi}).`);
+        }
       }
-      if (durum.durum === "tamamlandi" || durum.durum === "hata") return { sonuc: durum, bitti: true };
-      if (Date.now() + this.sorguAraligiMs > son) return { sonuc: durum, bitti: false };
-      await new Promise((r) => setTimeout(r, this.sorguAraligiMs));
+      isler.push({ ...is, sahne_no: sahne.sahne_no, cikti_dosyasi: sahne.cikti_dosyasi });
     }
+    const ayarlar = await this.ayarlar();
+    return {
+      calistirma_id: id,
+      isler,
+      seslendirme: await this.aracIsi(id, "seslendir", plan.seslendirme.istek_dosyasi),
+      kurgu_istek_dosyasi: plan.kurgu_istek_dosyasi,
+      // Bilgi: iki ağır araç da yerelse aynı ekran kartını paylaşır; akış sahneleri zaten sırayla üretir.
+      gpu_sirali: ayarlar?.wan_uret?.mod === "yerel" && ayarlar?.gorsel_uret?.mod === "yerel",
+    };
+  }
+
+  /** Yayın akışı için onay kaydının durumu (onay kontrolünün kararını akış verir; araç ayrıca kodla denetler). */
+  async hazirlaYayin(girdi: string, videoId: string): Promise<{ video_id: string; kayit_durumu: string; uygun: boolean }> {
+    this.kimlik(girdi);
+    let liste: { videolar: any[] } = { videolar: [] };
+    try {
+      liste = await jsonOku(join(this.y.veri, "onay-listesi.json"));
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+    const durum = liste.videolar.find((v) => v.video_id === videoId)?.durum ?? "yok";
+    return { video_id: videoId, kayit_durumu: durum, uygun: durum === "onaylandi" || durum === "yayin_hatasi" };
+  }
+
+  /**
+   * İstatistik akışı için yayınlanmış kayıtların medya kimlikleri (gerçek modda sahte- kimlikler hariç)
+   * ve çıktı dosyası (veri/istatistik/<tarih>.json).
+   */
+  async hazirlaIstatistik(girdi: string): Promise<{ medya_idleri: string[]; uygun_sayisi: number; cikti_dosyasi: string }> {
+    this.kimlik(girdi);
+    let liste: { videolar: any[] } = { videolar: [] };
+    try {
+      liste = await jsonOku(join(this.y.veri, "onay-listesi.json"));
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+    const gercek = (await this.ayarlar())?.instagram?.yayin_modu === "gercek";
+    const medyaIdleri = liste.videolar
+      .filter((v) => v.durum === "yayinlandi" && v.yayin?.medya_id)
+      .map((v) => String(v.yayin.medya_id))
+      .filter((m) => !(gercek && m.startsWith("sahte-")));
+    return { medya_idleri: medyaIdleri, uygun_sayisi: medyaIdleri.length, cikti_dosyasi: `veri/istatistik/${yerelTarih()}.json` };
+  }
+
+  /** Aracın isteğini doğrulayıp <K>/istekler/<arac>.json olarak yazar (yayın ve istatistik akışları). */
+  async istekYaz(girdi: string, arac: string, istek: any): Promise<AracIsi> {
+    const id = this.kimlik(girdi);
+    const dosya = join(this.klasor(id), "istekler", `${arac}.json`);
+    const is = await this.aracIsi(id, arac, relative(this.y.kok, dosya), istek);
+    await mkdir(dirname(dosya), { recursive: true });
+    await jsonYaz(dosya, istek);
+    return is;
   }
 
   /** ses/anlatim.json → istekler/kurgu.json altyazi.kelimeler (seslendirmeden sonra, kurgudan önce). */

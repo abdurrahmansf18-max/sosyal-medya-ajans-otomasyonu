@@ -4,15 +4,17 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { AkisCevirici } from "./akis.js";
-import { jsonOku, jsonYaz, simdi } from "./dosya.js";
+import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import {
   ADIM_ADLARI, TUR_ADLARI, ilkDurum,
   type Adim, type CalistirmaDurumu, type CalistirmaTuru, type Hata,
 } from "./durum.js";
 import { KIMLIK_DESENI, yeniCalistirma } from "./kimlik.js";
+import { type AkisIsi, N8nHatasi, N8nKoprusu } from "./n8n.js";
 import { OlayYazici, type OlayGirdisi } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
 import type { Yapilandirma } from "./yapilandirma.js";
+import { Yardimci } from "./yardimci.js";
 
 export interface CalistirIstegi {
   tur: CalistirmaTuru;
@@ -28,9 +30,13 @@ interface Is {
 }
 
 interface SurecSonu {
-  kod: number | null;
-  sinyal: NodeJS.Signals | null;
+  kod?: number | null;
+  sinyal?: NodeJS.Signals | null;
   baslatmaHatasi?: string;
+  sureAsildi?: boolean;
+  /** Durum hâlâ `calisiyor` ise yazılacak hata (ör. N8N_ULASILAMIYOR). */
+  hata?: Hata;
+  neden?: string;
 }
 
 function adimMesaji(a: Adim): string {
@@ -52,12 +58,21 @@ function bitisMesaji(d: CalistirmaDurumu): string {
   }
 }
 
-/** durum.json'u izler; adımların durumu değiştikçe `adim` olayı yazar. */
+/**
+ * durum.json'u izler; adımların durumu değiştikçe `adim` olayı yazar. Olayın `ajan` alanı adımı
+ * kimin yürüttüğünü gösterir: n8n'in defter uçlarıyla yazılan adımlar "n8n" (veri.akis ile),
+ * diğerleri çalıştırmanın varsayılanı (içerikte şef: "orkestrator", yayın ve analizde "calistirici").
+ */
 class DurumIzleyici {
   private readonly onceki = new Map<string, string>();
+  private readonly kaynaklar = new Map<string, { ajan: string; veri?: Record<string, unknown> }>();
   private zincir: Promise<void> = Promise.resolve();
 
-  constructor(private readonly dosya: string, private readonly olaylar: OlayYazici) {}
+  constructor(private readonly dosya: string, private readonly olaylar: OlayYazici, private readonly varsayilanAjan = "orkestrator") {}
+
+  kaynak(adim: string, ajan: string, veri?: Record<string, unknown>): void {
+    this.kaynaklar.set(adim, { ajan, veri });
+  }
 
   kontrol(): Promise<void> {
     this.zincir = this.zincir.then(() => this.kontrolEt()).catch(() => undefined);
@@ -76,25 +91,31 @@ class DurumIzleyici {
       if (eski === a.durum) continue;
       this.onceki.set(a.ad, a.durum);
       if (eski === undefined && a.durum === "bekliyor") continue;
-      const veri: Record<string, unknown> = { durum: a.durum };
+      const kaynak = this.kaynaklar.get(a.ad);
+      const veri: Record<string, unknown> = { durum: a.durum, ...kaynak?.veri };
       if (a.cikti) veri.cikti = a.cikti;
       if (a.hata) veri.hata = a.hata;
-      await this.olaylar.yaz({ tur: "adim", adim: a.ad, mesaj: adimMesaji(a), veri });
+      await this.olaylar.yaz({ tur: "adim", adim: a.ad, ajan: kaynak?.ajan ?? this.varsayilanAjan, mesaj: adimMesaji(a), veri });
     }
   }
 }
 
 /**
- * Çalıştırıcı: çalıştırma klasörünü açar, Claude Code'u (orkestratör) başlatır,
- * stream-json çıktısından olaylar.jsonl üretir ve süreç nasıl biterse bitsin
- * olay akışını kapatır. Çalıştırmalar sırayla yürütülür (abonelik limiti ve
- * tek ekran kartı nedeniyle); aynı anda gelen başlatmalar sıraya alınır.
+ * Çalıştırıcı: çalıştırma klasörünü açar, çalıştırmayı türüne göre yürütür ve
+ * süreç nasıl biterse bitsin olay akışını kapatır (olaylar.jsonl'nin tek yazıcısı):
+ * - icerik: şefi (Claude Code, Opus) başlatır; şef sabit işleri n8n akışlarına verir.
+ * - yayin: Claude'u başlatmaz; n8n "Yayın" akışını yürütür.
+ * - analiz: n8n "İstatistik" akışından sonra yalnızca analiz ajanını (Claude) başlatır.
+ * n8n'e ulaşılamazsa sabit iş başka yoldan yapılmaz; çalıştırma N8N_ULASILAMIYOR ile biter.
+ * Çalıştırmalar sırayla yürütülür (abonelik limiti ve tek ekran kartı nedeniyle).
  */
 export class Calistirici {
   readonly calistirmalarKlasoru: string;
+  readonly yardimci: Yardimci;
+  readonly n8n: N8nKoprusu;
   private readonly kuyruk: Is[] = [];
-  /** Yürütülen çalıştırma; süreç başladıktan sonra durdurma işlevi de atanır. */
-  private aktif?: { is: Is; durdur?: () => void };
+  /** Yürütülen çalıştırma; yürütme başladıktan sonra durdurma işlevi de atanır. */
+  private aktif?: { is: Is; izleyici?: DurumIzleyici; durdur?: () => void };
 
   constructor(
     private readonly y: Yapilandirma,
@@ -102,6 +123,23 @@ export class Calistirici {
     private readonly gunluk: Pick<Console, "log" | "warn" | "error"> = console,
   ) {
     this.calistirmalarKlasoru = join(y.veriKlasoru, "calistirmalar");
+    this.yardimci = new Yardimci({ kok: y.ajansKlasoru, veri: y.veriKlasoru, sozlesme: y.sozlesmeKlasoru, ayarlar: y.ayarlarDosyasi });
+    this.n8n = new N8nKoprusu(
+      { adres: y.n8nAdresi, denemeSayisi: y.n8nDenemeSayisi, denemeAraligiMs: y.n8nDenemeAraligiMs, enUzunDk: y.enUzunSureDk },
+      (id, olay) => this.olayYaz(id, olay),
+    );
+  }
+
+  /** Bir çalıştırmanın olay kaydına yazar (n8n bildirimleri dahil; yürüyen çalıştırmanın yazıcısı kullanılır). */
+  async olayYaz(calistirmaId: string, olay: OlayGirdisi): Promise<void> {
+    const aktif = this.aktif?.is;
+    const yazici = aktif?.id === calistirmaId ? aktif.olaylar : new OlayYazici(join(this.klasor(calistirmaId), "olaylar.jsonl"));
+    await yazici.yaz(olay);
+  }
+
+  /** Bir adımı kimin yürüttüğünü (ör. n8n akışı) olay kaydına geçirmek için, adım yazılmadan önce çağrılır. */
+  adimKaynagi(calistirmaId: string, adim: string, ajan: string, veri?: Record<string, unknown>): void {
+    if (this.aktif?.is.id === calistirmaId) this.aktif.izleyici?.kaynak(adim, ajan, veri);
   }
 
   klasor(id: string): string {
@@ -144,7 +182,7 @@ export class Calistirici {
     }
   }
 
-  private istem(is: Is): string {
+  private sefIstemi(is: Is): string {
     const { tur, video_id, not } = is.istek;
     const satirlar = [
       `Yeni çalıştırma: tur=${tur}, calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
@@ -160,25 +198,162 @@ export class Calistirici {
     return satirlar.join("\n");
   }
 
-  private async yurut(is: Is): Promise<void> {
-    const durumDosyasi = join(is.klasor, "durum.json");
-    const ham = createWriteStream(join(is.klasor, "claude-akisi.jsonl"), { flags: "a" });
-    const cevirici = new AkisCevirici();
-    const izleyici = new DurumIzleyici(durumDosyasi, is.olaylar);
-    await izleyici.kontrol();
-
-    const argumanlar = [
-      "-p", this.istem(is),
+  private sefArgumanlari(is: Is): string[] {
+    return [
+      "-p", this.sefIstemi(is),
       "--model", this.y.claudeModeli,
       "--permission-mode", this.y.izinModu,
       "--settings", this.y.izinDosyasi,
       "--output-format", "stream-json",
       "--verbose",
     ];
+  }
+
+  /**
+   * Analiz çalıştırmasında yalnızca analiz ajanı çalışır: ajan tanımı (.claude/agents/analiz.md)
+   * --agents ile verilir; proje ayarları ve şefin talimatı (CLAUDE.md) yüklenmez (--setting-sources user);
+   * izin listesi yine --settings ile uygulanır. Model ajan tanımındandır.
+   */
+  private async analizArgumanlari(is: Is, istatistikDosyasi: string, raporDosyasi: string): Promise<string[]> {
+    const ajan = await ajanTanimi(join(this.y.ajansKlasoru, ".claude", "agents", "analiz.md"));
+    const istem = [
+      `Analiz çalıştırması: calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
+      `İstatistik dosyası: ${istatistikDosyasi}. Onay listesi: veri/onay-listesi.json. Konu geçmişi: veri/hafiza/konu-gecmisi.json.`,
+      `Çıktı yolu: ${raporDosyasi} (şema analiz-raporu).`,
+      "Raporu yaz, doğrula ve tek satırla bitir; kimseye soru sorma.",
+    ].join("\n");
+    return [
+      "-p", istem,
+      "--agent", "analiz",
+      "--agents", JSON.stringify({ analiz: ajan }),
+      "--setting-sources", "user",
+      "--permission-mode", this.y.izinModu,
+      "--settings", this.y.izinDosyasi,
+      "--output-format", "stream-json",
+      "--verbose",
+    ];
+  }
+
+  private async yurut(is: Is): Promise<void> {
+    const durumDosyasi = join(is.klasor, "durum.json");
+    const izleyici = new DurumIzleyici(durumDosyasi, is.olaylar, is.istek.tur === "icerik" ? "orkestrator" : "calistirici");
+    const iptal = new AbortController();
+    let sureAsildi = false;
+    this.aktif = { is, izleyici, durdur: () => iptal.abort() };
+    await izleyici.kontrol();
+
+    // durum.json değişince hemen, ayrıca her saniye kontrol edilir (izleme olayı kaçarsa diye).
+    const izle = setInterval(() => void izleyici.kontrol(), 1000);
+    const dosyaIzleyici = watch(is.klasor, (_tur, ad) => {
+      if (ad === "durum.json") void izleyici.kontrol();
+    });
+    const sure = setTimeout(() => {
+      sureAsildi = true;
+      iptal.abort();
+    }, this.y.enUzunSureDk * 60_000);
+
+    let sonuc: SurecSonu;
+    try {
+      sonuc = await this.turaGoreYurut(is, izleyici, iptal.signal);
+    } catch (hata) {
+      this.gunluk.error(`[${is.id}] yürütme hatası:`, hata);
+      sonuc = { neden: `Çalıştırıcı hatası: ${(hata as Error).message}` };
+    } finally {
+      clearInterval(izle);
+      dosyaIzleyici.close();
+      clearTimeout(sure);
+    }
+    if (sureAsildi) sonuc.sureAsildi = true;
+    await izleyici.kontrol();
+    await this.sonlandir(is, izleyici, sonuc);
+  }
+
+  private async turaGoreYurut(is: Is, izleyici: DurumIzleyici, iptal: AbortSignal): Promise<SurecSonu> {
+    // Sabit işler yalnızca n8n'de: n8n'e ulaşılamazsa çalıştırma başlamadan (token harcanmadan) biter.
+    if (!(await this.n8n.ulasilabilir())) {
+      return {
+        hata: {
+          kod: "N8N_ULASILAMIYOR",
+          mesaj: `n8n'e ulaşılamadı (${this.n8n.adres}); sabit işler n8n olmadan yapılmaz. Çalıştırma yürütülmedi.`,
+        },
+      };
+    }
+    const { tur, video_id } = is.istek;
+    if (tur === "yayin") {
+      await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: "Yayın çalıştırması n8n \"Yayın\" akışıyla yürütülüyor; Claude başlatılmadı." });
+      return this.akisSonrasi(is, izleyici, await this.akisCalistir(is, "yayin", iptal, video_id));
+    }
+    if (tur === "analiz") return this.analizYurut(is, izleyici, iptal);
+
+    try {
+      const n = await this.yardimci.hafizaEsitle();
+      await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `Ajans hafızası onay listesiyle eşitlendi (${n} kayıt güncellendi).` });
+    } catch (hata) {
+      await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Hafıza eşitlenemedi: ${(hata as Error).message}` });
+    }
+    return this.claudeCalistir(is, this.sefArgumanlari(is), new AkisCevirici(), iptal);
+  }
+
+  private async analizYurut(is: Is, izleyici: DurumIzleyici, iptal: AbortSignal): Promise<SurecSonu> {
+    const istatistik = await this.akisCalistir(is, "istatistik", iptal);
+    if (istatistik.durum !== "tamamlandi" || istatistik.sonuc?.atlandi === true) {
+      return this.akisSonrasi(is, izleyici, istatistik);
+    }
+    const istatistikDosyasi = String(istatistik.sonuc?.istatistik_dosyasi ?? "");
+    const rapor = `veri/analiz/${yerelTarih()}.json`;
+    await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `İstatistik hazır (${istatistikDosyasi}); yorum için yalnızca analiz ajanı başlatılıyor.` });
+    const sonuc = await this.claudeCalistir(is, await this.analizArgumanlari(is, istatistikDosyasi, rapor), new AkisCevirici("analiz"), iptal);
+    if (sonuc.baslatmaHatasi || iptal.aborted) return sonuc;
+
+    const durum = await jsonOku<CalistirmaDurumu>(join(is.klasor, "durum.json"));
+    if (durum.durum !== "calisiyor") return sonuc;
+    let raporHatasi: string | null;
+    try {
+      raporHatasi = this.dogrulayici.dogrula("analiz-raporu", await jsonOku(join(this.y.ajansKlasoru, rapor)));
+    } catch (hata) {
+      raporHatasi = (hata as NodeJS.ErrnoException).code === "ENOENT" ? "dosya yazılmadı" : (hata as Error).message;
+    }
+    izleyici.kaynak("analiz", "analiz");
+    if (raporHatasi) {
+      const hata = { kod: "ANALIZ_RAPORU_YOK", mesaj: `Analiz raporu geçersiz (${rapor}): ${raporHatasi}` };
+      await this.yardimci.adim(is.id, "analiz", "hata", { hata });
+      await this.yardimci.durum(is.id, "hata", { hata });
+    } else {
+      await this.yardimci.adim(is.id, "analiz", "tamamlandi");
+      await this.yardimci.durum(is.id, "tamamlandi");
+    }
+    return sonuc;
+  }
+
+  /** n8n akışını başlatır ve bitene kadar bekler; ulaşılamazsa veya akış hata verirse hata döner. */
+  private async akisCalistir(is: Is, akis: string, iptal: AbortSignal, videoId?: string): Promise<Pick<AkisIsi, "durum" | "sonuc" | "hata">> {
+    try {
+      const orkestrator = await this.yardimci.servisAdresi("orkestrator");
+      let d = await this.n8n.baslat(akis, is.id, orkestrator, videoId);
+      while (d.durum === "calisiyor" && !iptal.aborted) d = await this.n8n.bekle(d.akis_is_id, 60, iptal);
+      return d;
+    } catch (hata) {
+      if (hata instanceof N8nHatasi) return { durum: "hata", hata: { kod: hata.kod, mesaj: hata.message } };
+      throw hata;
+    }
+  }
+
+  /** Yalnızca akışla yürüyen çalıştırmada akışın sonucunu çalıştırmanın durumuna yazar (akış yazmadıysa). */
+  private async akisSonrasi(is: Is, izleyici: DurumIzleyici, s: Pick<AkisIsi, "durum" | "sonuc" | "hata">): Promise<SurecSonu> {
+    if (s.durum === "calisiyor") return {}; // durduruldu veya süre doldu; sonlandır kapatır
+    const durum = await jsonOku<CalistirmaDurumu>(join(is.klasor, "durum.json"));
+    if (durum.durum !== "calisiyor") return {};
+    izleyici.kaynak(is.istek.tur === "yayin" ? "yayin" : "analiz", "calistirici");
+    if (s.durum === "tamamlandi") await this.yardimci.durum(is.id, "tamamlandi");
+    else await this.yardimci.durum(is.id, "hata", { hata: s.hata });
+    return {};
+  }
+
+  private async claudeCalistir(is: Is, argumanlar: string[], cevirici: AkisCevirici, iptal: AbortSignal): Promise<SurecSonu> {
+    const ham = createWriteStream(join(is.klasor, "claude-akisi.jsonl"), { flags: "a" });
     const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
     delete env.ANTHROPIC_API_KEY; // abonelik anahtarı (CLAUDE_CODE_OAUTH_TOKEN) kullanılsın
 
-    let sureAsildi = false;
     const sonuc = await new Promise<SurecSonu>((coz) => {
       const surec = spawn(this.y.claudeKomutu, argumanlar, {
         cwd: this.y.ajansKlasoru,
@@ -195,40 +370,27 @@ export class Calistirici {
         }
       });
       surec.stderr.on("data", (parca) => ham.write(JSON.stringify({ type: "stderr", metin: String(parca) }) + "\n"));
-      // durum.json değişince hemen, ayrıca her saniye kontrol edilir (izleme olayı kaçarsa diye).
-      const izle = setInterval(() => void izleyici.kontrol(), 1000);
-      const dosyaIzleyici = watch(is.klasor, (_tur, ad) => {
-        if (ad === "durum.json") void izleyici.kontrol();
-      });
-      const sure = setTimeout(() => {
-        sureAsildi = true;
+      const durdur = () => {
         surec.kill("SIGTERM");
         setTimeout(() => surec.kill("SIGKILL"), 10_000).unref();
-      }, this.y.enUzunSureDk * 60_000);
+      };
+      if (iptal.aborted) durdur();
+      iptal.addEventListener("abort", durdur);
       let bitti = false;
       const bitir = (s: SurecSonu) => {
         if (bitti) return;
         bitti = true;
-        clearInterval(izle);
-        dosyaIzleyici.close();
-        clearTimeout(sure);
+        iptal.removeEventListener("abort", durdur);
         coz(s);
       };
       surec.on("error", (hata) => bitir({ kod: null, sinyal: null, baslatmaHatasi: hata.message }));
       surec.on("close", (kod, sinyal) => bitir({ kod, sinyal }));
-      this.aktif = { is, durdur: () => surec.kill("SIGTERM") };
     });
-
-    await izleyici.kontrol();
-    await this.sonlandir(is, izleyici, { ...sonuc, sureAsildi });
     await new Promise<void>((r) => ham.end(r));
+    return sonuc;
   }
 
-  private async sonlandir(
-    is: Is,
-    izleyici: DurumIzleyici,
-    s: SurecSonu & { sureAsildi?: boolean; neden?: string },
-  ): Promise<void> {
+  private async sonlandir(is: Is, izleyici: DurumIzleyici, s: SurecSonu): Promise<void> {
     const dosya = join(is.klasor, "durum.json");
     let durum: CalistirmaDurumu;
     try {
@@ -240,11 +402,13 @@ export class Calistirici {
 
     if (durum.durum === "calisiyor") {
       const mesaj = s.neden
-        ?? (s.baslatmaHatasi ? `Claude Code başlatılamadı: ${s.baslatmaHatasi}`
-        : s.sureAsildi ? `Çalıştırma ${this.y.enUzunSureDk} dakikalık süre sınırını aştı; süreç durduruldu.`
+        ?? (s.sureAsildi ? `Çalıştırma ${this.y.enUzunSureDk} dakikalık süre sınırını aştı; durduruldu.`
+        : s.hata ? s.hata.mesaj
+        : s.baslatmaHatasi ? `Claude Code başlatılamadı: ${s.baslatmaHatasi}`
         : s.sinyal ? `Claude Code süreci sinyalle durdu (${s.sinyal}); çalıştırma yarım kaldı.`
-        : `Claude Code süreci çalıştırma bitmeden sonlandı (çıkış kodu ${s.kod}).`);
-      const hata: Hata = { kod: s.sureAsildi ? "SURE_ASIMI" : "ORKESTRATOR_DURDU", mesaj };
+        : s.kod !== undefined ? `Claude Code süreci çalıştırma bitmeden sonlandı (çıkış kodu ${s.kod}).`
+        : "Çalıştırma durduruldu; yarım kaldı.");
+      const hata: Hata = { kod: s.sureAsildi ? "SURE_ASIMI" : s.hata?.kod ?? "ORKESTRATOR_DURDU", mesaj };
       durum.durum = "hata";
       durum.hata = hata;
       durum.bitis = bitis;
@@ -301,8 +465,6 @@ export class Calistirici {
       if (son.includes('"tur":"bitis"')) continue;
       const is: Is = { id, klasor, istek: { tur: durum.tur, video_id: durum.video_id }, olaylar };
       await this.sonlandir(is, new DurumIzleyici(join(klasor, "durum.json"), olaylar), {
-        kod: null,
-        sinyal: null,
         neden: "Çalıştırıcı yeniden başlatıldı; yarım kalan çalıştırma hata olarak kapatıldı.",
       });
       kapatilan.push(id);
@@ -310,7 +472,7 @@ export class Calistirici {
     return kapatilan;
   }
 
-  /** Kapanırken çalışan süreci durdurur; olay akışı kapandıktan sonra döner. */
+  /** Kapanırken yürüyen çalıştırmayı durdurur; olay akışı kapandıktan sonra döner. */
   async durdur(): Promise<void> {
     this.kuyruk.length = 0;
     const aktif = this.aktif;
@@ -342,4 +504,20 @@ export class Calistirici {
       return null;
     }
   }
+}
+
+/** .claude/agents/<ad>.md (ön bilgi + istem) → Claude Code --agents biçimi. */
+async function ajanTanimi(dosya: string): Promise<Record<string, unknown>> {
+  const metin = await readFile(dosya, "utf8");
+  const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(metin);
+  if (!m) throw new Error(`Ajan tanımı okunamadı: ${dosya}`);
+  const on: Record<string, string> = {};
+  for (const satir of m[1].split("\n")) {
+    const i = satir.indexOf(":");
+    if (i > 0) on[satir.slice(0, i).trim()] = satir.slice(i + 1).trim();
+  }
+  const tanim: Record<string, unknown> = { description: on.description ?? "", prompt: m[2].trim() };
+  if (on.tools) tanim.tools = on.tools.split(/,\s*/);
+  if (on.model) tanim.model = on.model;
+  return tanim;
 }

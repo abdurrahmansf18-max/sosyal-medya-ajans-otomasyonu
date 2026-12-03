@@ -58,7 +58,8 @@ veri/
     ├── ses/anlatim.mp3 + anlatim.json ses-sonucu (kelime zamanlamaları)
     ├── son-video.mp4 + son-video.json son-video
     ├── paylasim-metni.json            paylasim-metni (yayın ajanı; onaya sunmadan önce)
-    ├── istekler/instagram-yayinla.json instagram-yayinla-istegi (yalnızca `yayin` çalıştırmalarında)
+    ├── istekler/instagram-yayinla.json instagram-yayinla-istegi (yalnızca `yayin` çalıştırmalarında; n8n Yayın akışı yazar)
+    ├── istekler/istatistik-al.json    istatistik-al-istegi (yalnızca `analiz` çalıştırmalarında; n8n İstatistik akışı yazar)
     └── yayin.json                     yayin-sonucu (yalnızca başarılı yayında)
 ```
 
@@ -73,25 +74,25 @@ veri/
 | Doğrulama | doğrulama ajanı | `senaryo.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
 | Sahne planı | video yönetmeni | `senaryo.json` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
 | Three.js kodu | Three.js ajanı | sahne bilgisi | `sahneler/sahne-<n>.js` |
-| Üretim | threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
-| Seslendirme | seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
-| Altyazı aktarımı | orkestratör | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (seslendirme bitince, kurgudan önce) |
-| Kurgu | kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
+| Üretim | n8n "Üretim ve kurgu" akışı → threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
+| Seslendirme | n8n "Üretim ve kurgu" akışı → seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
+| Altyazı aktarımı | n8n "Üretim ve kurgu" akışı (çalıştırıcının defter ucuyla) | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (seslendirme bitince, kurgudan önce) |
+| Kurgu | n8n "Üretim ve kurgu" akışı → kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
 | Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json` | `paylasim-metni.json` (onaya sunmadan önce) |
-| Onaya sunma | orkestratör | `son-video.json`, `paylasim-metni.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
+| Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
 | Onay / ret | panel (hoca) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
-| Yayın | yayın ajanı (`istekler/instagram-yayinla.json` yazar ve işi başlatır) + instagram-yayinla (sonucu yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |
-| Analiz | istatistik-al + analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istatistik/*.json`, `analiz/*.json` |
+| Yayın | n8n "Yayın" akışı (onay kontrolü, `istekler/instagram-yayinla.json`, işi başlatır; Claude çalışmaz) + instagram-yayinla (sonucu yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |
+| Analiz | n8n "İstatistik" akışı → istatistik-al; sonra yalnızca analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istekler/istatistik-al.json`, `istatistik/*.json`, `analiz/*.json` |
 
 **Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` ya da `yayin_hatasi` (daha önce onaylanmış, yayını hata almış; yeniden deneme) olmayan videoyu `ONAY_YOK` hatasıyla reddeder ve bu durumda **onay listesini değiştirmez**. Bu kontrol kodla yapılır. `yayin_hatasi` yalnızca onay kontrolünden geçmiş bir yayının başarısız olmasıyla yazılır.
 
 **Test onayı:** Ekibin test hesabına yapılan test yayınlarında onayı ekip lideri verir ve kayda `karar_veren: "lider-test"` yazılır. Hocanın kullanacağı asıl hesapta yalnızca hocanın onayı geçerlidir.
 
-**Yayın kaydını kim yazar:** Yayın ajanı (MD) açıklama ve etiketleri **onaya sunmadan önce** son hâline getirir; orkestratör onay kaydını bu son metinle oluşturur ve hoca bu metni onaylar. **Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.** Yayın çalıştırmasında yayın ajanı yalnızca kaydın durumunun `onaylandi` veya `yayin_hatasi` olduğunu kontrol edip `instagram-yayinla` işini başlatır; `onay-listesi.json`'a yazmaz. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır). `yayin.json` yalnızca başarılı yayında yazılır. Hata olursa kayda `durum: yayin_hatasi` ve `hata` (zorunlu) yazılır; başarılı bir yeniden denemede `hata` alanı kaldırılır.
+**Yayın kaydını kim yazar:** Yayın ajanı (MD) açıklama ve etiketleri **onaya sunmadan önce** son hâline getirir; orkestratör onay kaydını bu son metinle oluşturur ve hoca bu metni onaylar. **Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.** Yayın çalıştırmasında n8n "Yayın" akışı yalnızca kaydın durumunun `onaylandi` veya `yayin_hatasi` olduğunu kontrol edip `instagram-yayinla` işini başlatır; `onay-listesi.json`'a yazmaz. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır). `yayin.json` yalnızca başarılı yayında yazılır. Hata olursa kayda `durum: yayin_hatasi` ve `hata` (zorunlu) yazılır; başarılı bir yeniden denemede `hata` alanı kaldırılır.
 
-**Yayın modu:** `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır. İstekteki `yayin_modu` alanı yalnızca araç testleri içindir ve ayarı geçersiz kılar; orkestratör ve yayın ajanı bu alanı **yazmaz**. Aynı şekilde `wan-uret` ve `gorsel-uret` isteklerindeki `mod` alanını da orkestratör ve alt ajanlar yazmaz; model seçimi yalnızca `ayarlar.json`'dan gelir.
+**Yayın modu:** `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır. İstekteki `yayin_modu` alanı yalnızca araç testleri içindir ve ayarı geçersiz kılar; orkestratör, alt ajanlar ve n8n akışları bu alanı **yazmaz**. Aynı şekilde `wan-uret` ve `gorsel-uret` isteklerindeki `mod` alanını da yazmazlar; model seçimi yalnızca `ayarlar.json`'dan gelir.
 
-**Analiz çalıştırması:** Orkestratör, onay listesinde `yayinlandi` olan kayıtların (gerçek modda `sahte-` ile başlayan kimlikler hariç) `yayin.medya_id` değerleriyle `istatistik-al` isteğini (`cikti_dosyasi: veri/istatistik/<tarih>.json`) hazırlayıp başlatır; analiz ajanı sonucu yorumlar ve `veri/analiz/<tarih>.json` yazar. Hiç uygun kayıt yoksa `istatistik-al` çağrılmaz, `analiz` adımı `atlandi` olur.
+**Analiz çalıştırması:** n8n "İstatistik" akışı, onay listesinde `yayinlandi` olan kayıtların (gerçek modda `sahte-` ile başlayan kimlikler hariç) `yayin.medya_id` değerleriyle `istatistik-al` isteğini (`istekler/istatistik-al.json`, `cikti_dosyasi: veri/istatistik/<tarih>.json`) hazırlayıp başlatır; ardından çalıştırıcı yalnızca analiz ajanını başlatır, ajan sonucu yorumlar ve `veri/analiz/<tarih>.json` yazar. Hiç uygun kayıt yoksa `istatistik-al` çağrılmaz, `analiz` adımı `atlandi` olur ve Claude başlatılmaz.
 
 ## Araçların ortak HTTP API'si
 
@@ -134,14 +135,60 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 - **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani`, `uretim` (Three.js sahne kodu dahil), `seslendirme`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
 - **Tek giriş noktası:** Panel, zamanlayıcı ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
-- **Çökme:** Claude Code süreci nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
-- **Dosya sahipliği:** Çalıştırıcı, Claude Code'u başlatmadan önce `durum.json`'u oluşturur (`durum: calisiyor`, adımlar `bekliyor`) ve `olaylar.jsonl`'nin **tek yazıcısıdır** (Claude Code'un `stream-json` çıktısından üretir). Çalıştırma sırasında `durum.json`'u orkestratör (Claude Code) günceller. Claude Code süreci bitip `durum` hâlâ `calisiyor` ise çalıştırıcı `durum: hata` yazar.
+- **Çökme:** Çalıştırma (Claude Code süreci veya n8n akışı) nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
+- **Dosya sahipliği:** Çalıştırıcı, Claude Code'u başlatmadan önce `durum.json`'u oluşturur (`durum: calisiyor`, adımlar `bekliyor`) ve `olaylar.jsonl`'nin **tek yazıcısıdır** (Claude Code'un `stream-json` çıktısından ve n8n bildirimlerinden üretir). Çalıştırma sırasında `durum.json`'u şef (Claude Code) ve n8n akışları (çalıştırıcının defter uçlarıyla) günceller; ayrıntılar: "Orkestratör ↔ n8n". Çalıştırma bitip `durum` hâlâ `calisiyor` ise çalıştırıcı `durum: hata` yazar.
 
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 
 Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onaylanan (`onaylandi`) veya yayını hata almış (`yayin_hatasi`) bir video için yayını başlatmak ya da yeniden denemek üzere `POST /calistir` ile `{"tur": "yayin", "video_id": "..."}` gönderir.
 
 Panel testinde kullanılan sahte çalıştırıcının servis adı `orkestrator` olamaz (ör. `sahte-calistirici`); test ayar kopyasında `servisler.orkestrator` bu servise yönlendirilir.
+
+## Orkestratör ↔ n8n
+
+Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayın, istatistik) **n8n akışlarıyla** yapılır. Düşünme gerektiren işler (konu, senaryo, doğrulama, sahne planı, Three.js kodu, paylaşım metni, analiz yorumu) şefte (orkestratör, Claude Code) ve alt ajanlardadır. n8n şefin emri altındadır: Akışları şef (içerik çalıştırması) veya çalıştırıcı (yayın ve analiz çalıştırmaları) başlatır. **n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz**: Çalıştırıcı kısa bir süre yeniden dener (`N8N_DENEME_SAYISI`, varsayılan 3 × 5 sn), yine ulaşamazsa çalıştırma gerekçeli `hata` ile biter (`N8N_ULASILAMIYOR`). n8n içinde yapay zekâ kutucuğu ve API anahtarı kullanılmaz. n8n kurulumu: `n8n/README.md`.
+
+| Akış | Webhook (`POST http://n8n:5678/webhook/…`) | Kim başlatır | Ne yapar | `sonuc` |
+|---|---|---|---|---|
+| Üretim ve kurgu | `uretim-ve-kurgu` | şef: `ajans akis uretim-ve-kurgu <id>` (Three.js kodları yazıldıktan sonra) | Sahne planındaki sahneleri sırayla üretir, seslendirir, altyazıyı aktarır, kurgular; `uretim`, `seslendirme`, `kurgu` adımlarını yazar | `{"son_video": "son-video.json"}` |
+| Onaya sunma | `onaya-sunma` | şef: `ajans akis onaya-sunma <id>` (paylaşım metninden sonra) | Onay listesine `bekliyor` kaydı (kilit kuralıyla), konu geçmişine ekleme, hafıza eşitleme | `{"video_id": "v-<id>"}` |
+| Yayın | `yayin` | çalıştırıcı (`yayin` çalıştırması; **Claude başlatılmaz**) | Onay kontrolü, `istekler/instagram-yayinla.json`, `instagram-yayinla` işi, `yayin` adımı, hafıza eşitleme | `{"medya_id": "...", "yayin_modu": "..."}` |
+| İstatistik | `istatistik` | çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) | Yayınlanmış kimlikler, `istekler/istatistik-al.json`, `istatistik-al` işi; uygun kayıt yoksa `analiz` adımı `atlandi` | `{"istatistik_dosyasi": "veri/istatistik/<tarih>.json"}` ya da `{"atlandi": true}` |
+
+**Akış işinin yaşam döngüsü:**
+
+1. Başlatan (şefte `ajans akis`), çalıştırıcıdan akış işi ister: `POST /n8n/akis-baslat` `{"akis", "calistirma_id"}` → HTTP 202, `akis-durumu`. Çalıştırıcı webhook'a `akis-istegi` gönderir (`orkestrator`: çalıştırıcının adresi, `ayarlar.json` → `servisler.orkestrator`). n8n hemen `akis-baslatildi` (`yurutme_id`) döner, akış arka planda sürer.
+2. Akış ilerlemesini `POST /n8n/olay` (`akis-bildirimi`), bitişini `POST /n8n/akis-sonucu` (`akis-sonucu`) ile bildirir. Akış bir kutuda çökerse n8n'in hata akışı aynı uca `yurutme_id` ve `durum: hata` ile bildirir.
+3. Başlatan `GET /n8n/akis/{akis_is_id}?bekle_sn=<en fazla 60>` (`akis-durumu`) ile bekler. `ajans akis` bunu kendisi yapar: çıkış 0 tamamlandı, 1 hata, 3 sürüyor (`ajans akis-bekle <akis_is_id>` ile devam). Uzun akışlarda (Wan ~25 dk) bekleme Bash süre sınırına takılmaz.
+4. Akış `CALISTIRMA_EN_UZUN_DK` içinde bitmezse iş `AKIS_ZAMAN_ASIMI` ile biter.
+
+**Hata kodları** (yanıt gövdesi `{"kod", "mesaj"}`): `N8N_ULASILAMIYOR` (HTTP 503), `N8N_AKIS_YOK` (akış n8n'de yüklü veya etkin değil; 404), `N8N_AKIS_HATASI` (akış başlatılamadı veya bir kutusu çöktü), `AKIS_ZAMAN_ASIMI`, `AKIS_BULUNAMADI` (404).
+
+**Çalıştırıcının n8n için uçları** (n8n → çalıştırıcı, gövde `defter-istegi`; başarılı yanıt `{"tamam": true, ...}` veya aşağıdaki nesne; hata `{"kod", "mesaj"}`, şemaya uymayan gövde HTTP 422 `GECERSIZ_ISTEK`):
+
+| Uç | Gereken alanlar | Ne yapar | `ajans` karşılığı |
+|---|---|---|---|
+| `POST /n8n/defter/adim` | `calistirma_id`, `adim`, `durum` (+ `cikti`, `hata`) | Adımın durumunu ve zamanlarını yazar | `ajans adim` |
+| `POST /n8n/defter/durum` | `calistirma_id`, `durum` (+ `video_id`, `hata`) | Çalıştırmanın durumunu yazar | `ajans durum` |
+| `POST /n8n/defter/altyazi-aktar` | `calistirma_id` | `ses/anlatim.json` → `istekler/kurgu.json` → `altyazi.kelimeler` | `ajans altyazi-aktar` |
+| `POST /n8n/defter/onaya-sun` | `calistirma_id` | Onay listesine `bekliyor` kaydı (kilit kuralıyla) | `ajans onaya-sun` |
+| `POST /n8n/defter/hafiza-esitle` | — | Konu geçmişini onay listesiyle eşitler | `ajans hafiza-esitle` |
+| `POST /n8n/defter/konu-ekle` | `calistirma_id` (+ `video_id`) | Konuyu konu geçmişine ekler | `ajans konu-ekle` |
+| `POST /n8n/defter/istek-yaz` | `calistirma_id`, `arac`, `istek` | İsteği aracın şemasıyla doğrular (`mod`/`yayin_modu` varsa reddeder), `<K>/istekler/<arac>.json` yazar; `arac-isi` döner | — |
+| `POST /n8n/hazirla/uretim` | `calistirma_id` | Sahne planındaki her sahne için sahne sırasıyla `arac-isi` (Three.js kodu yazılmamışsa `SAHNE_KODU_YOK`), seslendirme işi, kurgu istek dosyası: `{"isler": [...], "seslendirme": {...}, "kurgu_istek_dosyasi": "...", "gpu_sirali": true}` | — |
+| `POST /n8n/hazirla/is` | `calistirma_id`, `arac`, `istek_dosyasi` | Var olan istek dosyasından `arac-isi` (ör. altyazı aktarımından sonra kurgu) | — |
+| `POST /n8n/hazirla/yayin` | `calistirma_id`, `video_id` | `{"video_id", "kayit_durumu", "uygun"}`; `uygun` yalnızca `onaylandi` ve `yayin_hatasi` için `true` | — |
+| `POST /n8n/hazirla/istatistik` | `calistirma_id` | `{"medya_idleri", "uygun_sayisi", "cikti_dosyasi"}` (gerçek modda `sahte-` kimlikler hariç) | — |
+| `POST /n8n/olay` | `akis-bildirimi` | Olay akışına yazar | — |
+| `POST /n8n/akis-sonucu` | `akis-sonucu` | Akış işini bitirir | — |
+
+**Kurallar:**
+
+- **Olay akışı:** `olaylar.jsonl`'nin tek yazıcısı çalıştırıcı olarak kalır; n8n olaylarını yalnızca `/n8n/olay` ile bildirir. n8n'in yaptığı işler olay akışında `ajan: "n8n"` ve `veri.akis` (akış adı) ile ayırt edilir; n8n'in yürüttüğü adımların `adim` olayları da `ajan: "n8n"` taşır, şefin yürüttüklerinde `ajan: "orkestrator"`, çalıştırıcınınkilerde `ajan: "calistirici"`dir. `olay` şeması değişmedi.
+- **`durum.json`:** Çalıştırma sırasında şef (`ajans` komutları) ve n8n akışları (defter uçları) günceller. Her adımın tek sahibi vardır: `konu`–`sahne_plani` ve `onaya_sunma` şef; `uretim`, `seslendirme`, `kurgu`, `yayin` n8n; `analiz` n8n (başlatma, atlama) ve çalıştırıcı (analiz ajanından sonra bitiş). Yalnızca akışla yürüyen çalıştırmada (`yayin`, istatistik sonrası atlanan `analiz`) çalıştırmanın son durumunu akışın sonucuna göre çalıştırıcı yazar.
+- **Defter uçları** `ajans` komutlarıyla aynı kodu kullanır: atomik yazma, şema doğrulama, `veri/onay-listesi.json` kilit kuralı. n8n `veri/` klasörüne doğrudan yazmaz.
+- n8n akışları araçları "Araçların ortak HTTP API'si" ile çağırır; istek gövdesi çalıştırıcının hazırladığı `arac-isi.istek`'tir; isteklere `mod`/`yayin_modu` yazılmaz. Onay kontrolü ayrıca araçta kodla yapılır.
+- Panel ↔ çalıştırıcı API'si ve araç sözleşmeleri bu bölümden etkilenmez.
 
 ## Çalışma ortamı
 
@@ -157,7 +204,7 @@ Panel testinde kullanılan sahte çalıştırıcının servis adı `orkestrator`
 - **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır. Yeni bir ad gerekiyorsa yalnızca kendi aracının başlık yorumunun altına eklenir (paralel PR'larda çakışmayı önler).
 - **Bileşene özel ayarlar:** `ayarlar.json` şeması yalnızca ortak seçimleri tutar. Bileşene özel, gizli olmayan ayarlar (ör. Hugging Face Space adı, uzak görsel sağlayıcısının seçimi) bileşenin kendi `compose.yml` dosyasında ortam değişkeni olarak verilir. `ayarlar` şemasının değişmesi gerekirse issue üzerinden ekip liderine sorulur.
 - **Kullanıcı kimliği:** Bütün konteynerler ana bilgisayardaki kullanıcıyla aynı UID/GID ile çalışır (`user: "${UID:-1000}:${GID:-1000}"`), böylece `veri/` altındaki dosyaları hem araçlar hem panel yazabilir. `UID` ve `GID` kökteki `.env` dosyasında tanımlanır (`id -u`, `id -g` değerleri); bash bu değişkenleri dışa aktarmadığı için `.env` gereklidir. `veri/` klasörü kurulumda (README) kullanıcı tarafından oluşturulur.
-- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Orkestratör yerel moddaki `wan-uret` ve `gorsel-uret` işlerini **aynı anda başlatmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerinin işini başlatır. Uzak ve sahte modda bu sınır yoktur.
+- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur.
 
 ## Ortak HTTP hata kuralları
 

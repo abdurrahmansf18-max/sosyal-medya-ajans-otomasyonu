@@ -1,0 +1,18 @@
+{
+  "calistirma_id": "2026-12-04-1",
+  "arac": "threejs-render",
+  "adres": "http://threejs-render:8000",
+  "istek_dosyasi": "veri/calistirmalar/2026-12-04-1/istekler/sahne-2.json",
+  "istek": {
+    "calistirma_klasoru": "veri/calistirmalar/2026-12-04-1",
+    "sahne_no": 2,
+    "sahne_kodu_dosyasi": "sahneler/sahne-2.js",
+    "sure": 5,
+    "genislik": 1080,
+    "yukseklik": 1920,
+    "fps": 30,
+    "cikti_dosyasi": "sahneler/sahne-2.mp4"
+  },
+  "sahne_no": 2,
+  "cikti_dosyasi": "sahneler/sahne-2.mp4"
+}

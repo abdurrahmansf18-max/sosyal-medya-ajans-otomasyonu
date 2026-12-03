@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Akış işinin durumu",
+  "description": "Çalıştırıcıdaki bir akış işinin durumu: GET /n8n/akis/{akis_is_id} ve `ajans akis` çıktısı.",
+  "type": "object",
+  "properties": {
+    "akis_is_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*-[a-z][a-z0-9-]*-[1-9]\\d*$"
+    },
+    "akis": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "calistirma_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+    },
+    "durum": {
+      "type": "string",
+      "enum": [
+        "calisiyor",
+        "tamamlandi",
+        "hata"
+      ]
+    },
+    "baslangic": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "bitis": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "yurutme_id": {
+      "type": "string"
+    },
+    "sonuc": {
+      "type": "object"
+    },
+    "hata": {
+      "type": "object",
+      "properties": {
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "akis_is_id",
+    "akis",
+    "calistirma_id",
+    "durum",
+    "baslangic"
+  ],
+  "additionalProperties": false
+}

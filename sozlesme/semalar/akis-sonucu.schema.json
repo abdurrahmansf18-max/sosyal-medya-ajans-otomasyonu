@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Akış sonucu",
+  "description": "n8n akışının bittiğinde çalıştırıcıya bildirdiği sonuç: POST /n8n/akis-sonucu. Hata akışı (Akış hatası) akis_is_id yerine yurutme_id ile bildirir.",
+  "type": "object",
+  "properties": {
+    "akis_is_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*-[a-z][a-z0-9-]*-[1-9]\\d*$"
+    },
+    "yurutme_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "akis": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "calistirma_id": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+    },
+    "durum": {
+      "type": "string",
+      "enum": [
+        "tamamlandi",
+        "hata"
+      ]
+    },
+    "sonuc": {
+      "type": "object"
+    },
+    "hata": {
+      "type": "object",
+      "properties": {
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "durum"
+  ],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "akis_is_id"
+      ]
+    },
+    {
+      "required": [
+        "yurutme_id"
+      ]
+    }
+  ],
+  "if": {
+    "properties": {
+      "durum": {
+        "const": "hata"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "hata"
+    ]
+  }
+}

@@ -16,9 +16,9 @@ Bu klasör ajansın **kalıcı hafızasıdır**: kim olduğumuz, içerik kuralla
 
 | Dosya | Kim yazar | Kim okur | İçerik |
 |---|---|---|---|
-| `veri/hafiza/konu-gecmisi.json` | Orkestratör (`ajans hafiza-esitle`, `ajans konu-ekle`) | Konu ajanı | İşlenen konular, alanları ve onay durumları (şema: `konu-gecmisi`) |
+| `veri/hafiza/konu-gecmisi.json` | Çalıştırıcı (çalıştırma başında eşitleme), n8n "Onaya sunma" ve "Yayın" akışları (konu ekleme, eşitleme) | Konu ajanı | İşlenen konular, alanları ve onay durumları (şema: `konu-gecmisi`) |
 | `veri/hafiza/hoca-tercihleri.md` | Orkestratör | Konu ve senaryo ajanları | Onay listesindeki karar ve ret notlarından çıkarılan tercihler |
-| `veri/onay-listesi.json` | Orkestratör, panel, `instagram-yayinla` | Herkes | Onaya sunulan videolar ve hocanın kararları |
+| `veri/onay-listesi.json` | n8n "Onaya sunma" akışı, panel, `instagram-yayinla` | Herkes | Onaya sunulan videolar ve hocanın kararları |
 | `veri/analiz/<tarih>.json` | Analiz ajanı | Konu ajanı | Yayınlanan gönderilerin istatistik yorumu ve konu önerileri |
 
 Dosya yoksa ilk çalıştırmadır: Konu geçmişi boş kabul edilir; `hoca-tercihleri.md` orkestratör tarafından oluşturulur.
