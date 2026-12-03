@@ -22,7 +22,9 @@ FROM derleme AS test
 COPY orkestrator/vitest.config.mjs ./
 COPY orkestrator/test ./test
 COPY sozlesme /opt/sozlesme
-ENV SOZLESME_KLASORU=/opt/sozlesme TZ=Europe/Istanbul
+# Yaşayan hafızanın başlangıç şablonu (çalışmada /app/hafiza-sablonu; testlerde buradan).
+COPY ajans/hafiza-sablonu /opt/hafiza-sablonu
+ENV SOZLESME_KLASORU=/opt/sozlesme HAFIZA_SABLONU=/opt/hafiza-sablonu TZ=Europe/Istanbul
 RUN chown -R node:node /opt/calistirici
 USER node
 CMD ["npx", "vitest", "run"]

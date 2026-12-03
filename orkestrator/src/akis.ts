@@ -24,6 +24,7 @@ function metne(icerik: unknown): string {
 /** Alt ajan çıktısından Claude Code'un iç bilgilerini (devir başlığı, agentId, kullanım) temizler. */
 export function altAjanCiktisi(metin: string): string {
   return metin
+    .replace(/^\s*<tools-used-before-summary>[\s\S]*?<\/tools-used-before-summary>\s*/, "")
     .replace(/^\[Subagent hand-back\][^\n]*\n?/, "")
     .replace(/<usage>[\s\S]*?<\/usage>/g, "")
     .replace(/\s*agentId: [\s\S]*$/, "")
@@ -156,6 +157,10 @@ export class AkisCevirici {
       return [{ tur: "arac_cagrisi", ajan, mesaj: `Dosya yazılıyor: ${yol}`, veri: { arac: p.name, dosya: yol } }];
     }
     this.cagrilar.set(p.id, { ad: p.name, ajan });
+    if (p.name === "Skill") {
+      const beceri = String(girdi.skill ?? girdi.command ?? "");
+      return [{ tur: "arac_cagrisi", ajan, mesaj: `Beceri kullanılıyor: ${beceri}${girdi.args ? ` (${kisalt(String(girdi.args), 200)})` : ""}`, veri: { arac: "Skill", beceri } }];
+    }
     if (p.name === "Read" && HAFIZA_DESENI.test(String(girdi.file_path ?? ""))) {
       const yol = String(girdi.file_path).replace(/^\/app\//, "");
       return [{ tur: "arac_cagrisi", ajan, mesaj: `Hafıza okunuyor: ${yol}`, veri: { arac: "Read", dosya: yol } }];

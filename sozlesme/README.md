@@ -39,8 +39,14 @@ Bütün servisler depo kökündeki aynı `veri/` klasörünü paylaşır (doğru
 ```text
 veri/
 ├── onay-listesi.json                  onay-listesi
-├── hafiza/konu-gecmisi.json           konu-gecmisi (ajans hafızası; orkestratör yazar, her çalıştırmanın başında onay-listesi'ndeki durumlarla eşitler)
-├── hafiza/hoca-tercihleri.md          serbest metin (orkestratör onay ve ret notlarından çıkarır; konu ve senaryo ajanları okur)
+├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
+│   ├── README.md                      yaşayan hafızanın haritası
+│   ├── konu-gecmisi.json              konu-gecmisi (çalıştırıcı ve n8n akışları `ajans` uçlarıyla yazar; her içerik çalıştırmasının başında onay-listesi'ndeki durumlarla eşitlenir)
+│   ├── hoca-tercihleri.md             Markdown tablo: Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar (şef yazar; konu, senaryo, video yönetmeni ve yayın ajanları okur)
+│   ├── hedefler.md                    Markdown tablo: Tarih | Hedef | Kaynak | Geçerlilik | Durum (şef yazar; konu ajanı okur)
+│   ├── ekip-talepleri.md              hocanın ana yapıyla ilgili istekleri (şef yazar, uygulamaz; ekip ele alır)
+│   ├── kaynaklar/                     hocanın verdiği kaynaklar ve kaynak-indeksi.md
+│   └── eski/                          biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
@@ -69,16 +75,16 @@ veri/
 
 | Adım | Kim | Okur | Yazar |
 |---|---|---|---|
-| Konu | konu ajanı | `hafiza/konu-gecmisi.json`, `hafiza/hoca-tercihleri.md`, `onay-listesi.json` (karar ve ret notları), son `analiz/*.json` | `konu.json` |
+| Konu | konu ajanı | `hafiza/konu-gecmisi.json`, `hafiza/hedefler.md`, `hafiza/hoca-tercihleri.md`, `onay-listesi.json` (karar ve ret notları), son `analiz/*.json` | `konu.json` |
 | Senaryo | senaryo ajanı | `konu.json`, `hafiza/hoca-tercihleri.md` | `senaryo.json` |
 | Doğrulama | doğrulama ajanı | `senaryo.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
-| Sahne planı | video yönetmeni | `senaryo.json` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
+| Sahne planı | video yönetmeni | `senaryo.json`, `hafiza/hoca-tercihleri.md` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
 | Three.js kodu | Three.js ajanı | sahne bilgisi | `sahneler/sahne-<n>.js` |
 | Üretim | n8n "Üretim ve kurgu" akışı → threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
 | Seslendirme | n8n "Üretim ve kurgu" akışı → seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
 | Altyazı aktarımı | n8n "Üretim ve kurgu" akışı (çalıştırıcının defter ucuyla) | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (seslendirme bitince, kurgudan önce) |
 | Kurgu | n8n "Üretim ve kurgu" akışı → kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
-| Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json` | `paylasim-metni.json` (onaya sunmadan önce) |
+| Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json`, `hafiza/hoca-tercihleri.md` | `paylasim-metni.json` (onaya sunmadan önce) |
 | Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
 | Onay / ret | panel (hoca) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
 | Yayın | n8n "Yayın" akışı (onay kontrolü, `istekler/instagram-yayinla.json`, işi başlatır; Claude çalışmaz) + instagram-yayinla (sonucu yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |

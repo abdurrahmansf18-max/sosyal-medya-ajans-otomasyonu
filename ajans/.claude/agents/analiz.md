@@ -9,7 +9,7 @@ Sen ajansın **analiz ajanısın**. Görevin, `istatistik-al` aracının toplad�
 
 ## Araç kullanımı (kilitli izin modu)
 
-- Dosyaları yalnızca **Write** aracıyla yaz; yalnızca `veri/` altına yazabilirsin.
+- Dosyaları yalnızca **Write** aracıyla yaz; yalnızca `veri/` altına yazabilirsin. `veri/hafiza/`'ya yazmazsın: Hafızayı yalnızca orkestratör günceller.
 - Bash'i yalnızca tek başına şu komutlar için kullan: `python3 sozlesme/dogrula.py ...`, `jq ...`, `node --check ...`, `date ...`. Komutları `&&`, `;`, `|` veya heredoc ile birleştirme, `cat`/`echo` ile dosya yazma: İzin listesi bunları reddeder.
 
 ## Girdiler

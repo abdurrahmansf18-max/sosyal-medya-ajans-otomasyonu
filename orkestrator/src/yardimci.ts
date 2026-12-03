@@ -1,6 +1,8 @@
-import { mkdir, readFile, rmdir, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { constants } from "node:fs";
+import { copyFile, mkdir, readdir, readFile, rmdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
-import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
+import { atomikYaz, jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
 import { Dogrulayici } from "./sema.js";
@@ -26,6 +28,78 @@ export function yollariOku(env: NodeJS.ProcessEnv = process.env): Yollar {
     sozlesme: env.SOZLESME_KLASORU ?? join(kok, "sozlesme"),
     ayarlar: env.AYARLAR_DOSYASI ?? join(kok, "ayarlar.json"),
   };
+}
+
+/** Tercihler dosyasının yeni (tablolu) biçimi; bu başlık yoksa dosya eski (madde işaretli) biçimdedir. */
+const TERCIH_TABLOSU = /^\| Tarih \| Tercih \|/m;
+/** Eski biçim: `- <tarih> · onay|ret · "<not>" → <tercih>` (notsuz onaylarda `→` olmayabilir). */
+const ESKI_TERCIH = /^- (.+?) · (onay|ret) · (.*)$/;
+
+export interface KararOzeti {
+  video_id: string;
+  karar: "onay" | "ret";
+  tarih: string;
+  not?: string;
+}
+
+const hucre = (metin: string) => metin.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();
+
+/**
+ * Eski biçimdeki `hoca-tercihleri.md`'yi şablondaki tabloya kayıpsız çevirir: Her tercih satırı bir
+ * tablo satırı olur (dayanağına notu eşleşen kararların video_id'leri eklenir, böylece aynı karar
+ * yeniden işlenmez); çevrilemeyen satırlar ayrı bir bölümde aynen korunur.
+ */
+export function eskiTercihleriTasi(eski: string, sablon: string, kararlar: KararOzeti[]): string {
+  const satirlar: string[] = [];
+  const diger: string[] = [];
+  for (const ham of eski.split("\n")) {
+    const satir = ham.trimEnd();
+    if (!satir.trim() || /^#\s/.test(satir)) continue;
+    const m = ESKI_TERCIH.exec(satir.trim());
+    if (!m) {
+      diger.push(satir);
+      continue;
+    }
+    const [, tarih, karar, geri] = m;
+    const ok = geri.indexOf("→");
+    const not = ok >= 0 ? geri.slice(0, ok).trim() : "";
+    const tercih = ok >= 0 ? geri.slice(ok + 1).trim() : geri.trim();
+    const notMetni = not.replace(/^"|"$/g, "").trim();
+    const videolar = kararlar
+      .filter((k) => k.karar === karar && (notMetni ? k.not?.trim() === notMetni : !k.not?.trim() && tarih.includes(k.tarih)))
+      .map((k) => k.video_id);
+    const dayanak = [karar, ...(videolar.length ? [videolar.join(", ")] : []), ...(not ? [not] : [])].join(" · ");
+    satirlar.push(`| ${hucre(tarih)} | ${hucre(tercih)} | ${hucre(dayanak)} (eski kayıttan taşındı) | aktif | belirtilmemiş (eski kayıt) |`);
+  }
+  let metin = `${sablon.trimEnd()}\n${satirlar.map((s) => `${s}\n`).join("")}`;
+  if (diger.length) {
+    metin += `\n## Eski biçimden taşınan diğer satırlar\n\nBu satırlar tabloya çevrilemedi; değiştirilmeden korunur.\n\n${diger.join("\n")}\n`;
+  }
+  return metin;
+}
+
+/** Yaşayan hafızadaki bir dosyanın özeti: içerik özeti ve kayıt sayısı (tablo satırı veya konu). */
+export type HafizaOzeti = Record<string, { ozet: string; kayit: number }>;
+
+/** İki hafıza özeti arasındaki fark; olay akışına yazılacak tek cümle. */
+export function hafizaFarki(once: HafizaOzeti, sonra: HafizaOzeti): { mesaj: string; degisen: string[] } {
+  const degisen = [...new Set([...Object.keys(once), ...Object.keys(sonra)])]
+    .sort()
+    .filter((d) => once[d]?.ozet !== sonra[d]?.ozet);
+  if (!degisen.length) return { mesaj: "Yaşayan hafıza bu çalıştırmada değişmedi.", degisen };
+  const parca = degisen.map((d) => {
+    if (!once[d]) return `${d} (yeni, ${sonra[d].kayit} kayıt)`;
+    if (!sonra[d]) return `${d} (kaldırıldı)`;
+    return once[d].kayit === sonra[d].kayit ? `${d} (değişti, ${sonra[d].kayit} kayıt)` : `${d} (${once[d].kayit} → ${sonra[d].kayit} kayıt)`;
+  });
+  return { mesaj: `Yaşayan hafıza bu çalıştırmada güncellendi: ${parca.join(", ")}.`, degisen };
+}
+
+export interface HafizaHazirligi {
+  /** Şablondan oluşturulan dosyalar (veri/hafiza/'ya göreli). */
+  olusturulan: string[];
+  /** Eski biçimden taşınan dosyalar; taşıma öncesi kopyaları veri/hafiza/eski/ altında. */
+  tasinan: string[];
 }
 
 export const ARAC_ISTEK_SEMALARI: Record<string, string> = {
@@ -324,6 +398,99 @@ export class Yardimci {
       await mkdir(join(this.y.veri, "hafiza"), { recursive: true });
       return { dosya, gecmis: { konular: [] } };
     }
+  }
+
+  /** Onay listesindeki kararlar (eski tercihleri taşırken hangi kararların işlendiğini bulmak için). */
+  private async kararlar(): Promise<KararOzeti[]> {
+    let liste: { videolar: any[] } = { videolar: [] };
+    try {
+      liste = await jsonOku(join(this.y.veri, "onay-listesi.json"));
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+    return liste.videolar
+      .filter((v) => v.karar)
+      .map((v) => ({
+        video_id: v.video_id,
+        karar: v.durum === "reddedildi" ? "ret" : "onay",
+        tarih: yerelTarih(new Date(v.karar.zaman)),
+        not: v.karar.not,
+      }));
+  }
+
+  /**
+   * Yaşayan hafızayı hazırlar (içerik çalıştırmasının başında): Eski biçimdeki tercihleri kayıpsız
+   * tabloya taşır (öncesinin kopyası veri/hafiza/eski/), şablondaki (hafiza-sablonu/) eksik dosyaları
+   * oluşturur. Var olan dosyanın üzerine yazmaz.
+   */
+  async hafizaHazirla(): Promise<HafizaHazirligi> {
+    const sablon = join(this.y.kok, "hafiza-sablonu");
+    const klasor = join(this.y.veri, "hafiza");
+    const sonuc: HafizaHazirligi = { olusturulan: [], tasinan: [] };
+    await mkdir(klasor, { recursive: true });
+
+    const tercihler = join(klasor, "hoca-tercihleri.md");
+    let eski: string | undefined;
+    try {
+      eski = await readFile(tercihler, "utf8");
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+    if (eski !== undefined && !TERCIH_TABLOSU.test(eski)) {
+      const yedek = join(klasor, "eski", `hoca-tercihleri-${simdi().replace(/[-:]/g, "")}.md`);
+      await mkdir(dirname(yedek), { recursive: true });
+      await copyFile(tercihler, yedek, constants.COPYFILE_EXCL);
+      const baslik = await readFile(join(sablon, "hoca-tercihleri.md"), "utf8");
+      await atomikYaz(tercihler, eskiTercihleriTasi(eski, baslik, await this.kararlar()));
+      sonuc.tasinan.push("hoca-tercihleri.md");
+    }
+
+    for (const goreli of (await readdir(sablon, { recursive: true })).sort()) {
+      const kaynak = join(sablon, goreli);
+      if (!(await stat(kaynak)).isFile()) continue;
+      const hedef = join(klasor, goreli);
+      try {
+        await stat(hedef);
+        continue;
+      } catch (hata) {
+        if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+      }
+      await mkdir(dirname(hedef), { recursive: true });
+      await copyFile(kaynak, hedef, constants.COPYFILE_EXCL);
+      sonuc.olusturulan.push(goreli);
+    }
+    return sonuc;
+  }
+
+  /** veri/hafiza/ dosyalarının özeti (eski/ hariç); şef oturumundan önce ve sonra alınıp karşılaştırılır. */
+  async hafizaOzeti(): Promise<HafizaOzeti> {
+    const klasor = join(this.y.veri, "hafiza");
+    const ozet: HafizaOzeti = {};
+    let dosyalar: string[] = [];
+    try {
+      dosyalar = await readdir(klasor, { recursive: true });
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+    for (const goreli of dosyalar.sort()) {
+      if (goreli.split(/[\\/]/)[0] === "eski") continue;
+      const tam = join(klasor, goreli);
+      if (!(await stat(tam)).isFile()) continue;
+      const icerik = await readFile(tam);
+      let kayit = 0;
+      if (goreli.endsWith(".json")) {
+        try {
+          kayit = (JSON.parse(icerik.toString("utf8")).konular ?? []).length;
+        } catch {
+          kayit = 0;
+        }
+      } else if (goreli.endsWith(".md")) {
+        // Tablo satırları; başlık ve ayırıcı satırı sayılmaz.
+        kayit = icerik.toString("utf8").split("\n").filter((l) => l.startsWith("| ") && !/^\| (Tarih|Kaynak) \|/.test(l)).length;
+      }
+      ozet[goreli] = { ozet: createHash("sha256").update(icerik).digest("hex"), kayit };
+    }
+    return ozet;
   }
 
   /** Konu geçmişindeki onay durumlarını onay listesiyle eşitler (her çalıştırmanın başında). */
