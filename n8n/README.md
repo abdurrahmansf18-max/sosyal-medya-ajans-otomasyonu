@@ -58,7 +58,8 @@ n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_
 ## Akışları görme ve değiştirme (hoca için rehber)
 
 1. Tarayıcıda **http://127.0.0.1:5678** adresini açın ve giriş yapın. **Overview** sayfasında akışlar listelenir. "Published" yazanlar etkin olanlardır.
-2. Bir akışa tıklayınca kutular soldan sağa çalışma sırasıyla görünür. Her akışın başındaki sarı not, akışın ne yaptığını, nelerin değiştirilebileceğini ve nelere dokunulmaması gerektiğini yazar.
+2. Bir akışa tıklayınca kutular soldan sağa çalışma sırasıyla görünür. Her akışın başındaki sarı not, akışın ne yaptığını, nelerin değiştirilebileceğini ve nelere dokunulmaması gerektiğini yazar. Notun başlıktan sonraki ilk satırı panelin "Akışlar" ekranında akışın açıklaması olarak görünür.
+4. Panelde **Akışlar** sekmesi bütün akışları, etkin olup olmadıklarını, zamanlamayı ve son çalışmalarını gösterir; "n8n'de aç" bağlantısı akışı burada açar (panelin n8n'i okuyabilmesi için `.env` içinde `N8N_API_KEY`, bkz. `panel/README.md`).
 3. Bir çalıştırmada ne olduğunu görmek için akışın üstündeki **Executions** sekmesini açın. Geçen yollar yeşil, hata veren kutu kırmızı görünür. Panelin olay akışında da aynı adımlar `n8n` kaynağıyla yazılıdır.
 
 **Değiştirilebilir ayarlar** (her akışta tek bir yerde):

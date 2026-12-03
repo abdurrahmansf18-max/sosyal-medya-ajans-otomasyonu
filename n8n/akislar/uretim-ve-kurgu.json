@@ -6,8 +6,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Üretim ve kurgu\nŞef sahne planını ve Three.js kodlarını hazırladıktan sonra başlatır.\n1. Sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz.\n2. Seslendirir.\n3. Kelime zamanlamalarını altyazıya aktarır.\n4. Kurgular.\n\nAdımlar (üretim, seslendirme, kurgu) panelde bu akışın adıyla görünür. Bir araç hata verirse **Araç işi** alt akışı bir kez yeniden dener; yine olmazsa adım ve çalıştırma gerekçeli hata ile biter.\n\n**Değiştirilebilir:** bekleme aralığı ve yeniden deneme sayısı → \"Araç işi\" akışındaki \"Ayarlar\" kutusu.\n**Dokunmayın:** webhook yolu, kutuların bağlantıları.",
-        "height": 330,
+        "content": "## Üretim ve kurgu\nSahne planındaki sahneleri sırayla üretir, seslendirir, altyazıyı aktarır ve kurgular. Şef başlatır (ajans akis uretim-ve-kurgu).\n\nŞef sahne planını ve Three.js kodlarını hazırladıktan sonra başlatır.\n1. Sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz.\n2. Seslendirir.\n3. Kelime zamanlamalarını altyazıya aktarır.\n4. Kurgular.\n\nAdımlar (üretim, seslendirme, kurgu) panelde bu akışın adıyla görünür. Bir araç hata verirse **Araç işi** alt akışı bir kez yeniden dener; yine olmazsa adım ve çalıştırma gerekçeli hata ile biter.\n\n**Değiştirilebilir:** bekleme aralığı ve yeniden deneme sayısı → \"Araç işi\" akışındaki \"Ayarlar\" kutusu.\n**Dokunmayın:** webhook yolu, kutuların bağlantıları.",
+        "height": 370,
         "width": 620
       },
       "id": "1264b584-8f67-5d12-886a-cfdbb9261476",

@@ -11,6 +11,10 @@ services:
     environment:
       # Sabit yazılmaz (sözleşme → "Test ayarları"); test: AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
       AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
+      # "Akışlar" ekranı (n8n/README.md). Anahtar yalnızca kökteki .env'de; yalnızca bu değişken konteynere girer.
+      N8N_ADRESI: ${N8N_ADRESI:-http://n8n:5678}
+      N8N_EDITOR_ADRESI: http://127.0.0.1:${N8N_PORT:-5678}
+      N8N_API_KEY: ${N8N_API_KEY:-}
     volumes:
       - ../veri:/app/veri
       - ../ayarlar.json:/app/ayarlar.json      # panel ayarlar ekranı için yazılabilir
