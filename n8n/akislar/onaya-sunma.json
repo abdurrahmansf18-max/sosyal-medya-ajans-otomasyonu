@@ -1,0 +1,334 @@
+{
+  "id": "OnayaSunma",
+  "name": "Onaya sunma",
+  "description": "Son videoyu paylaşım metniyle onay listesine 'bekliyor' olarak ekler, konuyu konu geçmişine yazar, hafızayı eşitler. Şef başlatır (ajans akis onaya-sunma).",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Onaya sunma\nYayın ajanı paylaşım metnini yazdıktan sonra şef başlatır.\n1. Son videoyu bu metinle onay listesine **bekliyor** olarak ekler (kilitle; aynı anda panel de yazabilir).\n2. Konuyu konu geçmişine yazar.\n3. Hafızayı eşitler.\n\nHoca videoyu panelden onaylar veya reddeder.\n\n**Değiştirilebilir ayar yok.** Onaylanan metin sonradan değiştirilmez.",
+        "height": 300,
+        "width": 560
+      },
+      "id": "c54421e8-3889-5bc7-a12c-2c479cc19051",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onaya-sunma",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ef585075-f873-5dbd-bbdc-ab00e2c6b4a6",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "41aa0aa5-5e00-5b4f-a36b-d313da12cafa"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ akis_is_id: $json.body.akis_is_id, yurutme_id: $execution.id }) }}",
+        "options": {}
+      },
+      "id": "bfefa331-f8e6-5bb1-a8c7-348213b3b627",
+      "name": "Başladığını bildir",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31038013-8b0a-5cbd-86a8-441a2a7c1c1a",
+              "name": "calistirma_id",
+              "value": "={{ $('Webhook').first().json.body.calistirma_id }}",
+              "type": "string"
+            },
+            {
+              "id": "885e6ddb-3e67-55cd-b6bd-ca3aa6983813",
+              "name": "akis_is_id",
+              "value": "={{ $('Webhook').first().json.body.akis_is_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a9be7d20-c3f2-5e3e-b4dd-8cb9a28239c9",
+              "name": "akis",
+              "value": "={{ $('Webhook').first().json.body.akis }}",
+              "type": "string"
+            },
+            {
+              "id": "162efee0-22c4-55aa-b566-2a9da82c588c",
+              "name": "orkestrator",
+              "value": "={{ $('Webhook').first().json.body.orkestrator }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14f533e5-2835-5845-af0c-5d378d15081e",
+      "name": "Girdi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/onaya-sun",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'onaya_sunma' }) }}"
+      },
+      "id": "2ac4456a-c3f2-59f3-b552-3cc1bff413c2",
+      "name": "Onay listesine ekle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/konu-ekle",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'onaya_sunma', video_id: $json.kayit.video_id }) }}"
+      },
+      "id": "8d22b3ac-cb86-5dc0-a52d-ea6112b774bf",
+      "name": "Konu geçmişine ekle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/hafiza-esitle",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'onaya_sunma' }) }}"
+      },
+      "id": "c398d95a-5586-543d-a2d5-684febfddbb7",
+      "name": "Hafızayı eşitle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'tamamlandi', sonuc: { video_id: $('Onay listesine ekle').first().json.kayit.video_id } }) }}"
+      },
+      "id": "0c955709-29d7-5547-8a0f-8806dbe97f69",
+      "name": "Sonucu bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "34ce6dff-6a54-551a-8102-d0867cf5eaf2",
+              "name": "kod",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "type": "string"
+            },
+            {
+              "id": "2af7713d-b80c-5e6d-bd2e-da11c763ac3a",
+              "name": "mesaj",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6c378e50-c14c-5bbf-9e38-5aa050d459f5",
+      "name": "Hata",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'hata', hata: { kod: $json.kod, mesaj: $json.mesaj } }) }}"
+      },
+      "id": "fe0ce86b-26ed-5313-93a5-375aa5c7e643",
+      "name": "Hatayı bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        240
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Başladığını bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Başladığını bildir": {
+      "main": [
+        [
+          {
+            "node": "Girdi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Girdi": {
+      "main": [
+        [
+          {
+            "node": "Onay listesine ekle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Onay listesine ekle": {
+      "main": [
+        [
+          {
+            "node": "Konu geçmişine ekle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Konu geçmişine ekle": {
+      "main": [
+        [
+          {
+            "node": "Hafızayı eşitle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hafızayı eşitle": {
+      "main": [
+        [
+          {
+            "node": "Sonucu bildir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hata": {
+      "main": [
+        [
+          {
+            "node": "Hatayı bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "AkisHatasi"
+  }
+}

@@ -4,7 +4,6 @@ import { Calistirici } from "./calistirici.js";
 import { Dogrulayici } from "./sema.js";
 import { sunucuKur } from "./sunucu.js";
 import { yapilandirmaOku } from "./yapilandirma.js";
-import { zamanlayicilariKur } from "./zamanlayici.js";
 
 const y = yapilandirmaOku();
 const dogrulayici = new Dogrulayici(join(y.sozlesmeKlasoru, "semalar"));
@@ -15,7 +14,6 @@ const kapatilan = await calistirici.kurtar();
 if (kapatilan.length > 0) console.warn(`Yarım kalan çalıştırmalar hata olarak kapatıldı: ${kapatilan.join(", ")}`);
 
 const app = sunucuKur(calistirici, dogrulayici);
-const zamanlayicilar = zamanlayicilariKur(calistirici, y);
 await app.listen({ host: "0.0.0.0", port: y.port });
 console.log(`Çalıştırıcı hazır: port ${y.port}, model ${y.claudeModeli}, izin modu ${y.izinModu}, izin dosyası ${y.izinDosyasi}`);
 
@@ -24,7 +22,6 @@ for (const sinyal of ["SIGTERM", "SIGINT"] as const) {
   process.on(sinyal, async () => {
     if (kapaniyor) return;
     kapaniyor = true;
-    zamanlayicilar.forEach((z) => z.stop());
     await calistirici.durdur();
     await app.close();
     process.exit(0);

@@ -52,7 +52,7 @@ Araçlar hazır olmadan orkestratörü baştan sona denemek için `sahte-araclar
 docker compose exec orkestrator baslat icerik
 ```
 
-Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, kurgu 8105, instagram-yayinla 8106, istatistik-al 8107.
+Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, kurgu 8105, instagram-yayinla 8106, istatistik-al 8107. Hata denemesi: `veri/sahte-hata.json` → `{"arac": "kurgu", "kalan": 2}` o aracın sonraki iki işini `SAHTE_HATA` ile bitirir (her işte yeniden okunur).
 
 ## İzinler (kilitli mod)
 
@@ -70,7 +70,6 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_CODE_OAUTH_TOKEN` | — | `claude setup-token` ile alınan abonelik anahtarı (kökteki `.env`) |
 | `CLAUDE_MODELI` | `opus` | Orkestratörün ana oturumu |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
-| `ZAMANLAMA_ICERIK`, `ZAMANLAMA_ANALIZ` | boş (kapalı) | Cron ifadesi, saat dilimi `TZ` (ör. `0 10 * * *`; 6 alan yazılırsa ilki saniyedir) |
 | `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |
 | `N8N_ADRESI` | `http://n8n:5678` | n8n'in Docker ağındaki adresi |
 | `N8N_DENEME_SAYISI`, `N8N_DENEME_ARALIGI_SN` | `3`, `5` | n8n'e ulaşılamazsa yeniden deneme; sonra `N8N_ULASILAMIYOR` |

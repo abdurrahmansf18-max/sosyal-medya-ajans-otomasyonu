@@ -81,6 +81,15 @@
     "istek_dosyasi": {
       "type": "string",
       "minLength": 1
+    },
+    "tur": {
+      "type": "string",
+      "enum": [
+        "icerik",
+        "yayin",
+        "analiz"
+      ],
+      "description": "Yalnızca /n8n/hazirla/zamanlama: çalıştırma türü"
     }
   },
   "required": [],

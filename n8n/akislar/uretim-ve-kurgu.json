@@ -1,0 +1,1086 @@
+{
+  "id": "UretimVeKurgu",
+  "name": "Üretim ve kurgu",
+  "description": "Sahne planındaki sahneleri sırayla üretir, seslendirir, altyazıyı aktarır ve kurgular. Şef başlatır (ajans akis uretim-ve-kurgu).",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Üretim ve kurgu\nŞef sahne planını ve Three.js kodlarını hazırladıktan sonra başlatır.\n1. Sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz.\n2. Seslendirir.\n3. Kelime zamanlamalarını altyazıya aktarır.\n4. Kurgular.\n\nAdımlar (üretim, seslendirme, kurgu) panelde bu akışın adıyla görünür. Bir araç hata verirse **Araç işi** alt akışı bir kez yeniden dener; yine olmazsa adım ve çalıştırma gerekçeli hata ile biter.\n\n**Değiştirilebilir:** bekleme aralığı ve yeniden deneme sayısı → \"Araç işi\" akışındaki \"Ayarlar\" kutusu.\n**Dokunmayın:** webhook yolu, kutuların bağlantıları.",
+        "height": 330,
+        "width": 620
+      },
+      "id": "1264b584-8f67-5d12-886a-cfdbb9261476",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "uretim-ve-kurgu",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "bb83e00f-4f47-55f8-9c94-d60ae264777e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "46fe71cc-d6e5-5c27-a7f0-497bfacd61a6"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ akis_is_id: $json.body.akis_is_id, yurutme_id: $execution.id }) }}",
+        "options": {}
+      },
+      "id": "2ff8181a-0c9d-5e2e-ba63-ea915ae2256f",
+      "name": "Başladığını bildir",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e0ec7144-4637-5c0d-a230-9c679c7c29cf",
+              "name": "calistirma_id",
+              "value": "={{ $('Webhook').first().json.body.calistirma_id }}",
+              "type": "string"
+            },
+            {
+              "id": "cff84e67-f80b-58a0-a83b-68d98520edf3",
+              "name": "akis_is_id",
+              "value": "={{ $('Webhook').first().json.body.akis_is_id }}",
+              "type": "string"
+            },
+            {
+              "id": "b8b68ec9-787a-5c94-a3f9-96eaeb7f4dc6",
+              "name": "akis",
+              "value": "={{ $('Webhook').first().json.body.akis }}",
+              "type": "string"
+            },
+            {
+              "id": "94ed8e43-18e9-5cbd-a2b8-47495877111e",
+              "name": "orkestrator",
+              "value": "={{ $('Webhook').first().json.body.orkestrator }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1a77b723-5170-5d91-9866-d0289c2b4caa",
+      "name": "Girdi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'uretim', durum: 'calisiyor' }) }}"
+      },
+      "id": "85ad81e5-ed4c-51a5-ac03-af0e1e9ba288",
+      "name": "Üretimi başlat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/hazirla/uretim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis }) }}"
+      },
+      "id": "f3086425-43f2-52f8-b01e-388142de4c9b",
+      "name": "Üretim işlerini hazırla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/olay",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, tur: 'ajan_mesaji', adim: 'uretim', mesaj: 'Sahne planı: ' + $('Üretim işlerini hazırla').first().json.isler.length + ' sahne (' + $('Üretim işlerini hazırla').first().json.isler.map(i => i.arac).join(', ') + '); sahneler sırayla üretilecek.', veri: {} }) }}"
+      },
+      "id": "65cb77b8-6d1d-55ef-bd3c-d11a158932e8",
+      "name": "Planı bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "isler",
+        "options": {}
+      },
+      "id": "732e76c1-9be3-5f54-a58d-b3136c9cfb38",
+      "name": "Sahneleri ayır",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$json, orkestrator: $('Girdi').first().json.orkestrator, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, adim: 'uretim', etiket: 'Sahne ' + $json.sahne_no } }}",
+        "options": {}
+      },
+      "id": "cf0b255d-87d4-5758-b026-5ea635245625",
+      "name": "Sahne işi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "363d36a3-ecf4-520e-9504-57c4bb117c7c",
+      "name": "Sahne sahne",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AracIsi",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "cbc3a015-f609-5832-8e8c-ec6698db8e73",
+      "name": "Sahneyi üret",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1083121c-c7f5-5a4d-8102-ee6b61ee2c89",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "hata",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7c0ecce5-0043-5663-98c8-05419e3456ee",
+      "name": "Sahne hata verdi mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'uretim', durum: 'tamamlandi' }) }}"
+      },
+      "id": "45fbcefe-46d1-5c24-8b2d-48433f7d1564",
+      "name": "Üretimi bitir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        -180
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'seslendirme', durum: 'calisiyor' }) }}"
+      },
+      "id": "de2e15d3-9d2b-5c78-9087-8a00c7d501aa",
+      "name": "Seslendirmeyi başlat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$('Üretim işlerini hazırla').first().json.seslendirme, orkestrator: $('Girdi').first().json.orkestrator, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, adim: 'seslendirme', etiket: 'Seslendirme' } }}",
+        "options": {}
+      },
+      "id": "ae321e75-30bd-5a9e-8c49-04ae6e92f72e",
+      "name": "Seslendirme işi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2200,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AracIsi",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b8ba82a2-c4cb-5846-a7f7-676f595c9b30",
+      "name": "Seslendir",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d9ce1bd5-3761-5415-b1e7-1051c4e6165c",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "hata",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "26830804-9eee-533c-aee5-97864ece055a",
+      "name": "Seslendirme hata verdi mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2640,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'seslendirme', durum: 'tamamlandi', cikti: 'ses/anlatim.json' }) }}"
+      },
+      "id": "12b9032d-2fe6-5ee7-a8a7-556159af65fe",
+      "name": "Seslendirmeyi bitir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2860,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'kurgu', durum: 'calisiyor' }) }}"
+      },
+      "id": "9710632b-c853-5bec-8a5a-b4408671370f",
+      "name": "Kurguyu başlat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/altyazi-aktar",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'kurgu' }) }}"
+      },
+      "id": "3cac37a0-125b-511b-830a-7f4ef9f84e2a",
+      "name": "Altyazıyı aktar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        -180
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/hazirla/is",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, arac: 'kurgu', istek_dosyasi: $('Üretim işlerini hazırla').first().json.kurgu_istek_dosyasi }) }}"
+      },
+      "id": "0a4bfafd-d6ef-53c0-987e-659b6bf6753b",
+      "name": "Kurgu isteğini hazırla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        -180
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$json, orkestrator: $('Girdi').first().json.orkestrator, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, adim: 'kurgu', etiket: 'Kurgu' } }}",
+        "options": {}
+      },
+      "id": "37c38ed3-75a4-536f-ac82-ad33decc9cc9",
+      "name": "Kurgu işi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3740,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AracIsi",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1eb08a3c-8eff-5b99-a817-709c07b4a60c",
+      "name": "Kurgula",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3960,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f31e9c2b-b2cb-5db0-998d-0a8cfa5605b1",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "hata",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "10f67a8c-37e7-563a-8399-07159fb400a2",
+      "name": "Kurgu hata verdi mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4180,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'kurgu', durum: 'tamamlandi', cikti: 'son-video.json' }) }}"
+      },
+      "id": "77a063da-72c9-5e0e-bbb5-dead27a332eb",
+      "name": "Kurguyu bitir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'tamamlandi', sonuc: { son_video: 'son-video.json' } }) }}"
+      },
+      "id": "95ca8105-40b2-52f5-aa0c-12692d5d3d78",
+      "name": "Sonucu bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4620,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e68f573a-f0ec-5f67-9083-f3b4c6f965a8",
+              "name": "adim",
+              "value": "uretim",
+              "type": "string"
+            },
+            {
+              "id": "f8553295-dafc-5783-9e0a-9f7ea09de3ac",
+              "name": "kod",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "type": "string"
+            },
+            {
+              "id": "3e2c0f27-f37b-5248-8860-8977d1c657fb",
+              "name": "mesaj",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f18435e7-f817-5189-a491-dd4610dde440",
+      "name": "Hata: üretim",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "db6be73e-8cd4-5860-84e5-d932b26ecc23",
+              "name": "adim",
+              "value": "seslendirme",
+              "type": "string"
+            },
+            {
+              "id": "19fb910f-ef06-58e5-8ad2-1399827b9efa",
+              "name": "kod",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "type": "string"
+            },
+            {
+              "id": "0823de5c-9a96-5270-995b-63478b2dfc29",
+              "name": "mesaj",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7cea416d-775c-5fd2-8d1c-d9f6370e7360",
+      "name": "Hata: seslendirme",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2860,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c88baddf-6173-59eb-ac83-9e71137e52e7",
+              "name": "adim",
+              "value": "kurgu",
+              "type": "string"
+            },
+            {
+              "id": "cb7c12c9-f61c-5eac-ac38-70d1aa278772",
+              "name": "kod",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "type": "string"
+            },
+            {
+              "id": "e0bbd484-8c71-504a-b1e5-b981f067d014",
+              "name": "mesaj",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "97a35a99-bb32-5be6-aec9-92bf8675867c",
+      "name": "Hata: kurgu",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4180,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: $json.adim, durum: 'hata', hata: { kod: $json.kod, mesaj: $json.mesaj } }) }}"
+      },
+      "id": "8b052d96-3cde-5a6e-a6c0-6479a52c639c",
+      "name": "Adımı hata yap",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'hata', hata: $json.adim.hata }) }}"
+      },
+      "id": "1c9ce0b6-6dee-5edf-8aaa-0035f9525c91",
+      "name": "Hatayı bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4620,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Başladığını bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Başladığını bildir": {
+      "main": [
+        [
+          {
+            "node": "Girdi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adımı hata yap": {
+      "main": [
+        [
+          {
+            "node": "Hatayı bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Girdi": {
+      "main": [
+        [
+          {
+            "node": "Üretimi başlat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Üretimi başlat": {
+      "main": [
+        [
+          {
+            "node": "Üretim işlerini hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Üretim işlerini hazırla": {
+      "main": [
+        [
+          {
+            "node": "Planı bildir",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sahneleri ayır",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata: üretim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahneleri ayır": {
+      "main": [
+        [
+          {
+            "node": "Sahne işi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahne işi": {
+      "main": [
+        [
+          {
+            "node": "Sahne sahne",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahne sahne": {
+      "main": [
+        [
+          {
+            "node": "Üretimi bitir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sahneyi üret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahneyi üret": {
+      "main": [
+        [
+          {
+            "node": "Sahne hata verdi mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahne hata verdi mi?": {
+      "main": [
+        [
+          {
+            "node": "Hata: üretim",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sahne sahne",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Üretimi bitir": {
+      "main": [
+        [
+          {
+            "node": "Seslendirmeyi başlat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seslendirmeyi başlat": {
+      "main": [
+        [
+          {
+            "node": "Seslendirme işi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seslendirme işi": {
+      "main": [
+        [
+          {
+            "node": "Seslendir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seslendir": {
+      "main": [
+        [
+          {
+            "node": "Seslendirme hata verdi mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seslendirme hata verdi mi?": {
+      "main": [
+        [
+          {
+            "node": "Hata: seslendirme",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Seslendirmeyi bitir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seslendirmeyi bitir": {
+      "main": [
+        [
+          {
+            "node": "Kurguyu başlat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kurguyu başlat": {
+      "main": [
+        [
+          {
+            "node": "Altyazıyı aktar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Altyazıyı aktar": {
+      "main": [
+        [
+          {
+            "node": "Kurgu isteğini hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata: kurgu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kurgu isteğini hazırla": {
+      "main": [
+        [
+          {
+            "node": "Kurgu işi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata: kurgu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kurgu işi": {
+      "main": [
+        [
+          {
+            "node": "Kurgula",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kurgula": {
+      "main": [
+        [
+          {
+            "node": "Kurgu hata verdi mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kurgu hata verdi mi?": {
+      "main": [
+        [
+          {
+            "node": "Hata: kurgu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kurguyu bitir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kurguyu bitir": {
+      "main": [
+        [
+          {
+            "node": "Sonucu bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hata: üretim": {
+      "main": [
+        [
+          {
+            "node": "Adımı hata yap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hata: seslendirme": {
+      "main": [
+        [
+          {
+            "node": "Adımı hata yap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hata: kurgu": {
+      "main": [
+        [
+          {
+            "node": "Adımı hata yap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "AkisHatasi"
+  }
+}

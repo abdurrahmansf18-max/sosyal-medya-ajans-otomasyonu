@@ -12,7 +12,6 @@ import { yeniCalistirma } from "../src/kimlik.js";
 import { Dogrulayici } from "../src/sema.js";
 import { sunucuKur } from "../src/sunucu.js";
 import type { Yapilandirma } from "../src/yapilandirma.js";
-import { zamanlayicilariKur } from "../src/zamanlayici.js";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SAHTE_CLAUDE = join(BURASI, "sahte-claude.mjs");
@@ -134,8 +133,6 @@ async function kur(ek: Partial<Yapilandirma> = {}, secenek: { n8n?: boolean } = 
     claudeKomutu: SAHTE_CLAUDE,
     claudeModeli: "opus",
     izinModu: "dontAsk",
-    zamanlamaIcerik: "",
-    zamanlamaAnaliz: "",
     enUzunSureDk: 5,
     n8nAdresi: n8n?.adres ?? "http://127.0.0.1:9",
     n8nDenemeSayisi: 2,
@@ -401,38 +398,6 @@ describe("canlı olay akışı (SSE)", () => {
   });
 });
 
-describe("zamanlayıcı", () => {
-  it("kısa aralıklı zamanlamayla çalıştırma kendiliğinden başlar", async () => {
-    const { kok, c } = await kur();
-    const isler = zamanlayicilariKur(c, { zamanlamaIcerik: "* * * * * *", zamanlamaAnaliz: "" }, sessiz);
-    kapatilacaklar.push(() => isler.forEach((i) => i.stop()));
-    expect(isler).toHaveLength(1);
-    const son = Date.now() + 5000;
-    let liste = await c.liste();
-    while (liste.length === 0 && Date.now() < son) {
-      await new Promise((r) => setTimeout(r, 100));
-      liste = await c.liste();
-    }
-    isler.forEach((i) => i.stop());
-    expect(liste.length).toBeGreaterThanOrEqual(1);
-    const o = await bitmesiniBekle(kok, liste.at(-1)!.calistirma_id);
-    expect(o[0].mesaj).toContain("Zamanlayıcı başlattı (ZAMANLAMA_ICERIK: * * * * * *)");
-  });
-
-  it("zamanlama boşken hiçbir çalıştırma başlamaz", async () => {
-    const { c } = await kur();
-    const isler = zamanlayicilariKur(c, { zamanlamaIcerik: "", zamanlamaAnaliz: "" }, sessiz);
-    expect(isler).toHaveLength(0);
-    await new Promise((r) => setTimeout(r, 2500));
-    expect(await c.liste()).toEqual([]);
-  });
-
-  it("geçersiz cron ifadesi açık bir hatayla reddedilir", async () => {
-    const { c } = await kur();
-    expect(() => zamanlayicilariKur(c, { zamanlamaIcerik: "her gün", zamanlamaAnaliz: "" }, sessiz)).toThrow(/ZAMANLAMA_ICERIK/);
-  });
-});
-
 describe("çalıştırma kimliği", () => {
   it("aynı anda 20 başlatma 20 farklı, sıralı kimlik alır", async () => {
     const kok = mkdtempSync(join(tmpdir(), "kimlik-"));
@@ -459,6 +424,14 @@ describe("stream-json → olay çevirisi", () => {
       "Hafıza okunuyor: veri/hafiza/konu-gecmisi.json",
       "Hafıza okunuyor: veri/onay-listesi.json",
     ]);
+  });
+
+  it("araç adı yalnızca araç iş API'sine giden komutta araç çağrısı sayılır", () => {
+    const c = new AkisCevirici();
+    const komutlar = ["python3 sozlesme/dogrula.py wan-uret-istegi veri/x.json", "jq .seslendir veri/ayarlar.test.json", "curl -s -X POST http://kurgu:8000/isler -d @x.json", "ajans akis uretim-ve-kurgu 2026-12-03-8"];
+    const sonuc = komutlar.flatMap((command, i) => c.cevir({ type: "assistant", message: { content: [{ type: "tool_use", id: `b${i}`, name: "Bash", input: { command } }] } }));
+    expect(sonuc.map((o) => o.veri?.arac)).toEqual(["bash", "bash", "kurgu", "n8n"]);
+    expect(sonuc[3].veri).toMatchObject({ akis: "uretim-ve-kurgu" });
   });
 
   it("izin reddi tek uyarı olarak yazılır; okuma araçları sessizdir", () => {
@@ -719,6 +692,16 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
     const bozuk = await post(adres, "/n8n/defter/adim", { calistirma_id: "2026-12-05-1", adim: "yok", durum: "tamamlandi" });
     expect(bozuk.kod).toBe(422);
     expect(bozuk.govde.kod).toBe("GECERSIZ_ISTEK");
+  });
+
+  it("zamanlama hazırlığı: aynı türden çalıştırma sürüyorsa bildirir (çift tetikleme yok)", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "asili");
+    const { app, adres } = await kur();
+    expect((await post(adres, "/n8n/hazirla/zamanlama", { tur: "icerik" })).govde).toEqual({ tur: "icerik", calisan_veya_sirada: false });
+    await baslat(app, { tur: "icerik" });
+    expect((await post(adres, "/n8n/hazirla/zamanlama", { tur: "icerik" })).govde).toEqual({ tur: "icerik", calisan_veya_sirada: true });
+    expect((await post(adres, "/n8n/hazirla/zamanlama", { tur: "analiz" })).govde).toEqual({ tur: "analiz", calisan_veya_sirada: false });
+    expect((await post(adres, "/n8n/hazirla/zamanlama", { tur: "baska" })).kod).toBe(422);
   });
 
   it("n8n ilerleme bildirimi olay akışına ajan n8n ve akış adıyla yazılır; şemaya uymayan bildirim reddedilir", async () => {

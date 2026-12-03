@@ -15,6 +15,8 @@ case "${1:-}" in
     for id in $($DC exec -T n8n node /n8n-betikler/akislar.mjs etkinler /akislar); do
       calistir "n8n publish:workflow --id=$id"
     done
+    echo "n8n yayınlanan akışları birkaç saniye içinde etkinleştirir; bekleniyor..."
+    sleep 15
     ;;
   disa-aktar)
     calistir "rm -rf /tmp/akislar-ham /tmp/akislar-disa && n8n export:workflow --all --separate --output=/tmp/akislar-ham/ && node /n8n-betikler/akislar.mjs duzenle /tmp/akislar-ham /tmp/akislar-disa"

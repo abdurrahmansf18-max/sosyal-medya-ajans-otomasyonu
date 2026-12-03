@@ -15,8 +15,6 @@ export interface Yapilandirma {
   claudeKomutu: string;
   claudeModeli: string;
   izinModu: IzinModu;
-  zamanlamaIcerik: string;
-  zamanlamaAnaliz: string;
   /** Bir çalıştırmanın (ve bir n8n akışının) en uzun süresi; aşılırsa durdurulur. */
   enUzunSureDk: number;
   /** n8n'in Docker ağındaki adresi. */
@@ -42,8 +40,6 @@ export function yapilandirmaOku(env: NodeJS.ProcessEnv = process.env): Yapilandi
     claudeKomutu: env.CLAUDE_KOMUTU ?? "claude",
     claudeModeli: env.CLAUDE_MODELI ?? "opus",
     izinModu: izinModu as IzinModu,
-    zamanlamaIcerik: (env.ZAMANLAMA_ICERIK ?? "").trim(),
-    zamanlamaAnaliz: (env.ZAMANLAMA_ANALIZ ?? "").trim(),
     enUzunSureDk: Number(env.CALISTIRMA_EN_UZUN_DK ?? 180),
     n8nAdresi: (env.N8N_ADRESI ?? "http://n8n:5678").replace(/\/$/, ""),
     n8nDenemeSayisi: Number(env.N8N_DENEME_SAYISI ?? 3),

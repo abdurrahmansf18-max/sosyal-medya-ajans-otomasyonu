@@ -48,7 +48,7 @@ export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici
   }
 
   const n8nOlayi = (g: any, mesaj: string, veri: Record<string, unknown> = {}) =>
-    c.olayYaz(g.calistirma_id, { tur: "arac_sonucu", ajan: "n8n", mesaj, veri: { arac: "defter", ...(g.akis ? { akis: g.akis } : {}), ...veri } });
+    c.olayYaz(g.calistirma_id, { tur: "arac_sonucu", ajan: "n8n", adim: g.adim, mesaj, veri: { arac: "defter", ...(g.akis ? { akis: g.akis } : {}), ...veri } });
 
   /** Defter veya hazırlık ucu: şema denetimi + iş + hata eşlemesi. */
   function uc(yol: string, gereken: string[], is: (g: any) => Promise<unknown>) {
@@ -127,6 +127,8 @@ export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici
   uc("/n8n/hazirla/is", ["calistirma_id", "arac", "istek_dosyasi"], (g) => y.hazirlaIs(g.calistirma_id, g.arac, g.istek_dosyasi));
   uc("/n8n/hazirla/yayin", ["calistirma_id", "video_id"], (g) => y.hazirlaYayin(g.calistirma_id, g.video_id));
   uc("/n8n/hazirla/istatistik", ["calistirma_id"], (g) => y.hazirlaIstatistik(g.calistirma_id));
+  // Zamanlama akışı: aynı türden çalıştırma sürüyor veya sıradaysa yeni çalıştırma başlatılmaz (çift tetikleme yok).
+  uc("/n8n/hazirla/zamanlama", ["tur"], async (g) => ({ tur: g.tur, calisan_veya_sirada: c.aktifVeyaSirada(g.tur) }));
 
   // --- şef (ajans akis) → çalıştırıcı: akış başlatma ve bekleme ---
   app.post("/n8n/akis-baslat", async (istek, yanit) => {

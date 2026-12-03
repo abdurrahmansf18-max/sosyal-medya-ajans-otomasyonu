@@ -14,6 +14,7 @@ Sistem dört katmandan oluşur:
 | 2. Orkestratör | Ajans ekibinin yöneticisi; işi alt ajanlara dağıtır ve süreci yönetir | Claude Code (`ajans/CLAUDE.md`) |
 | 3. Alt ajanlar | Konu, senaryo, doğrulama, video yönetmeni, Three.js, yayın, analiz | Claude Code alt ajanları (`ajans/.claude/agents/*.md`) |
 | 4. Araçlar | Claude'un tek başına yapamadığı işler | Docker'da HTTP servisleri (`araclar/`) |
+| Sabit işler | Araçları sırayla çağırma, bekleme, kayıt, yayın, istatistik, zamanlama; şefin emri altında, token harcamadan | n8n akışları (`n8n/`) |
 
 Bir çalıştırma: konu → senaryo (5–20 sn, ilk 5 sn dikkat çekici) → doğrulama → sahne üretimi (Three.js, gerçekçi video, yapay zekâ görseli) → Türkçe seslendirme ve kurgu → **onay paneli** → yalnızca onaylananın Instagram'da yayını → istatistik ve analiz.
 
@@ -69,6 +70,6 @@ Diğer servislerin (panel ve araçlar) kurulum adımları ilgili bileşenler ekl
 
 - **Panelden:** "Çalıştır" düğmesi.
 - **Terminalden tek komutla:** `docker compose exec orkestrator baslat icerik`. Komut çalıştırmayı başlatır ve olayları ekranda gösterir; sonrasında müdahale gerekmez. Yayın: `baslat yayin --video-id <video_id>`. Analiz: `baslat analiz`.
-- **Zamanlayıcıyla:** `.env` içine cron ifadesi yazın, sonra `docker compose up -d orkestrator` komutunu çalıştırın. Örnek: `ZAMANLAMA_ICERIK="0 10 * * *"` her gün 10:00'da bir içerik çalıştırması başlatır. `ZAMANLAMA_ANALIZ` de aynı biçimde kullanılır.
+- **Zamanlamayla:** n8n editöründe "Zamanlama" akışı (varsayılan kapalı): saatleri kutularda değiştirilir, akış yayınlanınca (Publish) çalıştırmalar kendiliğinden başlar. Ayrıntılar: `n8n/README.md`.
 
 Orkestratör varsayılan olarak **kilitli izin moduyla** çalışır: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçları kullanabilir ve yalnızca `veri/` klasörüne yazabilir. Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir (`CLAUDE_IZIN_MODU=bypassPermissions`). Ayrıntılar: `orkestrator/README.md`.

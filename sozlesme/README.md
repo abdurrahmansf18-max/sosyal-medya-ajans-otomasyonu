@@ -133,7 +133,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 - **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
 - **Her çalıştırma kendi klasörünü açar:** `icerik`, `yayin` ve `analiz` çalıştırmalarının her biri `veri/calistirmalar/<calistirma_id>/` altında kendi `durum.json` ve `olaylar.jsonl` dosyalarına sahiptir. Yayın çalıştırmasının `durum.json`'u ilgili `video_id`'yi taşır.
 - **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani`, `uretim` (Three.js sahne kodu dahil), `seslendirme`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
-- **Tek giriş noktası:** Panel, zamanlayıcı ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
+- **Tek giriş noktası:** Panel, n8n "Zamanlama" akışı ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
 - **Çökme:** Çalıştırma (Claude Code süreci veya n8n akışı) nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
 - **Dosya sahipliği:** Çalıştırıcı, Claude Code'u başlatmadan önce `durum.json`'u oluşturur (`durum: calisiyor`, adımlar `bekliyor`) ve `olaylar.jsonl`'nin **tek yazıcısıdır** (Claude Code'un `stream-json` çıktısından ve n8n bildirimlerinden üretir). Çalıştırma sırasında `durum.json`'u şef (Claude Code) ve n8n akışları (çalıştırıcının defter uçlarıyla) günceller; ayrıntılar: "Orkestratör ↔ n8n". Çalıştırma bitip `durum` hâlâ `calisiyor` ise çalıştırıcı `durum: hata` yazar.
@@ -154,6 +154,9 @@ Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayı
 | Onaya sunma | `onaya-sunma` | şef: `ajans akis onaya-sunma <id>` (paylaşım metninden sonra) | Onay listesine `bekliyor` kaydı (kilit kuralıyla), konu geçmişine ekleme, hafıza eşitleme | `{"video_id": "v-<id>"}` |
 | Yayın | `yayin` | çalıştırıcı (`yayin` çalıştırması; **Claude başlatılmaz**) | Onay kontrolü, `istekler/instagram-yayinla.json`, `instagram-yayinla` işi, `yayin` adımı, hafıza eşitleme | `{"medya_id": "...", "yayin_modu": "..."}` |
 | İstatistik | `istatistik` | çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) | Yayınlanmış kimlikler, `istekler/istatistik-al.json`, `istatistik-al` işi; uygun kayıt yoksa `analiz` adımı `atlandi` | `{"istatistik_dosyasi": "veri/istatistik/<tarih>.json"}` ya da `{"atlandi": true}` |
+| Zamanlama | — (n8n zamanlayıcısı) | n8n | İçerik ve analiz çalıştırmalarını zamanı gelince `POST /calistir` ile başlatır (tek giriş noktası çalıştırıcıdır); aynı türden çalıştırma sürüyor veya sıradaysa başlatmaz. Varsayılan kapalıdır | — |
+
+Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, bitene kadar sorar, hata olursa bir kez yeniden dener; diğer akışlar çağırır) ve **Akış hatası** (n8n hata akışı; bir akış kutusu çökerse çalıştırıcıya `yurutme_id` ile `durum: hata` bildirir). Çalıştırıcının kendi zamanlayıcısı yoktur; zamanlama yalnızca n8n'dedir.
 
 **Akış işinin yaşam döngüsü:**
 
@@ -179,6 +182,7 @@ Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayı
 | `POST /n8n/hazirla/is` | `calistirma_id`, `arac`, `istek_dosyasi` | Var olan istek dosyasından `arac-isi` (ör. altyazı aktarımından sonra kurgu) | — |
 | `POST /n8n/hazirla/yayin` | `calistirma_id`, `video_id` | `{"video_id", "kayit_durumu", "uygun"}`; `uygun` yalnızca `onaylandi` ve `yayin_hatasi` için `true` | — |
 | `POST /n8n/hazirla/istatistik` | `calistirma_id` | `{"medya_idleri", "uygun_sayisi", "cikti_dosyasi"}` (gerçek modda `sahte-` kimlikler hariç) | — |
+| `POST /n8n/hazirla/zamanlama` | `tur` | `{"tur", "calisan_veya_sirada"}`: aynı türden çalıştırma sürüyor veya sırada mı (Zamanlama akışı çift tetiklemeyi önler) | — |
 | `POST /n8n/olay` | `akis-bildirimi` | Olay akışına yazar | — |
 | `POST /n8n/akis-sonucu` | `akis-sonucu` | Akış işini bitirir | — |
 

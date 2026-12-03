@@ -1,0 +1,584 @@
+{
+  "id": "Istatistik",
+  "name": "İstatistik",
+  "description": "Yayınlanmış gönderilerin istatistiklerini istatistik-al ile toplar; uygun kayıt yoksa analiz adımını atlar. Çalıştırıcı analiz çalıştırmasında başlatır; yorumu analiz ajanı yapar.",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## İstatistik\nAnaliz çalıştırmasında çalıştırıcı başlatır.\n1. Onay listesinde **yayinlandi** olan gönderilerin kimliklerini toplar (gerçek modda sahte kimlikler hariç).\n2. `istatistik-al` ile istatistikleri `veri/istatistik/<tarih>.json` dosyasına yazdırır.\n3. Ardından çalıştırıcı yalnızca analiz ajanını başlatır; yorum ve konu önerileri ondan gelir.\n\nUygun gönderi yoksa analiz adımı **atlandi** olur ve Claude çalışmaz.\n\n**Değiştirilebilir ayar yok** (yeniden deneme: \"Araç işi\" → \"Ayarlar\").",
+        "height": 300,
+        "width": 600
+      },
+      "id": "f7afe0c4-ff5e-54e9-9821-fdcb38fc6322",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "istatistik",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d83b6e3d-d7be-5503-97a2-82131d7659ea",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "73d61bbb-b69b-5366-92cf-9041d22295c1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ akis_is_id: $json.body.akis_is_id, yurutme_id: $execution.id }) }}",
+        "options": {}
+      },
+      "id": "412f5cfe-78df-5d40-8759-290705ed9bc0",
+      "name": "Başladığını bildir",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af8dd1fe-125e-5e89-b15b-127bb0c75f7d",
+              "name": "calistirma_id",
+              "value": "={{ $('Webhook').first().json.body.calistirma_id }}",
+              "type": "string"
+            },
+            {
+              "id": "40ba5443-37b2-55e6-bd8f-532b6b3befa0",
+              "name": "akis_is_id",
+              "value": "={{ $('Webhook').first().json.body.akis_is_id }}",
+              "type": "string"
+            },
+            {
+              "id": "413fa077-84e4-53b6-bdfb-7b8668845e83",
+              "name": "akis",
+              "value": "={{ $('Webhook').first().json.body.akis }}",
+              "type": "string"
+            },
+            {
+              "id": "a5ca53a7-af7b-5eaa-86b7-8c4915df6677",
+              "name": "orkestrator",
+              "value": "={{ $('Webhook').first().json.body.orkestrator }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "98c174b6-599d-5c30-b433-c83a069e15da",
+      "name": "Girdi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'analiz', durum: 'calisiyor' }) }}"
+      },
+      "id": "54e4df14-b75b-5d4a-8d19-2bbff8d99b30",
+      "name": "Analiz adımını başlat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/hazirla/istatistik",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis }) }}"
+      },
+      "id": "ba658edb-2b53-54e5-b85b-54a4fdad73b8",
+      "name": "Yayınlananları topla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e482b5a1-e223-557c-a734-0faa8acdd61f",
+              "leftValue": "={{ $json.uygun_sayisi }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8e866db4-830a-5386-a9eb-14fbeb532013",
+      "name": "Gönderi var mı?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'analiz', durum: 'atlandi' }) }}"
+      },
+      "id": "3a319e43-730b-5e0d-84ce-1078ecdb683b",
+      "name": "Analizi atla",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'tamamlandi', sonuc: { atlandi: true } }) }}"
+      },
+      "id": "72e52c3c-8bcf-585f-b514-094578494df6",
+      "name": "Sonucu bildir: atlandı",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/istek-yaz",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'analiz', arac: 'istatistik-al', istek: { medya_idleri: $('Yayınlananları topla').first().json.medya_idleri, cikti_dosyasi: $('Yayınlananları topla').first().json.cikti_dosyasi } }) }}"
+      },
+      "id": "1ccba1fe-f741-5391-97b1-f2e0fdb951c7",
+      "name": "İstatistik isteğini yaz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$json, orkestrator: $('Girdi').first().json.orkestrator, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, adim: 'analiz', etiket: 'İstatistik (' + $json.istek.medya_idleri.length + ' gönderi)' } }}",
+        "options": {}
+      },
+      "id": "0e243a38-2590-587e-8d7c-af9d3bc43df6",
+      "name": "İstatistik işi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AracIsi",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e0d2dc62-accb-5019-8818-1b5802e1091a",
+      "name": "İstatistikleri al",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65a594ae-dc1c-59f7-b7af-94a3c3432733",
+              "leftValue": "={{ $json.durum }}",
+              "rightValue": "hata",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "66c4a514-a008-5f5c-acf5-d9ecd305eb1b",
+      "name": "İstatistik hata verdi mi?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'tamamlandi', sonuc: { istatistik_dosyasi: $('Yayınlananları topla').first().json.cikti_dosyasi } }) }}"
+      },
+      "id": "f200531a-fac3-5050-8e2c-595afbb024ce",
+      "name": "Sonucu bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dc9071e9-83c2-5a6a-bcf4-787c05b7aa9b",
+              "name": "adim",
+              "value": "analiz",
+              "type": "string"
+            },
+            {
+              "id": "fda6a27b-18e3-5ed2-af0d-f87f36828312",
+              "name": "kod",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "type": "string"
+            },
+            {
+              "id": "f9751539-0a98-5249-94da-3d88a1a8b55a",
+              "name": "mesaj",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34c04714-4494-5754-b1fd-7dbafa2ee165",
+      "name": "Hata: istatistik",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2200,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: $json.adim, durum: 'hata', hata: { kod: $json.kod, mesaj: $json.mesaj } }) }}"
+      },
+      "id": "de2a5bdf-1239-5f70-8fbe-461d0409645a",
+      "name": "Adımı hata yap",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ akis_is_id: $('Girdi').first().json.akis_is_id, calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, durum: 'hata', hata: $json.adim.hata }) }}"
+      },
+      "id": "3b51fd20-f03b-5a10-9043-9fa15bca0ce3",
+      "name": "Hatayı bildir",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Başladığını bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Başladığını bildir": {
+      "main": [
+        [
+          {
+            "node": "Girdi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adımı hata yap": {
+      "main": [
+        [
+          {
+            "node": "Hatayı bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Girdi": {
+      "main": [
+        [
+          {
+            "node": "Analiz adımını başlat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analiz adımını başlat": {
+      "main": [
+        [
+          {
+            "node": "Yayınlananları topla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yayınlananları topla": {
+      "main": [
+        [
+          {
+            "node": "Gönderi var mı?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata: istatistik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gönderi var mı?": {
+      "main": [
+        [
+          {
+            "node": "İstatistik isteğini yaz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analizi atla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizi atla": {
+      "main": [
+        [
+          {
+            "node": "Sonucu bildir: atlandı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İstatistik isteğini yaz": {
+      "main": [
+        [
+          {
+            "node": "İstatistik işi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata: istatistik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İstatistik işi": {
+      "main": [
+        [
+          {
+            "node": "İstatistikleri al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İstatistikleri al": {
+      "main": [
+        [
+          {
+            "node": "İstatistik hata verdi mi?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "İstatistik hata verdi mi?": {
+      "main": [
+        [
+          {
+            "node": "Hata: istatistik",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sonucu bildir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hata: istatistik": {
+      "main": [
+        [
+          {
+            "node": "Adımı hata yap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "AkisHatasi"
+  }
+}

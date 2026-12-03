@@ -30,7 +30,7 @@ Akış tanımları `n8n/akislar/*.json` dosyalarında tutulur; **asıl kaynak de
 
 | Komut (depo kökünden, n8n çalışırken) | Ne yapar |
 |---|---|
-| `sh n8n/akis.sh ice-aktar` | `n8n/akislar/*.json` dosyalarını n8n'e yükler (aynı kimlikli akışın üzerine yazar). Dosyasında `"active": true` olan akışlar yayınlanır (etkinleşir) |
+| `sh n8n/akis.sh ice-aktar` | `n8n/akislar/*.json` dosyalarını n8n'e yükler (aynı kimlikli akışın üzerine yazar). Dosyasında `"active": true` olan akışlar yayınlanır (etkinleşir); n8n bunu birkaç saniyede uygular, komut 15 sn bekler |
 | `sh n8n/akis.sh disa-aktar` | n8n'deki bütün akışları `n8n/akislar/` altına yazar. Tarih, sürüm ve paylaşım bilgisi gibi her seferinde değişen alanlar atılır; dosya adı akış kimliğinden gelir (`SaglikKontrolu` → `saglik-kontrolu.json`) |
 | `sh n8n/akis.sh yedekle` | n8n verisinin tamamını `n8n/yedek/<zaman>/` altına kopyalar (n8n birkaç saniye durur) |
 
@@ -40,11 +40,49 @@ Yeni kurulan bir bilgisayarda: `docker compose up -d n8n`, sahip hesabını olu�
 
 ## Akışlar
 
+Akışları şef (içerik çalıştırmasında `ajans akis`) ve çalıştırıcı (yayın ve analiz çalıştırmalarında) webhook ile başlatır. Akışlar ilerlemelerini ve sonuçlarını çalıştırıcıya bildirir; panelin olay akışında `n8n` kaynağıyla görünürler. Sözleşme: `sozlesme/README.md` → "Orkestratör ↔ n8n".
+
 | Akış | Dosya | Ne yapar | Nasıl başlar |
 |---|---|---|---|
-| Sağlık kontrolü | `saglik-kontrolu.json` | Araçların ve çalıştırıcının `/saglik` uçlarını sorgular; hangisinin ayakta olduğunu ve modunu gösterir | Editörde elle (**Execute**) veya `GET http://n8n:5678/webhook/saglik-kontrolu` |
+| Üretim ve kurgu | `uretim-ve-kurgu.json` | Sahne planındaki sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz. Sonra seslendirir, altyazıyı aktarır, kurgular. `uretim`, `seslendirme`, `kurgu` adımlarını yazar | Şef: `ajans akis uretim-ve-kurgu <id>` |
+| Onaya sunma | `onaya-sunma.json` | Son videoyu paylaşım metniyle onay listesine `bekliyor` olarak ekler (kilitle), konu geçmişine yazar, hafızayı eşitler | Şef: `ajans akis onaya-sunma <id>` |
+| Yayın | `yayin.json` | Yalnızca `onaylandi` / `yayin_hatasi` videoyu `instagram-yayinla` ile yayınlar. Onaysız videoda `ONAY_YOK` verir ve onay listesine dokunmaz | Çalıştırıcı (`yayin` çalıştırması; Claude çalışmaz) |
+| İstatistik | `istatistik.json` | Yayınlanmış gönderilerin istatistiklerini `istatistik-al` ile toplar. Uygun gönderi yoksa `analiz` adımı `atlandi` olur | Çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) |
+| Zamanlama | `zamanlama.json` | İçerik (her gün 10:00) ve analiz (her pazartesi 09:00) çalıştırmalarını çalıştırıcı üzerinden başlatır. Aynı türden çalıştırma sürüyorsa yenisini başlatmaz. **Varsayılan kapalıdır** | n8n zamanlayıcısı (açınca) |
+| Araç işi (yardımcı) | `arac-isi.json` | Bir araç işini başlatır, bitene kadar sorar. Hata olursa ayarlı sayıda yeniden dener | Diğer akışlar çağırır |
+| Akış hatası (yardımcı) | `akis-hatasi.json` | Diğer akışlardan birinin kutusu çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter | n8n (hata akışı) |
+| Sağlık kontrolü | `saglik-kontrolu.json` | Araçların ve çalıştırıcının `/saglik` uçlarını sorgular | Editörde elle (**Execute**) veya `GET http://n8n:5678/webhook/saglik-kontrolu` |
 
-Editördeki görünüşleri: `n8n/ekran/` (ör. `saglik-kontrolu.png`).
+n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_ULASILAMIYOR` ile biter. Akışın kendisi yüklü veya etkin değilse `N8N_AKIS_YOK` alınır (`sh n8n/akis.sh ice-aktar`). Editördeki görünüşleri `n8n/ekran/` klasöründedir (ör. `uretim-ve-kurgu.png`; gerçek bir çalıştırmanın yürütmesi: `yurutme-uretim-ve-kurgu.png`).
+
+## Akışları görme ve değiştirme (hoca için rehber)
+
+1. Tarayıcıda **http://127.0.0.1:5678** adresini açın ve giriş yapın. **Overview** sayfasında akışlar listelenir. "Published" yazanlar etkin olanlardır.
+2. Bir akışa tıklayınca kutular soldan sağa çalışma sırasıyla görünür. Her akışın başındaki sarı not, akışın ne yaptığını, nelerin değiştirilebileceğini ve nelere dokunulmaması gerektiğini yazar.
+3. Bir çalıştırmada ne olduğunu görmek için akışın üstündeki **Executions** sekmesini açın. Geçen yollar yeşil, hata veren kutu kırmızı görünür. Panelin olay akışında da aynı adımlar `n8n` kaynağıyla yazılıdır.
+
+**Değiştirilebilir ayarlar** (her akışta tek bir yerde):
+
+| Akış → kutu | Ayar | Ne işe yarar |
+|---|---|---|
+| Zamanlama → "Her gün 10:00 içerik" | gün, saat, dakika | İçerik çalıştırmasının ne zaman başlayacağı |
+| Zamanlama → "Her pazartesi 09:00 analiz" | gün, saat | Analiz çalıştırmasının ne zaman başlayacağı |
+| Zamanlama → "Ayarlar" | `not` | Zamanlamayla başlayan çalıştırmanın notu (olay akışında görünür) |
+| Zamanlama → sağ üstteki **Publish / Unpublish** | açık / kapalı | Zamanlamayı açar veya kapatır (varsayılan kapalı) |
+| Araç işi → "Ayarlar" | `bekleme_sn` (10) | Bir araca "bitti mi?" diye kaç saniyede bir sorulacağı |
+| Araç işi → "Ayarlar" | `yeniden_deneme` (1) | Araç hata verirse kaç kez yeniden deneneceği (Yayın'da bilerek 0: çift paylaşım olmasın) |
+| Araç işi → "Ayarlar" | `en_uzun_dk` (60) | Bir araç işinin en uzun süresi; aşılırsa hata |
+
+**Dokunmayın:** webhook yolları ve "Webhook" kutuları, "Girdi" kutuları, çalıştırıcıya giden adresler (`/n8n/...`), kutular arasındaki bağlantılar, Akış hatası akışı. Bunlar çalıştırıcı ve araçlarla sözleşmeye göre konuşur. Değişirse şef veya panel akışı başlatamaz ya da sonucunu alamaz.
+
+**Değişikliği kaydetme:**
+1. Editörde **Save**, sonra **Publish** (yayınlanmayan değişiklik çalışmaz).
+2. Değişikliğin kalıcı olması ve başka bilgisayara taşınabilmesi için depoya yazın: `sh n8n/akis.sh disa-aktar`. Ardından `git diff n8n/akislar/` ile neyin değiştiğini görün; ekip lideri commit ve PR ile depoya alır.
+3. Bir değişikliği geri almak için: `sh n8n/akis.sh ice-aktar` depodaki son hâli yeniden yükler.
+
+Yeni bir akış veya ajan eklemek gibi yapısal değişiklikler bu rehberin dışındadır; ekip lideri yapar.
+
+**Deneme için:** Sahte araçlarla hata denemesi yapılırken `veri/sahte-hata.json` dosyasına `{"arac": "kurgu", "kalan": 1}` yazılırsa, o aracın sonraki bir işi hata verir ve akışın yeniden denediği görülür. Ayrıntı: `orkestrator/test/sahte-araclar.mjs`.
 
 ## Yedekleme
 

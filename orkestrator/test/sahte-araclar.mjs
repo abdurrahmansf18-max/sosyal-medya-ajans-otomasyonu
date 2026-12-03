@@ -4,6 +4,8 @@
 // Orkestratör konteynerinde çalışır (/app çalışma dizini, /app/sozlesme bağlı). Test ayar kopyasında
 // servis adresleri http://localhost:<port> yapılır. İstekler şemaya göre doğrulanır (422).
 // Ortam: SAHTE_WAN_SN (wan işinin süresi, varsayılan 20), SAHTE_GORSEL_SN (varsayılan 5).
+// Hata denemesi: /app/veri/sahte-hata.json {"arac": "kurgu", "kalan": 2} varsa o aracın sonraki
+// `kalan` işi SAHTE_HATA ile biter (her işte yeniden okunur; konteyneri yeniden başlatmak gerekmez).
 // Kayıt: /app/veri/sahte-araclar.jsonl (her işin başlama ve bitme zamanı).
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -100,6 +102,19 @@ const ARACLAR = {
   },
 };
 
+function hataDenemesi(ad) {
+  const dosya = join(KOK, "veri/sahte-hata.json");
+  let h;
+  try {
+    h = JSON.parse(readFileSync(dosya, "utf8"));
+  } catch {
+    return;
+  }
+  if (h.arac !== ad || !(h.kalan > 0)) return;
+  yaz(dosya, { ...h, kalan: h.kalan - 1 });
+  throw Object.assign(new Error(`Sahte hata denemesi (${ad}; kalan ${h.kalan - 1}).`), { kod: "SAHTE_HATA" });
+}
+
 for (const [ad, arac] of Object.entries(ARACLAR)) {
   const isler = new Map();
   let sayac = 0;
@@ -127,6 +142,7 @@ for (const [ad, arac] of Object.entries(ARACLAR)) {
         kayit({ arac: ad, is_id, olay: "basladi" });
         setTimeout(() => {
           try {
+            hataDenemesi(ad);
             is.sonuc = arac.calis(i, join(KOK, i.calistirma_klasoru ?? ""));
             is.durum = "tamamlandi";
           } catch (e) {
