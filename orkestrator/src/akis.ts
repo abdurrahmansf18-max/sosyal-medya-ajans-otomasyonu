@@ -36,6 +36,48 @@ function aracAdi(komut: string): string | undefined {
   return /\/isler\b/.test(komut) ? ARAC_DESENI.exec(komut)?.[1] : undefined;
 }
 
+/** Kabuk komutunu sözcüklere ayırır (tek ve çift tırnak, çift tırnakta \ kaçışı). */
+export function kabukSozcukleri(komut: string): string[] {
+  const sozcukler: string[] = [];
+  let simdiki = "";
+  let dolu = false;
+  let tirnak: string | null = null;
+  for (let i = 0; i < komut.length; i++) {
+    const c = komut[i];
+    if (tirnak) {
+      if (c === tirnak) tirnak = null;
+      else if (c === "\\" && tirnak === '"' && i + 1 < komut.length) simdiki += komut[++i];
+      else simdiki += c;
+    } else if (c === '"' || c === "'") {
+      tirnak = c;
+      dolu = true;
+    } else if (/\s/.test(c)) {
+      if (dolu || simdiki) sozcukler.push(simdiki);
+      simdiki = "";
+      dolu = false;
+    } else {
+      simdiki += c;
+      dolu = true;
+    }
+  }
+  if (dolu || simdiki) sozcukler.push(simdiki);
+  return sozcukler;
+}
+
+/** `ajans karar <id> <tur> "<gerekçe>" [--kimden x] [--kime y]`: şefin kararı. */
+function karar(komut: string): Record<string, string> | undefined {
+  const s = kabukSozcukleri(komut.trim());
+  if (s[0] !== "ajans" || s[1] !== "karar" || s.length < 5) return undefined;
+  const sonuc: Record<string, string> = { calistirma_id: s[2], karar: s[3] };
+  const gerekce: string[] = [];
+  for (let i = 4; i < s.length; i++) {
+    if (s[i] === "--kimden" || s[i] === "--kime") sonuc[s[i].slice(2)] = s[++i] ?? "";
+    else gerekce.push(s[i]);
+  }
+  sonuc.gerekce = gerekce.join(" ");
+  return sonuc;
+}
+
 /** `ajans akis <akis> ...` / `ajans akis-bekle <akis_is_id>`: şefin n8n'e verdiği işler. */
 const AKIS_KOMUTU = /\bajans\s+akis(-bekle)?\s+(\S+)/;
 
@@ -139,6 +181,14 @@ export class AkisCevirici {
     }
     if (p.name === "Bash") {
       const komut = String(girdi.command ?? "");
+      const k = karar(komut);
+      if (k) {
+        // Karar komutunun kendisi olaydır; başarılı yanıtı ayrıca yazılmaz (hata verirse uyarı yazılır).
+        this.cagrilar.set(p.id, { ad: "karar", ajan });
+        const { gerekce, ...veri } = k;
+        const yon = veri.kimden || veri.kime ? ` [${veri.kimden ?? "?"} → ${veri.kime ?? "?"}]` : "";
+        return [{ tur: "ajan_mesaji", ajan, mesaj: kisalt(`Karar (${veri.karar})${yon}: ${gerekce}`, 600), veri }];
+      }
       const akis = AKIS_KOMUTU.exec(komut);
       if (akis) {
         this.cagrilar.set(p.id, { ad: p.name, arac: "n8n", ajan });

@@ -17,7 +17,7 @@ Hocanın ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kural
 
 - `context/ajans-ozeti.md`: Ajansın ne olduğunu, kime ve ne için içerik ürettiğini bilmek için.
 - `context/kurallar-ve-sinirlar.md`: Değişmez kuralları, yazma yetkilerini ve katmanların sınırını uygulamak için.
-- `context/gorev-haritasi.md`: Hangi işin hangi alt ajanda veya n8n akışında olduğunu ve alt ajanlara hangi girdilerin verileceğini bilmek için.
+- `context/gorev-haritasi.md`: Hangi işin hangi alt ajanda veya n8n akışında olduğunu, alt ajanlara hangi girdilerin verileceğini ve ajanlar arası taleplerin biçimini bilmek için.
 - `veri/hafiza/README.md` ve orada "Her çalıştırmada oku" olarak yazılı dosyalar.
 
 ### Göreve göre oku
@@ -33,7 +33,7 @@ Alt ajanlar yalnızca `context/gorev-haritasi.md`'de kendileri için yazılı do
 |---|---|---|---|
 | `ajans-ozeti.md` | Ajans kim, kime içerik üretir, amaç, ekip ve akış | Şef | Her çalıştırmada |
 | `kurallar-ve-sinirlar.md` | Değişmez kurallar, yazma yetkileri, katmanların sınırı | Şef | Her çalıştırmada |
-| `gorev-haritasi.md` | Alt ajanların, n8n akışlarının ve çalıştırıcının işleri; girdiler, çıktılar ve okunan hafıza dosyaları | Şef | Her çalıştırmada |
+| `gorev-haritasi.md` | Alt ajanların, n8n akışlarının ve çalıştırıcının işleri; girdiler, çıktılar ve okunan hafıza dosyaları; ajanlar arası talep biçimi | Şef; alt ajanlar talep biçimi için | Her çalıştırmada |
 | `icerik-kurallari.md` | Konu, video, senaryo, seslendirme, ekran yazısı, açıklama ve etiket kuralları | Şef; konu, senaryo, doğrulama ve yayın ajanları | İçerik işlerinde |
 | `kararlar.md` | Sistem kararları: tarih, karar, gerekçe, durum, etkilediği alanlar | Şef | Gerekçe veya çelişki durumunda |
 

@@ -56,3 +56,18 @@ Bir girdi dosyası yoksa (ör. ilk çalıştırma) o bilgiyi boş kabul et ve de
 
 1. `python3 sozlesme/dogrula.py konu <çalıştırma klasörü>/konu.json` çalıştır; geçersizse düzelt ve yeniden doğrula.
 2. Orkestratöre tek satır dön: `Konu: <alan> — <başlık> (<konu_id>). Gerekçe: <kısa>.`
+
+## Talep (görevinin dışındaki ihtiyaçlar)
+
+Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin içerik kurallarının izin verdiği alanlarda tekrar olmayan uygun bir konu kalmadıysa `kime: ekip`. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
+
+```text
+TALEP
+kimden: konu
+kime: <işin sahibi ajan veya akış; hiçbiri değilse "ekip">
+ne: <istenen iş, tek cümle>
+neden: <gerekçe>
+engel: evet | hayır
+```
+
+`engel: evet` ise (talep karşılanmadan işini doğru yapamazsın) çıktı dosyanı yazma. `engel: hayır` ise işini bitir; talep bir öneridir. Orkestratör talebi reddedip devam etmeni isterse mevcut girdilerle işini yap.

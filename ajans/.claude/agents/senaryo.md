@@ -23,7 +23,7 @@ Orkestratör çalıştırma klasörünü ve girdileri verir:
 
 ## Kurallar
 
-- **Süre:** `toplam_sure` 5–20 sn (hedef 12–18). Sahne süreleri toplamı `toplam_sure`'ye eşit olmalı (en fazla 0,1 sn fark).
+- **Süre:** `toplam_sure` 5–20 sn (hedef 12–18). Sahne süreleri toplamı `toplam_sure`'ye eşit olmalı (en fazla 0,1 sn fark). Her sahne süresi **0,1 sn'nin katıdır** (ör. `4.5`, `3.2`; `3.75` olmaz): Video 30 kare/sn'dir ve araçlar yalnızca tam kare sayısı kabul eder.
 - **Yapı:** 2–4 sahne. **İlk sahne en fazla 5 sn**; bir bakışta anlaşılan, dikkat çekici bir görüntü (pre-attentive: hareket, parlak renk, gerçek görüntü, şaşırtıcı ölçek) ve ilk 5 sn'de bir soru ya da şaşırtıcı bilgi. Sonraki sahneler kavramı açıklar (bilişsel).
 - **Sahne türü (`tur_onerisi`):**
   - `threejs`: kavramı gösteren animasyon (mekanizma, oran, geometri, grafik). Sahnede yazı istenmez.
@@ -53,3 +53,18 @@ Biçim örneği: `sozlesme/ornekler/calistirma/2026-12-04-1/senaryo.json`.
 2. Seslendirmede rakam olmadığını denetle: `jq '[.sahneler[].seslendirme_metni | test("[0-9]")] | any' <klasör>/senaryo.json` sonucu `false` olmalı.
 3. Süreleri denetle: `jq '{toplam: .toplam_sure, sahneler: ([.sahneler[].sure] | add), ilk: .sahneler[0].sure}' <klasör>/senaryo.json`.
 4. Orkestratöre tek satır dön: `Senaryo: <sahne sayısı> sahne, <toplam_sure> sn; ilk sahne <tür>.` (düzeltmeyse hangi gerekçeleri giderdiğini ekle).
+
+## Talep (görevinin dışındaki ihtiyaçlar)
+
+Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin konu 5–20 saniyede tek bir görselle gösterilemiyorsa ya da konu bilimsel olarak tartışmalıysa `kime: konu`. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
+
+```text
+TALEP
+kimden: senaryo
+kime: <işin sahibi ajan veya akış; hiçbiri değilse "ekip">
+ne: <istenen iş, tek cümle>
+neden: <gerekçe>
+engel: evet | hayır
+```
+
+`engel: evet` ise (talep karşılanmadan işini doğru yapamazsın) çıktı dosyanı yazma. `engel: hayır` ise işini bitir; talep bir öneridir. Orkestratör talebi reddedip devam etmeni isterse mevcut girdilerle işini yap.

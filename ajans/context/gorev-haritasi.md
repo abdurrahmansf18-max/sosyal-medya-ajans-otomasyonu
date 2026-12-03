@@ -1,6 +1,6 @@
 # Görev haritası
 
-Bu dosya hangi işin kimde olduğunu gösterir: düşünme gerektiren işler alt ajanlarda, sabit işler n8n akışlarında, çalıştırmaların başlatılması ve hafızanın hazırlanması çalıştırıcıdadır. Şef işleri buna göre dağıtır ve alt ajanlara istemde yalnızca burada kendileri için yazılı girdileri verir. `<K>` = çalıştırma klasörü (`veri/calistirmalar/<calistirma_id>/`).
+Bu dosya hangi işin kimde olduğunu gösterir: düşünme gerektiren işler alt ajanlarda, sabit işler n8n akışlarında, çalıştırmaların başlatılması ve hafızanın hazırlanması çalıştırıcıdadır. Şef işleri buna göre dağıtır ve alt ajanlara istemde yalnızca burada kendileri için yazılı girdileri verir. Bir ajan başka bir ajanın işine giren bir ihtiyaç görürse "Talepler" bölümündeki biçimle şefe bildirir. `<K>` = çalıştırma klasörü (`veri/calistirmalar/<calistirma_id>/`).
 
 ## Şef
 
@@ -33,3 +33,31 @@ Alt ajanlar `veri/hafiza/`'ya yazmaz.
 ## Çalıştırıcı
 
 Çalıştırmaları sırayla başlatır. İçerik çalıştırmasının başında yaşayan hafızayı hazırlar (eksik başlangıç dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki dosyaları kayıpsız taşır) ve konu geçmişini onay listesiyle eşitler.
+
+## Talepler
+
+Alt ajanlar birbirini çağıramaz; her iş şeften geçer. Bir ajan işini yaparken **başka bir ajanın veya akışın görevine giren** bir sorun ya da ihtiyaç görürse onu kendisi yapmaz, başkasının dosyasını değiştirmez; yanıtının sonuna aşağıdaki bloğu ekler. Kararı şef verir ve `ajans karar` ile olay akışına yazar (`talep-kabul`, `talep-red` veya `bitir`).
+
+```text
+TALEP
+kimden: <talep eden ajan>
+kime: <işin sahibi ajan veya akış; hiçbiri değilse "ekip">
+ne: <istenen iş, tek cümle>
+neden: <gerekçe: hangi girdi sorunu veya hangi kural>
+engel: evet | hayır
+```
+
+- `engel: evet`: Talep karşılanmadan ajan kendi işini doğru yapamaz; çıktısını **yazmaz**.
+- `engel: hayır`: Ajan işini yaptı; talep bir öneridir.
+- `kime: ekip`: Hiçbir ajanın veya akışın işi değil (yeni araç, yeni ajan, kural değişikliği). Şef uygulamaz; `veri/hafiza/ekip-talepleri.md`'ye yazar.
+
+Örnekler:
+
+| Talep eden | Kime | Ne zaman |
+|---|---|---|
+| `senaryo` | `konu` | Konu 5–20 saniyede tek bir görselle gösterilemiyor |
+| `video-yonetmeni` | `senaryo` | Bir sahnenin türü uygun değil (ör. Three.js yerine gerçek görüntü gerekiyor) |
+| `dogrulama` | `konu` | Sorun senaryoda değil konunun kendisinde (bilimsel olarak tartışmalı) |
+| `threejs` | `video-yonetmeni` | Sahne isteği Three.js ile çizilemiyor |
+| `yayin` | `senaryo` | Açıklama için gereken bilgi senaryoda yok veya senaryodaki iddia videoda yok |
+| `konu` | `ekip` | İçerik kurallarının izin verdiği alanlarda uygun konu kalmadı |

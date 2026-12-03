@@ -95,6 +95,10 @@ export function hafizaFarki(once: HafizaOzeti, sonra: HafizaOzeti): { mesaj: str
   return { mesaj: `Yaşayan hafıza bu çalıştırmada güncellendi: ${parca.join(", ")}.`, degisen };
 }
 
+/** Şefin karar türleri (`ajans karar`); olay akışına `ajan_mesaji` + `veri.karar` olarak yazılır. */
+export const KARAR_TURLERI = ["yeniden-dene", "geri-gonder", "talep-kabul", "talep-red", "atla", "bitir"] as const;
+export type KararTuru = (typeof KARAR_TURLERI)[number];
+
 export interface HafizaHazirligi {
   /** Şablondan oluşturulan dosyalar (veri/hafiza/'ya göreli). */
   olusturulan: string[];
@@ -398,6 +402,24 @@ export class Yardimci {
       await mkdir(join(this.y.veri, "hafiza"), { recursive: true });
       return { dosya, gecmis: { konular: [] } };
     }
+  }
+
+  /**
+   * Şefin kararını denetler (`ajans karar`): çalıştırma var mı, tür geçerli mi, gerekçe yazılmış mı.
+   * Dosyaya yazmaz; kararı olay akışına çalıştırıcı, komutun kendisinden yazar.
+   */
+  async karar(girdi: string, tur: string, gerekce: string, ek: { kimden?: string; kime?: string } = {}) {
+    const id = this.kimlik(girdi);
+    if (!(KARAR_TURLERI as readonly string[]).includes(tur)) {
+      throw Object.assign(new YardimciHatasi(`Geçersiz karar türü: ${tur} (geçerli: ${KARAR_TURLERI.join(", ")})`), { kod: "GECERSIZ_KARAR" });
+    }
+    if (!gerekce.trim()) throw Object.assign(new YardimciHatasi("Kararın gerekçesi yazılmadı."), { kod: "GECERSIZ_KARAR" });
+    try {
+      await stat(join(this.klasor(id), "durum.json"));
+    } catch {
+      throw Object.assign(new YardimciHatasi(`Çalıştırma bulunamadı: ${id}`), { kod: "CALISTIRMA_YOK" });
+    }
+    return { calistirma_id: id, tur: tur as KararTuru, gerekce: gerekce.trim(), ...ek, zaman: simdi() };
   }
 
   /** Onay listesindeki kararlar (eski tercihleri taşırken hangi kararların işlendiğini bulmak için). */

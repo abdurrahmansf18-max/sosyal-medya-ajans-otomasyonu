@@ -25,3 +25,18 @@ Onaya sunulmadan önce açıklama ve etiketleri **son hâline** getirirsin. Hoca
 - **Çıktı:** `<K>/paylasim-metni.json` (şema `paylasim-metni`; `konu_id` senaryodan). Örnek: `sozlesme/ornekler/calistirma/2026-12-04-1/paylasim-metni.json`.
 - Doğrula: `python3 sozlesme/dogrula.py paylasim-metni <K>/paylasim-metni.json`.
 - Orkestratöre tek satır dön: `Paylaşım metni hazır: <etiket sayısı> etiket, yapay zekâ içeriği <evet/hayır>.`
+
+## Talep (görevinin dışındaki ihtiyaçlar)
+
+Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin açıklama için gereken bilgi senaryoda yoksa ya da senaryodaki bir iddia videoda yer almıyorsa `kime: senaryo`. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
+
+```text
+TALEP
+kimden: yayin
+kime: <işin sahibi ajan veya akış; hiçbiri değilse "ekip">
+ne: <istenen iş, tek cümle>
+neden: <gerekçe>
+engel: evet | hayır
+```
+
+`engel: evet` ise (talep karşılanmadan işini doğru yapamazsın) çıktı dosyanı yazma. `engel: hayır` ise işini bitir; talep bir öneridir. Orkestratör talebi reddedip devam etmeni isterse mevcut girdilerle işini yap.
