@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AkisCevirici, altAjanCiktisi } from "../src/akis.js";
+import { AkisCevirici, altAjanCiktisi, kabukSozcukleri } from "../src/akis.js";
 import { Calistirici } from "../src/calistirici.js";
 import { ilkDurum } from "../src/durum.js";
 import { yeniCalistirma } from "../src/kimlik.js";
@@ -425,6 +425,22 @@ describe("stream-json → olay çevirisi", () => {
       "Hafıza okunuyor: context/README.md",
       "Hafıza okunuyor: veri/hafiza/konu-gecmisi.json",
       "Hafıza okunuyor: veri/onay-listesi.json",
+    ]);
+  });
+
+  it("şefin kararı (ajans karar) olay akışına ajan_mesaji + veri.karar olarak yazılır; başarılı yanıtı ayrıca yazılmaz", () => {
+    expect(kabukSozcukleri(`ajans karar 2026-12-03-1 geri-gonder "Sahne 2 \\"gerçek\\" görüntü istiyor" --kime 'senaryo'`)).toEqual([
+      "ajans", "karar", "2026-12-03-1", "geri-gonder", 'Sahne 2 "gerçek" görüntü istiyor', "--kime", "senaryo",
+    ]);
+    const c = new AkisCevirici();
+    const sonuc = [
+      { type: "assistant", message: { content: [{ type: "tool_use", id: "k1", name: "Bash", input: { command: 'ajans karar 2026-12-03-1 talep-kabul "Konu tek bakışta gösterilemiyor." --kimden senaryo --kime konu', description: "Karar" } }] } },
+      { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "k1", content: '{"tamam":true,"karar":{}}' }] } },
+      { type: "assistant", message: { content: [{ type: "tool_use", id: "k2", name: "Bash", input: { command: "ajans karar 2026-12-03-1 bitir 'Talep çözülemedi.'" } }] } },
+    ].flatMap((o) => c.cevir(o));
+    expect(sonuc).toEqual([
+      { tur: "ajan_mesaji", ajan: "orkestrator", mesaj: "Karar (talep-kabul) [senaryo → konu]: Konu tek bakışta gösterilemiyor.", veri: { calistirma_id: "2026-12-03-1", karar: "talep-kabul", kimden: "senaryo", kime: "konu" } },
+      { tur: "ajan_mesaji", ajan: "orkestrator", mesaj: "Karar (bitir): Talep çözülemedi.", veri: { calistirma_id: "2026-12-03-1", karar: "bitir" } },
     ]);
   });
 

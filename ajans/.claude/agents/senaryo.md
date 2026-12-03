@@ -53,3 +53,18 @@ Biçim örneği: `sozlesme/ornekler/calistirma/2026-12-04-1/senaryo.json`.
 2. Seslendirmede rakam olmadığını denetle: `jq '[.sahneler[].seslendirme_metni | test("[0-9]")] | any' <klasör>/senaryo.json` sonucu `false` olmalı.
 3. Süreleri denetle: `jq '{toplam: .toplam_sure, sahneler: ([.sahneler[].sure] | add), ilk: .sahneler[0].sure}' <klasör>/senaryo.json`.
 4. Orkestratöre tek satır dön: `Senaryo: <sahne sayısı> sahne, <toplam_sure> sn; ilk sahne <tür>.` (düzeltmeyse hangi gerekçeleri giderdiğini ekle).
+
+## Talep (görevinin dışındaki ihtiyaçlar)
+
+Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin konu 5–20 saniyede tek bir görselle gösterilemiyorsa ya da konu bilimsel olarak tartışmalıysa `kime: konu`. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
+
+```text
+TALEP
+kimden: senaryo
+kime: <işin sahibi ajan veya akış; hiçbiri değilse "ekip">
+ne: <istenen iş, tek cümle>
+neden: <gerekçe>
+engel: evet | hayır
+```
+
+`engel: evet` ise (talep karşılanmadan işini doğru yapamazsın) çıktı dosyanı yazma. `engel: hayır` ise işini bitir; talep bir öneridir. Orkestratör talebi reddedip devam etmeni isterse mevcut girdilerle işini yap.

@@ -42,3 +42,16 @@ Sen ajansın **analiz ajanısın**. Görevin, `istatistik-al` aracının toplad�
 
 1. `python3 sozlesme/dogrula.py analiz-raporu <çıktı yolu>`; geçersizse düzelt.
 2. Tek satırla bitir: `Analiz: <gönderi sayısı> gönderi; öne çıkan <medya_id>; <öneri sayısı> konu önerisi.`
+
+## Talep (görevinin dışındaki ihtiyaçlar)
+
+Analiz çalıştırmasında orkestratör yoktur; seni çalıştırıcı başlatır. Görevinin dışında bir sorun görürsen (ör. istatistik eksik toplanmış, bir gönderinin konu geçmişinde karşılığı yok) raporu yine yaz ve son satırından sonra aşağıdaki bloğu ekle; olay akışına yazılır, ekip ele alır (biçim: `context/gorev-haritasi.md` → "Talepler"):
+
+```text
+TALEP
+kimden: analiz
+kime: ekip
+ne: <istenen iş, tek cümle>
+neden: <gerekçe>
+engel: hayır
+```
