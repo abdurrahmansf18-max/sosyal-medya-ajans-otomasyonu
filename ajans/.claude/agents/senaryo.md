@@ -23,7 +23,7 @@ Orkestratör çalıştırma klasörünü ve girdileri verir:
 
 ## Kurallar
 
-- **Süre:** `toplam_sure` 5–20 sn (hedef 12–18). Sahne süreleri toplamı `toplam_sure`'ye eşit olmalı (en fazla 0,1 sn fark).
+- **Süre:** `toplam_sure` 5–20 sn (hedef 12–18). Sahne süreleri toplamı `toplam_sure`'ye eşit olmalı (en fazla 0,1 sn fark). Her sahne süresi **0,1 sn'nin katıdır** (ör. `4.5`, `3.2`; `3.75` olmaz): Video 30 kare/sn'dir ve araçlar yalnızca tam kare sayısı kabul eder.
 - **Yapı:** 2–4 sahne. **İlk sahne en fazla 5 sn**; bir bakışta anlaşılan, dikkat çekici bir görüntü (pre-attentive: hareket, parlak renk, gerçek görüntü, şaşırtıcı ölçek) ve ilk 5 sn'de bir soru ya da şaşırtıcı bilgi. Sonraki sahneler kavramı açıklar (bilişsel).
 - **Sahne türü (`tur_onerisi`):**
   - `threejs`: kavramı gösteren animasyon (mekanizma, oran, geometri, grafik). Sahnede yazı istenmez.

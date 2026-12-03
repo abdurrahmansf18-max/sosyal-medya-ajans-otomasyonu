@@ -9,7 +9,7 @@
 
 ## Video ve senaryo
 
-- Toplam süre **5–20 sn** (hedef 12–18 sn). Sahne süreleri toplamı `toplam_sure`'ye eşittir.
+- Toplam süre **5–20 sn** (hedef 12–18 sn). Sahne süreleri toplamı `toplam_sure`'ye eşittir. Sahne süreleri 0,1 sn'nin katıdır (30 kare/sn'de tam kare).
 - **İlk sahne en fazla 5 sn** ve bir bakışta anlaşılan, dikkat çekici bir görseldir (pre-attentive: hareket, parlak renk, gerçek görüntü, şaşırtıcı ölçek). İlk 5 sn'de bir soru veya şaşırtıcı bilgi verilir. Sonraki sahneler açıklar (bilişsel).
 - 2–4 sahne. Sahne türleri:
   - `threejs`: kavramı gösteren animasyon (mekanizma, oran, geometri, grafik). Sahnede **yazı yoktur**; Türkçe yazılar kurguda eklenir.
