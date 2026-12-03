@@ -1,6 +1,6 @@
 # B4 görsel üretimi araştırması
 
-Doğrulama tarihi: 2 Aralık 2026. Bu rapor API seçimini ve liderin ölçmesi gereken bellek
+Doğrulama tarihi: 3 Aralık 2026 (Cloudflare model kartı, fiyat, BFL şartları ve model lisansları). Bu rapor API seçimini ve liderin ölçmesi gereken bellek
 riskini açıklar. Ücretli hesap/servis kullanılmadı; ağır model indirilmedi veya çalıştırılmadı.
 
 ## Cloudflare Workers AI — uygulanan uzak yol
@@ -10,7 +10,9 @@ yanıtı, en çok 2048 karakter istem ve varsayılan dört/en çok sekiz adım t
 Genişlik/yükseklik parametreleri belgelenmiyor; doğal 9:16 üretim desteği doğrulanmış sayılmaz.
 Servis merkez kırpması ve oranı koruyan ölçeklemeyle tam 1080×1920 PNG üretir.
 Kenar içeriği kaybolabilir. Bu bulgu T4'ün çıktı boyutu kısmını çözer; gerçek kadraj/kalite
-incelemesi Cloudflare kimlik bilgileri olmadan engellidir.
+incelemesi 2 Aralık gerçek üretimiyle tamamlandı: 3,329 sn, 1080×1920 PNG,
+1.700.136 bayt; mekanik eklem/dişli görünür, okunabilir yazı yok. 3 Aralıkta aynı dosyanın
+SHA-256 ve metadata bütünlüğü yeniden doğrulandı; yeni API çağrısı yapılmadı.
 [Resmî model/API sayfası](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/).
 
 [Ücretsiz plan](https://developers.cloudflare.com/workers-ai/platform/pricing/) günlük
@@ -19,6 +21,11 @@ incelemesi Cloudflare kimlik bilgileri olmadan engellidir.
 1024²/dört adım varsayımıyla yaklaşık 57,6 Neuron, yani yaklaşık 173 görsel/gün hesaplanabilir;
 bu ölçülmüş bir kota garantisi değildir, diğer hesap kullanımları da kotayı tüketir.
 Servis dört adım kullanır. Workers Free hesabında kalın; ücretli planda kota aşımı ücretlidir.
+Türkiye'de yenilenme 03:00'tır. Ücretsiz sınır Free ve Paid için günlük 10.000 Neuron;
+Free sınırında sonraki istekler hata alır. Paid aşımı 1.000 Neuron için 0,011 USD.
+FLUX fiyatı karo başına 0,0000528 USD + adım başına 0,0001056 USD;
+yukarıdaki varsayım için 0,0006336 USD hesaplanır. Bunlar liste fiyatıdır;
+eski gerçek isteğin doğal boyutu/Neuron tüketimi ve hesap kotası ölçülmedi.
 
 [REST kimlik doğrulaması](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)
 Bearer token ve hesap kimliği kullanır. Hesaba sınırlı Workers AI token şablonu tercih edilir;
@@ -30,9 +37,39 @@ elle oluşturulan token için resmî belge Workers AI Read/Edit ister.
 SDXL ilk aday olarak incelendi; [resmî sayfasında](https://developers.cloudflare.com/workers-ai/models/stable-diffusion-xl-base-1.0/)
 20 Kasım 2026 itibarıyla kullanım dışı olduğu görüldü. Bu nedenle varsayılan yapılmadı.
 FLUX.1-schnell'in [resmî model kartı](https://huggingface.co/black-forest-labs/FLUX.1-schnell)
-Apache-2.0 lisanslıdır; eğitim projesinde kullanım uygundur, lisans/NOTICE ve
-[Cloudflare koşulları](https://www.cloudflare.com/service-specific-terms-application-services/#workers-ai)
-ayrıca geçerlidir. Lisans, çıktının telif veya içerik kalitesi garantisi değildir.
+Apache-2.0 lisanslıdır; model kartı kişisel, bilimsel ve ticari kullanıma izin verir.
+Modeli dağıtırken lisans/NOTICE yükümlülükleri korunur. Bu lisans, barındırılan hizmetin
+koşullarını veya üçüncü kişilerin içerik haklarını ortadan kaldırmaz.
+
+### Hizmet şartları ve BFL — 3 Aralık 2026
+
+[Cloudflare model kartının](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/)
+Terms and License bağlantısı [BFL Website and FLUX Terms of Service](https://bfl.ai/legal/terms-of-service)
+sayfasına gider. BFL §1.2 içerik üzerinde mülkiyet iddia etmez, kullanımı şartlara ve
+hukuka bağlar; gerekli hak/izinleri ve gerçek kişilerin rızasını kullanıcı sağlamalıdır.
+§1.3(e) izin verilen Output kullanımını ticari istisna kapsamında tutar; bu, hizmeti sınırsız
+yeniden satma izni değildir. §1.3(n) çıktıyla başka AI modellerini eğitme/distill/fine-tune
+etmeyi, §1.3(p) korunan köken/işaret bilgisini izinsiz kaldırmayı yasaklar.
+
+[BFL Usage Policy](https://bfl.ai/legal/usage-policy) (4 Ağustos 2026 revizyonu)
+izinsiz mahrem içerik, çocuk istismarı, aldatıcı/dezenformasyon içeriği, siyasi kampanya,
+taciz, hak ihlali, askerî/gözetim/kolluk kullanımı ve olumsuz hukuki sonuç doğuran tam
+otomatik kararlar için kısıtlamalar getirir; C2PA/filigran/köken sinyallerine müdahaleyi de yasaklar.
+Ticari kullanım, bu içerik ve hizmet kısıtlamalarına uymalıdır.
+
+Eski Application Services bağlantısı yerine ilgili
+[Cloudflare Developer Platform — Workers AI/AI Gateway şartları](https://www.cloudflare.com/service-specific-terms-developer-platform/#developer-platform-terms)
+kontrol edildi (§1–3): girdi/çıktı Customer Content'tir, kullanıcı mevcut haklarını korur;
+aksi kararlaştırılmadıkça generative AI eğitimi için kullanılmaz. Üçüncü taraf modelin
+standart şartları ve kabul edilebilir kullanım politikaları ayrıca uygulanabilir;
+ihlal hizmetin askıya alınmasına yol açabilir. BFL'nin kendi hizmetindeki veri işleme
+hükümlerinden Cloudflare akışının aynı şekilde işlediği sonucu çıkarılmadı.
+Model lisansı, barındırma sözleşmesi ve ücret tarifesi ayrı belgelerdir;
+çıktının telif/uygunluk garantisi değildir. Eksik aktarılan lider cümlesine yeni kabul maddesi eklenmedi.
+
+Model kartındaki bazı örneklerde seed bulunsa da girdi Parameters bölümü prompt/steps
+tanımlar. Tarihsel gerçek HTTP 400 ve sonrasındaki başarılı düzeltme korunmuştur;
+uygulama payload'ı yalnız prompt/steps, tohum yerel moda özgüdür.
 
 ## Z-Image-Turbo — uygulanan isteğe bağlı yerel yol
 
@@ -43,7 +80,7 @@ bahseder; RTX 4060 Laptop 8 GB için süre/bellek başarısı bu kaynaktan çık
 Yerel kurulum checkpoint revizyonunu `8baca7f` ile sabitler; aynı model/paket/GPU ortamında
 tekrarlanabilir tohum amaçlanır. Gerçek hash eşitliği lider tarafından doğrulanmalıdır.
 
-Resmî depoda [transformer](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/tree/main/transformer)
+2 Aralık dosya listesi kaydında [transformer](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/tree/main/transformer)
 24,6 GB, [metin kodlayıcı](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/tree/main/text_encoder)
 8,05 GB, [VAE](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo/tree/main/vae) 168 MB'dir.
 Bunlar indirme/depolama boyutlarıdır, doğrudan VRAM gereksinimi değildir.

@@ -1,6 +1,6 @@
 # B4 teslim ve test raporu
 
-Tarih: 2 Aralık 2026. Dal: `issue-14-gorsel-uret`. Commit/push/merge/PR oluşturulmadı.
+Tarihsel ilk rapor: 2 Aralık 2026. Dal: `issue-14-gorsel-uret`. İlk teslim daha sonra `b48d829` olarak commit edildi ve push yapıldı. Bu denetim turunda commit/push/PR yapılmadı; 3 Aralık sonuçları aşağıdadır.
 Issue #14 gövdesi ve altı güncel yorum okundu. `AGENTS.md`, `CLAUDE.md`, ortak sözleşme,
 şemalar/örnekler, seslendir uygulaması ve PR şablonu incelendi.
 Başlangıç commit'i `6cbcb22`; çalışma sırasında uzak main `efec431` oldu. GitHub karşılaştırması
@@ -135,7 +135,7 @@ Toplam: 17 geliştirici kabul maddesi geçti; 3 lider doğrulaması bekliyor.
 
 ## 2 Aralık 2026 — gerçek uzak test ve düzeltme
 
-Kimlikler yerel `.env` dosyasına eklendikten sonra ilk gerçek istek HTTP 400 ile bitti. FLUX.1-schnell'in resmi girdi şemasına (https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/) uygun olarak uzak istekte yalnızca `prompt` ve `steps` bırakıldı; `seed` yerel moda özgü. Mock testi de yalnızca bu iki alanı kabul edecek şekilde güncellendi. Docker test imajı yeniden oluşturuldu ve ağ kapalı olarak 56 test geçti (1.47 sn, 1 aynı deprecation uyarısı). Gerçek smoke testi yeniden çalıştırıldı: HTTP 200 sağlık, HTTP 202 iş, `tamamlandi`, `REAL_TEST_EXIT=0`; 422 ve 404 kontrolleri de geçti. Üretim süresi 3.329 sn; 1080×1920 PNG, 1.700.136 bayt. SHA-256: `455db302998e3b7cae85842aed8102d6a45d401c469e4a86f820f4e3a9d8b71f`. Çıktı: `veri/calistirmalar/2026-12-04-1/sahneler/sahne-3-uzak.png`; yanındaki `.png.json` ve `veri/b4-kanit/uzak-is-durumu.json` ortak doğrulamada çıkış 0. Görsel incelendi: dişli ve mekanik robot eklemiyle uyumlu, okunabilir metin yok. İlk başarısız deneme tarihsel kayıttır; sonraki gerçek test başarılıdır. Docker servisi durduruldu. Model/GPU imajı indirilmedi; commit/push/PR yapılmadı.
+Kimlikler yerel `.env` dosyasına eklendikten sonra ilk gerçek istek HTTP 400 ile bitti. FLUX.1-schnell'in resmi girdi şemasına (https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/) uygun olarak uzak istekte yalnızca `prompt` ve `steps` bırakıldı; `seed` yerel moda özgü. Mock testi de yalnızca bu iki alanı kabul edecek şekilde güncellendi. Docker test imajı yeniden oluşturuldu ve ağ kapalı olarak 56 test geçti (1.47 sn, 1 aynı deprecation uyarısı). Gerçek smoke testi yeniden çalıştırıldı: HTTP 200 sağlık, HTTP 202 iş, `tamamlandi`, `REAL_TEST_EXIT=0`; 422 ve 404 kontrolleri de geçti. Üretim süresi 3.329 sn; 1080×1920 PNG, 1.700.136 bayt. SHA-256: `455db302998e3b7cae85842aed8102d6a45d401c469e4a86f820f4e3a9d8b71f`. Çıktı: `veri/calistirmalar/2026-12-04-1/sahneler/sahne-3-uzak.png`; yanındaki `.png.json` ve `veri/b4-kanit/uzak-is-durumu.json` ortak doğrulamada çıkış 0. Görsel incelendi: dişli ve mekanik robot eklemiyle uyumlu, okunabilir metin yok. İlk başarısız deneme tarihsel kayıttır; sonraki gerçek test başarılıdır. Docker servisi durduruldu. Model/GPU imajı indirilmedi. Bu test kaydından sonra ilk teslim `b48d829` olarak commit edildi ve push yapıldı; PR açılmadı.
 PR teslimi kullanıcının talimatı gereği henüz yapılmadı.
 
 ## Ağ ve depolama
@@ -152,10 +152,62 @@ Katmanlar ortak olduğundan toplanmamalıdır. Ölçüm anında `docker system d
 245,4 MB, build cache için 251,8 MB bildirdi; bunlar da ortak depolama içerebilir.
 Adlandırılmış model birimi boştu (0 B). Diskteki fiziksel Docker sanal disk artışı ölçülmedi.
 
-## Git fark özeti
+## İlk teslim öncesi tarihsel Git fark özeti
 
 24 dosya: 1 mevcut Compose dosyası değişti, 23 yeni kaynak/test/yapılandırma/doküman eklendi.
 Dosyalar stage edilmediğinden `git diff --stat main` yalnızca mevcut Compose farkını gösterir:
 `1 file changed, 27 insertions(+), 1 deletion(-)`.
 Yeni dosyalar `git ls-files --others --exclude-standard` ile ayrıca listelendi.
 Kapsam yalnızca `araclar/gorsel-uret/` ve `docs/arastirma/gorsel-uret.md`.
+
+## 3 Aralık 2026 — lider denetimi düzeltmeleri
+
+İlk teslim `b48d829` olarak commit edildi ve origin'e push yapıldı. Yukarıdaki commit
+öncesi dosya sayıları tarihsel kayıttır. Bu tur commit/push/PR yapılmadı.
+Güncel main `d4c153cde05497d83d02c24f491eb4729bddd0c0` ile ayrıca doğrulandı.
+
+Başlangıçta eski paket Docker 2 CPU/ağsız ortamda **56 passed (1,54 sn)**.
+Yeni gerçek HTTP regresyonuyla **57 passed (2,27 sn)**; main sözleşmesiyle de
+**57 passed (2,27 sn)**. Bir Starlette/AnyIO deprecation uyarısı var.
+Yeni test üç gerçek HTTP işinden sonra bütün dosya ve dizinleri kontrol eder:
+sahte başarı, eksik Cloudflare anahtarı hatası, yeniden sahte başarı. Servis yalnız
+beklenen PNG/JSON yazar; `b4-kanit` veya başka kanıt dizini oluşturmaz.
+
+Kök Compose + GPU override build context düzeltildi. Normalize assertionlar hem dalda
+hem main arşiv kopyasında geçti: mevcut tek servis, aynı orkestratör ağı, aynı fiziksel
+model birimi, doğru GPU Dockerfile, /app, UID/GID ve readonly mount'lar; port 8103:8000,
+kurgu çakışması yok. Ağır GPU build/yerel model indirme yapılmadı.
+
+Yeni bağımsız sahte HTTP smoke: sağlık 200, iş 202→tamamlandi, 422/404 doğru;
+1080×1920 PNG, 0,025 sn; örnek ve çıktı SHA-256 eşit
+(`66245172d82340cd50a2b6561ea42f95a4504cedbed7ed6ad833b0510253c5d4`).
+İlk smoke servis hazır olmadan bağlantı reddi aldı; başarısız log silinmedi.
+Sağlık 200 kontrolünden sonra sonraki deneme geçti.
+
+Önceki gerçek uzak PNG tekrar doğrulandı: **1.700.136 B, PNG 1080×1920, 9:16**;
+SHA-256 `455db302998e3b7cae85842aed8102d6a45d401c469e4a86f820f4e3a9d8b71f`.
+Üretim **3,329 sn** önceki gerçek isteğe aittir. Yeni API çağrısı/retry yapılmadı.
+Özgün dosyalar aynen korunarak PR kopyası
+`veri/b4-kanit/lider-denetimi/uzak-pr/sahneler/sahne-3.png[.json]` hazırlandı.
+JSON'da yalnız `dosya` alanı uyarlandı; özgün JSON ayrıca `ozgun/` altında korunur.
+`-uzak` adı smoke betiğinin sahte çıktıyı koruma seçimidir; geçmiş tamamlanan iş
+kaydı ve metadata eşleşir. Ayrı başarılı istek gövdesi kaydı bulunmadı.
+
+Görsel gerçekten incelendi: mekanik eklem ve dişli; okunabilir metin/belirgin filigran
+görülmedi, görünür gerilme yok. Üretim app kodu/payload değişmedi; önceki kabul geçerli.
+Yeni metadata ve iş kayıtları ortak şemayla geçerli; argümansız doğrulama dal/main çıkış 0.
+Tarihsel HTTP 400, seed çıkarılması ve sonraki gerçek başarı yukarıda korunmuştur.
+
+Yeni kanıtlar ignored `veri/b4-kanit/lider-denetimi/` altında; sahte çıktı ayrı
+`veri/calistirmalar/2026-12-03-94/` dizinindedir. Eski kanıtlara yazılmadı.
+Komutlar, ayrıntılı bulgu matrisi, değişen dosyalar ve **Closes #14** içeren PR taslağı
+[LIDER-DENETIMI.md](LIDER-DENETIMI.md) içindedir. Araştırma 3 Aralık resmî kaynaklarıyla
+yenilendi; model lisansı, Cloudflare/BFL şartları ve kota/fiyat ayrı açıklandı.
+**L1 kurulumun lider tarafından uygulanması, L2/T10 yerel OOM/süre/bellek, L3 aynı
+tohumla iki gerçek yerel üretim açık kalır.**
+
+Son güçlendirilmiş paket: dalda **57/57, 2,33 sn**; main sözleşmesiyle **57/57,
+2,26 sn**. Son Compose assertionları da iki ortamda geçti. Yedi özgün/yeni çıktı/API
+kanıtı main resmî doğrulayıcısında ayrı ayrı çıkış 0 (`kanit-semalari.txt`).
+Kapsam/sır kontrolü: 9 değişen/yeni dosya, sır eşleşmesi 0, korunan yol değişimi 0;
+`git diff --check` çıkış 0. Ayrıntı `git-denetimi.json`.

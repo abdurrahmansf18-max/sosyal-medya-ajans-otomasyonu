@@ -1,6 +1,8 @@
 # gorsel-uret — B4
 
 Python/FastAPI servisi; ortak API ve dosya biçimleri `sozlesme/` tarafından belirlenir.
+İlk teslim `b48d829` commit'iyle push edildi. 3 Aralık lider denetimi düzeltmeleri
+henüz commit/push edilmedi; PR açılmadı. Sonuçlar [LIDER-DENETIMI.md](LIDER-DENETIMI.md) içinde.
 Konteyner çalışma dizini `/app`, portu `8000`, ana bilgisayar adresi varsayılan
 `http://127.0.0.1:8103` olur. Komutlar aksi belirtilmedikçe depo kökünde Bash/WSL içindir.
 Windows PowerShell'de ortam değişkenini `$env:AYARLAR_DOSYASI="/app/veri/ayarlar.test.json"`
@@ -15,11 +17,11 @@ Anahtarlar zaten kök `.env.example` dosyasında tanımlıdır.
 
 ```bash
 export AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml up -d --build --wait gorsel-uret
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python - < araclar/gorsel-uret/tests/smoke.py
+docker compose -f docker-compose.yml up -d --build --wait gorsel-uret
+docker compose -f docker-compose.yml exec -T gorsel-uret python - < araclar/gorsel-uret/tests/smoke.py
 ```
 
-Kök compose dosyası da aynı servisi include eder: `docker compose up gorsel-uret`.
+Kök Compose mevcut servisi include eder. Orkestratör, model hazırlama ve üretimde aynı Compose proje adını kullanın (varsayılan veya hepsinde aynı `-p`). Farklı proje adı ayrı ağ ve model birimi açar.
 
 | Uç nokta | Davranış |
 |---|---|
@@ -76,15 +78,15 @@ Otomatik yeniden deneme yoktur: tekrar çağrı kota harcayabilir.
 
 ```bash
 # .env içindeki değerleri servis ortamına almak için yeniden oluşturun.
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml up -d --force-recreate gorsel-uret
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python - --real < araclar/gorsel-uret/tests/smoke.py
+docker compose -f docker-compose.yml up -d --force-recreate gorsel-uret
+docker compose -f docker-compose.yml exec -T gorsel-uret python - --real < araclar/gorsel-uret/tests/smoke.py
 # Kimlikler eksikse yalnızca eksik anahtar hata kanıtı:
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python - --missing-credentials < araclar/gorsel-uret/tests/smoke.py
+docker compose -f docker-compose.yml exec -T gorsel-uret python - --missing-credentials < araclar/gorsel-uret/tests/smoke.py
 ```
 
 Gerçek test çıktısı `sahneler/sahne-3-uzak.png` olur; sahte kanıt korunur.
 Kimlikler eksikse `--real` çıkış kodu **2** ile engeli bildirir, geçmiş sayılmaz.
-FLUX.1-schnell API girdi şeması yalnızca prompt ve steps kabul eder; tohum yalnızca yerel modda uygulanır. 9:16 çıktı merkez kırpmasıyla sağlanır.
+FLUX.1-schnell için uygulamanın doğrulanmış payload alanları yalnızca prompt ve steps; tohum yalnızca yerel modda uygulanır. 9:16 çıktı merkez kırpmasıyla sağlanır.
 Konu kadrajda merkezde olmalıdır; kenarlardaki içerik kaybolabilir. Özgün içerik kalitesi,
 robot kol eklemi/dişli kutusu uyumu ve okunabilir yazı bulunmaması insan tarafından incelenir.
 Güncel kota, boyut desteği ve lisans kaynakları [araştırma raporunda](../../docs/arastirma/gorsel-uret.md).
@@ -113,19 +115,24 @@ Modelin resmî dosyaları: `Tongyi-MAI/Z-Image-Turbo`; `transformer/` 24,6 GB (3
 Kaynak ve lisans dosyaları korunur. BF16 yükleme ağırlıkların RAM kullanımını yaklaşık yarıya indirir.
 İmaj CUDA tabanı tek başına yaklaşık 4,45 GB sıkıştırılmış katman içerir; toplam kurulum daha büyüktür.
 Model ve HF önbelleği adlandırılmış `gorsel-modeller` birimindedir, depoya girmez.
+Kök Compose ile GPU override **aynı mevcut servisi** genişletir. Ek ağ veya servis yoktur;
+orkestratörün ağı, `/app`, UID/GID, salt okunur ayar/sözleşme mount'ları korunur.
+Model hazırlama ve üretimde aynı proje adıyla fiziksel `<proje>_gorsel-modeller` birimi
+`/modeller` olarak bağlanır. `HF_HOME=/modeller/hf`; checkpoint `/modeller/Z-Image-Turbo`.
+GPU ek dosyası yalnız kök `docker-compose.yml` üzerine uygulanır; tek başına kullanılmaz.
 
 ```bash
 export AYARLAR_DOSYASI=/app/veri/ayarlar.test.json
 # İki dosya birlikte: GPU yalnızca bu ek dosyada istenir.
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml -f araclar/gorsel-uret/compose.gpu.yml build gorsel-uret
+docker compose -f docker-compose.yml -f araclar/gorsel-uret/compose.gpu.yml build gorsel-uret
 # Aşağıdaki 1000:1000 değerini .env içindeki UID:GID ile eşleyin.
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml -f araclar/gorsel-uret/compose.gpu.yml run --rm --no-deps --user 0 --entrypoint sh gorsel-uret -c 'mkdir -p /modeller/Z-Image-Turbo && chown -R 1000:1000 /modeller'
+docker compose -f docker-compose.yml -f araclar/gorsel-uret/compose.gpu.yml run --rm --no-deps --user 0 --entrypoint sh gorsel-uret -c 'mkdir -p /modeller/Z-Image-Turbo && chown -R 1000:1000 /modeller'
 # Bu adım ağır indirme yapar; yalnızca lider çalıştırır. Resmî checkpoint commit'i kullanılır.
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml -f araclar/gorsel-uret/compose.gpu.yml run --rm --no-deps --entrypoint python gorsel-uret -c 'from huggingface_hub import snapshot_download; snapshot_download("Tongyi-MAI/Z-Image-Turbo", revision="8baca7f", local_dir="/modeller/Z-Image-Turbo", allow_patterns=["model_index.json","transformer/*","text_encoder/*","vae/*","tokenizer/*","scheduler/*","LICENSE*","README.md"])'
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml -f araclar/gorsel-uret/compose.gpu.yml up -d --wait gorsel-uret
+docker compose -f docker-compose.yml -f araclar/gorsel-uret/compose.gpu.yml run --rm --no-deps --entrypoint python gorsel-uret -c 'from huggingface_hub import snapshot_download; snapshot_download("Tongyi-MAI/Z-Image-Turbo", revision="8baca7f", local_dir="/modeller/Z-Image-Turbo", allow_patterns=["model_index.json","transformer/*","text_encoder/*","vae/*","tokenizer/*","scheduler/*","LICENSE*","README.md"])'
+docker compose -f docker-compose.yml -f araclar/gorsel-uret/compose.gpu.yml up -d --wait gorsel-uret
 # Resmî sahne-3.json üzerine yalnızca test için mod:yerel koyar, 202 ve sonucu kaydeder:
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml -f araclar/gorsel-uret/compose.gpu.yml exec -T gorsel-uret python - --local < araclar/gorsel-uret/tests/smoke.py
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml logs gorsel-uret
+docker compose -f docker-compose.yml -f araclar/gorsel-uret/compose.gpu.yml exec -T gorsel-uret python - --local < araclar/gorsel-uret/tests/smoke.py
+docker compose -f docker-compose.yml logs gorsel-uret
 ```
 
 Normal kullanım için lider test ayar kopyasında `gorsel_uret.mod=yerel` seçer;
@@ -193,11 +200,11 @@ Deterministik kernel bulunmaması `YEREL_URETIM_HATASI` verebilir; sürüm deği
 docker build --target test -t b4-gorsel-test araclar/gorsel-uret
 docker run --rm --network none --user 1000:1000 -v "$PWD/sozlesme:/app/sozlesme:ro" b4-gorsel-test
 docker run --rm --network none --user 1000:1000 -v "$PWD/sozlesme:/app/sozlesme:ro" b4-gorsel-test python sozlesme/dogrula.py
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python sozlesme/dogrula.py saglik veri/b4-kanit/saglik.json
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python sozlesme/dogrula.py is-baslatildi veri/b4-kanit/is-baslatildi.json
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python sozlesme/dogrula.py is-durumu veri/b4-kanit/is-durumu.json
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml exec -T gorsel-uret python sozlesme/dogrula.py gorsel-sonucu veri/calistirmalar/2026-12-04-1/sahneler/sahne-3.png.json
-docker compose -p b4-gorsel -f araclar/gorsel-uret/compose.yml down
+docker compose -f docker-compose.yml exec -T gorsel-uret python sozlesme/dogrula.py saglik veri/b4-kanit/saglik.json
+docker compose -f docker-compose.yml exec -T gorsel-uret python sozlesme/dogrula.py is-baslatildi veri/b4-kanit/is-baslatildi.json
+docker compose -f docker-compose.yml exec -T gorsel-uret python sozlesme/dogrula.py is-durumu veri/b4-kanit/is-durumu.json
+docker compose -f docker-compose.yml exec -T gorsel-uret python sozlesme/dogrula.py gorsel-sonucu veri/calistirmalar/2026-12-04-1/sahneler/sahne-3.png.json
+docker compose -f docker-compose.yml stop gorsel-uret
 ```
 
 Pytest dış ağı kapalı çalışır. Cloudflare HTTP yanıtları ve yerel pipeline test dublörleriyle
@@ -206,3 +213,36 @@ test `--local` ile ayrıca yapılır. Gerçek sonuçlar ve kabul matrisi [TEST-S
 
 Lisanslar: Z-Image-Turbo ve FLUX.1-schnell Apache-2.0; modellerin lisans/NOTICE koşulları ve
 Cloudflare hizmet şartları geçerlidir. Resmî örnek yer tutucudur; yapay zekâ üretimi diye sunulmaz.
+
+## Lider denetimi — yeniden doğrulama
+
+Varsayılan servis yalnız istenen PNG ve `.png.json` yazar; `b4-kanit` oluşturmaz.
+İş kayıtları bellektedir. Kalıcı kanıtları `tests/smoke.py` ve `tests/uzak_kanit.py`
+gibi açıkça çalıştırılan test betikleri yazar. Tanı için ek üretim seçeneği eklenmedi.
+Yeni HTTP regresyonu boş geçici dizinde gerçek Uvicorn/TCP ile başarı, eksik anahtar
+hatası ve tekrar başarı sonrası bütün dosya listesini kontrol eder; dış ağ kapalıdır.
+
+Eski kanıtları korumak için smoke betiğinde `B4_KANIT_KLASORU` ve
+`B4_CALISTIRMA_KLASORU` ortam değişkenleriyle yeni test dizinleri seçilebilir.
+3 Aralık testi `veri/b4-kanit/lider-denetimi/http` ve
+`veri/calistirmalar/2026-12-03-94` kullandı. Bunlar yalnız test betiğinin seçenekleridir.
+
+```powershell
+& araclar/gorsel-uret/tests/compose_dogrula.ps1
+docker run --rm --network none --cpus 2 --user 1000:1000 -v "${PWD}/sozlesme:/app/sozlesme:ro" b4-gorsel-test
+docker run --rm --network none --user 1000:1000 -v "${PWD}/sozlesme:/app/sozlesme:ro" -v "${PWD}/veri:/app/veri" -v "${PWD}/araclar/gorsel-uret/tests:/denetim:ro" b4-gorsel-test python /denetim/uzak_kanit.py
+```
+
+Son komut mevcut gerçek uzak PNG'yi doğrular, yeni API çağrısı yapmaz. PR paketi
+`veri/b4-kanit/lider-denetimi/uzak-pr/` altında oluşturulur. Hedef varsa betik durur;
+eski kanıtları silmeyin, yeni tekrar için betikte farklı bir hedef seçin.
+PNG baytları aynıdır, kopyanın JSON'unda yalnız `dosya` alanı `sahneler/sahne-3.png`
+olur; özgün JSON `ozgun/` altında aynen korunur. Bu işlem yeni üretim değildir.
+Özgün `-uzak` adı smoke betiğinin gerçek modda sahte `sahne-3.png` dosyasını korumasından
+gelir; geçmiş iş kaydı ve metadata bu adla eşleşir. Ayrı başarılı istek gövdesi kaydı
+bulunmadığından elde olmayan bir istek günlüğü kanıt olarak sunulmaz.
+
+Başlangıç 56/56; yeni HTTP regresyonuyla 57/57. Güncel main sözleşmesiyle 57/57.
+Kök Compose + GPU normalize assertionları hem dalda hem main anlık kopyasında geçer.
+L1 kurulumun lider tarafından bağımsız uygulanması, L2 gerçek yerel OOM/süre/bellek
+(T10), L3 aynı tohumla iki gerçek yerel üretimin hash eşitliği açık kalır.

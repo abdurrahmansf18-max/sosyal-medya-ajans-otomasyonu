@@ -1,8 +1,9 @@
-# compose.yml üzerine yalnızca liderin bilgisayarında eklenir.
+# Depo kökünde docker-compose.yml üzerine yalnızca liderin bilgisayarında eklenir.
+# -f içindeki yollar ilk dosyanın (depo kökü) dizinine göre çözülür.
 services:
   gorsel-uret:
     build:
-      context: .
+      context: ./araclar/gorsel-uret
       dockerfile: Dockerfile.gpu
       target: ""
     environment:

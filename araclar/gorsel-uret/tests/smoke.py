@@ -11,7 +11,7 @@ from PIL import Image
 
 from app.core import atomik_yaz, dogrula, sozlesme
 
-kanit = Path("/app/veri/b4-kanit")
+kanit = Path(os.getenv("B4_KANIT_KLASORU", "/app/veri/b4-kanit"))
 
 
 def kaydet(ad, veri):
@@ -32,6 +32,8 @@ with httpx.Client(base_url="http://localhost:8000", timeout=10) as client:
         print("ENGELLİ: Gerçek uzak üretim için Cloudflare kimlik bilgileri eksik.")
         sys.exit(2)
     req = json.loads((sozlesme() / "ornekler/calistirma/2026-12-04-1/istekler/sahne-3.json").read_text())
+    if os.getenv("B4_CALISTIRMA_KLASORU"):
+        req["calistirma_klasoru"] = os.environ["B4_CALISTIRMA_KLASORU"]
     if real or missing or local:
         req["mod"] = "yerel" if local else "uzak"
         req["cikti_dosyasi"] = "sahneler/sahne-3-yerel.png" if local else "sahneler/sahne-3-uzak.png"
