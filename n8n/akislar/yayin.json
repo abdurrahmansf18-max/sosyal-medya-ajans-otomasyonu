@@ -103,7 +103,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -123,7 +128,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/hazirla/yayin",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -214,7 +224,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/istek-yaz",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -313,7 +328,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -333,7 +353,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/hafiza-esitle",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -354,7 +379,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -409,7 +439,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/defter/adim",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",
@@ -429,7 +464,12 @@
         "method": "POST",
         "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/akis-sonucu",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
         },
         "sendBody": true,
         "specifyBody": "json",

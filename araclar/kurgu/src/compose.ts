@@ -1,0 +1,115 @@
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {AracHatasi,type Istek} from './core.js';
+import {GuvenliDosyalar} from './files.js';
+import {calistir} from './process.js';
+import {girdiBicimi,inputOptions,probe,medyaKontrol,ciktiKontrol} from './media.js';
+import {zamanPlani,metinPlani} from './timeline.js';
+
+export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options:{tani?:boolean}={}){
+  const started=performance.now(),files=new GuvenliDosyalar();
+  const temp=await mkdtemp(join(tmpdir(),'b3-'));
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),Math.min(1800000,Math.max(1000,Number(process.env.KURGU_TIMEOUT_MS)||300000)));
+  const signal=controller.signal;
+  try {
+    if(!r.cikti_dosyasi.endsWith('.mp4'))throw new AracHatasi('KURGU_SINIRI','Çıktı uzantısı .mp4 olmalı.');
+    files.kontrol(r.calistirma_klasoru,r.cikti_dosyasi);
+    if(!r.parcalar.length||r.parcalar.length>32||r.parcalar.reduce((s,p)=>s+p.sure,0)>900)
+      throw new AracHatasi('KURGU_SINIRI','En çok 32 parça ve 900 saniye desteklenir.');
+    const sources:{path:string;format:string;raw:any}[]=[];
+    for(const [i,p] of r.parcalar.entries()){
+      files.kontrol(r.calistirma_klasoru,p.dosya);
+      const format=girdiBicimi(p.dosya,p.tur);
+      const path=join(temp,'girdi-'+i+extname(p.dosya).toLowerCase());
+      await files.snapshot(r.calistirma_klasoru,p.dosya,path);
+      const raw=await probe(path,format,signal);
+      medyaKontrol(raw,p.tur);sources.push({path,format,raw});
+      progress(0.02+0.06*(i+1)/r.parcalar.length);
+    }
+    files.kontrol(r.calistirma_klasoru,r.ses_dosyasi);
+    const audioFormat=girdiBicimi(r.ses_dosyasi,'ses');
+    const sound=join(temp,'ses'+extname(r.ses_dosyasi).toLowerCase());
+    await files.snapshot(r.calistirma_klasoru,r.ses_dosyasi,sound);
+    const audioRaw=await probe(sound,audioFormat,signal),audio=medyaKontrol(audioRaw,'ses');
+    const plan=zamanPlani(r,audio.duration);
+    const events=metinPlani(r,plan.toplam_kare);
+    const layout=await calistir('python3',[fileURLToPath(new URL('../betikler/metin_yerlesimi.py',import.meta.url))],
+      {timeout:5000,signal,input:JSON.stringify(events),kod:'METIN_SINIRI'});
+    const measured:{text:string;font:number;satir:number;genislik:number;y:number}[]=JSON.parse(layout.stdout);
+    const filters:string[]=[],args=['-hide_banner','-v','warning','-nostdin','-filter_complex_threads','1'];
+    for(const [i,p] of r.parcalar.entries()){
+      const src=sources[i];
+      if(p.tur==='gorsel')args.push('-threads','2','-protocol_whitelist','file,pipe','-f','image2',
+        '-pattern_type','none','-loop','1','-framerate','30','-i',src.path);
+      else {
+        // Yalnız nominal parçayı dolduracak döngüler. Solma için yeni döngü açılmaz.
+        const duration=medyaKontrol(src.raw,'video').duration;
+        const loops=Math.max(0,Math.ceil((plan.parcalar[i].kare/30-1e-7)/duration)-1);
+        args.push('-threads','2',...inputOptions(src.format),'-stream_loop',String(loops),'-i',src.path);
+      }
+      const n=plan.parcalar[i].islenen_kare;
+      let filter="setpts=PTS-STARTPTS,fps=30,"+
+        (p.tur==='video'?'tpad=stop_mode=clone:stop=-1,':'')+
+        "scale=w='max(2,trunc(iw*if(gt(sar,0),sar,1)/2)*2)':h=ih,setsar=1,"+
+        'scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,'+
+        'crop=1080:1920,setsar=1,trim=end_frame='+n;
+      if(p.efekt==='yakinlastir')filter+=',scale=2160:3840:flags=lanczos,'+
+        "zoompan=z='1+0.12*min(on,"+(n-1)+")/"+Math.max(n-1,1)+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30";
+      filters.push('['+i+':v:0]'+filter+',format=yuv420p,settb=1/30,setpts=N[v'+i+']');
+    }
+    args.push('-threads','2',...inputOptions(audioFormat),'-i',sound);
+    let current='v0';
+    for(let i=1;i<sources.length;i++){
+      const fade=plan.parcalar[i-1].gecis_kare,label='mix'+i;
+      const prefix='['+current+'][v'+i+']';
+      if(fade)filters.push(prefix+'xfade=transition=fade:duration='+(fade/30)+':offset='+
+        (plan.parcalar[i].baslangic_kare/30)+',settb=1/30,setpts=N['+label+']');
+      else filters.push(prefix+'concat=n=2:v=1:a=0,settb=1/30,setpts=N['+label+']');
+      current=label;
+    }
+    let overlay='trim=end_frame='+plan.toplam_kare+',settb=1/30,setpts=N,format=yuv420p';
+    for(const [i,event] of events.entries()){
+      const textPath=join(temp,'metin-'+i+'.txt');
+      await writeFile(textPath,measured[i].text,'utf8');
+      // Metin data-only dosyadadır. Kullanıcı metni filtre veya shell içinde yer almaz.
+      overlay+=",drawtext=fontfile=/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf:textfile="+textPath+
+        ":expansion=none:fontsize="+measured[i].font+":fontcolor=white:box=1:boxcolor=black@0.78:boxborderw=18"+
+        ":line_spacing=8:x=(w-text_w)/2:y="+measured[i].y+
+        ":enable='gte(n,"+event.ilk+")*lt(n,"+event.son+")'";
+    }
+    filters.push('['+current+']'+overlay+'[out]');
+    const graph=filters.join(';\n');
+    const graphPath=join(temp,'filtre.txt');
+    await writeFile(graphPath,graph);
+    const output=join(temp,'son-video.mp4');
+    args.push('-filter_complex_script',graphPath,'-map','[out]','-map',sources.length+':a:0',
+      '-r','30','-fps_mode','cfr','-c:v','libx264',
+      '-preset','veryfast','-crf','20','-threads','4','-pix_fmt','yuv420p',
+      '-c:a','aac','-b:a','192k','-ar','48000','-ac',String(Math.min(2,audio.stream.channels)),
+      '-map_metadata','-1','-movflags','+faststart','-video_track_timescale','15360',
+      '-fs','314572801','-progress','pipe:1','-stats_period','0.2','-nostats','-y',output);
+    progress(0.12);
+    const ff=await calistir(process.env.FFMPEG_BIN??'ffmpeg',args,{
+      timeout:Math.min(1800000,Math.max(1,Number(process.env.FFMPEG_TIMEOUT_MS)||300000)),signal,
+      progress:line=>{
+        const m=line.match(/^out_time_us=(\d+)$/);
+        if(m)progress(Math.min(0.92,0.12+0.8*Number(m[1])/1000000/plan.sure));
+      }
+    });
+    progress(0.94);
+    const checked=await ciktiKontrol(output,plan.toplam_kare,audio.duration,signal);
+    checked.result.dosya=r.cikti_dosyasi;
+    // Kalıcı kanıt yazılmaz. Yalnız açık test çağrısı sınırlı plan/metaveriyi bellekte alır.
+    const diagnostic=options.tani?{plan,events:events.map((e,i)=>({...e,...measured[i]})),graph,
+      ffprobe:checked.raw,faststart:checked.boxes}:undefined;
+    return {output,result:checked.result,diagnostic,files,temp,cleanup:async()=>{
+      clearTimeout(timer);await files.kapat();await rm(temp,{recursive:true,force:true});
+    },started};
+  }catch(e:any){
+    clearTimeout(timer);await files.kapat();await rm(temp,{recursive:true,force:true});
+    throw e;
+  }
+}

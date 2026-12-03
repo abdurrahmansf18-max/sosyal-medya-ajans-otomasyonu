@@ -1,0 +1,11 @@
+# Yalnızca lider tarafından açıkça build edilir; varsayılan/test imajına dahil değildir.
+FROM pytorch/pytorch:2.9.1-cuda12.8-cudnn9-runtime
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/gorsel-uret \
+    HF_HOME=/modeller/hf CUBLAS_WORKSPACE_CONFIG=:4096:8
+WORKDIR /opt/gorsel-uret
+COPY requirements.txt requirements-gpu.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-gpu.txt
+COPY app ./app
+WORKDIR /app
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

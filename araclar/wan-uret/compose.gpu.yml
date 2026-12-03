@@ -1,0 +1,23 @@
+# Depo kökünde: docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml
+# -f yolları ilk Compose dosyasının (depo kökü) dizinine göredir.
+services:
+  wan-uret:
+    build:
+      context: ./araclar/wan-uret
+      dockerfile: Dockerfile.gpu
+      target: ""
+    environment:
+      # 8 GB ekran kartında ilk adım, parçalanmış (ayrılmış ama boş) bellek yüzünden CUDA OOM veriyordu;
+      # genişleyebilen bölütlerle tepe 5,7 GB'de kalır (lider denemesi, 2026-12-03).
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+      # 1 MB'tan büyük bloklar mmap ile alınır ve serbest kalınca sisteme döner; aksi hâlde iş bittikten
+      # sonra da süreç ~10–14 GB RAM tutuyor ve Wan ile görsel üretimi aynı 30 GB'lık makinede sığmıyor.
+      MALLOC_MMAP_THRESHOLD_: "1048576"
+      MALLOC_TRIM_THRESHOLD_: "1048576"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
