@@ -18,7 +18,6 @@ services:
     tmpfs:
       - /tmp:size=2g,mode=1777
     shm_size: 128mb
-    cpus: 8
     mem_limit: 4g
     pids_limit: 256
     cap_drop: [ALL]

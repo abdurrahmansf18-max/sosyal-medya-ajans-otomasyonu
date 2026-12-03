@@ -1,4 +1,4 @@
-import {mkdtemp,mkdir,writeFile,rm,copyFile} from 'node:fs/promises';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -8,10 +8,9 @@ import {calistir} from './process.js';
 import {girdiBicimi,inputOptions,probe,medyaKontrol,ciktiKontrol} from './media.js';
 import {zamanPlani,metinPlani} from './timeline.js';
 
-export async function kurgu(r:Istek,id:string,progress:(n:number)=>void){
+export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options:{tani?:boolean}={}){
   const started=performance.now(),files=new GuvenliDosyalar();
   const temp=await mkdtemp(join(tmpdir(),'b3-'));
-  const evidence=join('veri/b3-kanit',id);
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),Math.min(1800000,Math.max(1000,Number(process.env.KURGU_TIMEOUT_MS)||300000)));
   const signal=controller.signal;
@@ -20,7 +19,6 @@ export async function kurgu(r:Istek,id:string,progress:(n:number)=>void){
     files.kontrol(r.calistirma_klasoru,r.cikti_dosyasi);
     if(!r.parcalar.length||r.parcalar.length>32||r.parcalar.reduce((s,p)=>s+p.sure,0)>900)
       throw new AracHatasi('KURGU_SINIRI','En çok 32 parça ve 900 saniye desteklenir.');
-    await mkdir(evidence,{recursive:true});
     const sources:{path:string;format:string;raw:any}[]=[];
     for(const [i,p] of r.parcalar.entries()){
       files.kontrol(r.calistirma_klasoru,p.dosya);
@@ -46,9 +44,16 @@ export async function kurgu(r:Istek,id:string,progress:(n:number)=>void){
       const src=sources[i];
       if(p.tur==='gorsel')args.push('-threads','2','-protocol_whitelist','file,pipe','-f','image2',
         '-pattern_type','none','-loop','1','-framerate','30','-i',src.path);
-      else args.push('-threads','2',...inputOptions(src.format),'-stream_loop','-1','-i',src.path);
+      else {
+        // Yalnız nominal parçayı dolduracak döngüler. Solma için yeni döngü açılmaz.
+        const duration=medyaKontrol(src.raw,'video').duration;
+        const loops=Math.max(0,Math.ceil((plan.parcalar[i].kare/30-1e-7)/duration)-1);
+        args.push('-threads','2',...inputOptions(src.format),'-stream_loop',String(loops),'-i',src.path);
+      }
       const n=plan.parcalar[i].islenen_kare;
-      let filter="setpts=PTS-STARTPTS,fps=30,scale=w='max(2,trunc(iw*if(gt(sar,0),sar,1)/2)*2)':h=ih,setsar=1,"+
+      let filter="setpts=PTS-STARTPTS,fps=30,"+
+        (p.tur==='video'?'tpad=stop_mode=clone:stop=-1,':'')+
+        "scale=w='max(2,trunc(iw*if(gt(sar,0),sar,1)/2)*2)':h=ih,setsar=1,"+
         'scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,'+
         'crop=1080:1920,setsar=1,trim=end_frame='+n;
       if(p.efekt==='yakinlastir')filter+=',scale=2160:3840:flags=lanczos,'+
@@ -86,10 +91,6 @@ export async function kurgu(r:Istek,id:string,progress:(n:number)=>void){
       '-c:a','aac','-b:a','192k','-ar','48000','-ac',String(Math.min(2,audio.stream.channels)),
       '-map_metadata','-1','-movflags','+faststart','-video_track_timescale','15360',
       '-fs','314572801','-progress','pipe:1','-stats_period','0.2','-nostats','-y',output);
-    await writeFile(join(evidence,'zaman-plani.json'),JSON.stringify(plan,null,2));
-    await writeFile(join(evidence,'metin-plani.json'),JSON.stringify(events.map((e,i)=>({...e,...measured[i]})),null,2));
-    await writeFile(join(evidence,'girdiler.json'),JSON.stringify({sources:sources.map(s=>s.raw),audio:audioRaw},null,2));
-    await writeFile(join(evidence,'filtre.txt'),graph);
     progress(0.12);
     const ff=await calistir(process.env.FFMPEG_BIN??'ffmpeg',args,{
       timeout:Math.min(1800000,Math.max(1,Number(process.env.FFMPEG_TIMEOUT_MS)||300000)),signal,
@@ -98,24 +99,16 @@ export async function kurgu(r:Istek,id:string,progress:(n:number)=>void){
         if(m)progress(Math.min(0.92,0.12+0.8*Number(m[1])/1000000/plan.sure));
       }
     });
-    await writeFile(join(evidence,'ffmpeg.log'),ff.stderr);
     progress(0.94);
     const checked=await ciktiKontrol(output,plan.toplam_kare,audio.duration,signal);
     checked.result.dosya=r.cikti_dosyasi;
-    await writeFile(join(evidence,'ffprobe.json'),JSON.stringify(checked.raw,null,2));
-    await writeFile(join(evidence,'faststart.json'),JSON.stringify(checked.boxes,null,2));
-    await writeFile(join(evidence,'cfr.json'),JSON.stringify({kare:checked.pts.length,ilk:checked.pts[0],son:checked.pts.at(-1),fps:30}));
-    return {output,result:checked.result,evidence,files,temp,cleanup:async()=>{
+    // Kalıcı kanıt yazılmaz. Yalnız açık test çağrısı sınırlı plan/metaveriyi bellekte alır.
+    const diagnostic=options.tani?{plan,events:events.map((e,i)=>({...e,...measured[i]})),graph,
+      ffprobe:checked.raw,faststart:checked.boxes}:undefined;
+    return {output,result:checked.result,diagnostic,files,temp,cleanup:async()=>{
       clearTimeout(timer);await files.kapat();await rm(temp,{recursive:true,force:true});
     },started};
   }catch(e:any){
-    const failedOutput=join(temp,'son-video.mp4');
-    try {
-      const raw=await probe(failedOutput);
-      await writeFile(join(evidence,'ffprobe-hata.json'),JSON.stringify(raw,null,2));
-      await copyFile(failedOutput,join(evidence,'hatali-cikti.mp4'));
-    }catch{}
-    await writeFile(join(evidence,'hata.log'),String(e.tani??e.kod??'BEKLENMEYEN_HATA')).catch(()=>{});
     clearTimeout(timer);await files.kapat();await rm(temp,{recursive:true,force:true});
     throw e;
   }

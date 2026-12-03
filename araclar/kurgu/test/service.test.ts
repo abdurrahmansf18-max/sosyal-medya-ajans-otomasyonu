@@ -171,7 +171,7 @@ test('resmî gerçek kurgu: API, metadata, CFR, ses, font, zoom ve şema',async(
   expect(Math.abs(metadata.sure-16.32)).toBeLessThanOrEqual(.5);
   const audio=checked.raw.streams.find((s:any)=>s.codec_type==='audio');
   expect(Math.abs(Number(audio.duration)-16.32)).toBeLessThanOrEqual(.1);
-  const plan=JSON.parse(await readFile(root+'/'+r.final.is_id+'/metin-plani.json','utf8'));
+  const plan=metinPlani(official,490);
   for(const [t,word] of [[1.6,'milimetrenin'],[7.5,'dört'],[14.3,'güçlü']] as const){
     expect(plan.find((e:any)=>e.tur==='altyazi'&&e.ilk<=t*30&&e.son>t*30)?.metin).toContain(word);
   }
@@ -247,8 +247,8 @@ test('Türkçe glif ve özel karakterler gerçek drawtext çıktısında veri ol
   const text="ç ğ ı İ ö ş ü : ; [x] {\\pos(0,0)} %{pts} ' \" \\\\";
   const r=await success(small({ekran_yazilari:[{metin:text,baslangic:.5,bitis:2.5}]}));
   await exec('ffmpeg',['-v','error','-ss','1','-i',run+'/out.mp4','-frames:v','1','-y',root+'/turkce-ozel-karakter.png']);
-  const events=JSON.parse(await readFile(root+'/'+r.final.is_id+'/metin-plani.json','utf8'));
-  expect(events[0].text).toContain('%{pts}');expect(events[0].text).toContain('İ');
+  const events=metinPlani(small({ekran_yazilari:[{metin:text,baslangic:.5,bitis:2.5}]}),90);
+  expect(events[0].metin).toContain('%{pts}');expect(events[0].metin).toContain('İ');
   const {stdout}=await exec('python3',['-c',`from PIL import ImageFont
 import json
 f=ImageFont.truetype('/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf',64)

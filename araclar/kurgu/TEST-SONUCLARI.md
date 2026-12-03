@@ -1,11 +1,49 @@
 # B3 — Test sonuçları ve teslim kanıtları
 
+## Güncel lider denetimi — 3 Aralık 2026
+
+**60/60 Vitest geçti, 0 başarısız; 2 CPU kotası, son koşu 98,08 sn, çıkış 0.**
+Önceki paket değişiklik öncesi ayrıca **44/44**, 71,44 sn geçti.
+Yeni 16 gerçek medya/zamanlama/HTTP regresyonu bu sayıya dahildir. Güncel main
+sözleşmesiyle 16 denetim regresyonu ayrıca **16/16**, 28,65 sn geçti; tekrarlar
+paket sayısına eklenmez. Tam ortak doğrulama çıkış **0**. İlk güncel koşu
+99,30 sn idi; kaynak klipte her karenin benzersizliğini framemd5 ile de arayan
+güçlendirilmiş son paket 98,08 sn geçti. İki koşunun kanıtları ayrı korunur.
+
+| Kontrol | Güncel sonuç |
+|---|---|
+| Varsayılan kanıt yazımı | Kaldırıldı; sıfırdan gerçek HTTP başarı/hata işlerinde b3-kanit yok. Açık test tanısı yalnız bellekte |
+| CPU/port | Sabit 8 CPU yok; gerçek NanoCpus=2000000000; kurgu 8105:8000; main Compose ile de geçti, gorsel-uret çakışması yok |
+| Sıfır/kısa kelimeler | 0/1/10/20 ms ve tam kare, ardışık kısa kelimeler; örnekleme karesi olmayan olay atlanır, diğer zamanlar korunur; gerçek FFmpeg/son-video şeması geçti |
+| Ekran yazısı | Sona kırpılır; tam sonda/dışarıda/boş olay atlanır; normal yazı görünür; 3 sn test çıktıları uzatılmadı |
+| Solma sürekliliği | İki renk-rampalı klip; ön/iç/son kareler kaynak kareleriyle doğrulandı; max RGB hata 2,50 / 1,75, blend=true; normal loop testi de geçti |
+| Resmî çıktı | 1080×1920, CFR30, 490 kare, 16,334 sn, H.264/yuv420p, AAC48000, 2.940.980 B |
+| Resmî 2 CPU HTTP süresi | **8,142 sn**, 43 ilerleme değeri; HTTP/şema 0 |
+| Faststart | moov 32 < mdat 19373 |
+| Ses | 48 kHz PCM 783360/783360 örnek, 16,32/16,32 sn; korelasyon **0,999994283934**, doğrudan SNR **49,330836 dB**, kayma **0 ms** |
+| Zoom | 11→15,5 sn turuncu bant 611→662 px, oran **1,08347** |
+| Görsel kontrol | 2/7/11/15,5 sn, kelime paneli ve iki gerçek solma karesi incelendi; Türkçe/≤3 kelime/ayrı üst-alt bölgeler korundu |
+| Yeni videonun kulakla kontrolü | Kullanıcı bu sohbette baştan sona dinlediğini ve sorun duymadığını bildirdi; **kullanıcı beyanıyla geçti**, MP4 SHA-256'sına bağlı kayıt ayrı |
+| Lider Instagram kabulü | **BEKLİYOR** |
+
+İlk teslim **9308732** ile commit/push edildi. Bu düzeltme turunda commit/push/PR
+yapılmadı. Önceki kanıtlar korunur; yeni tur `veri/b3-kanit/lider-denetimi/`
+altındadır. Yeni video `http/son-video.mp4`, JSON `http/son-video.json`.
+Sayısal ölçüm JSON'larındaki `dinleme_yapildi:false` analizin insan kontrolü
+yapmadığını belirtir; sonraki kullanıcı beyanı `insan-kontrolu.json` dosyasında
+ayrıca kayıtlıdır. Önceki teslimin incelemesi yeni videonun onayı yerine kullanılmadı.
+[Bulgu tablosu, komutlar, dosyalar, kanıt yolları ve PR taslağı](LIDER-DENETIMI.md).
+
+## Tarihsel teslim ve entegrasyon kayıtları
+
 3 Aralık 2026, Türkiye. Worktree: sosyal-medya-ajans-otomasyonu-B3.
 Dal issue-13-kurgu; başlangıç HEAD efec431.
 Issue #13 ve dört yorumu, talimatlar, sözleşme/şemalar, resmî istek ve medya,
 Fastify servisleri, B2'nin dosya güvenliği mimarisi ve PR şablonu okundu.
 B1/B2/B4, sozlesme/, ajans/, kök ayarlar ve .env.example değiştirilmedi.
-Commit/stage/push/merge/PR ve Instagram yayını yapılmadı.
+Bu tarihsel ölçüm sırasında commit/push henüz yapılmamıştı; sonradan `9308732`
+ile yapıldı. Aşağıdaki 8 CPU komutları, servis tanısı ve eski ölçümler geçmişi
+belgeler; güncel kullanım README ve lider raporundadır. Instagram yayını yapılmadı.
 
 ## Sonuç
 

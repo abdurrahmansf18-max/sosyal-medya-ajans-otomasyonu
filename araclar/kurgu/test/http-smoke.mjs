@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-const root='veri/b3-kanit',sample='sozlesme/ornekler/calistirma/2026-12-04-1';
+import {ciktiKontrol} from '/opt/kurgu/dist/media.js';
+import {zamanPlani,metinPlani} from '/opt/kurgu/dist/timeline.js';
+const root=process.env.B3_KANIT_KLASORU??'veri/b3-kanit',sample='sozlesme/ornekler/calistirma/2026-12-04-1';
 await mkdir(root,{recursive:true});
 const req=JSON.parse(await readFile(sample+'/istekler/kurgu.json','utf8'));
+if(process.env.B3_CALISTIRMA_KLASORU)req.calistirma_klasoru=process.env.B3_CALISTIRMA_KLASORU;
 const hashes=[];
 const hash=data=>createHash('sha256').update(data).digest('hex');
 for(const name of [...req.parcalar.map(p=>p.dosya),req.ses_dosyasi,'ses/anlatim.json']){
@@ -35,6 +38,17 @@ for(const [url,body,status,name] of [['/isler',{...req,genislik:720},422,'422'],
  assert.equal(res.status,status);await save('http-'+name+'.json',await res.json());
 }
 const file=req.calistirma_klasoru+'/'+req.cikti_dosyasi;
+const checked=await ciktiKontrol(file,490,16.32);
+await save('ffprobe.json',checked.raw);await save('faststart.json',checked.boxes);
+await save('cfr.json',{kare:checked.pts.length,ilk:checked.pts[0],son:checked.pts.at(-1),fps:30});
+const plan=zamanPlani(req,16.32),events=metinPlani(req,plan.toplam_kare);
+await save('zaman-plani.json',plan);await save('metin-plani.json',events);
+for(const [t,word] of [[1.6,'milimetrenin'],[7.5,'dört'],[14.3,'güçlü']])
+ assert.ok(events.some(e=>e.tur==='altyazi'&&e.ilk<=t*30&&t*30<e.son&&e.metin.includes(word)));
+assert.ok(events.filter(e=>e.tur==='altyazi').every(e=>e.kelimeler.length<=3));
+for(const [t,text] of [[2,'Milimetrenin onda biri!'],[7,'Oran: dörde bir']])
+ assert.ok(events.some(e=>e.tur==='ekran'&&e.ilk<=t*30&&t*30<e.son&&e.metin===text));
+assert.ok(!events.some(e=>e.tur==='ekran'&&e.ilk<=330&&330<e.son));
 await writeFile(root+'/son-video.mp4',await readFile(file));
 await writeFile(root+'/son-video.json',await readFile(file.replace(/\.mp4$/,'.json')));
 await save('kaynak-sha256.json',hashes);

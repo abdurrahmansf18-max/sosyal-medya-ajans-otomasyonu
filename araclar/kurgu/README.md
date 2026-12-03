@@ -4,6 +4,11 @@ TypeScript/Node.js/Fastify ve FFmpeg ile video, görsel, anlatım, Türkçe alty
 ekran yazılarını birleştirir. Gerçek kodlama yapar; resmî son video kopyalanmaz.
 Remotion, Chromium, model veya ücretli hizmet kullanılmaz.
 
+3 Aralık 2026 lider denetimi: önceki **44/44**, güncel **60/60** Vitest geçti;
+gerçek testler 2 CPU kotasıyla yapıldı. İlk teslim **9308732** ile commit/push
+edildi. Bu düzeltmeler bağımsız inceleme için çalışma ağacında; commit/push/PR
+yapılmadı. [Güncel bulgular ve kanıtlar](LIDER-DENETIMI.md).
+
 ## Docker ile başlatma
 
 Depo kökünde Bash/WSL:
@@ -83,8 +88,12 @@ Resmî örnek:
 
 Görüntü kare sayısı filtrede trim ile sınırlandırılır.
 Çıktıda -frames:v veya -shortest kullanılarak sesin erken sonlanmasına izin verilmez.
-Kısa videolar -stream_loop -1 ile gerçekten döngülenir; uzun videolar istenen
-kareye kesilir. Donmuş son kareyle doldurma kullanılmaz.
+Kısa videolar nominal parçayı dolduracak kadar gerçekten döngülenir; uzun
+videolar istenen kareye kesilir. Döngü sayısı, nominal kare süresi/kaynak süresi
+üzerinden sonlu hesaplanır. **Solma için yeni bir döngü başlatılmaz**: kalan
+kaynak kareleri sırayla kullanılır; kaynak bu ek payda biterse yalnız son karesi
+`tpad=stop_mode=clone` ile geçişin sonuna kadar tutulur. Böylece solmada klip
+başına dönülmez. Nominal parça içinde gereken normal döngü davranışı korunur.
 Statik görsel image2 üzerinden döngülenir.
 
 Kaynak SAR önce kare piksele çevrilir; sonra oranı koruyan scale/crop ile çerçeve
@@ -96,7 +105,13 @@ on kare sayacına bağlı sürekli zoom, hem video hem görselde geçerlidir.
 
 Kelime başlangıcı/bitişi, ilgili gerçek 30 FPS karesine tavanla eşlenir:
 aktif aralık [ceil(baslangic×30), ceil(bitis×30)).
-Bir kareden kısa ve hiçbir kareye denk gelmeyen kelime kabul edilmez.
+Sıfır süreli kelime veya bu yarı açık aralıkta hiçbir örnekleme karesine denk
+gelmeyen kısa kelime **atlanır**, iş hata olmaz. 1/10/20 ms'lik kelime bir kare
+başlangıcına denk geliyorsa o karede görünür; denk gelmiyorsa görünmez. Tam bir
+kare süreli kelime normal işlenir. Sözcüklerin sırası/metni korunur; atlanan
+kelime grup kapasitesini tüketmez, diğer kelime zamanları değiştirilmez.
+Ses veya video bu yüzden uzatılmaz. Ters zaman, sırasız kelime, tek sözcük
+kuralı ve kaynak sınırı ihlalleri açık hata olmaya devam eder.
 Kare ızgarasında mümkün olan hassasiyet 1/30 sn'dir; cümle zamanı tahmin edilmez.
 
 Sözcükler en_fazla_kelime boyutunda gruplara ayrılır; 350 ms üzerindeki susma yeni
@@ -107,6 +122,9 @@ En çok dört karelik kısa boşluklarda son grup korunur; küçük fonetik aral
 titreşim olmaz. Uzun susmada altyazı temizlenir.
 
 Ekran yazısı sadece kendi [başlangıç, bitiş) aralığındaki karelerde görünür.
+Yazı son video zaman çizelgesine kırpılır; sonu videoyu aşıyorsa son karede biter.
+Tam video sonunda başlayan, tamamen dışarıda veya örnekleme aralığı boş olan
+yazı atlanır; negatif/boş filtre aralığı üretilmez. Yazı video/ses süresini uzatmaz.
 Yazılar üstte y=180'den, altyazı altta y=1530'dan başlar. Örtüşen ekran yazıları
 270 piksel aralıklı en çok dört şeride yerleşir.
 Font beyaz/bold, arka kutu %78 opak siyah ve 18 piksel taşmalıdır.
@@ -158,12 +176,20 @@ En çok 32 parça, 4000 kelime, 100 ekran yazısı; tek girdi 512 MiB, toplam 1 
 kaynak görüntü en çok 16 MP; SAR 1/8–8 ve gösterim alanı da 16 MP ile sınırlıdır.
 Kelime tek sözcük/en çok 100 karakter, ekran metni en çok 500 karakterdir;
 mobil fontla sığmayan yazı METIN_SINIRI alır.
-Compose 8 CPU, 4 GiB RAM, 256 PID ve /tmp 2 GiB sınırı uygular.
+Compose varsayılanı sabit CPU sınırı dayatmaz; düşük işlemcili host'ta 8 CPU
+talep edilmez. İsteğe bağlı sınır ayrı kullanıcı/test override'ında verilir.
+`test/http-kabul.ps1` yalnız test için 2 CPU override'ı üretir ve gerçek
+NanoCpus=2000000000 kotasını doğrular. Diğer sınırlar 4 GiB RAM, 256 PID ve /tmp 2 GiB'dir.
 Konteyner root filesystem'i salt okunur, yetenekler düşürülmüş ve no-new-privileges açıktır.
 
 Varsayılan toplam kurgu/FFmpeg zaman sınırı 300 sn; KURGU_TIMEOUT_MS ile
 1–1800 sn arası ayarlanabilir. ffprobe 20 sn, metin ölçümü 5 sn ile sınırlıdır.
-Hata tanısı ek ffprobe gerektirirse o çağrı da 20 sn ile sınırlıdır.
+Servis başarı veya hata sırasında hiçbir kalıcı `b3-kanit` dosyası oluşturmaz.
+Filtre ve yazı dosyaları yalnız işin özel geçici dizinindedir ve iş sonunda silinir.
+Tanı varsayılan kapalıdır; yalnız doğrudan kontrollü test çağrısındaki
+`kurgu(..., {tani:true})` seçenek parametresi sınırlı plan/metaveriyi bellekte
+döndürür. HTTP isteğine/sözleşme yanıtına tanı alanı eklenmedi. Kalıcı kanıtı
+yalnız test betikleri kaydeder; başarısız çıktı kopyası ve ham hata logu serviste tutulmaz.
 Zaman aşımında native süreç grubu SIGKILL ile kapatılır; hata sonrası işçi devam eder.
 Üretim işlerine paralel birden fazla Node instance başlatmayın.
 
@@ -200,7 +226,7 @@ Zaman aşımında native süreç grubu SIGKILL ile kapatılır; hata sonrası i�
 
 ```bash
 docker build -t b3-kurgu araclar/kurgu
-docker run --rm --init --network none --user 1000:1000 --cpus 8 --memory 4g --pids-limit 256 \
+docker run --rm --init --network none --user 1000:1000 --cpus 2 --memory 4g --pids-limit 256 \
  -v "$PWD/veri:/app/veri" -v "$PWD/sozlesme:/app/sozlesme:ro" b3-kurgu \
  /opt/kurgu/node_modules/.bin/vitest run --root /opt/kurgu --configLoader native --maxWorkers=1 --reporter=verbose
 docker compose -p b3-kurgu -f araclar/kurgu/compose.yml exec -T kurgu node --input-type=module - < araclar/kurgu/test/http-smoke.mjs
@@ -210,10 +236,25 @@ configLoader=native, Vite'ın salt okunur uygulama dizinine geçici config yazma
 Vitest gerçek FFmpeg ile ağsızdır; ayar yenileme testi yalnızca test kopyasını değiştirip
 geri yükler. Aynı veri klasöründe servis işiyle testi eşzamanlı çalıştırmayın.
 
-HTTP betiği resmî isteği değiştirmeden gönderir; girdileri veri/ altına bayt eşit
-hazırlar, kaynak hash'lerini kaydeder. Tüm yeni kanıtlar ignored **veri/b3-kanit/**
-altındadır: son video/JSON, API durumları, iş başına filtre ve metin/zaman planı,
-ffprobe, faststart, CFR, render süresi, ses analizi, kareler ve test/build logları.
+HTTP betiği resmî isteğin medya/efekt/zaman/metin alanlarını korur; bu turun
+çalıştırma klasörü `B3_CALISTIRMA_KLASORU`, kanıt hedefi `B3_KANIT_KLASORU` ile
+ayrılabilir. Girdileri bayt eşit hazırlar, kaynak hash'lerini kaydeder. Yeni kanıtlar
+`veri/b3-kanit/lider-denetimi/` altında; önceki kanıtlar üzerine yazılmadı.
+PowerShell kabulü: `./araclar/kurgu/test/http-kabul.ps1`; Compose assertionı:
+`./araclar/kurgu/test/compose-dogrula.ps1`. Varsayılan port **8105:8000** korunur.
+
+Yeni resmî video 2 CPU ile **8,142 sn**'de üretildi: 1080×1920, CFR30,
+490 kare/16,334 sn, H.264/yuv420p, AAC48k, faststart, 2.940.980 B.
+48 kHz PCM korelasyonu **0,999994283934**, decoded süre farkı **0 sn**,
+ölçülen en iyi kayma **0 ms**. Bunlar sayısal ses ölçümüdür. Yeni videonun
+kulakla insan kontrolü ayrıca **kullanıcı beyanıyla geçti**: kullanıcı bu sohbette
+baştan sona dinlediğini ve sorun duymadığını bildirdi. Beyan bu MP4'ün SHA-256'sıyla
+`veri/b3-kanit/lider-denetimi/insan-kontrolu.json` içinde ilişkilendirildi.
+Liderin Instagram kabulü ayrıca açıktır.
+
+Yeni inceleme kopyası: `veri/b3-kanit/lider-denetimi/http/son-video.mp4` ve
+`son-video.json`; asıl yeni çalışma çıktısı
+`veri/calistirmalar/2026-12-03-93/son-video.mp4` ve `son-video.json`.
 [Gerçek test sonuçları ve kabul matrisi](TEST-SONUCLARI.md).
 
 ## Lisanslar ve birincil kaynaklar

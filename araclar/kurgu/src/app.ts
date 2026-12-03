@@ -1,6 +1,5 @@
 import Fastify from 'fastify';
 import {randomUUID} from 'node:crypto';
-import {writeFile} from 'node:fs/promises';
 import {Semalar,ayarOku,AracHatasi,type Istek} from './core.js';
 import {kurgu} from './compose.js';
 
@@ -22,7 +21,6 @@ export function uygulama(){
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi,{dosya:value.output});
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi.replace(/\.mp4$/,'.json'),
               JSON.stringify(value.result,null,2)+'\n');
-            await writeFile(value.evidence+'/sure.json',JSON.stringify({uretim_suresi_sn:(performance.now()-value.started)/1000}));
 
           }finally{await value.cleanup();}
           Object.assign(job,{durum:'tamamlandi',ilerleme:1,sonuc:value.result,bitis:new Date().toISOString()});

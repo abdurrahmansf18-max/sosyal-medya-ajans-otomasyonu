@@ -1,7 +1,7 @@
 """Tam bant 48 kHz PCM karşılaştırması; dinleme yapıldığı iddia edilmez."""
-import array,hashlib,json,math,subprocess,sys,wave
+import array,hashlib,json,math,subprocess,sys,wave,os
 from pathlib import Path
-root=Path('veri/b3-kanit')
+root=Path(os.getenv('B3_KANIT_KLASORU','veri/b3-kanit'))
 reference=Path(sys.argv[1])
 output=Path(sys.argv[2])
 signals=[]

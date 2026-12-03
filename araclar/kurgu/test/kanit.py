@@ -1,8 +1,8 @@
 """Gerçek FFmpeg/Pillow kabul kanıtları. Üretim kodu bu betiğe bağlı değildir."""
-import array,json,math,subprocess,sys
+import array,json,math,subprocess,sys,os
 from pathlib import Path
 from PIL import Image,ImageFont,ImageDraw
-ROOT=Path('veri/b3-kanit')
+ROOT=Path(os.getenv('B3_KANIT_KLASORU','veri/b3-kanit'))
 def run(args,**kwargs):
     result=subprocess.run(args,capture_output=True,**kwargs)
     if result.returncode:
@@ -79,7 +79,7 @@ def official(path):
         zoom[name]={'turuncu_bant_yuksekligi':max(ys)-min(ys)+1}
     zoom['oran']=zoom['15-5']['turuncu_bant_yuksekligi']/zoom['11']['turuncu_bant_yuksekligi']
     (ROOT/'yakinlastirma.json').write_text(json.dumps(zoom,indent=2))
-    result=audio_compare('veri/calistirmalar/2026-12-04-1/ses/anlatim.mp3',path)
+    result=audio_compare(os.getenv('B3_REFERANS_SES','veri/calistirmalar/2026-12-04-1/ses/anlatim.mp3'),path)
     (ROOT/'ses-karsilastirma.json').write_text(json.dumps(result,indent=2))
     print(json.dumps({'ses':result,'zoom':zoom},indent=2))
 if __name__=='__main__':

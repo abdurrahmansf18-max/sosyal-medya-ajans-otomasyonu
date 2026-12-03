@@ -39,9 +39,12 @@ export function metinPlani(r:Istek,totalFrames:number):MetinOlayi[]{
     return changes.get(i)!;
   }
   words.forEach((w,i)=>{
-    if(w.baslangic<lastStart||w.bitis<=w.baslangic||frame(w.bitis)<=frame(w.baslangic)||
+    if(w.baslangic<lastStart||w.bitis<w.baslangic||
       w.bitis>totalFrames/30+1e-7||w.kelime.length>100||w.kelime.trim().split(/\s+/).length!==1)
-      throw new AracHatasi('ALTYAZI_ZAMANI','Kelimeler sıralı, tek sözcük, pozitif ve çıktı içinde zamanlanmalı.');
+      throw new AracHatasi('ALTYAZI_ZAMANI','Kelimeler sıralı, tek sözcük ve çıktı içinde zamanlanmalı; bitiş başlangıçtan önce olamaz.');
+    lastStart=w.baslangic;
+    // [başlangıç,bitiş) içinde örnekleme karesi yoksa görünmez; diğer zamanlar kaydırılmaz.
+    if(frame(w.bitis)<=frame(w.baslangic))return;
     if(n===limit||w.baslangic-lastEnd>0.35){g++;n=0;}
     group[i]=g;n++;lastStart=w.baslangic;lastEnd=w.bitis;
     entry(frame(w.baslangic)).start.push(i);entry(frame(w.bitis)).end.push(i);
@@ -76,10 +79,10 @@ export function metinPlani(r:Istek,totalFrames:number):MetinOlayi[]{
   const laneEnd:number[]=[];
   const screens=[...(r.ekran_yazilari??[])].sort((a,b)=>a.baslangic-b.baslangic);
   for(const s of screens){
-    if(s.bitis<=s.baslangic||s.bitis>totalFrames/30+1e-7||s.metin.length>500)
+    if(s.bitis<s.baslangic||s.metin.length>500)
       throw new AracHatasi('EKRAN_YAZISI_ZAMANI','Ekran yazısı zamanı veya uzunluğu geçersiz.');
-    const start=frame(s.baslangic),end=frame(s.bitis);
-    if(end<=start)throw new AracHatasi('EKRAN_YAZISI_ZAMANI','Yazı en az bir kare görünmeli.');
+    const start=frame(s.baslangic),end=Math.min(totalFrames,frame(s.bitis));
+    if(end<=start)continue;
     let lane=laneEnd.findIndex(t=>t<=start);
     if(lane<0)lane=laneEnd.length;
     if(lane>=4)throw new AracHatasi('METIN_SINIRI','Aynı anda en çok dört ekran yazısı desteklenir.');
