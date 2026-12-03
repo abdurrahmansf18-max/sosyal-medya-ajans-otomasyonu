@@ -20,7 +20,6 @@ services:
       - /tmp:size=1g,mode=1777
     shm_size: 512mb
     mem_limit: 4g
-    cpus: 8
     pids_limit: 256
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

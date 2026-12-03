@@ -1,10 +1,10 @@
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {mkdtemp,rm,readFile,writeFile,mkdir} from 'node:fs/promises';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {AracHatasi,type Istek} from './core.js';
+import {AracHatasi,kareSayisi,type Istek} from './core.js';
 const exec=promisify(execFile);
 export async function olc(path:string){
  try{
@@ -15,6 +15,7 @@ export async function olc(path:string){
  }catch{throw new AracHatasi('MEDYA_HATASI','ffprobe metaveriyi okuyamadı.');}
 }
 export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=process.env){
+ const frames=kareSayisi(r.sure,r.fps);
  const dir=await mkdtemp(join(tmpdir(),'b2-'));
  try{
   const result:any=await new Promise((resolve,reject)=>{
@@ -63,13 +64,10 @@ export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=pr
    child.stdin.end(JSON.stringify({r,kod,dir}));
   });
   const path=join(dir,'video.mp4'),meta=await olc(path);
-  if(meta.codec!=='h264'||meta.piksel!=='yuv420p'||meta.kare!==r.fps*r.sure||
+  if(meta.codec!=='h264'||meta.piksel!=='yuv420p'||meta.kare!==frames||
      meta.genislik!==r.genislik||meta.yukseklik!==r.yukseklik||meta.fps!==r.fps||Math.abs(meta.sure-r.sure)>1/r.fps)
    throw new AracHatasi('VIDEO_SOZLESME_HATASI','Video istenen boyut/fps/süre/kare koşulunu sağlamadı.');
-  // Kanıt dosyası sözleşme sonuç JSON'una ek alan katmaz.
-  await mkdir('veri/b2-kanit/tanilar',{recursive:true});
-  const id=dir.split('/').pop()!;
-  await writeFile('veri/b2-kanit/tanilar/'+id+'.json',JSON.stringify({...result,metaveri:meta},null,2));
+  // Tanı yalnızca bellekte döner; kalıcı kanıtı isteyen test betiği kaydeder.
   return {bytes:await readFile(path),meta,diagnostic:result};
  }finally{await rm(dir,{recursive:true,force:true});}
 }

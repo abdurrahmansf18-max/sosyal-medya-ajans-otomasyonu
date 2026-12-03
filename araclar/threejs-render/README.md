@@ -5,6 +5,10 @@ TypeScript/Fastify servisi. Three.js **0.170.0**, Playwright **1.58.2**,
 Chromium Headless Shell **145.0.7632.6 / revizyon 1208** sabittir.
 Referans MP4 üretimde okunmaz veya kopyalanmaz; yalnızca kabul karşılaştırmasında kullanılır.
 
+3 Aralık 2026 lider denetimi: **50/50 Vitest**, gerçek 2 CPU render ve HTTP kabulü geçti.
+İlk teslim **29393c5** ile commit/push edildi; bu düzeltmeler henüz commit/push/PR
+yapılmadan bağımsız inceleme için hazırlanmıştır. Ayrıntılar [LIDER-DENETIMI.md](LIDER-DENETIMI.md).
+
 ## Docker ile başlatma
 
 Komutlar depo kökünde Bash/WSL içindir. PowerShell'de ortam değişkeni
@@ -41,8 +45,13 @@ Betik resmî JS'yi değişmeden çalışma klasörüne hazırlar. İstek aynı r
 `sahne-2.json`dur; çıktı
 `veri/calistirmalar/2026-12-04-1/sahneler/sahne-2.mp4` ve `.mp4.json`dur.
 API/medya/karşılaştırma kanıtları ignored `veri/b2-kanit/` altında saklanır.
-Sonuç şeması ek tanı alanlarıyla genişletilmez; çizici bilgisi ayrı
-`veri/b2-kanit/tanilar/*.json` dosyasındadır.
+Sonuç şeması ek tanı alanlarıyla genişletilmez. Servis varsayılan olarak hiçbir
+`b2-kanit` klasörü veya kalıcı tanı dosyası oluşturmaz. Renderer/vendor/sürüm ve
+etkin yol yalnızca `render()` dönüşünde bellekte bulunur; HTTP sonuç şemasına eklenmez.
+Kontrollü testler bu bilgiyi açıkça kaydeder (`backend-sonucu.json`, `kesir-4.1.json`).
+Kalıcı tanı seçeneğine ihtiyaç kalmadığından servis için yeni tanı değişkeni eklenmedi.
+Test betikleri kanıt üretir; `http-smoke.mjs` için `B2_KANIT_KLASORU` ile ayrı
+kanıt hedefi seçilebilir. Tarihsel `tanilar/` dosyaları yeni servis tarafından yazılmaz.
 
 ## Mimari ve sahne yürütme
 
@@ -87,7 +96,7 @@ RENDER_BACKEND=software docker compose -p b2-render -f araclar/threejs-render/co
 
 UNMASKED_RENDERER_WEBGL ve vendor gerçekten sorgulanır; SwiftShader/llvmpipe/
 softpipe/lavapipe yazılım olarak sınıflandırılır. İstenen yol, etkin yol, fallback
-nedeni ve Chromium sürümü tanı JSON'unda raporlanır.
+nedeni ve Chromium sürümü yalnız test betiğinin açıkça kaydettiği tanı JSON'unda raporlanır.
 
 Bu bilgisayardaki Docker CPU testinde GPU yolu WebGL başlatamadı; auto
 **software**'a döndü. Gerçek çizici:
@@ -96,9 +105,29 @@ Bu bilgisayardaki Docker CPU testinde GPU yolu WebGL başlatamadı; auto
 ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
 ```
 
-İlk tam resmî sahne 8,47 sn'de üretildi; SSIM 0,998002.
-Güncel tekrar ölçümleri [test raporundadır](TEST-SONUCLARI.md).
+İlk tarihsel resmî sahne 8,47 sn'de üretilmişti. Güncel **2 CPU** koşusunda iki
+resmî render **24,416 / 24,123 sn**, SSIM **0,998002**; gerçek HTTP auto render
+**24,617 sn**. 4,1 sn/30 FPS sahne **123 kare**, süre **4,100000 sn**,
+yazılım render süresi **19,991 sn**. Güncel tekrar ölçümleri [test raporundadır](TEST-SONUCLARI.md).
 Bunlar donanım GPU başarısı değildir. Liderin T11 maddesi **bekliyor**.
+
+### Gerçek test makinesi — 3 Aralık 2026
+
+| Alan | Ölçülen bilgi |
+|---|---|
+| İşlemci | AMD Ryzen 9 8945H w/ Radeon 780M Graphics |
+| Mantıksal çekirdek | 16; Docker host 16, kabul konteyneri kota ile **2 CPU** |
+| RAM | Windows bildirimi 33.601.822.720 bayt (yaklaşık 31,29 GiB); Docker 16.395.399.168 bayt |
+| GPU | AMD Radeon 780M Graphics; NVIDIA GeForce RTX 4070 Laptop GPU |
+| OS | Windows 11 Home Single Language, 10.0.26300 |
+| Docker | Docker Desktop, Engine 29.10.1; Linux x86_64, WSL2 kernel 6.18.58.1-microsoft-standard-WSL2 |
+| Chromium / Three.js | 145.0.7632.6 / 0.170.0 |
+
+Makine alanları `test/makine.ps1` ile seri numarası/cihaz adı/kullanıcı bilgisi
+alınmadan kaydedildi. Gerçek `--gpus all` denemesi **0,533 sn** sonra
+`TARAYICI_HATASI: ... WEBGL_YOK` ile bitti (Docker toplamı 1,828 sn, çıkış 1).
+GPU WebGL context oluşmadığı için GPU renderer adı alınamadı; video üretilmedi.
+Host'ta RTX 4070 bulunması başarılı Chromium GPU çizimi sayılmadı.
 
 ## Liderin T11 doğrulaması
 
@@ -118,6 +147,11 @@ Yalnızca NVIDIA cihazının görünmesi Chromium GPU çiziminin çalıştığı
 Linux DRI aygıtları gereken ortamda host'a uygun cihaz erişimini lider ayrıca tanımlar.
 T11 yalnızca liderin ölçümüyle işaretlenir.
 
+Kontrollü donanım denemesi `test/gpu-deneme.ps1` ile yapılabilir; mevcut imajı
+`--gpus all --cpus 2` ile başlatır ve yalnız bu test betiği ignored kanıt yazar.
+`test/backend.mjs` gerçek resmî sahneyi gpu modunda dener; yalnız başlatma başarısını
+tamamlanmış GPU render olarak raporlamaz. Başarıda MP4/ffprobe/renderer, hatada kod ve süre kaydeder.
+
 ## Dosya ve kaynak sınırları
 
 Çalıştırma yolu `veri/calistirmalar/` altında kalır. `veri/` önekli dosyalar
@@ -131,13 +165,22 @@ atomik rename ile yayınlanır. Çift dosya tek transaction değildir; hata duru
 önceki başarılı çıktı veya JSON'suz yeni MP4 kalabilir. Tüketici iş durumunu esas alır.
 
 H.264 yuv420p için çift boyut, kenar başına en çok 3840, en çok 8.294.400 piksel ve
-tam sayı `sure*fps` gerekir. Ortak şemaya uyan fakat bu kaynak sınırını aşan istek
+tam sayı kare sayısı gerekir. `kareSayisi(sure,fps)` validasyon, render döngüsü,
+ilerleme ve çıktı doğrulamasının ortak hesabıdır: çarpımın en yakın tam sayıya
+uzaklığı en çok `8 * Number.EPSILON * max(1, abs(sure*fps))` ise temsil hatası
+kabul edilir. Böylece 4,1×30=123, 4,2×30=126 ve 0,1×30=3 kabul edilir;
+4,11×30 veya 4,100000001×30 reddedilir. En az 1, en çok 1200 kare (şemanın
+20 sn/60 FPS üst sınırı) korunur. Ortak şemaya uyan fakat bu kaynak sınırını aşan istek
 202'den sonra açık iş hatası alır. Bekleyen kuyruk 32; bellek iş geçmişi en çok
 512 kayıt çevresinde tutulur. Yeniden başlatmada iş geçmişi kaybolur.
 
 Varsayılan render alt süreci toplam sınırı 180 sn (RENDER_TIMEOUT_MS, 1–600 sn).
 Tarayıcı hazırlığı 15 sn, sahne başlatma/kare başına 5 sn, encoder kapanışı 20 sn;
-ffprobe 20 sn. Compose 8 CPU, 4 GiB RAM, 256 PID, /tmp 1 GiB,
+ffprobe 20 sn. Compose varsayılanında **CPU sınırı yoktur**; düşük çekirdekli
+makinede sabit 8 CPU talep edilmez. İsteğe bağlı sınır ayrı kullanıcı/test Compose
+override'ındaki `cpus` ile verilebilir. `test/http-kabul.ps1` yalnız test için
+`cpus: 2` override'ı oluşturur ve Docker NanoCpus değerinin 2.000.000.000 olduğunu doğrular.
+Diğer Compose sınırları 4 GiB RAM, 256 PID, /tmp 1 GiB,
 shared memory 512 MiB ile sınırlar; root filesystem salt okunur, capabilities yoktur.
 
 Tarayıcı sadece servis tarafından bellekte sağlanan HTML/Three modüllerini alır.
@@ -185,7 +228,7 @@ SwiftShader'ın unsafe opt-in anahtarı da bilinçli kullanılır.
 
 ```bash
 docker build -t b2-threejs araclar/threejs-render
-docker run --rm --init --network none --user 1000:1000 --cpus 8 --memory 4g --pids-limit 256 --shm-size 512m \
+docker run --rm --init --network none --user 1000:1000 --cpus 2 --memory 4g --pids-limit 256 --shm-size 512m \
   -v "$PWD/veri:/app/veri" -v "$PWD/sozlesme:/app/sozlesme:ro" b2-threejs \
   /opt/threejs-render/node_modules/.bin/vitest run --root /opt/threejs-render --configLoader native --maxWorkers=1 --reporter=verbose
 ```

@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {parse} from 'acorn';
-import {AracHatasi} from './core.js';
+import {AracHatasi,kareSayisi} from './core.js';
 const send=(o:any)=>process.stdout.write(JSON.stringify(o)+'\n');
 const stage=(ms:number)=>send({type:'stage',ms});
 let input='';for await(const x of process.stdin)input+=x;
@@ -34,6 +34,7 @@ function imports(node:any):boolean {
  return Object.values(node).some(v=>Array.isArray(v)?v.some(imports):imports(v));
 }
 try{
+ const frames=kareSayisi(r.sure,r.fps);
  let ast:any;
  try{ast=parse(kod,{ecmaVersion:'latest',sourceType:'module'});}catch{throw new AracHatasi('SAHNE_SOZDIZIMI','Sahne JavaScript sözdizimi geçersiz.');}
  if(imports(ast))throw new AracHatasi('SAHNE_IMPORT_YASAK','Sahne import yapamaz; THREE parametresi kullanılmalı.');
@@ -129,7 +130,7 @@ try{
  let encoderFailed=false;encoder.on('error',()=>{encoderFailed=true;});encoder.stdin.on('error',()=>{encoderFailed=true;});
  encoder.stderr.on('data',()=>{});
  const finished=new Promise<number>((resolve)=>{encoder.on('close',(code:number)=>resolve(code));encoder.on('error',()=>resolve(-1));});
- for(let i=0;i<r.fps*r.sure;i++){
+ for(let i=0;i<frames;i++){
   stage(5000);
   const png=await page.evaluate((t:number)=>{
    const w=window as any;w.__b2time=t;w.__b2render(t);
@@ -137,12 +138,12 @@ try{
   },i/r.fps).catch(()=>{throw new AracHatasi('SAHNE_CALISMA_HATASI','renderAt(t) sırasında hata oluştu.');});
   if(encoderFailed)throw new AracHatasi('FFMPEG_HATASI','FFmpeg başlatılamadı veya kare akışı kesildi.');
   if(!encoder.stdin.write(Buffer.from(png,'base64')))await Promise.race([once(encoder.stdin,'drain'),finished.then(()=>{throw new AracHatasi('FFMPEG_HATASI','FFmpeg kare akışını kapattı.');})]);
-  send({type:'progress',value:0.1+0.8*(i+1)/(r.fps*r.sure)});
+  send({type:'progress',value:0.1+0.8*(i+1)/frames});
  }
  stage(20000);encoder.stdin.end();
  if(await finished!==0)throw new AracHatasi('FFMPEG_HATASI','FFmpeg videoyu kodlayamadı.');
  const diagnostic={istenen:requested,etkin:actual,renderer,vendor:glInfo.vendor,fallback,
-  chromium:browser.version(),three:'0.170.0',kare:r.fps*r.sure};
+  chromium:browser.version(),three:'0.170.0',kare:frames};
  await closeBrowser();
  send({type:'done',diagnostic});
 }catch(e:any){

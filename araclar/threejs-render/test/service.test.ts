@@ -4,6 +4,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {uygulama} from '../dist/app.js';
 import {Semalar} from '../dist/core.js';
+import {render} from '../dist/render.js';
 const exec=promisify(execFile),semalar=new Semalar(),app=uygulama();
 const root='veri/b2-kanit',run='veri/calistirmalar/b2-test';
 const official='sozlesme/ornekler/calistirma/2026-12-04-1';
@@ -149,11 +150,9 @@ test('GPU seçimi gerçek hata ve auto yazılım fallback bildirimi',async()=>{
  expect(['tamamlandi','hata']).toContain(gpu.durum);
  if(gpu.durum==='hata')expect(gpu.hata.kod).toBe('TARAYICI_HATASI');
  try{
-  const previous=new Set(await readdir(root+'/tanilar'));
   expect((await job(body,'auto')).current.durum).toBe('tamamlandi');
-  const diagnostics=await Promise.all((await readdir(root+'/tanilar')).filter(f=>!previous.has(f)).map(async f=>JSON.parse(await readFile(root+'/tanilar/'+f,'utf8'))));
-  expect(diagnostics).toHaveLength(1);
-  const actual=diagnostics.find(d=>d.istenen==='auto');expect(actual).toBeTruthy();
+  // Çizici bilgisi kontrollü test çağrısından gelir; servis kanıt klasörü yazmaz.
+  const actual=(await render(body,simple,()=>{})).diagnostic;expect(actual.istenen).toBe('auto');
   if(gpu.durum==='hata'){expect(actual.etkin).toBe('software');expect(actual.fallback).toBeTruthy();}
   await save('backend-sonucu.json',actual);
  }finally{process.env.RENDER_BACKEND='software';}

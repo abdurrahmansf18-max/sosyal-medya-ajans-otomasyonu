@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-const root='veri/b2-kanit';
+const root=process.env.B2_KANIT_KLASORU??'veri/b2-kanit';
 await mkdir(root,{recursive:true});
 const save=async(name,obj)=>writeFile(root+'/'+name,JSON.stringify(obj,null,2));
 const req=JSON.parse(await readFile('sozlesme/ornekler/calistirma/2026-12-04-1/istekler/sahne-2.json','utf8'));

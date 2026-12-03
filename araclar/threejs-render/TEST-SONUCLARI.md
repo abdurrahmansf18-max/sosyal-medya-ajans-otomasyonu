@@ -1,9 +1,45 @@
 # B2 — Gerçek test ve kabul sonuçları
 
+## Güncel durum — 3 Aralık 2026 lider denetimi
+
+**50 Vitest geçti, 0 başarısız; Docker 2 CPU, 131,98 sn, çıkış 0.**
+Değişiklik öncesi 34 testlik paket ayrıca **34/34**, aynı 2 CPU sınırında
+102,04 sn geçti. Yeni 16 denetim regresyonu `test/audit.test.ts` içindedir.
+Güncel origin/main sözleşmesiyle bu 16 regresyon ayrıca **16/16**, 28,05 sn geçti;
+argümansız ortak doğrulama çıkış **0**. Tekrar koşular paket sayısına eklenmez.
+
+| Kabul / ölçüm | Güncel gerçek sonuç |
+|---|---|
+| Servisin kanıt yazmaması | Disk tanısı kaldırıldı; renderer yalnızca bellekte. Ayrı gerçek HTTP testinde başarı/hata/timeout/kurtarma sonrası b2-kanit yok |
+| CPU taşınabilirliği | Varsayılan Compose ve GPU ek dosyasında CPU limiti yok. Gerçek test konteynerlerinde --cpus 2; HTTP konteynerinde NanoCpus=2000000000 |
+| Resmî video | 1080×1920, H.264/yuv420p, 30 FPS, 150 kare, 5,000000 sn |
+| Resmî yazılım üretimi | 24,416056 / 24,122748 sn; ikisi de ≤120 sn |
+| Gerçek TCP/HTTP auto üretim | 24,617295 sn; 152 gözlenen ilerleme değeri, HTTP/şema kontrolleri 0 |
+| SSIM | **0,998002**; eşik ≥0,90 |
+| Deterministiklik | Resmî iki render'ın 150 karelik framemd5 dosyaları eşit; Date.now/performance.now sahnesinin iki 24 karelik dosyası eşit |
+| Floating-point regresyonu | 4,1×30=123; 4,2×30=126; 0,1×30=3 kabul; gerçek kesirler ve sınır ihlalleri ret |
+| Gerçek 4,1 sn render | 1080×1920, 30 FPS, **123 kare**, **4,100000 sn**, üretim **19,990781 sn** |
+| Gerçek GPU yolu | --gpus all; 0,532954 sn sonra TARAYICI_HATASI / WEBGL_YOK; Docker çıkış 1. GPU video/renderer yok |
+| Lider T11 | **BEKLİYOR**, işaretlenmedi |
+
+Makine bilgileri README'dedir; seri numarası/kullanıcı/cihaz adı alınmadı.
+Güncel dört kare gerçekten incelendi: işaretçilerin konumları ve resmî kaynak
+hareketi tarihsel açı tablosuyla uyumludur. Host'taki RTX 4070'in varlığı GPU
+render başarısı olarak yorumlanmadı.
+
+İlk teslim **29393c5** ile commit/push edildi. Bu düzeltme turunda stage/commit/
+push/PR yapılmadı. Yeni kanıtlar yalnız test betikleri/komutları tarafından
+ignored `veri/b2-kanit/lider-denetimi/` altında üretildi; eski kayıtlar korunur.
+[Bulgu matrisi, komutlar, değişen dosyalar, kanıt yolları ve PR taslağı](LIDER-DENETIMI.md).
+
+## Tarihsel kayıt — 2 Aralık 2026
+
 Tarih: 2 Aralık 2026 (Türkiye). Dal: `issue-12-threejs-render`.
 Hazır B2 worktree başlangıcı: `efec431`.
 Yalnızca `araclar/threejs-render/` ve ignored `veri/` kanıtları yazıldı.
-Commit, stage, push, merge veya PR yapılmadı. Liderin T11 maddesi işaretlenmedi.
+Bu tarihsel ölçüm sırasında henüz commit/push yapılmamıştı; sonradan `29393c5`
+ile yapıldı. Aşağıdaki 8 CPU komutları ve kalıcı tanı anlatımı eski koşuyu belgeler;
+güncel kullanım README'deki 2 CPU test komutlarıdır. Liderin T11 maddesi işaretlenmedi.
 
 ## Sonuç
 
@@ -259,7 +295,8 @@ test/{service.test.ts,http-smoke.mjs}; README.md ve TEST-SONUCLARI.md.
 
 `git diff --stat HEAD` sadece tracked Compose farkını gösterir:
 **1 file changed, 31 insertions(+), 3 deletions(-)**.
-Yeni dosyalar commit/stage edilmediği için bu stat'a girmez; git status ayrıca listeler.
+Bu tarihsel ölçümde yeni dosyalar henüz commit edilmediği için bu stat'a girmiyordu;
+ilk teslim sonradan `29393c5` ile commit/push edildi. Güncel diff kapsamı LIDER-DENETIMI.md'dedir.
 Başlangıç HEAD'i efec431 ile yerel main arasındaki önceden mevcut panel farkı
 bu görevde yapılmış değişiklik olarak raporlanmaz.
 sozlesme/, ajans/, B1, B4, kök ayarlar ve .env.example diff'i boş.
