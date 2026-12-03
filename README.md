@@ -64,7 +64,14 @@ Gerekenler: Docker ve Docker Compose (v2.20 veya üstü; `include` için). Yerel
 4. Orkestratörü başlatın: `docker compose up -d orkestrator`
 5. n8n'i başlatın: `docker compose up -d n8n`; http://127.0.0.1:5678 adresinde sahip hesabını oluşturun ve akışları yükleyin: `sh n8n/akis.sh ice-aktar` (ayrıntılar: `n8n/README.md`).
 
-Diğer servislerin (panel ve araçlar) kurulum adımları ilgili bileşenler eklendikçe buraya yazılacak.
+6. Yerel modelleri bir kez indirin (ekran kartlı bilgisayarda; Wan ~22 GB, Z-Image ~31 GB): `araclar/wan-uret/README.md` ve `araclar/gorsel-uret/README.md` → "Liderin bilgisayarında yerel çalıştırma". Modellerin indirildiği Docker birimleri `.env` içinde `WAN_MODEL_VOLUME`, `WAN_HUB_CACHE` ve `GORSEL_MODEL_VOLUME` ile seçilir.
+7. Bütün sistemi ekran kartıyla başlatın:
+   `docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml -f araclar/gorsel-uret/compose.gpu.yml up -d`
+   Panel: http://127.0.0.1:3000. Instagram anahtarları ve test hesabı: `araclar/instagram-yayinla/README.md`.
+
+Ekran kartı olmayan bilgisayarda `docker compose up -d` yeterlidir; o durumda `ayarlar.json` içinde `wan_uret.mod` ve `gorsel_uret.mod` için `uzak` (anahtar gerekir) veya `sahte` seçilir.
+
+Bu bilgisayarda ölçülen (RTX 4060 Laptop 8 GB, 30 GB RAM): FastWan 5 sn klip ~6,5 dk, Wan2.2 yedeği adım başına ~56 sn (30 adım), Z-Image görsel ~50 sn; üç sahneli bir videonun bütün üretimi (Wan + Three.js + görsel + ses + kurgu) ~8 dk.
 
 ## Çalıştırma
 
