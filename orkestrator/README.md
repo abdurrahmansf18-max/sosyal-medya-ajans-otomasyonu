@@ -38,6 +38,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans akis-bekle <akis_is_id> [--bekle-sn N]` | Süren akışı beklemeye devam eder |
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
+| `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Şefin kararını denetler (çalıştırma var mı, tür geçerli mi: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`). Dosyaya yazmaz; çalıştırıcı komutu olay akışına `ajan_mesaji` + `veri.karar` olarak yazar |
 | `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki `hoca-tercihleri.md`'yi kayıpsız tabloya taşır (öncesinin kopyası `veri/hafiza/eski/`); var olan dosyaya dokunmaz |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
 | `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
@@ -53,7 +54,7 @@ Araçlar hazır olmadan orkestratörü baştan sona denemek için `sahte-araclar
 docker compose exec orkestrator baslat icerik
 ```
 
-Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, kurgu 8105, instagram-yayinla 8106, istatistik-al 8107. Hata denemesi: `veri/sahte-hata.json` → `{"arac": "kurgu", "kalan": 2}` o aracın sonraki iki işini `SAHTE_HATA` ile bitirir (her işte yeniden okunur).
+Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, kurgu 8105, instagram-yayinla 8106, istatistik-al 8107. Hata denemesi: `veri/sahte-hata.json` → `{"arac": "kurgu", "kalan": 2}` o aracın sonraki iki işini `SAHTE_HATA` ile bitirir (her işte yeniden okunur). `{"arac": "seslendir", "tur": "uyusmaz", "kalan": 2}` ise işi tamamlar ama sonucu gerçek mod gibi gösterir (`saglayici: edge-tts`) ve kelimeleri istekteki metinle uyuşmaz; şefin gerçek moddaki içerik denetimini sınamak içindir.
 
 ## İzinler (kilitli mod)
 

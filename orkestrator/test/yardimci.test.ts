@@ -297,4 +297,21 @@ describe("ajans komutu", () => {
     expect(JSON.parse(kotu.stdout).tamam).toBe(false);
     expect(oku(join(klasor, "durum.json")).adimlar[0].durum).toBe("calisiyor");
   });
+
+  it("ajans karar: türü ve çalıştırmayı denetler, dosyaya yazmaz", () => {
+    const { kok, veri, klasor } = kur();
+    const env = { ...process.env, AJANS_KLASORU: kok, VERI_KLASORU: veri, SOZLESME_KLASORU: SOZLESME, AYARLAR_DOSYASI: join(kok, "ayarlar.json") };
+    const once = readFileSync(join(klasor, "durum.json"), "utf8");
+    const iyi = spawnSync("node", [CLI, "karar", "2026-12-05-1", "talep-kabul", "Konu tek bakışta gösterilemiyor; konu ajanı yeniden görevlendirildi.", "--kimden", "senaryo", "--kime", "konu"], { env, encoding: "utf8" });
+    expect(iyi.status).toBe(0);
+    expect(JSON.parse(iyi.stdout)).toMatchObject({
+      tamam: true,
+      karar: { calistirma_id: "2026-12-05-1", tur: "talep-kabul", gerekce: "Konu tek bakışta gösterilemiyor; konu ajanı yeniden görevlendirildi.", kimden: "senaryo", kime: "konu" },
+    });
+    expect(readFileSync(join(klasor, "durum.json"), "utf8")).toBe(once);
+    const tur = spawnSync("node", [CLI, "karar", "2026-12-05-1", "vazgec", "gerekçe"], { env, encoding: "utf8" });
+    expect([tur.status, JSON.parse(tur.stdout)]).toEqual([1, expect.objectContaining({ tamam: false, kod: "GECERSIZ_KARAR" })]);
+    const yok = spawnSync("node", [CLI, "karar", "2026-12-09-1", "bitir", "gerekçe"], { env, encoding: "utf8" });
+    expect([yok.status, JSON.parse(yok.stdout)]).toEqual([1, expect.objectContaining({ tamam: false, kod: "CALISTIRMA_YOK" })]);
+  });
 });

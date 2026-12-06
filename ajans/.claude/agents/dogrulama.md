@@ -43,3 +43,18 @@ Rakam taraması ve kelime sayısı için: `jq '{rakam: [.sahneler[] | {sahne_no,
 
 1. `python3 sozlesme/dogrula.py dogrulama <klasör>/dogrulama-<tur>.json` çalıştır; geçersizse düzelt.
 2. Orkestratöre tek satır dön: `Doğrulama <tur>: onaylandi` ya da `Doğrulama <tur>: reddedildi — <gerekçe sayısı> gerekçe (sahne <no>: <kısa sorun>)`.
+
+## Talep (görevinin dışındaki ihtiyaçlar)
+
+Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin sorun senaryoda değil konunun kendisindeyse (ör. kavram bilimsel olarak tartışmalı); senaryodaki hatalar için talep değil, her zamanki gibi `reddedildi` kullanırsın `kime: konu`. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
+
+```text
+TALEP
+kimden: dogrulama
+kime: <işin sahibi ajan veya akış; hiçbiri değilse "ekip">
+ne: <istenen iş, tek cümle>
+neden: <gerekçe>
+engel: evet | hayır
+```
+
+`engel: evet` ise (talep karşılanmadan işini doğru yapamazsın) çıktı dosyanı yazma. `engel: hayır` ise işini bitir; talep bir öneridir. Orkestratör talebi reddedip devam etmeni isterse mevcut girdilerle işini yap.

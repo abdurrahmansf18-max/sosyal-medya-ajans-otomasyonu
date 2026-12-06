@@ -6,6 +6,8 @@
 // Ortam: SAHTE_WAN_SN (wan işinin süresi, varsayılan 20), SAHTE_GORSEL_SN (varsayılan 5).
 // Hata denemesi: /app/veri/sahte-hata.json {"arac": "kurgu", "kalan": 2} varsa o aracın sonraki
 // `kalan` işi SAHTE_HATA ile biter (her işte yeniden okunur; konteyneri yeniden başlatmak gerekmez).
+// {"arac": "seslendir", "tur": "uyusmaz", "kalan": 2}: iş tamamlanır ama sonuç gerçek mod gibi görünür
+// (saglayici: edge-tts) ve kelimeleri istekteki metinle uyuşmaz (şefin gerçek moddaki içerik denetimi için).
 // Kayıt: /app/veri/sahte-araclar.jsonl (her işin başlama ve bitme zamanı).
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -57,9 +59,10 @@ const ARACLAR = {
   },
   seslendir: {
     port: 8104, sema: "seslendir-istegi", sure: 1,
-    calis(i, k) {
+    calis(i, k, deneme) {
       kopyala("ses/anlatim.mp3", join(k, i.cikti_dosyasi));
-      const s = { ...JSON.parse(readFileSync(join(ORNEK, "ses/anlatim.json"), "utf8")), dosya: i.cikti_dosyasi, saglayici: "sahte" };
+      const saglayici = deneme === "uyusmaz" ? "edge-tts" : "sahte";
+      const s = { ...JSON.parse(readFileSync(join(ORNEK, "ses/anlatim.json"), "utf8")), dosya: i.cikti_dosyasi, saglayici };
       yaz(join(k, i.cikti_dosyasi.replace(/\.[^.]+$/, ".json")), s);
       return s;
     },
@@ -102,16 +105,18 @@ const ARACLAR = {
   },
 };
 
+/** veri/sahte-hata.json'daki denemeyi uygular: "hata" türünde fırlatır, diğer türleri (ör. "uyusmaz") döndürür. */
 function hataDenemesi(ad) {
   const dosya = join(KOK, "veri/sahte-hata.json");
   let h;
   try {
     h = JSON.parse(readFileSync(dosya, "utf8"));
   } catch {
-    return;
+    return undefined;
   }
-  if (h.arac !== ad || !(h.kalan > 0)) return;
+  if (h.arac !== ad || !(h.kalan > 0)) return undefined;
   yaz(dosya, { ...h, kalan: h.kalan - 1 });
+  if (h.tur && h.tur !== "hata") return h.tur;
   throw Object.assign(new Error(`Sahte hata denemesi (${ad}; kalan ${h.kalan - 1}).`), { kod: "SAHTE_HATA" });
 }
 
@@ -142,8 +147,8 @@ for (const [ad, arac] of Object.entries(ARACLAR)) {
         kayit({ arac: ad, is_id, olay: "basladi" });
         setTimeout(() => {
           try {
-            hataDenemesi(ad);
-            is.sonuc = arac.calis(i, join(KOK, i.calistirma_klasoru ?? ""));
+            const deneme = hataDenemesi(ad);
+            is.sonuc = arac.calis(i, join(KOK, i.calistirma_klasoru ?? ""), deneme);
             is.durum = "tamamlandi";
           } catch (e) {
             is.durum = "hata";
