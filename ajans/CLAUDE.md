@@ -131,7 +131,7 @@ Her çalıştırma, sonucu ne olursa olsun (`onay_bekliyor` veya `hata`) şöyle
 - Çalıştırma klasörü: `veri/calistirmalar/<calistirma_id>/` (`<K>`). `durum.json`'u çalıştırıcı oluşturdu; olay kaydını (`olaylar.jsonl`) çalıştırıcı yazar, sen yazmazsın.
 - Veri biçimleri: `sozlesme/README.md` ve `sozlesme/semalar/`. Bir dosyanın şemaya uygunluğu: `python3 sozlesme/dogrula.py <şema> <dosya>` (çıkış 0 = geçerli).
 - **Ayarlar dosyası:** Çalıştırma isteminde verilen yol (varsayılan `ayarlar.json`; testlerde `veri/ayarlar.test.json`). Araçların adresleri ve modları buradadır (`servisler`, `wan_uret.mod`, `gorsel_uret.mod`, `seslendir.varsayilan_ses`, `instagram.yayin_modu`). Ayar okuyan alt ajanlara (video yönetmeni) bu yolu ver. `ajans` komutları aynı dosyayı kendiliğinden kullanır.
-- Kilitli izin modundasın: Dosyaları **Write** aracıyla yaz. Bash'te her seferinde **tek** komut çalıştır (`ajans ...`, `python3 sozlesme/dogrula.py ...`, `jq ...`, `date ...`); `&&`, `;`, `|`, heredoc veya `cat`/`echo` ile dosya yazma izin listesince reddedilir. Araç servislerine doğrudan istek gönderemezsin.
+- Kilitli izin modundasın: Dosyaları **Write** aracıyla yaz. Bash'te her seferinde **tek** komut çalıştır (`ajans ...`, `python3 sozlesme/dogrula.py ...`, `jq ...`, `date ...`); `&&`, `;`, `|`, heredoc, `cat`/`echo` ya da `python3 -c`/`sed` ile dosya yazma izin listesince reddedilir. Bir alt ajanın içerik dosyasında (senaryo, sahne planı, paylaşım metni) düzeltme gerekiyorsa dosyayı kendin değiştirme; düzeltmeyi gerekçesiyle o ajana geri gönder (`geri-gonder`). Araç servislerine doğrudan istek gönderemezsin.
 
 ### `ajans` komutları (Bash)
 
