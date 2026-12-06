@@ -19,7 +19,7 @@ Sistem hocaya olduğu gibi verilir ve iki katmanda yönetilir:
 | **Ana yapı** | Ajanlar, şefin talimatı ve kuralları, onay kuralı, içerik kuralları, araçlar, n8n akışlarının yapısı | Depo: `ajans/` (temel hafıza `context/` dahil), `n8n/`, `araclar/` | Ekip, PR ile. Şef salt okur |
 | **İçerik ayrıntıları** | Konu istekleri, hocanın hedefleri, video biçimi, üslup, tanıtım içeriği, hocanın kaynakları | `veri/hafiza/` (depoya girmez; harita `veri/hafiza/README.md`) | Şef; hocanın onay/ret notları ve hocayla konuşmalarla dolar |
 
-Hocanın ana yapıyla ilgili istekleri (ör. "onaysız paylaş", "yeni bir ajan ekle") şefte uygulanmaz; `veri/hafiza/ekip-talepleri.md`'ye yazılır. Ekip bu dosyayı okur, isteği ele alır ve durumunu günceller.
+Hoca içerik ayrıntılarını şefle panelin **Sohbet** ekranından veya terminalden (`docker compose exec -it orkestrator sohbet`) konuşarak söyler; şef hafızaya işler, durum sorularını kayıtlardan cevaplar, istenirse çalıştırma başlatır (onay ve yayın panelde kalır). Hocanın ana yapıyla ilgili istekleri (ör. "onaysız paylaş", "yeni bir ajan ekle") şefte uygulanmaz; `veri/hafiza/ekip-talepleri.md`'ye yazılır. Ekip bu dosyayı okur, isteği ele alır ve durumunu günceller.
 
 Hafıza kuralları:
 

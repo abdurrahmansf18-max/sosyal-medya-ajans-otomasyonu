@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sohbet mesajı",
+  "description": "veri/sohbetler/<sohbet_id>/mesajlar.jsonl satırı ve GET /sohbetler/{id}/akis akışındaki her öğe. kullanici: konuşan kişinin mesajı; sef: şefin yanıtı (tam metin); arac: şefin kullandığı araç (kısa); uyari: hata veya izin reddi; bitti: bir yanıtın sonu.",
+  "type": "object",
+  "properties": {
+    "zaman": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tur": {
+      "type": "string",
+      "enum": [
+        "kullanici",
+        "sef",
+        "arac",
+        "uyari",
+        "bitti"
+      ]
+    },
+    "metin": {
+      "type": "string"
+    },
+    "veri": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "zaman",
+    "tur",
+    "metin"
+  ],
+  "additionalProperties": false
+}

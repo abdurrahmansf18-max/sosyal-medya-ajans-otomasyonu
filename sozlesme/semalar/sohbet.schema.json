@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sohbet",
+  "description": "veri/sohbetler/<sohbet_id>/sohbet.json: şefle bir konuşmanın bilgisi. Tek yazıcısı çalıştırıcıdır. oturum_id Claude Code oturumudur; sonraki mesajlar bu oturumu sürdürür (--resume), böylece bağlam korunur.",
+  "type": "object",
+  "properties": {
+    "sohbet_id": {
+      "type": "string",
+      "pattern": "^s-[0-9]{4}-[0-9]{2}-[0-9]{2}-[1-9][0-9]*$"
+    },
+    "olusturma_zamani": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "baslik": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "description": "İlk mesajdan türetilir"
+    },
+    "oturum_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "durum": {
+      "type": "string",
+      "enum": [
+        "hazir",
+        "yanit_yaziliyor"
+      ]
+    },
+    "son_mesaj_zamani": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "mesaj_sayisi": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "sohbet_id",
+    "olusturma_zamani",
+    "durum",
+    "mesaj_sayisi"
+  ],
+  "additionalProperties": false
+}

@@ -38,10 +38,11 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=derleme /opt/calistirici/dist ./dist
 # Deneme için: sahte Claude komutu (CLAUDE_KOMUTU ile seçilir) ve sözleşmedeki sahte mod davranışıyla yedi sahte araç.
 COPY orkestrator/test/sahte-claude.mjs orkestrator/test/sahte-araclar.mjs ./sahte/
-# baslat: terminalden tek komutla çalıştırma; ajans: orkestratörün defter tutma komutları
+# baslat: terminalden tek komutla çalıştırma; ajans: orkestratörün defter tutma komutları; sohbet: şefle konuşma
 RUN printf '#!/bin/sh\nexec node /opt/calistirici/dist/cli.js "$@"\n' > /usr/local/bin/baslat \
  && printf '#!/bin/sh\nexec node /opt/calistirici/dist/ajans-cli.js "$@"\n' > /usr/local/bin/ajans \
- && chmod +x /usr/local/bin/baslat /usr/local/bin/ajans ./sahte/sahte-claude.mjs \
+ && printf '#!/bin/sh\nexec node /opt/calistirici/dist/sohbet-cli.js "$@"\n' > /usr/local/bin/sohbet \
+ && chmod +x /usr/local/bin/baslat /usr/local/bin/ajans /usr/local/bin/sohbet ./sahte/sahte-claude.mjs \
  && mkdir -p /home/ajans && chmod 1777 /home/ajans
 # HOME her UID için yazılabilir olsun (compose.yml ana bilgisayardaki UID/GID ile çalıştırır).
 ENV HOME=/home/ajans \

@@ -4,7 +4,7 @@ Bu dosya hangi işin kimde olduğunu gösterir: düşünme gerektiren işler alt
 
 ## Şef
 
-Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz.
+Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Hocayla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, istenirse `ajans calistir` ile çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
 
 ## Alt ajanlar
 

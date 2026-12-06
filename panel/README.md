@@ -55,6 +55,7 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 | Onay | `/onay` | Yalnızca `bekliyor` videolar: oynatıcı, başlık, açıklama, etiketler. Karar veren seçilir (`hoca` varsayılan, `lider-test`, ya da ad yazılır); not isteğe bağlı. "Onayla" / "Reddet". |
 | Geçmiş | `/gecmis` | Bütün videolar, duruma göre filtre; karar veren, zaman, ret notu, Instagram bağlantısı, yayın hata mesajı, "video bulunamadı" uyarısı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (başka durumda düğme yok). Geçmiş çalıştırmalar ve ayrıntılarına bağlantı. |
 | Akışlar | `/akislar` | n8n akışları (sabit işler): Türkçe adı, ne yaptığı (akışın başındaki notun ilk satırı), etkin / kapalı, kim başlatır, zamanlama (ör. "Her gün 10:00"), son beş çalışması (başarılı / hatalı / sürüyor, zaman, süre) ve her biri için **n8n'de aç** bağlantısı (akış kutular hâlinde açılır; çalışmalar n8n'deki yürütme görünümüne gider). 10 sn'de bir yenilenir. n8n'e ulaşılamazsa veya anahtar yoksa sayfa çökmez, uyarı gösterir; diğer ekranlar etkilenmez. |
+| Sohbet | `/sohbet` | Şefle konuşma: konuşmalar listesi, mesajlar (şefin yanıtları ve kullandığı araçlar canlı akar), mesaj kutusu. Şef yanıt yazarken yeni mesaj gönderilemez. Konuşma bağlamı korunur; panel yeniden açılınca kaldığı yerden sürer (`?id=<sohbet_id>`). Çalıştırıcıya ulaşılamazsa anlaşılır hata gösterir. |
 | Ayarlar | `/ayarlar` | `wan_uret.mod`, `wan_uret.yerel_model`, `gorsel_uret.mod`, `seslendir.saglayici`, `seslendir.varsayilan_ses`, `instagram.yayin_modu` (seçenekler doğrudan `ayarlar` şemasından) ve servis adresleri. |
 
 ## n8n bağlantısı ("Akışlar" ekranı)
@@ -103,6 +104,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/onay-listesi` | Videolar + `video_var` |
 | `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`) |
 | `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler / doğrulayıp kaydet |
+| `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |
 
 Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).
