@@ -83,7 +83,7 @@ export function Secici({
         aria-expanded={acik}
         aria-controls={listeId}
         data-testid={`secici-${name}`}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 text-left text-sm shadow-sm transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-lacivert/20 ${
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3 py-2 text-left text-sm shadow-xs transition hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-lacivert/20 dark:bg-slate-900/70 ${
           vurgulu ? "border-amber ring-2 ring-amber/30" : acik ? "border-lacivert ring-2 ring-lacivert/20" : "border-slate-300"
         }`}
       >
@@ -108,7 +108,7 @@ export function Secici({
                 onMouseEnter={() => setImlec(i)}
                 onClick={() => sec(s.deger)}
                 className={`flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                  i === imlec ? "bg-amber-50" : ""
+                  i === imlec ? "bg-amber-50 dark:bg-amber/15" : ""
                 } ${seciliMi ? "font-semibold text-lacivert" : "text-slate-700"}`}
               >
                 <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center ${seciliMi ? "text-amber" : "text-transparent"}`}>
