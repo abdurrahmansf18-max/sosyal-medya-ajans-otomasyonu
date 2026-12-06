@@ -1,4 +1,4 @@
-/** Küçük çizgi simgeler (harici kütüphane yok). */
+/** Harici ikon paketi gerektirmeyen, 24x24 temiz çizgi simgeler. */
 const YOLLAR = {
   calistir: "M5 3l14 9-14 9V3z",
   onay: "M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
@@ -18,13 +18,28 @@ const YOLLAR = {
   akis: "M4 4h6v6H4zM14 14h6v6h-6zM7 10v3a2 2 0 002 2h5M17 14V9a2 2 0 00-2-2h-5",
   sohbet: "M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12zM8 10h8M8 14h5",
   disari: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5",
+  panel: "M4 5a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM14 13a1 1 0 011-1h4a1 1 0 011 1v6a1 1 0 01-1 1h-4a1 1 0 01-1-1v-6zM4 16a1 1 0 011-1h6a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3z",
+  ara: "M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z",
+  gunes: "M12 3v2m0 14v2m9-9h-2M5 12H3m15.36-6.36l-1.41 1.41M7.05 16.95l-1.41 1.41m12.72 0l-1.41-1.41M7.05 7.05L5.64 5.64M12 8a4 4 0 100 8 4 4 0 000-8z",
+  ay: "M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z",
+  beyin: "M9.5 4a3.5 3.5 0 00-3.3 4.6A3.5 3.5 0 005 15a3.5 3.5 0 004.5 5m5-16a3.5 3.5 0 013.3 4.6A3.5 3.5 0 0119 15a3.5 3.5 0 01-4.5 5M12 4v16",
+  kalkan: "M12 3l7 4v5c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V7l7-4z",
+  katman: "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5",
+  kenar: "M4 6h16M4 12h10M4 18h16",
+  goz: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z",
+  komut: "M18 3a3 3 0 00-3 3v12a3 3 0 003 3 3 3 0 003-3 3 3 0 00-3-3H6a3 3 0 00-3 3 3 3 0 003 3 3 3 0 003-3V6a3 3 0 00-3-3 3 3 0 00-3 3 3 3 0 003 3h12a3 3 0 003-3 3 3 0 00-3-3z",
+  kopyala: "M8 7a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2h-8a2 2 0 01-2-2V7zM16 17v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-8a2 2 0 012-2h2",
+  kivilcim: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z",
+  telefon: "M7 4a2 2 0 012-2h6a2 2 0 012 2v16a2 2 0 01-2 2H9a2 2 0 01-2-2V4zM11 18h2",
+  asagi: "M6 9l6 6 6-6",
+  sag: "M9 6l6 6-6 6",
 } as const;
 
 export type SimgeAdi = keyof typeof YOLLAR;
 
 export function Simge({ ad, className = "h-4 w-4" }: { ad: SimgeAdi; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d={YOLLAR[ad]} />
     </svg>
   );

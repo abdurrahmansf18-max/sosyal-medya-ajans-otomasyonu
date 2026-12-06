@@ -38,9 +38,9 @@ export const KAYNAK_TURU_ADI: Record<KaynakTuru, string> = {
 /** Kaynak türüne göre rozet rengi (panel renkleriyle uyumlu). */
 export const KAYNAK_RENGI: Record<KaynakTuru, string> = {
   sef: "bg-lacivert/10 text-lacivert ring-lacivert/20",
-  alt_ajan: "bg-violet-50 text-violet-800 ring-violet-200",
-  n8n: "bg-teal-50 text-teal-800 ring-teal-200",
-  calistirici: "bg-slate-100 text-slate-600 ring-slate-200",
+  alt_ajan: "bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30",
+  n8n: "bg-teal-50 text-teal-800 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30",
+  calistirici: "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700",
 };
 
 export function kaynak(o: Pick<Olay, "ajan" | "veri">): Kaynak {

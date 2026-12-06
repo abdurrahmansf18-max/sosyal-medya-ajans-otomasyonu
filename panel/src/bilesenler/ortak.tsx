@@ -10,10 +10,16 @@ export function zaman(iso?: string): string {
   return d.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "medium" });
 }
 
+export function sureSn(bas?: string, bit?: string): number | null {
+  if (!bas || !bit) return null;
+  const s = Math.round((new Date(bit).getTime() - new Date(bas).getTime()) / 1000);
+  return Number.isFinite(s) && s >= 0 ? s : null;
+}
+
 export function sure(bas?: string, bit?: string): string {
-  if (!bas || !bit) return "—";
-  let s = Math.round((new Date(bit).getTime() - new Date(bas).getTime()) / 1000);
-  if (!Number.isFinite(s) || s < 0) return "—";
+  const ham = sureSn(bas, bit);
+  if (ham === null) return "—";
+  let s = ham;
   const sa = Math.floor(s / 3600);
   s -= sa * 3600;
   const dk = Math.floor(s / 60);
@@ -24,17 +30,17 @@ export function sure(bas?: string, bit?: string): string {
 /** durum → [etiket, rozet rengi, nokta rengi, kart kenar rengi] */
 export const DURUMLAR: Record<string, [string, string, string, string]> = {
   // video durumları
-  bekliyor: ["Bekliyor", "bg-slate-100 text-slate-700 ring-slate-200", "bg-slate-400", "border-l-slate-300"],
-  onaylandi: ["Onaylandı", "bg-emerald-50 text-emerald-800 ring-emerald-200", "bg-emerald-500", "border-l-emerald-400"],
-  reddedildi: ["Reddedildi", "bg-rose-50 text-rose-800 ring-rose-200", "bg-rose-500", "border-l-rose-400"],
-  yayinlandi: ["Yayınlandı", "bg-sky-50 text-sky-800 ring-sky-200", "bg-sky-500", "border-l-sky-400"],
-  yayin_hatasi: ["Yayın hatası", "bg-orange-50 text-orange-800 ring-orange-200", "bg-orange-500", "border-l-orange-400"],
+  bekliyor: ["Bekliyor", "bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30", "bg-violet-500", "border-l-violet-400"],
+  onaylandi: ["Onaylandı", "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30", "bg-emerald-500", "border-l-emerald-400"],
+  reddedildi: ["Reddedildi", "bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30", "bg-rose-500", "border-l-rose-400"],
+  yayinlandi: ["Yayınlandı", "bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30", "bg-sky-500", "border-l-sky-400"],
+  yayin_hatasi: ["Yayın hatası", "bg-orange-50 text-orange-800 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30", "bg-orange-500", "border-l-orange-400"],
   // çalıştırma ve adım durumları
-  calisiyor: ["Çalışıyor", "bg-amber-50 text-amber-800 ring-amber-200", "bg-amber animate-pulse", "border-l-amber"],
-  onay_bekliyor: ["Onay bekliyor", "bg-violet-50 text-violet-800 ring-violet-200", "bg-violet-500", "border-l-violet-400"],
-  tamamlandi: ["Tamamlandı", "bg-emerald-50 text-emerald-800 ring-emerald-200", "bg-emerald-500", "border-l-emerald-400"],
-  hata: ["Hata", "bg-rose-50 text-rose-800 ring-rose-200", "bg-rose-500", "border-l-rose-400"],
-  atlandi: ["Atlandı", "bg-slate-50 text-slate-500 ring-slate-200", "bg-slate-300", "border-l-slate-200"],
+  calisiyor: ["Çalışıyor", "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30", "bg-amber animate-pulse", "border-l-amber"],
+  onay_bekliyor: ["Onay bekliyor", "bg-violet-50 text-violet-800 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30", "bg-violet-500", "border-l-violet-400"],
+  tamamlandi: ["Tamamlandı", "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30", "bg-emerald-500", "border-l-emerald-400"],
+  hata: ["Hata", "bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30", "bg-rose-500", "border-l-rose-400"],
+  atlandi: ["Atlandı", "bg-slate-50 text-slate-500 ring-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700", "bg-slate-400", "border-l-slate-300"],
 };
 
 export function DurumRozeti({ durum }: { durum: string }) {
@@ -52,7 +58,7 @@ export const TUR_SIMGE: Record<string, SimgeAdi> = { icerik: "video", yayin: "ya
 
 export function TurEtiketi({ tur }: { tur: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-slate-700">
+    <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
       <span className="grid h-6 w-6 place-items-center rounded-md bg-lacivert/10 text-lacivert">
         <Simge ad={TUR_SIMGE[tur] ?? "calistir"} className="h-3.5 w-3.5" />
       </span>
@@ -80,11 +86,26 @@ export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string 
   const hata = adimlar.some((a) => a.durum === "hata");
   const oran = adimlar.length ? Math.round((biten / adimlar.length) * 100) : 0;
   return (
-    <div className={`flex items-center gap-2 ${genis ? "w-full" : "w-32"}`} title={`${biten}/${adimlar.length} adım`}>
-      <div className={`h-2 flex-1 overflow-hidden rounded-full bg-slate-100 ${genis ? "h-2.5" : ""}`}>
-        <div className={`h-full rounded-full ${hata ? "bg-rose-400" : oran === 100 ? "bg-emerald-500" : "bg-amber"}`} style={{ width: `${oran}%` }} />
+    <div className={`flex items-center gap-2.5 ${genis ? "w-full" : "w-36"}`} title={`${biten}/${adimlar.length} adım`}>
+      <div className={`flex flex-1 gap-0.5 ${genis ? "h-2.5" : "h-2"}`}>
+        {adimlar.map((a, idx) => (
+          <span
+            key={idx}
+            className={`h-full flex-1 rounded-full transition-all ${
+              a.durum === "tamamlandi"
+                ? "bg-emerald-500"
+                : a.durum === "atlandi"
+                  ? "bg-slate-300 dark:bg-slate-600"
+                  : a.durum === "calisiyor"
+                    ? "animate-pulse bg-amber"
+                    : a.durum === "hata"
+                      ? "bg-rose-500"
+                      : "bg-slate-200 dark:bg-slate-700"
+            }`}
+          />
+        ))}
       </div>
-      <span className="w-10 text-right text-xs tabular-nums text-slate-500">
+      <span className={`w-10 text-right font-mono text-xs tabular-nums ${hata ? "font-semibold text-rose-600 dark:text-rose-400" : "text-slate-500"}`}>
         {biten}/{adimlar.length}
       </span>
     </div>
@@ -93,15 +114,15 @@ export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string 
 
 export function Uyari({ tur = "uyari", children }: { tur?: "uyari" | "hata" | "basari" | "bilgi"; children: React.ReactNode }) {
   const [renk, simge] = {
-    uyari: ["border-amber bg-amber-50 text-amber-900", "uyari"],
-    hata: ["border-rose-400 bg-rose-50 text-rose-900", "uyari"],
-    basari: ["border-emerald-400 bg-emerald-50 text-emerald-900", "tamam"],
-    bilgi: ["border-sky-300 bg-sky-50 text-sky-900", "saat"],
+    uyari: ["border-amber bg-amber-50/90 text-amber-950 dark:bg-amber-500/10 dark:text-amber-200", "uyari"],
+    hata: ["border-rose-500 bg-rose-50/90 text-rose-950 dark:bg-rose-500/10 dark:text-rose-200", "uyari"],
+    basari: ["border-emerald-500 bg-emerald-50/90 text-emerald-950 dark:bg-emerald-500/10 dark:text-emerald-200", "tamam"],
+    bilgi: ["border-sky-400 bg-sky-50/90 text-sky-950 dark:bg-sky-500/10 dark:text-sky-200", "saat"],
   }[tur] as [string, SimgeAdi];
   return (
-    <div role={tur === "hata" ? "alert" : "status"} className={`my-3 flex items-start gap-3 rounded-lg border-l-4 px-4 py-3 text-sm shadow-sm ${renk}`}>
+    <div role={tur === "hata" ? "alert" : "status"} className={`my-3 flex items-start gap-3 rounded-xl border border-l-4 px-4 py-3 text-sm shadow-xs ${renk}`}>
       <Simge ad={simge} className="mt-0.5 h-4 w-4 shrink-0" />
-      <div>{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -109,40 +130,53 @@ export function Uyari({ tur = "uyari", children }: { tur?: "uyari" | "hata" | "b
 export function Baslik({ children, alt, sag }: { children: React.ReactNode; alt?: React.ReactNode; sag?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-lacivert sm:text-2xl">{children}</h1>
-        {alt && <p className="mt-1 text-sm text-slate-500">{alt}</p>}
+      <div className="min-w-0">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{children}</h1>
+        {alt && <p className="mt-1 max-w-3xl text-sm text-slate-500">{alt}</p>}
       </div>
-      {sag}
+      {sag && <div className="flex flex-wrap items-center gap-2">{sag}</div>}
     </div>
   );
 }
 
-export function IstatistikKarti({ ad, deger, simge, renk }: { ad: string; deger: number | string; simge: SimgeAdi; renk: string }) {
+export function IstatistikKarti({
+  ad,
+  deger,
+  alt,
+  simge,
+  renk,
+}: {
+  ad: string;
+  deger: number | string;
+  alt?: string;
+  simge: SimgeAdi;
+  renk: string;
+}) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:gap-4 sm:p-4">
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg sm:h-11 sm:w-11 ${renk}`}>
+    <div className="yuzey flex items-center gap-3.5 rounded-2xl border p-4 shadow-xs transition hover:shadow-sm">
+      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${renk}`}>
         <Simge ad={simge} className="h-5 w-5" />
       </span>
-      <div>
+      <div className="min-w-0">
         <div className="text-2xl font-bold tabular-nums leading-none text-slate-900">{deger}</div>
         <div className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{ad}</div>
+        {alt && <div className="mt-0.5 truncate text-[11px] text-slate-400">{alt}</div>}
       </div>
     </div>
   );
 }
 
-export const kart = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
+export const kart = "yuzey rounded-2xl border p-4 shadow-xs sm:p-5";
 export const dugme =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-lacivert px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-lacivert px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1d4a8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber disabled:cursor-not-allowed disabled:opacity-50";
 export const basariDugme =
-  "inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 export const tehlikeDugme =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-rose-300 bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 shadow-xs transition hover:bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50";
 export const ikincilDugme =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50";
 export const girdi =
-  "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-lacivert focus:ring-2 focus:ring-lacivert/20";
+  "rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs outline-none transition focus:border-lacivert focus:ring-2 focus:ring-lacivert/20 dark:bg-slate-900/70 dark:text-slate-100";
 
 /** Panel API'sine JSON isteği; hata olursa {kod, mesaj} ile Error fırlatır. */
 export async function api<T = any>(yol: string, init?: RequestInit): Promise<T> {

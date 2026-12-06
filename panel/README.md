@@ -50,13 +50,14 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 
 | Ekran | Yol | İçerik |
 |---|---|---|
-| Çalıştırmalar | `/calistirmalar` | Liste (kimlik, tür, durum, başlangıç/bitiş, `video_id`; 3 sn'de bir yenilenir). "Çalıştır": İçerik veya Analiz + isteğe bağlı not; yanıttaki `calistirma_id` gösterilir. Çalıştırıcıya ulaşılamazsa sayfa çökmez: liste veri klasöründen gösterilir, uyarı görünür, "Çalıştır" anlaşılır hata verir. |
-| Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Adımlar (durum, **yürüten**: şef, n8n akışı ya da çalıştırıcı; başlangıç, süre, çıktı, hata), çalıştırmanın hata kodu ve mesajı. `durum.json` 2 sn'de bir yeniden okunur. Olaylar canlı akar (SSE; çalıştırıcı yoksa `olaylar.jsonl`'den); her olayın **kaynağı** rozetle görünür (Şef, alt ajan adı, `n8n · <akış>`, Çalıştırıcı) ve olaylar kaynağa göre süzülebilir. Kaynak, olayın `ajan` ve `veri.akis` alanlarından gelir (sözleşme → "Orkestratör ↔ n8n"); bu alanlar olmayan eski çalıştırmalarda adımın yürüteni "—" görünür. |
-| Onay | `/onay` | Yalnızca `bekliyor` videolar: oynatıcı, başlık, açıklama, etiketler. Karar veren seçilir (`hoca` varsayılan, `lider-test`, ya da ad yazılır); not isteğe bağlı. "Onayla" / "Reddet". |
-| Geçmiş | `/gecmis` | Bütün videolar, duruma göre filtre; karar veren, zaman, ret notu, Instagram bağlantısı, yayın hata mesajı, "video bulunamadı" uyarısı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (başka durumda düğme yok). Geçmiş çalıştırmalar ve ayrıntılarına bağlantı. |
-| Akışlar | `/akislar` | n8n akışları (sabit işler): Türkçe adı, ne yaptığı (akışın başındaki notun ilk satırı), etkin / kapalı, kim başlatır, zamanlama (ör. "Her gün 10:00"), son beş çalışması (başarılı / hatalı / sürüyor, zaman, süre) ve her biri için **n8n'de aç** bağlantısı (akış kutular hâlinde açılır; çalışmalar n8n'deki yürütme görünümüne gider). 10 sn'de bir yenilenir. n8n'e ulaşılamazsa veya anahtar yoksa sayfa çökmez, uyarı gösterir; diğer ekranlar etkilenmez. |
-| Sohbet | `/sohbet` | Şefle konuşma: konuşmalar listesi, mesajlar (şefin yanıtları ve kullandığı araçlar canlı akar), mesaj kutusu. Şef yanıt yazarken yeni mesaj gönderilemez. Konuşma bağlamı korunur; panel yeniden açılınca kaldığı yerden sürer (`?id=<sohbet_id>`). Çalıştırıcıya ulaşılamazsa anlaşılır hata gösterir. |
-| Ayarlar | `/ayarlar` | `wan_uret.mod`, `wan_uret.yerel_model`, `gorsel_uret.mod`, `seslendir.saglayici`, `seslendir.varsayilan_ses`, `instagram.yayin_modu` (seçenekler doğrudan `ayarlar` şemasından) ve servis adresleri. |
+| Genel Bakış (Kontrol Merkezi) | `/` | Dikkat kuyruğu (onay ve yayın bekleyen işler), 9 servislik canlı Docker servis sağlık matrisi (gecikme + mod), yaşayan ajans hafızası (`veri/hafiza/`) özeti, hibrit ajan kadrosu ve son çalıştırmalar. Kalıcı daraltılabilir sol menü, koyu/açık tema ve `Ctrl+K` komut paleti tüm ekranlarda geçerlidir. |
+| Çalıştırmalar | `/calistirmalar` | Liste (kimlik, tür, durum, adım ilerlemesi, süre, başlangıç, `video_id`; 3 sn'de bir yenilenir), durum filtreleri ve arama. "Çalıştır": İçerik veya Analiz + hazır yönlendirme notları; yanıttaki `calistirma_id` gösterilir. Çalıştırıcıya ulaşılamazsa sayfa çökmez: liste veri klasöründen gösterilir, uyarı görünür, "Çalıştır" anlaşılır hata verir. |
+| Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi (durum, **yürüten**, başlangıç, süre, çıktı, hata), çalıştırmanın hata kodu ve mesajı. `durum.json` 2 sn'de bir yeniden okunur. Olaylar canlı akar (SSE; çalıştırıcı yoksa `olaylar.jsonl`'den); kaynağa (Şef, Alt ajanlar, n8n, Çalıştırıcı), türe (Kararlar/Talepler, Hata/Uyarı, Araçlar) ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
+| Onay Stüdyosu | `/onay` | Yalnızca `bekliyor` videolar: 9:16 simüle Reels telefon çerçevesi, açılıp kapanabilen Instagram Reels güvenli alan rehberi, başlık, açıklama (kopyala + karakter sayısı), etiketler, hızlı geri bildirim çipleri ve yazarken duraklayan 8 sn otomatik yenileme. Karar veren seçilir (`hoca` varsayılan, `lider-test`, ya da ad yazılır); not isteğe bağlı. "Onayla" / "Reddet". |
+| Geçmiş ve Yayın | `/gecmis` | Bütün videolar, duruma göre filtre, arama ve 9:16 önizleme modalı; karar veren, zaman, ret notu, Instagram bağlantısı, yayın hata mesajı, "video bulunamadı" uyarısı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (başka durumda düğme yok). Geçmiş çalıştırmalar ve ayrıntılarına bağlantı. |
+| n8n Akışları | `/akislar` | Özet KPI şeridi ve n8n akışları (sabit işler): Türkçe adı, ne yaptığı, etkin / kapalı, kim başlatır, zamanlama, son beş çalışma kıvılcım noktaları ve ayrıntılı listesi, **n8n'de aç** bağlantısı. 10 sn'de bir yenilenir. n8n'e ulaşılamazsa veya anahtar yoksa sayfa çökmez, uyarı gösterir. |
+| Şefle Sohbet | `/sohbet` | Şefle konuşma: konuşmalar listesi, hazır başlangıç istemleri, mesajlar (şefin yanıtları ve kullandığı araçlar canlı akar), mesaj kutusu. Şef yanıt yazarken yeni mesaj gönderilemez. Konuşma bağlamı korunur (`?id=<sohbet_id>`). |
+| Ayarlar | `/ayarlar` | Yayın güvenliği (Instagram modu), üretim motorları (`wan_uret`, `gorsel_uret`, `seslendir`) ve yanında anlık `/saglik` pingleri görünen Docker servis adresleri (seçenekler doğrudan `ayarlar` şemasından). |
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -96,6 +97,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 
 | Uç nokta | Açıklama |
 |---|---|
+| `GET /api/sistem` | Servis `/saglik` yoklamaları, ayar özeti (gizli bilgi yok), video/çalıştırma sayıları ve `veri/hafiza/` özeti |
 | `GET /api/calistirmalar` | `{liste, calistirici: {erisilebilir, adres, hata?}}` (çalıştırıcı, yoksa veri klasörü) |
 | `GET /api/calistirmalar/{id}` | `durum.json` (veri klasöründen) |
 | `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`) |

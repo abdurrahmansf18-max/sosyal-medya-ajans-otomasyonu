@@ -17,6 +17,7 @@ RUN npm run build \
 ENV CALISMA_DIZINI=/app \
     AYARLAR_DOSYASI=/app/ayarlar.json \
     SOZLESME_KLASORU=/app/sozlesme \
+    UV_THREADPOOL_SIZE=16 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
 WORKDIR /app

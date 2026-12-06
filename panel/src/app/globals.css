@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
@@ -6,15 +7,141 @@
   --color-amber: #f5b428;
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  background-image: radial-gradient(circle at 100% 0%, rgb(245 180 40 / 0.06), transparent 35%),
-    radial-gradient(circle at 0% 100%, rgb(22 48 110 / 0.05), transparent 40%);
+:root {
+  --bg-app: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-hover: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --sidebar-bg: #0b1426;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --topbar-bg: rgba(255, 255, 255, 0.85);
 }
 
-/* Tailwind 4'te varsayılan kenarlık rengi currentColor'dır; tablolar ve ayırıcılar için açık gri. */
+html.dark {
+  color-scheme: dark;
+  --bg-app: #090d16;
+  --bg-surface: #111827;
+  --bg-subtle: #161f32;
+  --bg-hover: #1e293b;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --sidebar-bg: #070b13;
+  --sidebar-border: rgba(148, 163, 184, 0.12);
+  --topbar-bg: rgba(11, 17, 30, 0.84);
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  @apply antialiased;
+  background-image:
+    radial-gradient(circle at 95% 0%, rgba(245, 180, 40, 0.06), transparent 36%),
+    radial-gradient(circle at 12% 100%, rgba(22, 48, 110, 0.07), transparent 42%);
+}
+
+html.dark body {
+  background-image:
+    radial-gradient(circle at 90% 0%, rgba(245, 180, 40, 0.07), transparent 34%),
+    radial-gradient(circle at 10% 100%, rgba(56, 189, 248, 0.06), transparent 40%);
+}
+
+/* Tailwind 4'te varsayılan kenarlık rengi currentColor'dır; belirgin ama nazik yüzey çizgileri. */
 @layer base {
   *, ::after, ::before, ::backdrop, ::file-selector-button {
-    border-color: var(--color-slate-200, currentColor);
+    border-color: var(--border-subtle);
   }
+}
+
+/* Yüzey yardımcıları — açık ve koyu temada tek kaynaktan dengeli kontrast. */
+.yuzey {
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+}
+
+.yuzey-alt {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-subtle);
+}
+
+.metin-ana {
+  color: var(--text-primary);
+}
+
+.metin-ikincil {
+  color: var(--text-secondary);
+}
+
+.metin-soluk {
+  color: var(--text-muted);
+}
+
+/* Koyu temada mevcut slate metin/yüzey sınıflarını uyumlu tutar. */
+html.dark .bg-white {
+  background-color: var(--bg-surface);
+}
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/80 {
+  background-color: var(--bg-subtle);
+}
+html.dark .bg-slate-100 {
+  background-color: #1e293b;
+}
+html.dark .text-slate-900 {
+  color: #f8fafc;
+}
+html.dark .text-slate-800 {
+  color: #e2e8f0;
+}
+html.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+html.dark .text-slate-600 {
+  color: #94a3b8;
+}
+html.dark .text-slate-500 {
+  color: #94a3b8;
+}
+html.dark .text-lacivert {
+  color: #7dd3fc;
+}
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-slate-100,
+html.dark .divide-slate-100 > :not(:last-child) {
+  border-color: var(--border-subtle);
+}
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-amber-50\/40:hover {
+  background-color: rgba(30, 41, 59, 0.7);
+}
+html.dark .bg-lacivert\/10 {
+  background-color: rgba(56, 189, 248, 0.14);
+}
+html.dark .ring-lacivert\/20 {
+  --tw-ring-color: rgba(56, 189, 248, 0.28);
+}
+
+/* İnce özel kaydırma çubuğu */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
 }
