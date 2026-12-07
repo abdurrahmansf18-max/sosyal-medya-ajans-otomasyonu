@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calistir, calistirmaIptal, calistirmalar, durumDosyadan, olayAkisi } from "../src/lib/calistirici";
+import { calistir, calistirmaIptal, calistirmalar, durumDosyadan, gorunurCalistirmaDurumu, olayAkisi, videoDurumlariEkle } from "../src/lib/calistirici";
 import { dogrula } from "../src/lib/sema";
 import { kararVerVeYayinla } from "../src/lib/onay";
 import { yayinBaslat } from "../src/lib/yayin";
@@ -56,6 +56,21 @@ describe("Çalıştırmalar ve başlatma (sahte çalıştırıcı açık)", () =
 
   it("calistirmaIptal geçersiz kimlikte 404 döner", async () => {
     await expect(calistirmaIptal("../kotu")).rejects.toMatchObject({ kod: "CALISTIRMA_BULUNAMADI", http: 404 });
+  });
+
+  it("videoDurumlariEkle ve gorunurCalistirmaDurumu onay sonrası güncel video durumunu yansıtır", async () => {
+    const { liste } = await calistirmalar();
+    const zengin = await videoDurumlariEkle(liste);
+    const bekleyen = zengin.find((c) => c.calistirma_id === "2026-12-04-1")!;
+    expect(bekleyen.video_durumu).toBe("bekliyor");
+    expect(gorunurCalistirmaDurumu(bekleyen)).toBe("onay_bekliyor");
+
+    expect(gorunurCalistirmaDurumu({ durum: "onay_bekliyor", video_durumu: "yayinlandi" })).toBe("yayinlandi");
+    expect(gorunurCalistirmaDurumu({ durum: "onay_bekliyor", video_durumu: "onaylandi" })).toBe("onaylandi");
+    expect(gorunurCalistirmaDurumu({ durum: "onay_bekliyor", video_durumu: "reddedildi" })).toBe("reddedildi");
+    expect(gorunurCalistirmaDurumu({ durum: "onay_bekliyor", video_durumu: "yayin_hatasi" })).toBe("yayin_hatasi");
+    expect(gorunurCalistirmaDurumu({ durum: "calisiyor", video_durumu: "yayinlandi" })).toBe("calisiyor");
+    expect(gorunurCalistirmaDurumu({ durum: "hata", video_durumu: "yayinlandi" })).toBe("hata");
   });
 });
 

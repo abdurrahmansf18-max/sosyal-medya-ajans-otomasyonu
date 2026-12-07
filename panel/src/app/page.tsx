@@ -39,6 +39,7 @@ export default function OzetSayfasi() {
   const aktif = ozet?.sayilar.aktif_calistirma ?? 0;
   const bekleyen = ozet?.sayilar.onay_bekleyen ?? 0;
   const hazir = ozet?.sayilar.yayina_hazir ?? 0;
+  const yayinHatasi = ozet?.sayilar.yayin_hatasi ?? 0;
 
   return (
     <div className="space-y-6">
@@ -114,7 +115,9 @@ export default function OzetSayfasi() {
                 ? "Şu an aktif bir üretim sürüyor."
                 : bekleyen > 0
                   ? `${bekleyen} video onayınızı bekliyor.`
-                  : `${hazir} onaylı video ${gercekYayin ? "Instagram'da paylaşılmaya" : "test yayınına"} hazır.`}
+                  : yayinHatasi > 0 && yayinHatasi === hazir
+                    ? `${yayinHatasi} videoda yayın hatası var; yeniden denenebilir.`
+                    : `${hazir} onaylı video ${gercekYayin ? "Instagram'da paylaşılmaya" : "test yayınına"} hazır.`}
             </p>
           </div>
           <div className="flex gap-2">
@@ -130,7 +133,7 @@ export default function OzetSayfasi() {
             )}
             {hazir > 0 && (
               <Link href="/gecmis" className={bekleyen > 0 ? ikincilDugme : dugme}>
-                Yayınla
+                {yayinHatasi > 0 && yayinHatasi === hazir ? "Yeniden dene" : "Yayınla"}
               </Link>
             )}
           </div>
@@ -175,7 +178,7 @@ export default function OzetSayfasi() {
                   )}
                   {YAYINLANABILIR.includes(v.durum) && (
                     <Link href={`/gecmis?video=${v.video_id}`} className={dugme}>
-                      Yayınla
+                      {v.durum === "yayin_hatasi" ? "Yeniden dene" : "Yayınla"}
                     </Link>
                   )}
                 </div>

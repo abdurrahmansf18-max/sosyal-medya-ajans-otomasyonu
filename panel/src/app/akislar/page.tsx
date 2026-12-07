@@ -58,10 +58,19 @@ export default function Akislar() {
     return "akan";
   };
 
+  const hataVeSaglikDurumu = (): Dugum3D["durum"] => {
+    const durumlar = [akisDurumu("AkisHatasi"), akisDurumu("SaglikKontrolu")];
+    if (durumlar.includes("canli")) return "canli";
+    if (durumlar.includes("hata")) return "hata";
+    if (durumlar.includes("kapali")) return "kapali";
+    if (durumlar.includes("etkin")) return "etkin";
+    return "beklemede";
+  };
+
   const dugumler: Dugum3D[] = [
     // Sol: Tetikleyiciler
     { id: "sef", ad: "Şef (Claude)", alt: "Üretim ister", x: 56, y: 92, w: 148, h: 66, renk: "#f59e0b", durum: "etkin" },
-    { id: "panel", ad: "Panel / Onay", alt: "Yayın başlatır", x: 56, y: 244, w: 148, h: 66, renk: "#3b82f6", durum: "etkin" },
+    { id: "panel", ad: "Panel / Onay", alt: "Onayda otomatik yayın", x: 56, y: 244, w: 148, h: 66, renk: "#3b82f6", durum: "etkin" },
     {
       id: "Zamanlama",
       ad: "Zamanlama",
@@ -80,12 +89,12 @@ export default function Akislar() {
     { id: "Yayin", ad: "Yayın", alt: "Sıfır token Reels", x: 295, y: 268, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("Yayin") },
     { id: "Istatistik", ad: "İstatistik", alt: "Veri toplar", x: 295, y: 362, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("Istatistik") },
     { id: "AracIsi", ad: "Araç İşi", alt: "Ortak çağrı & takip", x: 530, y: 196, w: 170, h: 72, renk: "#06b6d4", durum: akisDurumu("AracIsi") },
-    { id: "AkisHatasi", ad: "Hata & Sağlık", alt: "Kesinti bildirimi", x: 530, y: 396, w: 170, h: 58, renk: "#0d9488", durum: akisDurumu("SaglikKontrolu") },
+    { id: "AkisHatasi", ad: "Hata & Sağlık", alt: "Kesinti bildirimi", x: 530, y: 396, w: 170, h: 58, renk: "#0d9488", durum: hataVeSaglikDurumu() },
 
     // Sağ: Çıktılar & Araçlar
     { id: "medya", ad: "Medya Araçları", alt: "Wan · Görsel · 3B · FFmpeg", x: 792, y: 84, w: 192, h: 72, renk: "#10b981", durum: "etkin" },
     { id: "onaykuyruk", ad: "Onay Ekranı", alt: "Hoca kararı", x: 792, y: 186, w: 192, h: 64, renk: "#8b5cf6", durum: "etkin" },
-    { id: "instagram", ad: "Instagram Reels", alt: "Gerçek paylaşım", x: 792, y: 278, w: 192, h: 64, renk: "#ec4899", durum: "etkin" },
+    { id: "instagram", ad: "Instagram Reels", alt: "Reels paylaşımı", x: 792, y: 278, w: 192, h: 64, renk: "#ec4899", durum: "etkin" },
     { id: "rapor", ad: "Analiz Raporu", alt: "Konu önerileri", x: 792, y: 372, w: 192, h: 64, renk: "#38bdf8", durum: "etkin" },
   ];
 
@@ -105,6 +114,7 @@ export default function Akislar() {
   ];
 
   const seciliAkis = secili ? akisMap.get(secili) : undefined;
+  const seciliDugum = secili ? dugumler.find((d) => d.id === secili) : undefined;
   const etkinSayi = akislar.filter((a) => a.etkin).length;
 
   return (
@@ -171,6 +181,16 @@ export default function Akislar() {
               <a className="font-semibold text-amber hover:underline" href={seciliAkis.baglanti} target="_blank" rel="noreferrer">
                 n8n&apos;de aç →
               </a>
+            </div>
+          ) : seciliDugum ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="text-white">{seciliDugum.ad}</strong>
+              {seciliDugum.alt && (
+                <>
+                  <span className="text-slate-500">·</span>
+                  <span className="text-slate-300">{seciliDugum.alt}</span>
+                </>
+              )}
             </div>
           ) : (
             <span className="text-slate-400">Akış yönünü incelemek için 3B sahnedeki herhangi bir kutuya tıklayın.</span>
