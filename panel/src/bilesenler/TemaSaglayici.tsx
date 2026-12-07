@@ -34,13 +34,14 @@ interface KomutOgesi {
 }
 
 const KOMUTLAR: KomutOgesi[] = [
-  { id: "genel", baslik: "Genel Bakış", alt: "Servis sağlığı, onay kuyruğu ve yaşayan hafıza", yol: "/", simge: "panel", grup: "Gezinme" },
-  { id: "calistirmalar", baslik: "Çalıştırmalar", alt: "Yeni içerik veya analiz çalıştırması başlat ve izle", yol: "/calistirmalar", simge: "calistir", grup: "Gezinme" },
-  { id: "onay", baslik: "Onay Stüdyosu", alt: "9:16 Reels önizleme ile videoları onayla veya reddet", yol: "/onay", simge: "onay", grup: "Gezinme" },
-  { id: "gecmis", baslik: "Geçmiş ve Yayın", alt: "Onaylı videoları Instagram'a yayınla, geçmişi tara", yol: "/gecmis", simge: "gecmis", grup: "Gezinme" },
-  { id: "akislar", baslik: "n8n Akışları", alt: "Sabit iş akışları ve son çalışma durumları", yol: "/akislar", simge: "akis", grup: "Gezinme" },
-  { id: "sohbet", baslik: "Şefle Sohbet", alt: "İçerik tercihlerini ve hedefleri şefe bildir", yol: "/sohbet", simge: "sohbet", grup: "Gezinme" },
-  { id: "ayarlar", baslik: "Ayarlar", alt: "Yerel/uzak model, seslendirme ve yayın modu", yol: "/ayarlar", simge: "ayar", grup: "Gezinme" },
+  { id: "genel", baslik: "Özet", alt: "Onay bekleyenler, son videolar ve sistem durumu", yol: "/", simge: "panel", grup: "Gezinme" },
+  { id: "canli", baslik: "Canlı Akış", alt: "Ajanlar ve sistem içi anlık 3B canlı akış", yol: "/canli", simge: "kivilcim", grup: "Gezinme" },
+  { id: "onay", baslik: "Onay", alt: "Bekleyen videoları izle ve onayla", yol: "/onay", simge: "onay", grup: "Gezinme" },
+  { id: "gecmis", baslik: "Videolar", alt: "Onaylı videoları yayınla ve geçmişi gör", yol: "/gecmis", simge: "video", grup: "Gezinme" },
+  { id: "calistirmalar", baslik: "Çalıştırmalar", alt: "Yeni video üretimi veya analiz başlat", yol: "/calistirmalar", simge: "calistir", grup: "Gezinme" },
+  { id: "akislar", baslik: "n8n Akışları", alt: "Canlı 3B akış haritası ve n8n durumu", yol: "/akislar", simge: "akis", grup: "Gezinme" },
+  { id: "sohbet", baslik: "Sohbet", alt: "Şefle konuş ve içerik yönlendirmesi ver", yol: "/sohbet", simge: "sohbet", grup: "Gezinme" },
+  { id: "ayarlar", baslik: "Ayarlar", alt: "Yayın modu ve üretim modelleri", yol: "/ayarlar", simge: "ayar", grup: "Gezinme" },
 ];
 
 export function PanelSaglayici({ children }: { children: React.ReactNode }) {

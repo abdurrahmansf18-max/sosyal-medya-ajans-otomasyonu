@@ -145,3 +145,64 @@ html.dark .ring-lacivert\/20 {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.55);
 }
+
+/* 3B Canlı Akış & n8n İzometrik Sahne */
+.sahne3d-dunya {
+  transform-style: preserve-3d;
+  transition: transform 180ms ease-out;
+}
+
+.sahne3d-dunya.surukleniyor {
+  transition: none;
+}
+
+.kutu3d {
+  position: absolute;
+  transform-style: preserve-3d;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease;
+}
+
+.kutu3d-yuz {
+  position: absolute;
+  backface-visibility: visible;
+}
+
+@keyframes akis-hizli {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: 32px;
+  }
+}
+
+@keyframes akis-yavas {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: 24px;
+  }
+}
+
+.hat3d {
+  position: absolute;
+  transform-origin: 0 50%;
+  border-radius: 9999px;
+}
+
+.hat3d-akan {
+  background: repeating-linear-gradient(90deg, var(--hat-renk) 0 12px, transparent 12px 24px);
+  animation: akis-yavas 1.3s linear infinite;
+}
+
+.hat3d-canli {
+  background: repeating-linear-gradient(90deg, #ffffff 0 8px, var(--hat-renk) 8px 20px, transparent 20px 32px);
+  animation: akis-hizli 0.55s linear infinite;
+  box-shadow: 0 0 14px var(--hat-renk);
+}
+
+.hat3d-durgun {
+  background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.38) 0 6px, transparent 6px 14px);
+}
+
