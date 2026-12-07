@@ -10,6 +10,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `GET /calistirmalar` | Bütün çalıştırmaların `durum.json` içerikleri (yeniden eskiye) |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu; bilinmeyen kimlik: HTTP 404 `CALISTIRMA_BULUNAMADI` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (SSE): her mesaj `data: <olay JSON'u>`; önce geçmiş olaylar, sonra yenileri; `bitis` olayından sonra akış kapanır |
+| `POST /calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı `KULLANICI_IPTAL` koduyla durdurur; olay akışı `bitis` ile kapanır |
 | `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
 | `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
@@ -71,10 +72,13 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | — | `claude setup-token` ile alınan abonelik anahtarı (kökteki `.env`) |
+| `CLAUDE_CODE_OAUTH_TOKEN` | — | `claude setup-token` ile alınan abonelik anahtarı (`CLAUDE_KIMLIK_MODU=abonelik`) |
+| `ANTHROPIC_API_KEY` | — | Kalıcı kullanımda API anahtarı (`CLAUDE_KIMLIK_MODU=api`) |
+| `CLAUDE_KIMLIK_MODU` | `abonelik` | `abonelik` (OAuth) veya `api` (`ANTHROPIC_API_KEY`) |
 | `CLAUDE_MODELI` | `opus` | Orkestratörün ana oturumu |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
 | `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |
+| `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `120`, `25`, `30` | `--max-turns` sınırı (`0` = sınırsız) |
 | `N8N_ADRESI` | `http://n8n:5678` | n8n'in Docker ağındaki adresi |
 | `N8N_DENEME_SAYISI`, `N8N_DENEME_ARALIGI_SN` | `3`, `5` | n8n'e ulaşılamazsa yeniden deneme; sonra `N8N_ULASILAMIYOR` |
 | `CLAUDE_KOMUTU` | `claude` | Aboneliği kullanmadan deneme: `/opt/calistirici/sahte/sahte-claude.mjs` |

@@ -11,7 +11,7 @@ import { ilkDurum } from "../src/durum.js";
 import { yeniCalistirma } from "../src/kimlik.js";
 import { Dogrulayici } from "../src/sema.js";
 import { sunucuKur } from "../src/sunucu.js";
-import type { Yapilandirma } from "../src/yapilandirma.js";
+import { claudeOrtam, yapilandirmaOku, type Yapilandirma } from "../src/yapilandirma.js";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SAHTE_CLAUDE = join(BURASI, "sahte-claude.mjs");
@@ -224,6 +224,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     expect(arg("--model")).toBe("opus");
     expect(arg("--settings")).toBe(join(kok, ".claude", "settings.json"));
     expect(arg("--output-format")).toBe("stream-json");
+    expect(arg("--max-turns")).toBe("120");
     expect(arg("-p")).toContain(`calistirma_id=${govde.calistirma_id}`);
     expect(arg("-p")).toContain("Kullanıcı notu: Robotik olsun.");
     expect(arg("-p")).toContain("Ayarlar dosyası: ayarlar.json.");
@@ -738,5 +739,89 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
     expect((await post(adres, "/n8n/olay", { calistirma_id: "2026-12-05-1", akis: "x", tur: "bitis", mesaj: "?" })).kod).toBe(422);
     expect(olaylar(kok, "2026-12-05-1")).toEqual([expect.objectContaining({ tur: "arac_cagrisi", ajan: "n8n", adim: "uretim", veri: { arac: "wan-uret", is_id: "is-1", akis: "uretim-ve-kurgu", akis_is_id: "2026-12-05-1-uretim-ve-kurgu-1" } })]);
     semayaUygun("olay", join(k, "olaylar.jsonl"));
+  });
+});
+
+describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu", () => {
+  it("POST /calistirmalar/:id/iptal çalışan ve sıradaki çalıştırmaları KULLANICI_IPTAL ile kapatır", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "asili");
+    const { kok, app } = await kur();
+    const birinci = await baslat(app, { tur: "icerik" });
+    const ikinci = await baslat(app, { tur: "icerik", not: "Sırada bekliyor" });
+
+    // 1) Sıradaki çalıştırmayı iptal et
+    const iptalSirada = await app.inject({ method: "POST", url: `/calistirmalar/${ikinci.govde.calistirma_id}/iptal` });
+    expect(iptalSirada.statusCode).toBe(200);
+    expect(iptalSirada.json()).toMatchObject({ durum: "hata", hata: { kod: "KULLANICI_IPTAL" } });
+    expect(olaylar(kok, ikinci.govde.calistirma_id).at(-1)?.tur).toBe("bitis");
+
+    // 2) Çalışan çalıştırmayı iptal et
+    const iptalAktif = await app.inject({ method: "POST", url: `/calistirmalar/${birinci.govde.calistirma_id}/iptal` });
+    expect(iptalAktif.statusCode).toBe(200);
+    expect(iptalAktif.json()).toMatchObject({ durum: "hata", hata: { kod: "KULLANICI_IPTAL" } });
+    const oa = await bitmesiniBekle(kok, birinci.govde.calistirma_id);
+    expect(oa.at(-2)).toMatchObject({ tur: "hata", veri: { kod: "KULLANICI_IPTAL" } });
+
+    // 3) Bitmiş çalıştırmada 409 CALISTIRMA_BITMIS, olmayan kimlikte 404
+    const bitmis = await app.inject({ method: "POST", url: `/calistirmalar/${birinci.govde.calistirma_id}/iptal` });
+    expect(bitmis.statusCode).toBe(409);
+    expect(bitmis.json().kod).toBe("CALISTIRMA_BITMIS");
+    expect((await app.inject({ method: "POST", url: "/calistirmalar/2026-01-01-9/iptal" })).statusCode).toBe(404);
+  });
+
+  it("aynı video için çift yayın isteği 409 YAYIN_SURUYOR ile reddedilir", async () => {
+    const { kok, app } = await kur();
+    onayListesi(kok, (v) => Object.assign(v[0], { durum: "onaylandi", karar: { karar_veren: "lider-test", zaman: "2026-12-04T09:00:00Z" } }));
+    const r1 = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" });
+    expect(r1.kod).toBe(202);
+    const r2 = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" });
+    expect(r2.kod).toBe(409);
+    expect(r2.govde.kod).toBe("YAYIN_SURUYOR");
+    await bitmesiniBekle(kok, r1.govde.calistirma_id);
+  });
+
+  it("stream-json result içindeki usage, total_cost_usd ve rate_limit yenilenmesi olaylara yazılır", () => {
+    const c = new AkisCevirici();
+    const [limit, sonuc] = [
+      { type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "five_hour", resetsAt: "2026-12-07T02:10:00Z" } },
+      {
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        duration_ms: 12400,
+        num_turns: 9,
+        total_cost_usd: 0.4215,
+        usage: { input_tokens: 1500, output_tokens: 320, cache_read_input_tokens: 4000, cache_creation_input_tokens: 600 },
+        permission_denials: [],
+      },
+    ].flatMap((o) => c.cevir(o));
+
+    expect(limit.mesaj).toContain("2026-12-07T02:10:00Z");
+    expect(sonuc.veri).toMatchObject({
+      sure_sn: 12,
+      tur_sayisi: 9,
+      izin_reddi_sayisi: 0,
+      maliyet_usd: 0.4215,
+      token: { girdi: 1500, cikti: 320, onbellek_okuma: 4000, onbellek_yazma: 600 },
+    });
+  });
+
+  it("CLAUDE_KIMLIK_MODU abonelik ve api modlarında doğru anahtarı tutar; tur sınırlarını okur", () => {
+    vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-1");
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-1");
+
+    vi.stubEnv("CLAUDE_KIMLIK_MODU", "abonelik");
+    vi.stubEnv("CLAUDE_SEF_AZAMI_TUR", "90");
+    const y1 = yapilandirmaOku();
+    const e1 = claudeOrtam(y1);
+    expect(y1.sefAzamiTur).toBe(90);
+    expect(e1.CLAUDE_CODE_OAUTH_TOKEN).toBe("oauth-1");
+    expect(e1.ANTHROPIC_API_KEY).toBeUndefined();
+
+    vi.stubEnv("CLAUDE_KIMLIK_MODU", "api");
+    const y2 = yapilandirmaOku();
+    const e2 = claudeOrtam(y2);
+    expect(e2.ANTHROPIC_API_KEY).toBe("sk-ant-1");
+    expect(e2.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
   });
 });

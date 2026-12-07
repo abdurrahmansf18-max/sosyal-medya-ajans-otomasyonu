@@ -81,6 +81,24 @@ function karar(komut: string): Record<string, string> | undefined {
 /** `ajans akis <akis> ...` / `ajans akis-bekle <akis_is_id>`: şefin n8n'e verdiği işler. */
 const AKIS_KOMUTU = /\bajans\s+akis(-bekle)?\s+(\S+)/;
 
+/** stream-json result olayından maliyet ve token kullanımını çıkarır (varsa). */
+export function tokenVeMaliyet(o: any): Record<string, unknown> {
+  const veri: Record<string, unknown> = {};
+  if (typeof o?.total_cost_usd === "number" && Number.isFinite(o.total_cost_usd)) {
+    veri.maliyet_usd = Number(o.total_cost_usd.toFixed(6));
+  }
+  const u = o?.usage;
+  if (u && typeof u === "object") {
+    const token: Record<string, number> = {};
+    if (typeof u.input_tokens === "number") token.girdi = u.input_tokens;
+    if (typeof u.output_tokens === "number") token.cikti = u.output_tokens;
+    if (typeof u.cache_read_input_tokens === "number") token.onbellek_okuma = u.cache_read_input_tokens;
+    if (typeof u.cache_creation_input_tokens === "number") token.onbellek_yazma = u.cache_creation_input_tokens;
+    if (Object.keys(token).length > 0) veri.token = token;
+  }
+  return veri;
+}
+
 /**
  * Claude Code'un `--output-format stream-json --verbose` satırlarını sözleşmedeki
  * `olay` kayıtlarına çevirir. Adım olayları (`adim`) buradan değil, durum.json
@@ -259,10 +277,11 @@ export class AkisCevirici {
   }
 
   private sonuc(o: any): OlayGirdisi[] {
-    const veri = {
+    const veri: Record<string, unknown> = {
       sure_sn: Math.round((o.duration_ms ?? 0) / 1000),
       tur_sayisi: o.num_turns,
       izin_reddi_sayisi: (o.permission_denials ?? []).length,
+      ...tokenVeMaliyet(o),
     };
     if (o.is_error || o.subtype !== "success") {
       return [{
@@ -287,10 +306,11 @@ export class AkisCevirici {
   private limit(o: any): OlayGirdisi[] {
     const bilgi = o.rate_limit_info ?? {};
     if (bilgi.status === "allowed") return [];
+    const yenilenme = bilgi.resetsAt ? `, yenilenme: ${bilgi.resetsAt}` : "";
     return [{
       tur: "uyari",
       ajan: this.anaAjan,
-      mesaj: `Claude aboneliği kullanım limiti: ${bilgi.status} (${bilgi.rateLimitType ?? "?"}).`,
+      mesaj: `Claude aboneliği kullanım limiti: ${bilgi.status} (${bilgi.rateLimitType ?? "?"}${yenilenme}).`,
       veri: { limit: bilgi },
     }];
   }

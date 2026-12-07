@@ -58,7 +58,22 @@ export default function CalistirmaAyrintisi() {
   const [arama, setArama] = useState("");
   const [otoKaydir, setOtoKaydir] = useState(true);
   const [acikVeri, setAcikVeri] = useState<Record<number, boolean>>({});
+  const [durduruluyor, setDurduruluyor] = useState(false);
+  const [iptalHata, setIptalHata] = useState<string | null>(null);
   const listeRef = useRef<HTMLOListElement>(null);
+
+  async function durdur() {
+    setDurduruluyor(true);
+    setIptalHata(null);
+    try {
+      const guncel = await api<CalistirmaDurumu>(`/api/calistirmalar/${encodeURIComponent(id)}/iptal`, { method: "POST" });
+      setDurum(guncel);
+    } catch (e: any) {
+      setIptalHata(e.message);
+    } finally {
+      setDurduruluyor(false);
+    }
+  }
 
   useEffect(() => {
     let iptal = false;
@@ -166,21 +181,36 @@ export default function CalistirmaAyrintisi() {
           <Baslik
             alt={durum ? `${TUR_ADI[durum.tur] ?? durum.tur} çalıştırması · son güncelleme ${sonGuncelleme}` : "Yükleniyor…"}
             sag={
-              durum?.video_id && (
-                <Link
-                  className="inline-flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-lacivert shadow-xs transition hover:bg-slate-50"
-                  href={durum.durum === "onay_bekliyor" ? "/onay" : `/gecmis?video=${durum.video_id}`}
-                >
-                  <Simge ad="video" className="h-4 w-4 text-amber" />
-                  {durum.durum === "onay_bekliyor" ? `Onay Stüdyosunda Aç (${durum.video_id})` : durum.video_id}
-                </Link>
-              )
+              <div className="flex flex-wrap items-center gap-2">
+                {durum?.durum === "calisiyor" && (
+                  <button
+                    type="button"
+                    onClick={durdur}
+                    disabled={durduruluyor}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    <Simge ad="carpi" className="h-3.5 w-3.5" />
+                    {durduruluyor ? "Durduruluyor…" : "Durdur"}
+                  </button>
+                )}
+                {durum?.video_id && (
+                  <Link
+                    className="inline-flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-lacivert shadow-xs transition hover:bg-slate-50"
+                    href={durum.durum === "onay_bekliyor" ? "/onay" : `/gecmis?video=${durum.video_id}`}
+                  >
+                    <Simge ad="video" className="h-4 w-4 text-amber" />
+                    {durum.durum === "onay_bekliyor" ? `Onay Stüdyosunda Aç (${durum.video_id})` : durum.video_id}
+                  </Link>
+                )}
+              </div>
             }
           >
             Çalıştırma <span className="font-mono">{id}</span>
           </Baslik>
         </div>
       </div>
+
+      {iptalHata && <Uyari tur="hata">{iptalHata}</Uyari>}
 
       {durum && (
         <>

@@ -19,6 +19,12 @@ services:
       N8N_HIRING_BANNER_ENABLED: "false"
       N8N_COMMUNITY_PACKAGES_ENABLED: "false"
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      # Çalıştırma geçmişi otomatik temizliği (SQLite şişmesini önler).
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "336"
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: "2000"
+      EXECUTIONS_DATA_SAVE_ON_ERROR: "all"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: "all"
       # Ayakta olmayan bir aracın adı çözülürken (DNS ~5 sn) diğer isteklerin beklememesi için.
       UV_THREADPOOL_SIZE: "16"
       # Editör yalnızca bu bilgisayardan açılır; webhook adresleri Docker ağındaki adla gösterilir.

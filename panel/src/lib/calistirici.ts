@@ -87,7 +87,18 @@ export async function calistir(govde: unknown): Promise<{ calistirma_id: string;
   const y = await istek("/calistir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde) });
   const cevap: any = await y.json().catch(() => ({}));
   if (y.status !== 202 && !y.ok) {
-    throw new PanelHatasi(cevap?.kod ?? "CALISTIRICI_HATASI", cevap?.mesaj ?? `Çalıştırıcı HTTP ${y.status} döndü.`, 502);
+    throw new PanelHatasi(cevap?.kod ?? "CALISTIRICI_HATASI", cevap?.mesaj ?? `Çalıştırıcı HTTP ${y.status} döndü.`, y.status >= 400 ? y.status : 502);
+  }
+  return cevap;
+}
+
+/** POST /calistirmalar/{id}/iptal: yürüyen veya sıradaki çalıştırmayı durdurur. */
+export async function calistirmaIptal(id: string): Promise<CalistirmaDurumu> {
+  if (!KIMLIK_DESENI.test(id)) throw new PanelHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+  const y = await istek(`/calistirmalar/${encodeURIComponent(id)}/iptal`, { method: "POST" });
+  const cevap: any = await y.json().catch(() => ({}));
+  if (!y.ok) {
+    throw new PanelHatasi(cevap?.kod ?? "CALISTIRICI_HATASI", cevap?.mesaj ?? `Çalıştırıcı HTTP ${y.status} döndü.`, y.status >= 400 ? y.status : 502);
   }
   return cevap;
 }

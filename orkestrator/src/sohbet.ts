@@ -3,10 +3,11 @@ import { createWriteStream } from "node:fs";
 import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { AkisCevirici, tokenVeMaliyet } from "./akis.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import { kisalt } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
-import type { Yapilandirma } from "./yapilandirma.js";
+import { claudeOrtam, type Yapilandirma } from "./yapilandirma.js";
 
 /**
  * Şefle konuşma (sözleşme → "Panel ↔ orkestratör çalıştırıcısı" → "Şefle konuşma"). Her konuşma
@@ -206,7 +207,9 @@ export class Sohbetler {
   }
 
   argumanlar(s: Sohbet, metin: string): string[] {
+    const azamiTur = this.y.sohbetAzamiTur ?? 30;
     const a = ["-p", this.istem(s, metin), "--model", this.y.claudeModeli, "--permission-mode", this.y.izinModu, "--settings", this.y.izinDosyasi, "--output-format", "stream-json", "--verbose"];
+    if (azamiTur > 0) a.push("--max-turns", String(azamiTur));
     if (s.oturum_id) a.push("--resume", s.oturum_id);
     return a;
   }
@@ -215,8 +218,7 @@ export class Sohbetler {
     const id = s.sohbet_id;
     await mkdir(this.oturumKlasoru, { recursive: true });
     const ham = createWriteStream(join(this.sohbetKlasoru(id), "claude-akisi.jsonl"), { flags: "a" });
-    const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_CONFIG_DIR: this.oturumKlasoru, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
-    delete env.ANTHROPIC_API_KEY;
+    const env = claudeOrtam(this.y, { CLAUDE_CONFIG_DIR: this.oturumKlasoru });
     let oturum = s.oturum_id;
     let yazilan = 0;
     let sonuc: Record<string, unknown> | undefined;
@@ -246,7 +248,7 @@ export class Sohbetler {
         }
       }
       if (o.type === "result") {
-        sonuc = { tur_sayisi: o.num_turns, sure_sn: Math.round((o.duration_ms ?? 0) / 1000), izin_reddi: (o.permission_denials ?? []).length };
+        sonuc = { tur_sayisi: o.num_turns, sure_sn: Math.round((o.duration_ms ?? 0) / 1000), izin_reddi: (o.permission_denials ?? []).length, ...tokenVeMaliyet(o) };
         if (o.is_error) yaz({ tur: "uyari", metin: `Şef yanıtı tamamlayamadı: ${kisalt(String(o.result ?? o.subtype ?? "hata"), 300)}` });
       }
     });

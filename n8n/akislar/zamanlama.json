@@ -163,7 +163,10 @@
       "position": [
         660,
         100
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -223,7 +226,10 @@
       "position": [
         1100,
         0
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {},
@@ -326,6 +332,8 @@
   "settings": {
     "executionOrder": "v1",
     "timezone": "Europe/Istanbul",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 300,
+    "errorWorkflow": "AkisHatasi"
   }
 }

@@ -7,6 +7,7 @@ n8n ana orkestratör değildir. Ekibi şef (orkestratör, Claude Code) yönetir;
 - Sürüm: **n8n Community 3.4.2** (ücretsiz; kendi bilgisayarımızda Docker'da çalışır; lisansı iç kullanıma izin verir).
 - n8n içinde **yapay zekâ kutucuğu ve Anthropic/OpenAI kimlik bilgisi kullanılmaz.** Claude aboneliği yalnızca Claude Code'da kullanılır; abonelik anahtarı n8n'e verilmez.
 - Kullanım verisi dışarıya gönderilmez (telemetri, sürüm bildirimi ve şablon galerisi kapalı). Saat dilimi `Europe/Istanbul`.
+- Çalıştırma geçmişi otomatik budanır (`EXECUTIONS_DATA_PRUNE=true`, 14 gün / en fazla 2000 kayıt), defter/sonuç HTTP düğümleri geçici ağ hatalarında en fazla 3 kez yeniden dener ve her akışta çalışma süresi tavanı (`executionTimeout`) tanımlıdır.
 - Konteyner, kalıptaki root olmayan `node` kullanıcısıyla çalışır.
 
 ## Başlatma

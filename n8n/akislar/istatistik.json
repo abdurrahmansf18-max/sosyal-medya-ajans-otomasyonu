@@ -115,7 +115,10 @@
       "position": [
         660,
         0
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -141,7 +144,10 @@
         880,
         0
       ],
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -200,7 +206,10 @@
       "position": [
         1320,
         200
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -225,7 +234,10 @@
       "position": [
         1540,
         200
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -251,7 +263,10 @@
         1320,
         -100
       ],
-      "onError": "continueErrorOutput"
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -354,7 +369,10 @@
       "position": [
         2200,
         -180
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -414,7 +432,10 @@
       "position": [
         2420,
         60
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     },
     {
       "parameters": {
@@ -439,7 +460,10 @@
       "position": [
         2640,
         60
-      ]
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
     }
   ],
   "connections": {
@@ -619,6 +643,7 @@
     "executionOrder": "v1",
     "timezone": "Europe/Istanbul",
     "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "AkisHatasi"
+    "errorWorkflow": "AkisHatasi",
+    "executionTimeout": 900
   }
 }
