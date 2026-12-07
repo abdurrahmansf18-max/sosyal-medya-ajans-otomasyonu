@@ -46,7 +46,7 @@ Rakam taraması ve kelime sayısı için: `jq '{rakam: [.sahneler[] | {sahne_no,
 
 ## Talep (görevinin dışındaki ihtiyaçlar)
 
-Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin sorun senaryoda değil konunun kendisindeyse (ör. kavram bilimsel olarak tartışmalı); senaryodaki hatalar için talep değil, her zamanki gibi `reddedildi` kullanırsın `kime: konu`. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
+Başka bir ajanın veya akışın görevine giren bir sorun görürsen onu kendin çözme, başkasının dosyasını değiştirme. Örneğin sorun senaryoda değil konunun kendisindeyse (ör. kavram bilimsel olarak tartışmalı) talebi `kime: konu` olarak yaz; senaryodaki hatalar için ise talep değil, her zamanki gibi `reddedildi` kullanırsın. Yanıtının **sonuna** şu bloğu ekle; kararı orkestratör verir (biçim: `context/gorev-haritasi.md` → "Talepler"):
 
 ```text
 TALEP

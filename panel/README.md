@@ -103,6 +103,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/calistirmalar/{id}` | `durum.json` (veri klasöründen) |
 | `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`) |
 | `POST /api/calistir` | `{tur, not?}` (`tur`: `icerik` veya `analiz`) → çalıştırıcı `POST /calistir` |
+| `POST /api/calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı durdurur (`POST /calistirmalar/{id}/iptal`) |
 | `POST /api/yayinla` | `{video_id}` → yalnızca `onaylandi`/`yayin_hatasi` için `POST /calistir {tur: "yayin", video_id}` |
 | `GET /api/onay-listesi` | Videolar + `video_var` |
 | `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`) |

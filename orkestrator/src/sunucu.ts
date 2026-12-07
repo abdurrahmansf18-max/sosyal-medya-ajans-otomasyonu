@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
-import type { CalistirIstegi, Calistirici } from "./calistirici.js";
+import { CalistirmaHatasi, type CalistirIstegi, type Calistirici } from "./calistirici.js";
 import { n8nUclariniKur } from "./n8n-uclari.js";
 import type { Dogrulayici } from "./sema.js";
 import { SohbetHatasi, type Sohbetler } from "./sohbet.js";
@@ -47,10 +47,24 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
   app.post("/calistir", async (istek, yanit) => {
     const hata = dogrulayici.dogrula("calistir-istegi", istek.body);
     if (hata) return yanit.code(422).send({ kod: "GECERSIZ_ISTEK", mesaj: `İstek şemaya uymuyor: ${hata}` });
-    return yanit.code(202).send(await c.baslat(istek.body as CalistirIstegi));
+    try {
+      return yanit.code(202).send(await c.baslat(istek.body as CalistirIstegi));
+    } catch (e) {
+      if (e instanceof CalistirmaHatasi) return yanit.code(e.http).send({ kod: e.kod, mesaj: e.message });
+      throw e;
+    }
   });
 
   app.get("/calistirmalar", async () => c.liste());
+
+  app.post<{ Params: { id: string } }>("/calistirmalar/:id/iptal", async (istek, yanit) => {
+    try {
+      return await c.iptalEt(istek.params.id);
+    } catch (e) {
+      if (e instanceof CalistirmaHatasi) return yanit.code(e.http).send({ kod: e.kod, mesaj: e.message });
+      throw e;
+    }
+  });
 
   n8nUclariniKur(app, c, dogrulayici);
 

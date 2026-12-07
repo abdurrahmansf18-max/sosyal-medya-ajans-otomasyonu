@@ -67,6 +67,7 @@ export default function CanliAkisSayfasi() {
   const [onizlemeAktif, setOnizlemeAktif] = useState(false);
   const [secili, setSecili] = useState<string | null>(null);
   const [baslatiliyor, setBaslatiliyor] = useState(false);
+  const [durduruluyor, setDurduruluyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const oncekiDugumRef = useRef<string>("orkestrator");
 
@@ -149,6 +150,20 @@ export default function CanliAkisSayfasi() {
     }
   }
 
+  async function aktifCalistirmayiDurdur() {
+    if (!aktifCalistirma) return;
+    setDurduruluyor(true);
+    setHata(null);
+    try {
+      await api(`/api/calistirmalar/${encodeURIComponent(aktifCalistirma.calistirma_id)}/iptal`, { method: "POST" });
+      await denetle();
+    } catch (e: any) {
+      setHata(e.message);
+    } finally {
+      setDurduruluyor(false);
+    }
+  }
+
   const dugumDurumu = (id: string): Dugum3D["durum"] => {
     if (aktifDugum === id) return "canli";
     return "etkin";
@@ -213,7 +228,17 @@ export default function CanliAkisSayfasi() {
       <Baslik
         sag={
           <>
-            {!canliMi && (
+            {canliMi ? (
+              <button
+                type="button"
+                onClick={aktifCalistirmayiDurdur}
+                disabled={durduruluyor}
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
+              >
+                <Simge ad="carpi" className="h-4 w-4" />
+                {durduruluyor ? "Durduruluyor…" : "Çalıştırmayı Durdur"}
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={() => setOnizlemeAktif((o) => !o)}

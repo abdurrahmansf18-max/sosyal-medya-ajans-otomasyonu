@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calistir, calistirmalar, durumDosyadan, olayAkisi } from "../src/lib/calistirici";
+import { calistir, calistirmaIptal, calistirmalar, durumDosyadan, olayAkisi } from "../src/lib/calistirici";
 import { dogrula } from "../src/lib/sema";
 import { yayinBaslat } from "../src/lib/yayin";
 import { ortamKur, sahteCalistiriciBaslat, sseOku } from "./yardimci";
@@ -51,6 +51,10 @@ describe("Çalıştırmalar ve başlatma (sahte çalıştırıcı açık)", () =
     await expect(calistir({ tur: "baska" })).rejects.toMatchObject({ kod: "GECERSIZ_ISTEK", http: 422 });
     await expect(calistir({ tur: "yayin" })).rejects.toMatchObject({ http: 422 }); // video_id yok
     expect(kayitlar().length).toBe(once);
+  });
+
+  it("calistirmaIptal geçersiz kimlikte 404 döner", async () => {
+    await expect(calistirmaIptal("../kotu")).rejects.toMatchObject({ kod: "CALISTIRMA_BULUNAMADI", http: 404 });
   });
 });
 

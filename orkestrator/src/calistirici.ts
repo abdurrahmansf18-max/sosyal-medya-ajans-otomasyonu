@@ -13,8 +13,14 @@ import { KIMLIK_DESENI, yeniCalistirma } from "./kimlik.js";
 import { type AkisIsi, N8nHatasi, N8nKoprusu } from "./n8n.js";
 import { OlayYazici, type OlayGirdisi } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
-import type { Yapilandirma } from "./yapilandirma.js";
+import { claudeOrtam, type Yapilandirma } from "./yapilandirma.js";
 import { hafizaFarki, Yardimci } from "./yardimci.js";
+
+export class CalistirmaHatasi extends Error {
+  constructor(readonly kod: string, mesaj: string, readonly http: number) {
+    super(mesaj);
+  }
+}
 
 export interface CalistirIstegi {
   tur: CalistirmaTuru;
@@ -34,6 +40,7 @@ interface SurecSonu {
   sinyal?: NodeJS.Signals | null;
   baslatmaHatasi?: string;
   sureAsildi?: boolean;
+  iptalEdildi?: boolean;
   /** Durum hâlâ `calisiyor` ise yazılacak hata (ör. N8N_ULASILAMIYOR). */
   hata?: Hata;
   neden?: string;
@@ -115,7 +122,7 @@ export class Calistirici {
   readonly n8n: N8nKoprusu;
   private readonly kuyruk: Is[] = [];
   /** Yürütülen çalıştırma; yürütme başladıktan sonra durdurma işlevi de atanır. */
-  private aktif?: { is: Is; izleyici?: DurumIzleyici; durdur?: () => void };
+  private aktif?: { is: Is; izleyici?: DurumIzleyici; iptalEdildi?: boolean; durdur?: () => void };
 
   constructor(
     private readonly y: Yapilandirma,
@@ -150,7 +157,17 @@ export class Calistirici {
     return this.aktif?.is.istek.tur === tur || this.kuyruk.some((i) => i.istek.tur === tur);
   }
 
+  yayinAktifVeyaSirada(videoId: string): boolean {
+    return (
+      (this.aktif?.is.istek.tur === "yayin" && this.aktif.is.istek.video_id === videoId) ||
+      this.kuyruk.some((i) => i.istek.tur === "yayin" && i.istek.video_id === videoId)
+    );
+  }
+
   async baslat(istek: CalistirIstegi): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+    if (istek.tur === "yayin" && istek.video_id && this.yayinAktifVeyaSirada(istek.video_id)) {
+      throw new CalistirmaHatasi("YAYIN_SURUYOR", `Bu video için yayın zaten sürüyor veya sırada: ${istek.video_id}`, 409);
+    }
     const { id, klasor } = await yeniCalistirma(this.calistirmalarKlasoru);
     const videoId = istek.tur === "yayin" ? istek.video_id : undefined;
     await jsonYaz(join(klasor, "durum.json"), ilkDurum(id, istek.tur, videoId));
@@ -199,7 +216,8 @@ export class Calistirici {
   }
 
   private sefArgumanlari(is: Is): string[] {
-    return [
+    const azamiTur = this.y.sefAzamiTur ?? 120;
+    const args = [
       "-p", this.sefIstemi(is),
       "--model", this.y.claudeModeli,
       "--permission-mode", this.y.izinModu,
@@ -207,6 +225,8 @@ export class Calistirici {
       "--output-format", "stream-json",
       "--verbose",
     ];
+    if (azamiTur > 0) args.push("--max-turns", String(azamiTur));
+    return args;
   }
 
   /**
@@ -222,7 +242,8 @@ export class Calistirici {
       `Çıktı yolu: ${raporDosyasi} (şema analiz-raporu).`,
       "Raporu yaz, doğrula ve tek satırla bitir; kimseye soru sorma.",
     ].join("\n");
-    return [
+    const azamiTur = this.y.analizAzamiTur ?? 25;
+    const args = [
       "-p", istem,
       "--agent", "analiz",
       "--agents", JSON.stringify({ analiz: ajan }),
@@ -232,6 +253,8 @@ export class Calistirici {
       "--output-format", "stream-json",
       "--verbose",
     ];
+    if (azamiTur > 0) args.push("--max-turns", String(azamiTur));
+    return args;
   }
 
   private async yurut(is: Is): Promise<void> {
@@ -264,6 +287,7 @@ export class Calistirici {
       clearTimeout(sure);
     }
     if (sureAsildi) sonuc.sureAsildi = true;
+    if (this.aktif?.iptalEdildi) sonuc.iptalEdildi = true;
     await izleyici.kontrol();
     await this.sonlandir(is, izleyici, sonuc);
   }
@@ -374,8 +398,7 @@ export class Calistirici {
 
   private async claudeCalistir(is: Is, argumanlar: string[], cevirici: AkisCevirici, iptal: AbortSignal): Promise<SurecSonu> {
     const ham = createWriteStream(join(is.klasor, "claude-akisi.jsonl"), { flags: "a" });
-    const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
-    delete env.ANTHROPIC_API_KEY; // abonelik anahtarı (CLAUDE_CODE_OAUTH_TOKEN) kullanılsın
+    const env = claudeOrtam(this.y);
 
     const sonuc = await new Promise<SurecSonu>((coz) => {
       const surec = spawn(this.y.claudeKomutu, argumanlar, {
@@ -425,13 +448,15 @@ export class Calistirici {
 
     if (durum.durum === "calisiyor") {
       const mesaj = s.neden
-        ?? (s.sureAsildi ? `Çalıştırma ${this.y.enUzunSureDk} dakikalık süre sınırını aştı; durduruldu.`
+        ?? (s.iptalEdildi ? "Çalıştırma kullanıcı tarafından durduruldu."
+        : s.sureAsildi ? `Çalıştırma ${this.y.enUzunSureDk} dakikalık süre sınırını aştı; durduruldu.`
         : s.hata ? s.hata.mesaj
         : s.baslatmaHatasi ? `Claude Code başlatılamadı: ${s.baslatmaHatasi}`
         : s.sinyal ? `Claude Code süreci sinyalle durdu (${s.sinyal}); çalıştırma yarım kaldı.`
         : s.kod !== undefined ? `Claude Code süreci çalıştırma bitmeden sonlandı (çıkış kodu ${s.kod}).`
         : "Çalıştırma durduruldu; yarım kaldı.");
-      const hata: Hata = { kod: s.sureAsildi ? "SURE_ASIMI" : s.hata?.kod ?? "ORKESTRATOR_DURDU", mesaj };
+      const kod = s.iptalEdildi ? "KULLANICI_IPTAL" : s.sureAsildi ? "SURE_ASIMI" : s.hata?.kod ?? "ORKESTRATOR_DURDU";
+      const hata: Hata = { kod, mesaj };
       durum.durum = "hata";
       durum.hata = hata;
       durum.bitis = bitis;
@@ -493,6 +518,42 @@ export class Calistirici {
       kapatilan.push(id);
     }
     return kapatilan;
+  }
+
+  /** Aktif veya sıradaki bir çalıştırmayı iptal eder; olay akışı bitis ile kapanır. */
+  async iptalEt(id: string): Promise<CalistirmaDurumu> {
+    if (!KIMLIK_DESENI.test(id)) throw new CalistirmaHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+    const durum = await this.durumOku(id);
+    if (!durum) throw new CalistirmaHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+
+    if (this.aktif?.is.id === id) {
+      this.aktif.iptalEdildi = true;
+      this.aktif.durdur?.();
+      for (let i = 0; i < 60 && this.aktif?.is.id === id; i++) await new Promise((r) => setTimeout(r, 50));
+      return (await this.durumOku(id)) ?? durum;
+    }
+
+    const siraIdx = this.kuyruk.findIndex((is) => is.id === id);
+    if (siraIdx >= 0) {
+      const [is] = this.kuyruk.splice(siraIdx, 1);
+      await this.sonlandir(is, new DurumIzleyici(join(is.klasor, "durum.json"), is.olaylar), {
+        iptalEdildi: true,
+        neden: "Çalıştırma sıradayken kullanıcı tarafından iptal edildi.",
+      });
+      return (await this.durumOku(id)) ?? durum;
+    }
+
+    if (durum.durum !== "calisiyor") {
+      throw new CalistirmaHatasi("CALISTIRMA_BITMIS", `Bu çalıştırma zaten bitmiş (${durum.durum}).`, 409);
+    }
+
+    const olaylar = new OlayYazici(join(this.klasor(id), "olaylar.jsonl"));
+    const is: Is = { id, klasor: this.klasor(id), istek: { tur: durum.tur, video_id: durum.video_id }, olaylar };
+    await this.sonlandir(is, new DurumIzleyici(join(is.klasor, "durum.json"), olaylar), {
+      iptalEdildi: true,
+      neden: "Çalıştırma kullanıcı tarafından iptal edildi.",
+    });
+    return (await this.durumOku(id)) ?? durum;
   }
 
   /** Kapanırken yürüyen çalıştırmayı durdurur; olay akışı kapandıktan sonra döner. */
