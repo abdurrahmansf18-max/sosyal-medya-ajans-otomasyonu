@@ -52,8 +52,8 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 |---|---|---|
 | Özet | `/` | Kullanıcı odaklı sade özet: onay bekleyen, yayına hazır/yayında ve sistem durumu kartları; öncelikli eylem şeridi, son videolar (İzle / Yayınla) ve kapalı teknik servis durumu açılır paneli. Daraltılabilir sol menü, koyu/açık tema ve `Ctrl+K` komut paleti tüm ekranlarda geçerlidir. |
 | Canlı Akış | `/canli` | Etkileşimli 3B izometrik sistem ve ajan haritası (Orkestratör ↔ Şef ↔ 7 alt ajan ↔ n8n ↔ araçlar/Instagram). Aktif çalıştırma varsa SSE üzerinden anlık geçişleri canlı ışıklı akış çizgileriyle gösterir; boşta iken örnek akış önizlemesi ve tek tıkla yeni video başlatma sunar. |
-| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
-| Videolar (Geçmiş) | `/gecmis` | Bütün videolar, duruma göre filtre, arama ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (başka durumda düğme yok). |
+| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
+| Videolar (Geçmiş) | `/gecmis` | Bütün videolar, duruma göre filtre, arama ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
 | Çalıştırmalar | `/calistirmalar` | Tek satırlık sade başlatma çubuğu (İçerik / Analiz + isteğe bağlı not) ve 3 sn'de bir yenilenen çalıştırmalar listesi. |
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
@@ -106,7 +106,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `POST /api/calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı durdurur (`POST /calistirmalar/{id}/iptal`) |
 | `POST /api/yayinla` | `{video_id}` → yalnızca `onaylandi`/`yayin_hatasi` için `POST /calistir {tur: "yayin", video_id}` |
 | `GET /api/onay-listesi` | Videolar + `video_var` |
-| `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`) |
+| `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`; `onaylandi` durumunda yayını otomatik başlatır) |
 | `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler / doğrulayıp kaydet |
 | `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |

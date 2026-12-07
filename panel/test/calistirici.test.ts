@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { calistir, calistirmaIptal, calistirmalar, durumDosyadan, olayAkisi } from "../src/lib/calistirici";
 import { dogrula } from "../src/lib/sema";
+import { kararVerVeYayinla } from "../src/lib/onay";
 import { yayinBaslat } from "../src/lib/yayin";
 import { ortamKur, sahteCalistiriciBaslat, sseOku } from "./yardimci";
 
@@ -78,6 +79,32 @@ describe("Yayınla / Yeniden dene", () => {
     }
     await expect(yayinBaslat("v-yok")).rejects.toMatchObject({ kod: "VIDEO_BULUNAMADI" });
     expect(kayitlar().length).toBe(once);
+  });
+
+  it("onay verildiğinde yayın otomatik başlatılır; ret verilirse başlatılmaz", async () => {
+    const once = kayitlar().length;
+    const sonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "hoca" });
+    expect(sonuc.durum).toBe("onaylandi");
+    expect(sonuc.yayin_calistirmasi?.calistirma_id).toBeTruthy();
+    expect(sonuc.yayin_hatasi).toBeUndefined();
+    expect(kayitlar().slice(once)).toEqual([{ tur: "yayin", video_id: "v-2026-12-04-1" }]);
+
+    // Yeni beklemede kayıtla reddetme denemesi
+    writeFileSync(o.listeYolu, readFileSync(join(process.env.SOZLESME_KLASORU!, "ornekler/onay-listesi.json")));
+    const retSonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "reddedildi", karar_veren: "hoca", not: "Tekrar dene" });
+    expect(retSonuc.durum).toBe("reddedildi");
+    expect(retSonuc.yayin_calistirmasi).toBeUndefined();
+    expect(retSonuc.yayin_hatasi).toBeUndefined();
+    expect(kayitlar().length).toBe(once + 1);
+  });
+
+  it("çalıştırıcı kapalıyken onay kaydedilir ve yayın hatası nazikçe döner", async () => {
+    o.ayarlariYonlendir("http://127.0.0.1:9");
+    const sonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "hoca" });
+    expect(sonuc.durum).toBe("onaylandi");
+    expect(sonuc.yayin_calistirmasi).toBeUndefined();
+    expect(sonuc.yayin_hatasi).toMatch(/Çalıştırıcıya ulaşılamıyor/);
+    expect(o.liste().videolar[0].durum).toBe("onaylandi");
   });
 });
 

@@ -15,13 +15,18 @@ const KARAR_VEREN_ACIKLAMA: Record<string, string> = {
   "lider-test": "Test hesabı",
 };
 
+type OnayYaniti = OnayKaydi & {
+  yayin_calistirmasi?: { calistirma_id: string; calistirma_klasoru: string };
+  yayin_hatasi?: string;
+};
+
 function VideoKarti({
   v,
   bitti,
   yaziyorDegisti,
 }: {
   v: Gorunum;
-  bitti: (mesaj: string) => void;
+  bitti: (tur: "basari" | "uyari", mesaj: React.ReactNode) => void;
   yaziyorDegisti: (aktif: boolean) => void;
 }) {
   const [secim, setSecim] = useState<string>("hoca");
@@ -40,11 +45,36 @@ function VideoKarti({
     setGonderiliyor(true);
     setHata(null);
     try {
-      await api("/api/onay", {
+      const yanit = await api<OnayYaniti>("/api/onay", {
         method: "POST",
         body: JSON.stringify({ video_id: v.video_id, karar, karar_veren, ...(not.trim() ? { not } : {}) }),
       });
-      bitti(`${v.video_id} ${karar === "onaylandi" ? "onaylandı" : "reddedildi"}.`);
+      if (karar === "reddedildi") {
+        bitti("basari", `${v.video_id} reddedildi.`);
+      } else if (yanit.yayin_calistirmasi) {
+        bitti(
+          "basari",
+          <>
+            {v.video_id} onaylandı ve otomatik yayın başlatıldı:{" "}
+            <Link className="font-semibold underline" href={`/calistirmalar/${yanit.yayin_calistirmasi.calistirma_id}`}>
+              {yanit.yayin_calistirmasi.calistirma_id}
+            </Link>
+          </>,
+        );
+      } else if (yanit.yayin_hatasi) {
+        bitti(
+          "uyari",
+          <>
+            {v.video_id} onaylandı, ancak otomatik yayın başlatılamadı ({yanit.yayin_hatasi}).{" "}
+            <Link className="font-semibold underline" href="/gecmis">
+              Videolar
+            </Link>{" "}
+            ekranından başlatabilirsiniz.
+          </>,
+        );
+      } else {
+        bitti("basari", `${v.video_id} onaylandı.`);
+      }
     } catch (e: any) {
       setHata(e.message);
     } finally {
@@ -164,6 +194,7 @@ function VideoKarti({
             <Simge ad="carpi" className="h-4 w-4" />
             Reddet
           </button>
+          <span className="text-xs text-slate-400">Onaylanan video otomatik olarak yayına alınır.</span>
         </div>
       </div>
     </article>
@@ -173,7 +204,7 @@ function VideoKarti({
 export default function Onay() {
   const [videolar, setVideolar] = useState<Gorunum[] | null>(null);
   const [hata, setHata] = useState<string | null>(null);
-  const [mesaj, setMesaj] = useState<string | null>(null);
+  const [mesaj, setMesaj] = useState<{ tur: "basari" | "uyari"; icerik: React.ReactNode } | null>(null);
   const yaziyorRef = useRef(false);
 
   const yukle = useCallback(async (zorla = false) => {
@@ -197,7 +228,7 @@ export default function Onay() {
     <div className="space-y-5">
       <Baslik>Onay</Baslik>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
-      {mesaj && <Uyari tur="basari">{mesaj}</Uyari>}
+      {mesaj && <Uyari tur={mesaj.tur}>{mesaj.icerik}</Uyari>}
 
       <div className="flex flex-col gap-5">
         {videolar?.map((v) => (
@@ -207,8 +238,8 @@ export default function Onay() {
             yaziyorDegisti={(aktif) => {
               yaziyorRef.current = aktif;
             }}
-            bitti={(m) => {
-              setMesaj(m);
+            bitti={(tur, icerik) => {
+              setMesaj({ tur, icerik });
               yaziyorRef.current = false;
               yukle(true);
             }}

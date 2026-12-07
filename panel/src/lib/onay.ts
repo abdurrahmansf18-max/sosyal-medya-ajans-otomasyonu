@@ -4,6 +4,7 @@ import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
 import type { OnayKaydi } from "./tipler";
 import { ONAY_LISTESI, yapilandirma } from "./yapilandirma";
+import { yayinBaslat } from "./yayin";
 
 export interface OnayListesi {
   videolar: OnayKaydi[];
@@ -79,4 +80,28 @@ export async function kararVer(istek: KararIstegi, simdi = new Date(), kilit?: K
     },
     kilit,
   );
+}
+
+export type KararYayinSonucu = OnayKaydi & {
+  yayin_calistirmasi?: { calistirma_id: string; calistirma_klasoru: string };
+  yayin_hatasi?: string;
+};
+
+/**
+ * Kararı kaydeder; onay verilmişse yayını otomatik başlatır.
+ * Çalıştırıcıya ulaşılamazsa onay korunur, hata `yayin_hatasi` olarak döner.
+ */
+export async function kararVerVeYayinla(
+  istek: KararIstegi,
+  simdi = new Date(),
+  kilit?: KilitAyari,
+): Promise<KararYayinSonucu> {
+  const kayit = await kararVer(istek, simdi, kilit);
+  if (istek.karar !== "onaylandi") return kayit;
+  try {
+    const yayin_calistirmasi = await yayinBaslat(kayit.video_id);
+    return { ...kayit, yayin_calistirmasi };
+  } catch (e: any) {
+    return { ...kayit, yayin_hatasi: String(e?.mesaj ?? e?.message ?? e) };
+  }
 }
