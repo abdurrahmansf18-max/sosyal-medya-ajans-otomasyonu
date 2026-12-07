@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ADIM_ADI, api, Baslik, DurumRozeti, girdi, Ilerleme, kart, sure, sureSn, TUR_ADI, TurEtiketi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
-import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
+import { gorunurCalistirmaDurumu, type CalistirmaDurumu, type Olay } from "@/lib/tipler";
 
 function KaynakRozeti({ k }: { k: Kaynak }) {
   return (
@@ -193,15 +193,19 @@ export default function CalistirmaAyrintisi() {
                     {durduruluyor ? "Durduruluyor…" : "Durdur"}
                   </button>
                 )}
-                {durum?.video_id && (
-                  <Link
-                    className="inline-flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-lacivert shadow-xs transition hover:bg-slate-50"
-                    href={durum.durum === "onay_bekliyor" ? "/onay" : `/gecmis?video=${durum.video_id}`}
-                  >
-                    <Simge ad="video" className="h-4 w-4 text-amber" />
-                    {durum.durum === "onay_bekliyor" ? `Onay Stüdyosunda Aç (${durum.video_id})` : durum.video_id}
-                  </Link>
-                )}
+                {durum?.video_id && (() => {
+                  const gorunur = gorunurCalistirmaDurumu(durum);
+                  const onayBekliyor = gorunur === "onay_bekliyor";
+                  return (
+                    <Link
+                      className="inline-flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-lacivert shadow-xs transition hover:bg-slate-50"
+                      href={onayBekliyor ? "/onay" : `/gecmis?video=${durum.video_id}`}
+                    >
+                      <Simge ad="video" className="h-4 w-4 text-amber" />
+                      {onayBekliyor ? `Onay Ekranında Aç (${durum.video_id})` : `Videolarda Gör (${durum.video_id})`}
+                    </Link>
+                  );
+                })()}
               </div>
             }
           >
@@ -220,7 +224,7 @@ export default function CalistirmaAyrintisi() {
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Durum</div>
                 <div className="mt-1.5" data-testid="calistirma-durumu">
-                  <DurumRozeti durum={durum.durum} />
+                  <DurumRozeti durum={gorunurCalistirmaDurumu(durum)} />
                 </div>
               </div>
               <div>

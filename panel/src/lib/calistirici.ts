@@ -4,7 +4,8 @@ import { ayarlariOku } from "./ayarlar";
 import { jsonOku, veriYolu } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
-import type { CalistirmaDurumu, Olay } from "./tipler";
+import type { CalistirmaDurumu, Olay, VideoDurumu } from "./tipler";
+import { onayListesiOku } from "./onay";
 import { CALISTIRMALAR, KIMLIK_DESENI, yapilandirma } from "./yapilandirma";
 
 /** Çalıştırıcının adresi her istekte ayarlar.json → servisler.orkestrator'dan okunur. */
@@ -78,6 +79,26 @@ export async function calistirmalar(): Promise<{ liste: CalistirmaDurumu[]; cali
   } catch (e: any) {
     return { liste: await listeDosyadan(), calistirici: { erisilebilir: false, adres, hata: e?.mesaj ?? String(e?.message ?? e) } };
   }
+}
+
+export { gorunurCalistirmaDurumu } from "./tipler";
+
+/** Çalıştırma listesine onay listesindeki güncel `video_durumu` bilgisini ekler. */
+export async function videoDurumlariEkle(liste: CalistirmaDurumu[]): Promise<CalistirmaDurumu[]> {
+  if (!liste.some((c) => c.video_id)) return liste;
+  const onay = await onayListesiOku().catch(() => ({ videolar: [] }));
+  const harita = new Map<string, VideoDurumu>(onay.videolar.map((v) => [v.video_id, v.durum]));
+  return liste.map((c) => {
+    const vd = c.video_id ? harita.get(c.video_id) : undefined;
+    return vd ? { ...c, video_durumu: vd } : c;
+  });
+}
+
+/** Tek bir çalıştırmaya onay listesindeki güncel `video_durumu` bilgisini ekler. */
+export async function videoDurumuEkle(durum: CalistirmaDurumu): Promise<CalistirmaDurumu> {
+  if (!durum.video_id) return durum;
+  const [guncel] = await videoDurumlariEkle([durum]);
+  return guncel;
 }
 
 /** POST /calistir: gövde önce calistir-istegi şemasıyla doğrulanır; yanıt calistir-yaniti. */

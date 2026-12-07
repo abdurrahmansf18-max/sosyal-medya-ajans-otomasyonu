@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, Baslik, dugme, DurumRozeti, girdi, Ilerleme, kart, sure, TUR_ADI, TurEtiketi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
-import type { CalistirmaDurumu } from "@/lib/tipler";
+import { gorunurCalistirmaDurumu, type CalistirmaDurumu } from "@/lib/tipler";
 
 interface ListeYaniti {
   liste: CalistirmaDurumu[];
@@ -138,7 +138,7 @@ export default function Calistirmalar() {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-sm font-bold text-lacivert">{c.calistirma_id}</span>
-              <DurumRozeti durum={c.durum} />
+              <DurumRozeti durum={gorunurCalistirmaDurumu(c)} />
             </div>
             <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
               <TurEtiketi tur={c.tur} />
@@ -177,7 +177,7 @@ export default function Calistirmalar() {
                   <TurEtiketi tur={c.tur} />
                 </td>
                 <td className="px-3 py-3">
-                  <DurumRozeti durum={c.durum} />
+                  <DurumRozeti durum={gorunurCalistirmaDurumu(c)} />
                 </td>
                 <td className="px-3 py-3">
                   <Ilerleme adimlar={c.adimlar} />

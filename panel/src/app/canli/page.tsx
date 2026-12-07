@@ -20,7 +20,7 @@ function olayDugumu(o: Olay): string {
   if (k.tur === "sef") return "sef";
   if (k.tur === "n8n") {
     const akis = String(o.veri?.akis ?? "");
-    if (akis === "yayin") return "instagram";
+    if (akis === "yayin" || akis === "istatistik") return "instagram";
     if (akis === "onaya-sunma") return "panel";
     if (o.adim === "seslendirme") return "seslendir";
     if (o.adim === "kurgu") return "kurgu";
@@ -90,21 +90,29 @@ export default function CanliAkisSayfasi() {
     return () => clearInterval(t);
   }, [denetle]);
 
+  const aktifId = aktifCalistirma?.calistirma_id ?? null;
+
+  // Aktif çalıştırma başladığında örnek önizlemeyi kapat
+  useEffect(() => {
+    if (aktifId) setOnizlemeAktif(false);
+  }, [aktifId]);
+
+  // Boşta iken ve önizleme kapalıyken aktif sahne vurgusunu temizle
+  useEffect(() => {
+    if (!aktifId && !onizlemeAktif) {
+      setAktifDugum(null);
+      setAktifHat(null);
+      setCanliMesaj("");
+    }
+  }, [aktifId, onizlemeAktif]);
+
   // Gerçek aktif çalıştırma varsa SSE ile canlı dinle
   useEffect(() => {
-    if (!aktifCalistirma) {
-      if (!onizlemeAktif) {
-        setAktifDugum(null);
-        setAktifHat(null);
-        setCanliMesaj("");
-      }
-      return;
-    }
-    setOnizlemeAktif(false);
+    if (!aktifId) return;
     setCanliOlaylar([]);
     oncekiDugumRef.current = "orkestrator";
 
-    const es = new EventSource(`/api/calistirmalar/${encodeURIComponent(aktifCalistirma.calistirma_id)}/olaylar`);
+    const es = new EventSource(`/api/calistirmalar/${encodeURIComponent(aktifId)}/olaylar`);
     es.onmessage = (m) => {
       try {
         const o = JSON.parse(m.data) as Olay;
@@ -119,7 +127,7 @@ export default function CanliAkisSayfasi() {
       } catch {}
     };
     return () => es.close();
-  }, [aktifCalistirma?.calistirma_id, onizlemeAktif]);
+  }, [aktifId]);
 
   // Boşta iken canlı akışı 3B sahnede önizleme / demo oynatma
   useEffect(() => {

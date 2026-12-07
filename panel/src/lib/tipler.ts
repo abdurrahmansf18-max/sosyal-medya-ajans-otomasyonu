@@ -36,6 +36,8 @@ export interface CalistirmaDurumu {
   durum: "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";
   adimlar: Adim[];
   video_id?: string;
+  /** Panel görünümü için onay listesinden zenginleştirilen güncel video durumu (durum.json'a yazılmaz). */
+  video_durumu?: VideoDurumu;
   hata?: { kod: string; mesaj: string };
 }
 
@@ -52,3 +54,14 @@ export interface Olay {
 export const YAYINLANABILIR: VideoDurumu[] = ["onaylandi", "yayin_hatasi"];
 /** Karar veren seçenekleri (issue: varsayılan hoca; test hesabı için lider-test). */
 export const KARAR_VERENLER = ["hoca", "lider-test"];
+
+/**
+ * Çalıştırmanın ekranda gösterilecek güncel durumu: içerik çalıştırması `onay_bekliyor`
+ * olarak bitmiş olsa bile bağlı video onaylandı/yayınlandı/reddedildiyse onu yansıtır.
+ */
+export function gorunurCalistirmaDurumu(c: Pick<CalistirmaDurumu, "durum" | "video_durumu">): string {
+  if (c.durum === "onay_bekliyor" && c.video_durumu && c.video_durumu !== "bekliyor") {
+    return c.video_durumu;
+  }
+  return c.durum;
+}
