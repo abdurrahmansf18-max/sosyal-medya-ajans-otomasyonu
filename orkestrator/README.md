@@ -61,7 +61,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 
 ## İzinler (kilitli mod)
 
-- Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Bash'te izinli komutlar: `ajans adim|durum|akis|akis-bekle`, `python3 sozlesme/dogrula.py`, `node --check`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir. Araç servislerine doğrudan istek (`curl`) izinli değildir: Sabit işler n8n akışlarındadır.
+- Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Dış kaynak araştırması için `WebSearch` ve güvenilir bilimsel alan adlarıyla kısıtlı `WebFetch(domain:...)` yalnızca `konu` ve `dogrulama` alt ajanlarına tanımlıdır; medya/dosya indirme yasaktır. Bash'te izinli komutlar: `ajans adim|durum|akis|akis-bekle`, `python3 sozlesme/dogrula.py`, `node --check`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir. Araç servislerine doğrudan istek (`curl`) izinli değildir: Sabit işler n8n akışlarındadır.
 - Bash kurallarında `Bash(önek:*)` biçimi öneki kelime sınırıyla eşler: `Bash(node --check:*)` çalışır, `Bash(node --check veri/:*)` çalışmaz (2.1.314'te denendi).
 - İzin listesi `--settings` ile verilir. Claude Code, proje klasörü "güvenilir" olarak işaretlenmedikçe `.claude/settings.json` içindeki izinleri yok sayıyor (2.1.314'te denendi); `--settings` ile verilen dosya ise uygulanıyor.
 - Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir: `.env` içine `CLAUDE_IZIN_MODU=bypassPermissions`. Konteynerde Claude anahtarı bulunduğu için varsayılan değildir.
@@ -78,7 +78,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_MODELI` | `opus` | Orkestratörün ana oturumu |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
 | `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |
-| `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `120`, `25`, `30` | `--max-turns` sınırı (`0` = sınırsız) |
+| `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `250`, `60`, `60` | Esnek `--max-turns` sınırı (`0` = sınırsız) |
 | `N8N_ADRESI` | `http://n8n:5678` | n8n'in Docker ağındaki adresi |
 | `N8N_DENEME_SAYISI`, `N8N_DENEME_ARALIGI_SN` | `3`, `5` | n8n'e ulaşılamazsa yeniden deneme; sonra `N8N_ULASILAMIYOR` |
 | `CLAUDE_KOMUTU` | `claude` | Aboneliği kullanmadan deneme: `/opt/calistirici/sahte/sahte-claude.mjs` |

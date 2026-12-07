@@ -224,7 +224,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     expect(arg("--model")).toBe("opus");
     expect(arg("--settings")).toBe(join(kok, ".claude", "settings.json"));
     expect(arg("--output-format")).toBe("stream-json");
-    expect(arg("--max-turns")).toBe("120");
+    expect(arg("--max-turns")).toBe("250");
     expect(arg("-p")).toContain(`calistirma_id=${govde.calistirma_id}`);
     expect(arg("-p")).toContain("Kullanıcı notu: Robotik olsun.");
     expect(arg("-p")).toContain("Ayarlar dosyası: ayarlar.json.");
@@ -811,6 +811,11 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-1");
 
     vi.stubEnv("CLAUDE_KIMLIK_MODU", "abonelik");
+    const y0 = yapilandirmaOku();
+    expect(y0.sefAzamiTur).toBe(250);
+    expect(y0.analizAzamiTur).toBe(60);
+    expect(y0.sohbetAzamiTur).toBe(60);
+
     vi.stubEnv("CLAUDE_SEF_AZAMI_TUR", "90");
     const y1 = yapilandirmaOku();
     const e1 = claudeOrtam(y1);

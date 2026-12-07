@@ -24,9 +24,9 @@ services:
       # Hocanın gösterdiği izinsiz mod yalnızca izole konteynerde seçenek: CLAUDE_IZIN_MODU=bypassPermissions
       CLAUDE_IZIN_MODU: ${CLAUDE_IZIN_MODU:-dontAsk}
       CALISTIRMA_EN_UZUN_DK: "180"
-      CLAUDE_SEF_AZAMI_TUR: ${CLAUDE_SEF_AZAMI_TUR:-120}
-      CLAUDE_ANALIZ_AZAMI_TUR: ${CLAUDE_ANALIZ_AZAMI_TUR:-25}
-      CLAUDE_SOHBET_AZAMI_TUR: ${CLAUDE_SOHBET_AZAMI_TUR:-30}
+      CLAUDE_SEF_AZAMI_TUR: ${CLAUDE_SEF_AZAMI_TUR:-250}
+      CLAUDE_ANALIZ_AZAMI_TUR: ${CLAUDE_ANALIZ_AZAMI_TUR:-60}
+      CLAUDE_SOHBET_AZAMI_TUR: ${CLAUDE_SOHBET_AZAMI_TUR:-60}
       # Sabit işlerin akışları (n8n/README.md); ulaşılamazsa çalıştırma N8N_ULASILAMIYOR ile biter.
       N8N_ADRESI: ${N8N_ADRESI:-http://n8n:5678}
       TZ: Europe/Istanbul

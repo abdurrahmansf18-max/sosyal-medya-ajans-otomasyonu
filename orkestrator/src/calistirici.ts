@@ -216,7 +216,7 @@ export class Calistirici {
   }
 
   private sefArgumanlari(is: Is): string[] {
-    const azamiTur = this.y.sefAzamiTur ?? 120;
+    const azamiTur = this.y.sefAzamiTur ?? 250;
     const args = [
       "-p", this.sefIstemi(is),
       "--model", this.y.claudeModeli,
@@ -242,7 +242,7 @@ export class Calistirici {
       `Çıktı yolu: ${raporDosyasi} (şema analiz-raporu).`,
       "Raporu yaz, doğrula ve tek satırla bitir; kimseye soru sorma.",
     ].join("\n");
-    const azamiTur = this.y.analizAzamiTur ?? 25;
+    const azamiTur = this.y.analizAzamiTur ?? 60;
     const args = [
       "-p", istem,
       "--agent", "analiz",
