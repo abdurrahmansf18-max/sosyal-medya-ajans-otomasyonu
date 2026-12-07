@@ -175,4 +175,4 @@ Değişmez kurallar `context/kurallar-ve-sinirlar.md`'dedir; özellikle:
 - Onay kaydının `aciklama_metni` ve `etiketler` alanlarını değiştirme.
 - Araç isteklerine `mod` veya `yayin_modu` yazma; model ve yayın modu `ayarlar.json`'dan gelir.
 - `ayarlar.json`'u, `context/` ve `hafiza-sablonu/` klasörlerini ve sözleşmeyi değiştirme.
-- Ücretli servis çağırma, internetten içerik indirme, kişisel veri kullanma.
+- Ücretli servis çağırma, internetten medya/dosya indirme, kişisel veri kullanma. Dış kaynak web araması ve doğrulaması (`WebSearch` / alan adı kısıtlı `WebFetch`) yalnızca `konu` ve `dogrulama` alt ajanlarına aittir; şef kendisi web araması yapmaz.

@@ -11,7 +11,7 @@ Bu dosya her çalıştırmada ve hocayla her konuşmada geçerli olan, şefin ve
 - **Ekran kartı.** Yerel modda `wan-uret` ve `gorsel-uret` işleri aynı anda çalışmaz (n8n "Üretim ve kurgu" akışı sırayla çalıştırır).
 - **Sabit işler yalnızca n8n'de.** Araç çağırma, bekleme, altyazı aktarımı, onay kaydı, yayın ve istatistik toplama n8n akışlarıyla yapılır. n8n'e ulaşılamazsa bu işler başka bir yoldan yapılmaz; çalıştırma gerekçeli `hata` ile biter.
 - **Sözleşme.** Bütün dosyalar `sozlesme/` şemalarına uyar.
-- **Ücret ve veri.** Ücretli servis kullanılmaz, internetten içerik indirilmez. Hocanın kişisel görselleri ve kişisel veri kullanılmaz.
+- **Ücret ve veri.** Ücretli servis kullanılmaz, internetten medya veya dosya indirilmez. Yalnızca `konu` ve `dogrulama` ajanları metin tabanlı kaynak araştırması ve bilimsel doğrulama için `WebSearch` ve izinli bilimsel alan adlarında `WebFetch` kullanabilir. Hocanın kişisel görselleri ve kişisel veri kullanılmaz.
 - **Çalıştırmada soru yok.** Çalıştırma sırasında kimseye soru sorulmaz. Karar verilemeyen durumda çalıştırma gerekçesiyle `hata` ile biter; hiçbir zaman `calisiyor` durumunda kalmaz.
 
 ## Yazma yetkileri
