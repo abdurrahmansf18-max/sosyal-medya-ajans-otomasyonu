@@ -36,7 +36,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 |---|---|
 | `ajans adim <id> <adim> <calisiyor\|tamamlandi\|hata\|atlandi> [--cikti <yol>] [--hata-kod K --hata-mesaj M]` | Adım durumunu ve zamanlarını yazar |
 | `ajans durum <id> <onay_bekliyor\|tamamlandi\|hata> [--video-id V] [--hata-kod K --hata-mesaj M]` | Çalıştırmayı bitirir |
-| `ajans akis <akis> <id> [--bekle-sn N]` | n8n akışını çalıştırıcı üzerinden başlatır (`POST /n8n/akis-baslat`), bitene veya süre dolana kadar (varsayılan 270 sn) bekler. n8n'e ulaşılamazsa `{"tamam": false, "kod": "N8N_ULASILAMIYOR"}` |
+| `ajans akis <akis> <id> [--bekle-sn N]` | n8n akışını çalıştırıcı üzerinden başlatır (`POST /n8n/akis-baslat`), bitene veya süre dolana kadar (varsayılan 540 sn) bekler. n8n'e ulaşılamazsa `{"tamam": false, "kod": "N8N_ULASILAMIYOR"}` |
 | `ajans akis-bekle <akis_is_id> [--bekle-sn N]` | Süren akışı beklemeye devam eder |
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
@@ -78,7 +78,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_MODELI` | `opus` | Orkestratörün ana oturumu |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
 | `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |
-| `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `250`, `60`, `60` | Esnek `--max-turns` sınırı (`0` = sınırsız) |
+| `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `90`, `25`, `30` | Token tasarruflu, güvenli `--max-turns` sınırı (`0` = sınırsız) |
 | `N8N_ADRESI` | `http://n8n:5678` | n8n'in Docker ağındaki adresi |
 | `N8N_DENEME_SAYISI`, `N8N_DENEME_ARALIGI_SN` | `3`, `5` | n8n'e ulaşılamazsa yeniden deneme; sonra `N8N_ULASILAMIYOR` |
 | `CLAUDE_KOMUTU` | `claude` | Aboneliği kullanmadan deneme: `/opt/calistirici/sahte/sahte-claude.mjs` |

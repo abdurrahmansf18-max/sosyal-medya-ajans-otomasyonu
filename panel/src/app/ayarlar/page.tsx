@@ -18,8 +18,9 @@ const DEGER_ACIKLAMA: Record<string, string> = {
   "seslendir.sahte": "Test modu",
   emel: "Kadın sesi",
   ahmet: "Erkek sesi",
-  gercek: "Onaylı video gerçekten paylaşılır",
-  "instagram.sahte": "Test (paylaşım yapmaz)",
+  "video_turu.otomatik": "Ajan seçer (günde 2 insanlı gerçek + 1 animasyon)",
+  "video_turu.gercek": "İnsanlı gerçekçi sahneler (Wan + Görsel)",
+  "video_turu.animasyon": "3B animasyon sahneler (Three.js)",
 };
 
 interface Secenekler {
@@ -28,12 +29,17 @@ interface Secenekler {
   gorsel_uret_mod: string[];
   seslendir_saglayici: string[];
   seslendir_varsayilan_ses: string[];
-  instagram_yayin_modu: string[];
+  video_turu: string[];
   servisler: string[];
 }
 
+const VIDEO_TURU_ETIKET: Record<string, string> = {
+  otomatik: "Otomatik (Ajan seçer)",
+  gercek: "Gerçek (İnsanlı)",
+  animasyon: "Animasyon (3B)",
+};
+
 const SECIMLER: [string, string, string, keyof Secenekler][] = [
-  ["instagram", "yayin_modu", "Instagram Yayın Modu", "instagram_yayin_modu"],
   ["wan_uret", "mod", "Video Üretimi (Wan)", "wan_uret_mod"],
   ["wan_uret", "yerel_model", "Yerel Video Modeli", "wan_uret_yerel_model"],
   ["gorsel_uret", "mod", "Görsel Üretimi", "gorsel_uret_mod"],
@@ -60,6 +66,11 @@ export default function Ayarlar() {
 
   function degistir(bolum: string, alan: string, deger: string) {
     setForm((f: any) => ({ ...f, [bolum]: { ...f[bolum], [alan]: deger } }));
+    setDurum(null);
+  }
+
+  function kokDegistir(alan: string, deger: string) {
+    setForm((f: any) => ({ ...f, [alan]: deger }));
     setDurum(null);
   }
 
@@ -90,6 +101,20 @@ export default function Ayarlar() {
         <form onSubmit={kaydet} className="space-y-5">
           <section className={kart}>
             <div className="grid gap-5 sm:grid-cols-2">
+              <div className="flex flex-col text-sm">
+                <span className="mb-1.5 font-semibold text-slate-800">Video Türü</span>
+                <Secici
+                  name="video_turu"
+                  deger={form.video_turu ?? "otomatik"}
+                  degistir={(d) => kokDegistir("video_turu", d)}
+                  secenekler={secenekler.video_turu.map((d) => ({
+                    deger: d,
+                    etiket: VIDEO_TURU_ETIKET[d] ?? d,
+                    aciklama: DEGER_ACIKLAMA[`video_turu.${d}`],
+                  }))}
+                  vurgulu={(form.video_turu ?? "otomatik") !== (kayitli.video_turu ?? "otomatik")}
+                />
+              </div>
               {SECIMLER.map(([bolum, alan, etiket, s]) => (
                 <div key={`${bolum}.${alan}`} className="flex flex-col text-sm">
                   <span className="mb-1.5 font-semibold text-slate-800">{etiket}</span>

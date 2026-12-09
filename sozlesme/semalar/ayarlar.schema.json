@@ -136,6 +136,16 @@
       ],
       "additionalProperties": false
     },
+    "video_turu": {
+      "type": "string",
+      "enum": [
+        "otomatik",
+        "gercek",
+        "animasyon"
+      ],
+      "default": "otomatik",
+      "description": "Üretilecek video biçimi: otomatik (ajanlar günde 2 insanlı gerçek + 1 animasyon seçer), gercek veya animasyon."
+    },
     "veri_klasoru": {
       "type": "string",
       "default": "veri"

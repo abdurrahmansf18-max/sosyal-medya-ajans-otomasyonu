@@ -38,7 +38,10 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
     const events=metinPlani(r,plan.toplam_kare);
     const layout=await calistir('python3',[fileURLToPath(new URL('../betikler/metin_yerlesimi.py',import.meta.url))],
       {timeout:5000,signal,input:JSON.stringify(events),kod:'METIN_SINIRI'});
-    const measured:{text:string;font:number;satir:number;genislik:number;y:number}[]=JSON.parse(layout.stdout);
+    const measured:{
+      text:string;font:number;satir:number;genislik:number;y:number;
+      parcalar?:{text:string;x:number;y:number;aktif:boolean}[];
+    }[]=JSON.parse(layout.stdout);
     const filters:string[]=[],args=['-hide_banner','-v','warning','-nostdin','-filter_complex_threads','1'];
     for(const [i,p] of r.parcalar.entries()){
       const src=sources[i];
@@ -71,14 +74,39 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
       current=label;
     }
     let overlay='trim=end_frame='+plan.toplam_kare+',settb=1/30,setpts=N,format=yuv420p';
+    const fontPath='/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf';
     for(const [i,event] of events.entries()){
-      const textPath=join(temp,'metin-'+i+'.txt');
-      await writeFile(textPath,measured[i].text,'utf8');
-      // Metin data-only dosyadadır. Kullanıcı metni filtre veya shell içinde yer almaz.
-      overlay+=",drawtext=fontfile=/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf:textfile="+textPath+
-        ":expansion=none:fontsize="+measured[i].font+":fontcolor=white:box=1:boxcolor=black@0.78:boxborderw=18"+
-        ":line_spacing=8:x=(w-text_w)/2:y="+measured[i].y+
-        ":enable='gte(n,"+event.ilk+")*lt(n,"+event.son+")'";
+      const m=measured[i];
+      const enable=":enable='gte(n,"+event.ilk+")*lt(n,"+event.son+")'";
+      if(event.tur==='altyazi'&&m.parcalar&&m.parcalar.length>=2){
+        // Modern Reels altyazısı: kalın koyu kontur + gölge + aktif söylenen kelime kehribar vurgulu.
+        // Her kelime ayrı data-only textfile içindedir; kullanıcı metni filtre veya shell'e girmez.
+        for(const [j,p] of m.parcalar.entries()){
+          const wordPath=join(temp,'metin-'+i+'-'+j+'.txt');
+          await writeFile(wordPath,p.text,'utf8');
+          const renk=p.aktif?'0xFDE047':'white';
+          overlay+=',drawtext=fontfile='+fontPath+':textfile='+wordPath+
+            ':expansion=none:fontsize='+m.font+':fontcolor='+renk+
+            ':borderw=6:bordercolor=0x090d16@0.95:shadowcolor=black@0.8:shadowx=0:shadowy=5'+
+            ':x='+p.x+':y='+p.y+enable;
+        }
+      } else {
+        const textPath=join(temp,'metin-'+i+'.txt');
+        await writeFile(textPath,m.text,'utf8');
+        // Metin data-only dosyadadır. Kullanıcı metni filtre veya shell içinde yer almaz.
+        if(event.tur==='altyazi'){
+          overlay+=',drawtext=fontfile='+fontPath+':textfile='+textPath+
+            ':expansion=none:fontsize='+m.font+':fontcolor=white'+
+            ':borderw=6:bordercolor=0x090d16@0.95:shadowcolor=black@0.8:shadowx=0:shadowy=5'+
+            ':line_spacing=12:x=(w-text_w)/2:y='+m.y+enable;
+        } else {
+          overlay+=',drawtext=fontfile='+fontPath+':textfile='+textPath+
+            ':expansion=none:fontsize='+m.font+':fontcolor=white'+
+            ':box=1:boxcolor=0x0b1220@0.72:boxborderw=20:borderw=2:bordercolor=0x0b1220@0.5'+
+            ':shadowcolor=black@0.45:shadowx=0:shadowy=3'+
+            ':line_spacing=10:x=(w-text_w)/2:y='+m.y+enable;
+        }
+      }
     }
     filters.push('['+current+']'+overlay+'[out]');
     const graph=filters.join(';\n');

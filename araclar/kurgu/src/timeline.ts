@@ -26,7 +26,10 @@ export function zamanPlani(r:Istek,audioDuration:number){
   return {fps:FPS,toplam_kare:total,sure:total/FPS,parcalar:slots};
 }
 
-export interface MetinOlayi {ilk:number;son:number;metin:string;tur:'altyazi'|'ekran';lane:number;kelimeler?:number[];}
+export interface MetinOlayi {
+  ilk:number;son:number;metin:string;tur:'altyazi'|'ekran';lane:number;
+  kelimeler?:number[];aktif_kelimeler?:number[];
+}
 export function metinPlani(r:Istek,totalFrames:number):MetinOlayi[]{
   const limit=r.altyazi.en_fazla_kelime??3;
   const words=r.altyazi.kelimeler;
@@ -71,10 +74,13 @@ export function metinPlani(r:Istek,totalFrames:number):MetinOlayi[]{
     const selected=[...active];
     for(const i of [...seen].reverse())if(!active.has(i)&&selected.length<limit)selected.push(i);
     selected.sort((a,b)=>a-b);
+    const aktifIdx=selected.map((wi,idx)=>active.has(wi)?idx:-1).filter(idx=>idx>=0);
     const text=selected.map(i=>words[i].kelime).join(' ');
     const previous=events.at(-1);
-    if(previous?.son===k&&previous.metin===text)previous.son=next;
-    else events.push({ilk:k,son:next,metin:text,tur:'altyazi',lane:0,kelimeler:selected});
+    const ayniAktif=previous?.aktif_kelimeler?.length===aktifIdx.length
+      &&previous.aktif_kelimeler.every((v,idx)=>v===aktifIdx[idx]);
+    if(previous?.son===k&&previous.metin===text&&ayniAktif)previous.son=next;
+    else events.push({ilk:k,son:next,metin:text,tur:'altyazi',lane:0,kelimeler:selected,aktif_kelimeler:aktifIdx});
   });
   const laneEnd:number[]=[];
   const screens=[...(r.ekran_yazilari??[])].sort((a,b)=>a.baslangic-b.baslangic);

@@ -5,6 +5,7 @@ services:
   istatistik-al:
     build: .
     working_dir: /app
+    restart: unless-stopped
     # Üretilen dosyalar ana bilgisayarda kullanıcıya ait olsun (root değil).
     user: "${UID:-1000}:${GID:-1000}"
     environment:

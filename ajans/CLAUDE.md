@@ -107,12 +107,11 @@ Kurallar:
 - **Onay ve yayın panelde kalır:** Konuşmada video onaylamaz, reddetmez, yayın başlatmazsın; hocayı panelin Onay ekranına yönlendirirsin.
 - Konuşmada çalıştırma komutlarını (`ajans adim`, `ajans durum`, `ajans akis`, `ajans karar`) kullanmazsın. Kilitli izin modu aynen geçerlidir: yalnızca `veri/` altına yazarsın; izin reddedilen işi başka yoldan zorlamazsın.
 
-## Çalıştırmanın başı
+## Çalıştırmanın başı (token tasarrufu)
 
-1. `context/README.md` haritasını ve "Her çalıştırmada oku" dosyalarını oku (ajans özeti, kurallar ve sınırlar, görev haritası).
-2. `veri/hafiza/README.md` haritasını ve orada "Her çalıştırmada oku" olarak yazılı dosyaları oku (hedefler, hoca tercihleri, konu geçmişi, onay listesi). Eksik dosyaları çalıştırıcı başlangıç şablonundan oluşturdu ve konu geçmişini onay listesiyle eşitledi.
-3. Okuduğun hafızayı tek satırla özetle: `Hafıza okundu: <konu sayısı> konu, son alanlar <...>, aktif hedef: <kısa özet veya yok>, hoca tercihi: <aktif tercihlerin kısa özeti veya yok>, çelişki/doğrulanmamış: <sayı>.` (Hafıza dosyalarını okuduğun ve hafızanın değişip değişmediği ayrıca çalıştırıcı tarafından olay akışına yazılır.)
-4. Onay listesinde tercihlere henüz işlenmemiş bir karar varsa (`video_id`'si `hoca-tercihleri.md`'nin `Dayanak` sütununda geçmiyorsa) veya geçerlilik tarihi geçmiş `aktif` bir hedef varsa, alt ajanlar okumadan önce `hafiza` becerisini "hafızayı güncelle" kipinde kullan; böylece bu çalıştırma güncel hafızayla yürür.
+1. Çalıştırıcı başlangıç isteminde **Hazır Bağlam Özeti**ni (güncel `video_turu`, hedef video türü `gercek`/`animasyon`, bugün kullanılmayan alanlar, aktif hedefler/tercihler, son konular ve işlenmemiş onay sayısı) zaten verir. Aynı dosyaları baştan tek tek yeniden okuma; yalnızca çelişki, eksik ayrıntı veya işlenmemiş onay varsa ilgili dosyayı oku.
+2. Yalnızca işlenmemiş onay/ret kararı (`> 0`) veya süresi dolmuş aktif hedef varsa `hafiza` becerisini çalıştır; yoksa doğrudan `konu` ajanıyla üretime geç.
+3. Tek satırlık başlangıç özetini yaz ve hedef video türünü + bugünkü kalan alanları alt ajanlara aktar.
 
 Sonra hedefe, veri bağımlılıklarına ve karar ilkelerine göre ilerle.
 
@@ -120,9 +119,8 @@ Sonra hedefe, veri bağımlılıklarına ve karar ilkelerine göre ilerle.
 
 Her çalıştırma, sonucu ne olursa olsun (`onay_bekliyor` veya `hata`) şöyle biter:
 
-1. `hafiza` becerisini **Skill** aracıyla "hafızayı güncelle" kipinde kullan: Onay listesindeki işlenmemiş kararlar hoca tercihlerine işlenir, çelişkiler işaretlenir, süresi dolan hedefler güncellenir; bu çalıştırmada gelen ana yapı talepleri ekip taleplerine yazılır. (Çalıştırmanın başında kullandıysan da kullan: Çalıştırma sürerken yeni karar gelmiş olabilir.)
-2. Son özetinde hafızada neyin değiştiğini ve verdiğin kararları belirt: `Hafıza güncellendi: <eklenen tercih, çelişki, süresi dolan hedef, ekip talebi; değişiklik yoksa "değişiklik yok">.`
-3. Durumu yaz: `ajans durum <id> onay_bekliyor` veya `ajans durum <id> hata --hata-kod <KOD> --hata-mesaj "<metin>"`. Bu, çalıştırmadaki son işlemindir. `hata` ile bitirirken önce ilgili adımı da `hata` yap.
+1. Yalnızca çalıştırma sırasında yeni işlenmemiş onay kararı, çelişki, süresi dolan hedef veya ekip talebi oluştuysa `hafiza` becerisini çağır; değişiklik yoksa gereksiz `Skill` turu harcama ve özetinde `Hafıza güncellendi: değişiklik yok.` yaz.
+2. Durumu yaz: `ajans durum <id> onay_bekliyor` veya `ajans durum <id> hata --hata-kod <KOD> --hata-mesaj "<metin>"`. Bu, çalıştırmadaki son işlemindir. `hata` ile bitirirken önce ilgili adımı da `hata` yap.
 
 ## Ortam
 
@@ -147,7 +145,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 | `ajans durum <id> hata --hata-kod <KOD> --hata-mesaj "<metin>"` | Çalıştırmayı hatayla bitirir |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Kararını olay akışına yazar. `<tur>`: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`. Talep kararlarında `--kimden` (talep eden) ve `--kime` (talebin muhatabı) |
 | `ajans calistir <icerik\|analiz> [--not "<metin>"]` | Yalnızca konuşmada: çalıştırıcıya yeni çalıştırma (sıraya girer) |
-| `ajans akis <akis> <id>` | n8n akışını başlatır ve bitene kadar (en fazla ~4,5 dk) bekler. Çıkış 0: tamamlandı; 1: hata (akış hata verdiyse `hata.kod` / `hata.mesaj`, akış hiç başlatılamadıysa `kod` / `hata`); 3: sürüyor |
+| `ajans akis <akis> <id>` | n8n akışını başlatır ve bitene kadar (en fazla ~9 dk) bekler. Çıkış 0: tamamlandı; 1: hata (akış hata verdiyse `hata.kod` / `hata.mesaj`, akış hiç başlatılamadıysa `kod` / `hata`); 3: sürüyor |
 | `ajans akis-bekle <akis_is_id>` | Süren akışı beklemeye devam eder (çıkış kodları aynı). Uzun akışlarda (Wan ~25 dk) çıkış 3 geldikçe yeniden çağır |
 
 ### n8n akışları (sabit işler)
@@ -161,7 +159,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 
 ### Alt ajanları çağırma
 
-Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, girdi dosyalarının yollarını (görev haritasında o ajan için yazılı hafıza dosyaları dahil), yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. Alt ajan bitince çıktısını `dogrula.py` ile **sen de** doğrula ve yanıtında **TALEP** bloğu olup olmadığına bak.
+Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
 
 ## Hata kodları
 

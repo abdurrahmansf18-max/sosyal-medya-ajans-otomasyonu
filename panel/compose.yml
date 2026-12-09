@@ -6,6 +6,7 @@ services:
     build: .
     image: sosyal-medya-ajans/panel:yerel
     working_dir: /app
+    restart: unless-stopped
     # Panelin yazdığı onay-listesi.json ve ayarlar.json ana bilgisayarda kullanıcıya ait kalsın.
     user: "${UID:-1000}:${GID:-1000}"
     environment:

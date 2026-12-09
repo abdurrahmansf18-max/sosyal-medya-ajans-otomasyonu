@@ -22,6 +22,52 @@ export class CalistirmaHatasi extends Error {
   }
 }
 
+const GUNLUK_ALANLAR = ["robotik", "matematik", "bilim"] as const;
+export type VideoTuruSecimi = "otomatik" | "gercek" | "animasyon";
+export type HedefVideoTuru = "gercek" | "animasyon";
+
+/**
+ * Günlük 3 video kuralı (token harcamadan çalışır):
+ * - 3 video da farklı alandan seçilir (robotik, matematik, bilim).
+ * - video_turu="otomatik" iken günlük 2 insanlı gerçek + 1 animasyon (Gerçek → Animasyon → Gerçek) hedeflenir.
+ */
+export function gunlukVideoPlanla(
+  ayarVideoTuru: string | undefined,
+  bugunAlanlar: string[],
+  bugunTurler: HedefVideoTuru[],
+): { hedefTur: HedefVideoTuru; kalanAlanlar: string[]; bugunGercek: number; bugunAnimasyon: number } {
+  const kalan = GUNLUK_ALANLAR.filter((a) => !bugunAlanlar.includes(a));
+  const kalanAlanlar = kalan.length > 0 ? [...kalan] : [...GUNLUK_ALANLAR];
+  const bugunGercek = bugunTurler.filter((t) => t === "gercek").length;
+  const bugunAnimasyon = bugunTurler.filter((t) => t === "animasyon").length;
+  let hedefTur: HedefVideoTuru;
+  if (ayarVideoTuru === "gercek" || ayarVideoTuru === "animasyon") {
+    hedefTur = ayarVideoTuru;
+  } else if (bugunGercek === 0) {
+    hedefTur = "gercek";
+  } else if (bugunAnimasyon === 0) {
+    hedefTur = "animasyon";
+  } else if (bugunGercek < 2) {
+    hedefTur = "gercek";
+  } else {
+    hedefTur = bugunGercek <= bugunAnimasyon * 2 ? "gercek" : "animasyon";
+  }
+  return { hedefTur, kalanAlanlar, bugunGercek, bugunAnimasyon };
+}
+
+function aktifTabloSatirlari(md: string): string[] {
+  const satirlar: string[] = [];
+  for (const ham of md.split("\n")) {
+    const s = ham.trim();
+    if (!s.startsWith("|") || !s.endsWith("|")) continue;
+    const h = s.slice(1, -1).split("|").map((x) => x.trim());
+    if (h.length < 3 || h[0] === "Tarih" || h.every((x) => /^:?-{2,}:?$/.test(x))) continue;
+    const durum = (h[3] ?? h[h.length - 1] ?? "").toLowerCase();
+    if (durum.includes("aktif")) satirlar.push(h[1] || h[0]);
+  }
+  return satirlar;
+}
+
 export interface CalistirIstegi {
   tur: CalistirmaTuru;
   video_id?: string;
@@ -199,7 +245,64 @@ export class Calistirici {
     }
   }
 
-  private sefIstemi(is: Is): string {
+  private async calistirmaOzetiHazirla(is: Is): Promise<string> {
+    const bugun = yerelTarih();
+    const ayar = await jsonOku<any>(this.y.ayarlarDosyasi).catch(() => ({}));
+    const ayarVideoTuru: string = ayar?.video_turu ?? "otomatik";
+    const bugunAlanlar: string[] = [];
+    const bugunTurler: HedefVideoTuru[] = [];
+
+    const adlar = (await readdir(this.calistirmalarKlasoru).catch(() => [])).filter((a) => a.startsWith(`${bugun}-`) && a !== is.id).sort();
+    for (const id of adlar) {
+      const k = this.klasor(id);
+      const d = await jsonOku<CalistirmaDurumu>(join(k, "durum.json")).catch(() => null);
+      if (!d || d.tur !== "icerik" || d.durum === "hata") continue;
+      const konu = await jsonOku<any>(join(k, "konu.json")).catch(() => null);
+      if (typeof konu?.alan === "string") bugunAlanlar.push(konu.alan);
+      const neden = String(konu?.neden_secildi ?? "");
+      if (/\[Video türü:\s*animasyon\]/i.test(neden)) {
+        bugunTurler.push("animasyon");
+      } else if (/\[Video türü:\s*gercek\]/i.test(neden)) {
+        bugunTurler.push("gercek");
+      } else {
+        const plan = await jsonOku<any>(join(k, "sahne-plani.json")).catch(() => null);
+        const araclar: string[] = Array.isArray(plan?.sahneler) ? plan.sahneler.map((s: any) => String(s?.arac ?? "")) : [];
+        if (araclar.length > 0) {
+          bugunTurler.push(araclar.includes("wan-uret") || !araclar.includes("threejs-render") ? "gercek" : "animasyon");
+        }
+      }
+    }
+
+    const plan = gunlukVideoPlanla(ayarVideoTuru, bugunAlanlar, bugunTurler);
+    const [hedefMd, tercihMd, konuGecmisi, onayListesi] = await Promise.all([
+      readFile(join(this.y.veriKlasoru, "hafiza", "hedefler.md"), "utf8").catch(() => ""),
+      readFile(join(this.y.veriKlasoru, "hafiza", "hoca-tercihleri.md"), "utf8").catch(() => ""),
+      jsonOku<any>(join(this.y.veriKlasoru, "hafiza", "konu-gecmisi.json")).catch(() => ({ konular: [] })),
+      jsonOku<any>(join(this.y.veriKlasoru, "onay-listesi.json")).catch(() => ({ videolar: [] })),
+    ]);
+
+    const hedefler = aktifTabloSatirlari(hedefMd);
+    const tercihler = aktifTabloSatirlari(tercihMd);
+    const sonKonular = (Array.isArray(konuGecmisi?.konular) ? konuGecmisi.konular : [])
+      .slice(-10)
+      .map((k: any) => `${k.alan}: ${k.baslik}`);
+    const islenmemisKarar = (Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : []).filter(
+      (v: any) => v?.karar && v?.video_id && !tercihMd.includes(String(v.video_id)),
+    ).length;
+
+    const satirlar = [
+      "--- Hazır Bağlam Özeti (çalıştırıcı tarafından 0 token ile üretildi) ---",
+      `Ayar video_turu=${ayarVideoTuru} | Bugünkü üretim: ${plan.bugunGercek} gerçek, ${plan.bugunAnimasyon} animasyon | Bu video için hedef tür: ${plan.hedefTur} (${plan.hedefTur === "gercek" ? "insanlı gerçekçi Wan+Görsel" : "3B Three.js animasyon"}).`,
+      `Bugün kullanılmayan alanlar (öncelikli seç): ${plan.kalanAlanlar.join(", ")}.`,
+      `Aktif hoca hedefleri: ${hedefler.length ? hedefler.join(" ; ") : "yok"}.`,
+      `Aktif hoca tercihleri: ${tercihler.length ? tercihler.join(" ; ") : "yok"}.`,
+      `İşlenmemiş onay/ret kararı: ${islenmemisKarar} (0 ise hafiza becerisini çağırmana gerek yok).`,
+      `Son işlenen konular (tekrar etme): ${sonKonular.length ? sonKonular.join(" | ") : "yok"}.`,
+    ];
+    return satirlar.join("\n");
+  }
+
+  private sefIstemi(is: Is, ozet?: string): string {
     const { tur, video_id, not } = is.istek;
     const satirlar = [
       `Yeni çalıştırma: tur=${tur}, calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
@@ -207,18 +310,19 @@ export class Calistirici {
     if (video_id) satirlar.push(`video_id=${video_id}.`);
     satirlar.push(`Ayarlar dosyası: ${relative(this.y.ajansKlasoru, this.y.ayarlarDosyasi)}.`);
     if (not) satirlar.push(`Kullanıcı notu: ${not}`);
+    if (ozet) satirlar.push(ozet);
     satirlar.push(
       "durum.json çalıştırıcı tarafından oluşturuldu. CLAUDE.md'deki talimatlara göre bu çalıştırmayı baştan sona, " +
-        "kimseye soru sormadan yürüt; durum.json'u adım adım güncelle ve bitirince çalıştırmanın durumunu " +
-        "(onay_bekliyor, tamamlandi veya hata) yaz.",
+        "kimseye soru sormadan yürüt; gereksiz dosya okuma ve tekrar doğrulamadan kaçın (token tasarrufu); " +
+        "durum.json'u adım adım güncelle ve bitirince çalıştırmanın durumunu (onay_bekliyor, tamamlandi veya hata) yaz.",
     );
     return satirlar.join("\n");
   }
 
-  private sefArgumanlari(is: Is): string[] {
-    const azamiTur = this.y.sefAzamiTur ?? 250;
+  private sefArgumanlari(is: Is, ozet?: string): string[] {
+    const azamiTur = this.y.sefAzamiTur ?? 90;
     const args = [
-      "-p", this.sefIstemi(is),
+      "-p", this.sefIstemi(is, ozet),
       "--model", this.y.claudeModeli,
       "--permission-mode", this.y.izinModu,
       "--settings", this.y.izinDosyasi,
@@ -242,7 +346,7 @@ export class Calistirici {
       `Çıktı yolu: ${raporDosyasi} (şema analiz-raporu).`,
       "Raporu yaz, doğrula ve tek satırla bitir; kimseye soru sorma.",
     ].join("\n");
-    const azamiTur = this.y.analizAzamiTur ?? 60;
+    const azamiTur = this.y.analizAzamiTur ?? 25;
     const args = [
       "-p", istem,
       "--agent", "analiz",
@@ -328,7 +432,8 @@ export class Calistirici {
       await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Hafıza eşitlenemedi: ${(hata as Error).message}` });
     }
     const once = await this.yardimci.hafizaOzeti().catch(() => undefined);
-    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is), new AkisCevirici(), iptal);
+    const ozet = await this.calistirmaOzetiHazirla(is).catch(() => undefined);
+    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, ozet), new AkisCevirici(), iptal);
     // Hafızanın güncellendiğinin kanıtı şefin beyanına bırakılmaz: değişen dosyalar burada ölçülür.
     if (once) {
       try {

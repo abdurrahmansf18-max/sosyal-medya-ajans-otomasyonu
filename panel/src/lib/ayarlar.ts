@@ -20,6 +20,7 @@ export function ayarSecenekleri() {
     gorsel_uret_mod: p.gorsel_uret.properties.mod.enum as string[],
     seslendir_saglayici: p.seslendir.properties.saglayici.enum as string[],
     seslendir_varsayilan_ses: p.seslendir.properties.varsayilan_ses.enum as string[],
+    video_turu: (p.video_turu?.enum ?? ["otomatik", "gercek", "animasyon"]) as string[],
     instagram_yayin_modu: p.instagram.properties.yayin_modu.enum as string[],
     servisler: Object.keys(p.servisler.properties) as string[],
   };
