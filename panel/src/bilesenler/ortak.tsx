@@ -54,7 +54,7 @@ export function DurumRozeti({ durum }: { durum: string }) {
 }
 
 export const TUR_ADI: Record<string, string> = { icerik: "İçerik", yayin: "Yayın", analiz: "Analiz" };
-export const TUR_SIMGE: Record<string, SimgeAdi> = { icerik: "video", yayin: "yayin", analiz: "gecmis" };
+export const TUR_SIMGE: Record<string, SimgeAdi> = { icerik: "video", yayin: "yayin", analiz: "grafik" };
 
 export function TurEtiketi({ tur }: { tur: string }) {
   return (

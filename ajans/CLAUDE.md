@@ -109,9 +109,9 @@ Kurallar:
 
 ## Çalıştırmanın başı (token tasarrufu)
 
-1. Çalıştırıcı başlangıç isteminde **Hazır Bağlam Özeti**ni (güncel `video_turu`, hedef video türü `gercek`/`animasyon`, bugün kullanılmayan alanlar, aktif hedefler/tercihler, son konular ve işlenmemiş onay sayısı) zaten verir. Aynı dosyaları baştan tek tek yeniden okuma; yalnızca çelişki, eksik ayrıntı veya işlenmemiş onay varsa ilgili dosyayı oku.
+1. Çalıştırıcı başlangıç isteminde **Hazır Bağlam Özeti**ni (güncel `video_turu`, hedef video türü `gercek`/`animasyon`, bugün kullanılmayan alanlar, aktif hedefler/tercihler, son konular, son analiz raporu ve konu önerileri, işlenmemiş onay sayısı) zaten verir. Aynı dosyaları baştan tek tek yeniden okuma; yalnızca çelişki, eksik ayrıntı veya işlenmemiş onay varsa ilgili dosyayı oku.
 2. Yalnızca işlenmemiş onay/ret kararı (`> 0`) veya süresi dolmuş aktif hedef varsa `hafiza` becerisini çalıştır; yoksa doğrudan `konu` ajanıyla üretime geç.
-3. Tek satırlık başlangıç özetini yaz ve hedef video türünü + bugünkü kalan alanları alt ajanlara aktar.
+3. Tek satırlık başlangıç özetini yaz ve hedef video türünü, bugünkü kalan alanları ve en güncel analiz raporunu/önerilerini `konu` ajanına aktar.
 
 Sonra hedefe, veri bağımlılıklarına ve karar ilkelerine göre ilerle.
 

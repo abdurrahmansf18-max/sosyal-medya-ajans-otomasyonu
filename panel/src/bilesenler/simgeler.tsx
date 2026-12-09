@@ -33,6 +33,7 @@ const YOLLAR = {
   telefon: "M7 4a2 2 0 012-2h6a2 2 0 012 2v16a2 2 0 01-2 2H9a2 2 0 01-2-2V4zM11 18h2",
   asagi: "M6 9l6 6 6-6",
   sag: "M9 6l6 6-6 6",
+  grafik: "M4 20h16M7 16v-5M12 16V7M17 16v-8",
 } as const;
 
 export type SimgeAdi = keyof typeof YOLLAR;
