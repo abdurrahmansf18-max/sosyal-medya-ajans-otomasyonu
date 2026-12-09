@@ -20,22 +20,25 @@ describe("Ayarlar", () => {
       gorsel_uret_mod: ["yerel", "uzak", "sahte"],
       seslendir_saglayici: ["edge-tts", "azure", "cevrimdisi", "sahte"],
       seslendir_varsayilan_ses: ["emel", "ahmet"],
+      video_turu: ["otomatik", "gercek", "animasyon"],
       instagram_yayin_modu: ["gercek", "sahte"],
       servisler: ["orkestrator", "threejs_render", "wan_uret", "gorsel_uret", "seslendir", "kurgu", "instagram_yayinla", "istatistik_al"],
     });
   });
 
-  it("yayin_modu gercek + saglayici azure kaydedilir: dosya şemaya uygun, yalnızca bu iki değer değişti", async () => {
+  it("video_turu ve saglayici kaydedilir: dosya şemaya uygun, yalnızca bu değerler değişti", async () => {
     const once = await ayarlariOku();
     const yeni = structuredClone(once);
     yeni.instagram.yayin_modu = "gercek";
     yeni.seslendir.saglayici = "azure";
+    yeni.video_turu = "gercek";
     await ayarlariKaydet(yeni);
     const sonra = JSON.parse(readFileSync(o.ayarYolu, "utf8"));
     expect(dogrula("ayarlar", sonra)).toBeNull();
     const beklenen = structuredClone(once);
     beklenen.instagram.yayin_modu = "gercek";
     beklenen.seslendir.saglayici = "azure";
+    beklenen.video_turu = "gercek";
     expect(sonra).toEqual(beklenen);
   });
 
@@ -45,6 +48,7 @@ describe("Ayarlar", () => {
       (a: any) => (a.servisler.kurgu = "bozuk adres"),
       (a: any) => (a.seslendir.saglayici = "google"),
       (a: any) => (a.wan_uret.yerel_model = "Wan3"),
+      (a: any) => (a.video_turu = "belirsiz"),
       (a: any) => delete a.instagram,
       (a: any) => (a.gizli_anahtar = "x"),
     ];

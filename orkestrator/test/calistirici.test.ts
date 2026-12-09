@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AkisCevirici, altAjanCiktisi, kabukSozcukleri } from "../src/akis.js";
-import { Calistirici } from "../src/calistirici.js";
+import { Calistirici, gunlukVideoPlanla } from "../src/calistirici.js";
 import { ilkDurum } from "../src/durum.js";
 import { yeniCalistirma } from "../src/kimlik.js";
 import { Dogrulayici } from "../src/sema.js";
@@ -224,10 +224,11 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     expect(arg("--model")).toBe("opus");
     expect(arg("--settings")).toBe(join(kok, ".claude", "settings.json"));
     expect(arg("--output-format")).toBe("stream-json");
-    expect(arg("--max-turns")).toBe("250");
+    expect(arg("--max-turns")).toBe("90");
     expect(arg("-p")).toContain(`calistirma_id=${govde.calistirma_id}`);
     expect(arg("-p")).toContain("Kullanıcı notu: Robotik olsun.");
     expect(arg("-p")).toContain("Ayarlar dosyası: ayarlar.json.");
+    expect(arg("-p")).toContain("Hazır Bağlam Özeti");
   });
 
   it("yayın çalıştırması: durum.json video_id taşır ve tek adımı yayin'dır", async () => {
@@ -812,9 +813,9 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
 
     vi.stubEnv("CLAUDE_KIMLIK_MODU", "abonelik");
     const y0 = yapilandirmaOku();
-    expect(y0.sefAzamiTur).toBe(250);
-    expect(y0.analizAzamiTur).toBe(60);
-    expect(y0.sohbetAzamiTur).toBe(60);
+    expect(y0.sefAzamiTur).toBe(90);
+    expect(y0.analizAzamiTur).toBe(25);
+    expect(y0.sohbetAzamiTur).toBe(30);
 
     vi.stubEnv("CLAUDE_SEF_AZAMI_TUR", "90");
     const y1 = yapilandirmaOku();
@@ -828,5 +829,22 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     const e2 = claudeOrtam(y2);
     expect(e2.ANTHROPIC_API_KEY).toBe("sk-ant-1");
     expect(e2.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+  });
+
+  it("gunlukVideoPlanla günlük 3 farklı alan ve 2 gerçek + 1 animasyon dağılımını seçer", () => {
+    const p1 = gunlukVideoPlanla("otomatik", [], []);
+    expect(p1.hedefTur).toBe("gercek");
+    expect(p1.kalanAlanlar).toEqual(["robotik", "matematik", "bilim"]);
+
+    const p2 = gunlukVideoPlanla("otomatik", ["robotik"], ["gercek"]);
+    expect(p2.hedefTur).toBe("animasyon");
+    expect(p2.kalanAlanlar).toEqual(["matematik", "bilim"]);
+
+    const p3 = gunlukVideoPlanla("otomatik", ["robotik", "matematik"], ["gercek", "animasyon"]);
+    expect(p3.hedefTur).toBe("gercek");
+    expect(p3.kalanAlanlar).toEqual(["bilim"]);
+
+    expect(gunlukVideoPlanla("gercek", ["robotik"], ["gercek"]).hedefTur).toBe("gercek");
+    expect(gunlukVideoPlanla("animasyon", [], []).hedefTur).toBe("animasyon");
   });
 });

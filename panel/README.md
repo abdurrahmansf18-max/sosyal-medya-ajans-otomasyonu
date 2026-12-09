@@ -58,7 +58,7 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
-| Ayarlar | `/ayarlar` | Instagram yayın modu ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
+| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 

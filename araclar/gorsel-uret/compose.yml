@@ -6,6 +6,7 @@ services:
       context: .
       target: runtime
     working_dir: /app
+    restart: unless-stopped
     user: "${UID:-1000}:${GID:-1000}"
     env_file:
       - path: ../../.env

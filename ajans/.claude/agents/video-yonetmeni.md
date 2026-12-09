@@ -36,9 +36,9 @@ Bütün dosya yolları `<K>`'ye görelidir; istek dosyalarındaki `calistirma_kl
 
 1. **`istekler/sahne-<n>.json`**, aracına göre:
    - `threejs-render` (şema `threejs-render-istegi`): `sahne_no`, `sahne_kodu_dosyasi: "sahneler/sahne-<n>.js"`, `sure` (sahne süresi), `genislik: 1080`, `yukseklik: 1920`, `fps: 30`, `cikti_dosyasi: "sahneler/sahne-<n>.mp4"`.
-   - `wan-uret` (şema `wan-uret-istegi`): `sahne_no`, `istem_en` (senaryodaki `gorsel_istem_en`), `olumsuz_istem_en: "blurry, low quality, distorted, text, watermark"`, `sure` (en fazla 5), `genislik: 704`, `yukseklik: 1280`, `tohum` (sabit bir tam sayı), `cikti_dosyasi: "sahneler/sahne-<n>.mp4"`.
-   - `gorsel-uret` (şema `gorsel-uret-istegi`): `sahne_no`, `istem_en`, `genislik: 1080`, `yukseklik: 1920`, `tohum`, `cikti_dosyasi: "sahneler/sahne-<n>.png"`.
-2. **`istekler/seslendirme.json`** (şema `seslendir-istegi`): `metin` = sahnelerin `seslendirme_metni` değerleri sırayla, aralarında bir boşlukla; `ses` = ayarlar dosyasındaki `seslendir.varsayilan_ses`; `hiz: "+0%"`; `cikti_dosyasi: "ses/anlatim.mp3"`.
+   - `wan-uret` (şema `wan-uret-istegi`): `sahne_no`, `istem_en` (senaryodaki `gorsel_istem_en`; koyu-sinematik ışık ve gerçekçilik eksikse ekle), `olumsuz_istem_en: "blurry, low quality, distorted, extra fingers, deformed face, plain white background, text, watermark, logo"`, `sure` (en fazla 5), `genislik: 704`, `yukseklik: 1280`, `tohum` (sabit bir tam sayı), `cikti_dosyasi: "sahneler/sahne-<n>.mp4"`.
+   - `gorsel-uret` (şema `gorsel-uret-istegi`): `sahne_no`, `istem_en` (senaryodaki `gorsel_istem_en`; beyaz boş arka planı engellemek ve sahneler arası renk bütünlüğünü korumak için gerekirse `", cinematic dark studio lighting, rich contrast, shallow depth of field, no white background, no text, no watermark"` ekle), `genislik: 1080`, `yukseklik: 1920`, `tohum`, `cikti_dosyasi: "sahneler/sahne-<n>.png"`.
+2. **`istekler/seslendirme.json`** (şema `seslendir-istegi`): `metin` = sahnelerin `seslendirme_metni` değerleri sırayla, aralarında bir boşlukla; `ses` = ayarlar dosyasındaki `seslendir.varsayilan_ses`; `hiz: "+8%"` (enerjik Reels temposu); `cikti_dosyasi: "ses/anlatim.mp3"`.
 3. **`istekler/kurgu.json`** (şema `kurgu-istegi`):
    - `genislik: 1080`, `yukseklik: 1920`, `fps: 30`, `ses_dosyasi: "ses/anlatim.mp3"`, `cikti_dosyasi: "son-video.mp4"`.
    - `parcalar`: Her sahne için `sahne_no`, `dosya` (sahnenin çıktı dosyası), `tur` (`.mp4` → `video`, `.png` → `gorsel`), `sure`, `efekt` (`gorsel` → `yakinlastir`, `video` → `yok`), `gecis` (son parça `yok`, diğerleri `soldur`).

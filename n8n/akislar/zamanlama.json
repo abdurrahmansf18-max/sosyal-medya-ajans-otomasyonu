@@ -1,14 +1,14 @@
 {
   "id": "Zamanlama",
   "name": "Zamanlama",
-  "description": "İçerik ve analiz çalıştırmalarını zamanı gelince çalıştırıcı üzerinden başlatır; aynı türden çalıştırma sürüyorsa başlatmaz. Varsayılan kapalıdır.",
-  "active": false,
+  "description": "Günde 3 içerik (09:00, 14:30, 20:00) ve 2 günde bir analiz (09:30) çalıştırmalarını başlatır; aynı tür sürüyorsa başlatmaz.",
+  "active": true,
   "nodes": [
     {
       "parameters": {
-        "content": "## Zamanlama\nİçerik ve analiz çalıştırmalarını zamanı gelince çalıştırıcı üzerinden başlatır; aynı türden çalıştırma sürüyorsa başlatmaz. Varsayılan kapalıdır.\n\nİçerik ve analiz çalıştırmalarını **kendiliğinden** başlatır. Çalıştırmalar yine çalıştırıcı üzerinden başlar (panelden başlatmakla aynı). Aynı türden bir çalıştırma sürüyor veya sıradaysa yenisi başlatılmaz.\n\n**Açma / kapama:** sağ üstteki **Publish** (açar) / **Unpublish** (kapatır). Varsayılan kapalıdır.\n\n**Değiştirilebilir:**\n- \"Her gün 10:00 içerik\" ve \"Her pazartesi 09:00 analiz\" kutularında gün ve saat\n- \"Ayarlar\" kutusunda `not` (çalıştırmanın notu)\n\n**Dokunmayın:** \"Ayarlar\" → `orkestrator` adresi.",
-        "height": 400,
-        "width": 620
+        "content": "## Zamanlama\nGünde 3 içerik (09:00, 14:30, 20:00) ve 2 günde bir analiz (09:30) çalıştırmalarını başlatır; aynı tür sürüyorsa başlatmaz.\n\nİçerik ve analiz çalıştırmalarını **kendiliğinden** başlatır (5 saatlik Claude kota pencerelerine yayılmıştır). Aynı türden bir çalıştırma sürüyor veya sıradaysa yenisi başlatılmaz.\n\n**Günlük 3 içerik:** 3 farklı alan (robotik, matematik, bilim) ve varsayılan otomatik dağılım (2 insanlı gerçek + 1 animasyon) ajanlar ve çalıştırıcı tarafından kendiliğinden seçilir.\n\n**Açma / kapama:** sağ üstteki **Publish** (açar) / **Unpublish** (kapatır).\n\n**Değiştirilebilir:**\n- Saat kutularında gün ve saatler\n- \"Ayarlar\" kutusunda `not` (çalıştırmanın notu)\n\n**Dokunmayın:** \"Ayarlar\" → `orkestrator` adresi.",
+        "height": 420,
+        "width": 640
       },
       "id": "6c93a809-5153-516b-a970-c68d2a7c35e4",
       "name": "Not 1",
@@ -16,7 +16,7 @@
       "typeVersion": 1,
       "position": [
         -40,
-        -500
+        -520
       ]
     },
     {
@@ -25,19 +25,19 @@
           "interval": [
             {
               "field": "days",
-              "triggerAtHour": 10,
+              "triggerAtHour": 9,
               "triggerAtMinute": 0
             }
           ]
         }
       },
       "id": "fa360c6f-a231-5039-855b-0e70598c70a2",
-      "name": "Her gün 10:00 içerik",
+      "name": "Her gün 09:00 içerik",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
-        0
+        -120
       ]
     },
     {
@@ -45,23 +45,63 @@
         "rule": {
           "interval": [
             {
-              "field": "weeks",
-              "triggerAtDay": [
-                1
-              ],
-              "triggerAtHour": 9,
+              "field": "days",
+              "triggerAtHour": 14,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "f4c09a1e-8c42-4c09-a6d2-1e3c47b609a1",
+      "name": "Her gün 14:30 içerik",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 20,
               "triggerAtMinute": 0
             }
           ]
         }
       },
-      "id": "125c5168-c0e6-54aa-aba2-f8b875034425",
-      "name": "Her pazartesi 09:00 analiz",
+      "id": "a7b8d210-3351-4e67-9c1a-4b92ef0874c2",
+      "name": "Her gün 20:00 içerik",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
-        220
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 2,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "125c5168-c0e6-54aa-aba2-f8b875034425",
+      "name": "2 günde bir 09:30 analiz",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        380
       ]
     },
     {
@@ -83,8 +123,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        0
+        240,
+        40
       ]
     },
     {
@@ -106,8 +146,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        220
+        240,
+        380
       ]
     },
     {
@@ -136,8 +176,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        440,
-        100
+        460,
+        180
       ]
     },
     {
@@ -161,8 +201,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
-        100
+        680,
+        180
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -199,8 +239,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        880,
-        100
+        900,
+        180
       ]
     },
     {
@@ -224,8 +264,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1100,
-        0
+        1120,
+        80
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -238,13 +278,13 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1100,
-        220
+        1120,
+        300
       ]
     }
   ],
   "connections": {
-    "Her gün 10:00 içerik": {
+    "Her gün 09:00 içerik": {
       "main": [
         [
           {
@@ -255,7 +295,29 @@
         ]
       ]
     },
-    "Her pazartesi 09:00 analiz": {
+    "Her gün 14:30 içerik": {
+      "main": [
+        [
+          {
+            "node": "İçerik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Her gün 20:00 içerik": {
+      "main": [
+        [
+          {
+            "node": "İçerik",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2 günde bir 09:30 analiz": {
       "main": [
         [
           {

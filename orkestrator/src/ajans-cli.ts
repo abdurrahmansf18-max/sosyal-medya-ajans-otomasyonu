@@ -72,7 +72,7 @@ async function main(): Promise<number> {
   const [komut, ...geri] = process.argv.slice(2);
   const { konumlu: k, secenek: s } = ayir(geri);
   const y = new Yardimci(yollariOku());
-  const bekleSn = Number(s["bekle-sn"] ?? 270);
+  const bekleSn = Number(s["bekle-sn"] ?? 540);
   const yaz = (o: unknown) => console.log(JSON.stringify(o));
 
   switch (komut) {

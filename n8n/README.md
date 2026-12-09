@@ -49,7 +49,7 @@ Akışları şef (içerik çalıştırmasında `ajans akis`) ve çalıştırıc�
 | Onaya sunma | `onaya-sunma.json` | Son videoyu paylaşım metniyle onay listesine `bekliyor` olarak ekler (kilitle), konu geçmişine yazar, hafızayı eşitler | Şef: `ajans akis onaya-sunma <id>` |
 | Yayın | `yayin.json` | Yalnızca `onaylandi` / `yayin_hatasi` videoyu `instagram-yayinla` ile yayınlar. Onaysız videoda `ONAY_YOK` verir ve onay listesine dokunmaz | Çalıştırıcı (`yayin` çalıştırması; Claude çalışmaz) |
 | İstatistik | `istatistik.json` | Yayınlanmış gönderilerin istatistiklerini `istatistik-al` ile toplar. Uygun gönderi yoksa `analiz` adımı `atlandi` olur | Çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) |
-| Zamanlama | `zamanlama.json` | İçerik (her gün 10:00) ve analiz (her pazartesi 09:00) çalıştırmalarını çalıştırıcı üzerinden başlatır. Aynı türden çalıştırma sürüyorsa yenisini başlatmaz. **Varsayılan kapalıdır** | n8n zamanlayıcısı (açınca) |
+| Zamanlama | `zamanlama.json` | Günde 3 içerik (`09:00`, `14:30`, `20:00`) ve 2 günde bir analiz (`09:30`) çalıştırmalarını başlatır. Aynı türden çalıştırma sürüyorsa yenisini başlatmaz | n8n zamanlayıcısı |
 | Araç işi (yardımcı) | `arac-isi.json` | Bir araç işini başlatır, bitene kadar sorar. Hata olursa ayarlı sayıda yeniden dener | Diğer akışlar çağırır |
 | Akış hatası (yardımcı) | `akis-hatasi.json` | Diğer akışlardan birinin kutusu çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter | n8n (hata akışı) |
 | Sağlık kontrolü | `saglik-kontrolu.json` | Araçların ve çalıştırıcının `/saglik` uçlarını sorgular | Editörde elle (**Execute**) veya `GET http://n8n:5678/webhook/saglik-kontrolu` |
@@ -67,10 +67,10 @@ n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_
 
 | Akış → kutu | Ayar | Ne işe yarar |
 |---|---|---|
-| Zamanlama → "Her gün 10:00 içerik" | gün, saat, dakika | İçerik çalıştırmasının ne zaman başlayacağı |
-| Zamanlama → "Her pazartesi 09:00 analiz" | gün, saat | Analiz çalıştırmasının ne zaman başlayacağı |
+| Zamanlama → "Her gün 09:00 / 14:30 / 20:00 içerik" | gün, saat, dakika | Günlük 3 içerik çalıştırmasının saatleri |
+| Zamanlama → "2 günde bir 09:30 analiz" | gün aralığı, saat | Analiz çalıştırmasının sıklığı ve saati |
 | Zamanlama → "Ayarlar" | `not` | Zamanlamayla başlayan çalıştırmanın notu (olay akışında görünür) |
-| Zamanlama → sağ üstteki **Publish / Unpublish** | açık / kapalı | Zamanlamayı açar veya kapatır (varsayılan kapalı) |
+| Zamanlama → sağ üstteki **Publish / Unpublish** | açık / kapalı | Zamanlamayı açar veya kapatır |
 | Araç işi → "Ayarlar" | `bekleme_sn` (10) | Bir araca "bitti mi?" diye kaç saniyede bir sorulacağı |
 | Araç işi → "Ayarlar" | `yeniden_deneme` (1) | Araç hata verirse kaç kez yeniden deneneceği (Yayın'da bilerek 0: çift paylaşım olmasın) |
 | Araç işi → "Ayarlar" | `en_uzun_dk` (60) | Bir araç işinin en uzun süresi; aşılırsa hata |

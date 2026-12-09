@@ -43,6 +43,7 @@ export interface SistemOzeti {
     ses_saglayici: string;
     ses_varsayilan: string;
     instagram_mod: string;
+    video_turu: string;
   };
   servisler: ServisSaglik[];
   sayilar: {
@@ -259,6 +260,7 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
       ses_saglayici: ayarlarSonuc?.seslendir?.saglayici ?? "—",
       ses_varsayilan: ayarlarSonuc?.seslendir?.varsayilan_ses ?? "—",
       instagram_mod: ayarlarSonuc?.instagram?.yayin_modu ?? "bilinmiyor",
+      video_turu: ayarlarSonuc?.video_turu ?? "otomatik",
     },
     servisler,
     sayilar: {

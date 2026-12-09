@@ -41,7 +41,7 @@ const KOMUTLAR: KomutOgesi[] = [
   { id: "calistirmalar", baslik: "Çalıştırmalar", alt: "Yeni video üretimi veya analiz başlat", yol: "/calistirmalar", simge: "calistir", grup: "Gezinme" },
   { id: "akislar", baslik: "n8n Akışları", alt: "Canlı 3B akış haritası ve n8n durumu", yol: "/akislar", simge: "akis", grup: "Gezinme" },
   { id: "sohbet", baslik: "Sohbet", alt: "Şefle konuş ve içerik yönlendirmesi ver", yol: "/sohbet", simge: "sohbet", grup: "Gezinme" },
-  { id: "ayarlar", baslik: "Ayarlar", alt: "Yayın modu ve üretim modelleri", yol: "/ayarlar", simge: "ayar", grup: "Gezinme" },
+  { id: "ayarlar", baslik: "Ayarlar", alt: "Video türü (otomatik/gerçek/animasyon) ve üretim modelleri", yol: "/ayarlar", simge: "ayar", grup: "Gezinme" },
 ];
 
 export function PanelSaglayici({ children }: { children: React.ReactNode }) {

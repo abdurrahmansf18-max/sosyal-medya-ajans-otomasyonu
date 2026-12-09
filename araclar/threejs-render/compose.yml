@@ -5,6 +5,7 @@ services:
     init: true
     user: "${UID:-1000}:${GID:-1000}"
     working_dir: /app
+    restart: unless-stopped
     environment:
       AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
       RENDER_BACKEND: ${RENDER_BACKEND:-auto}

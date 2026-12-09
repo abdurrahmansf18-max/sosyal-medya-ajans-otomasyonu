@@ -207,7 +207,7 @@ export class Sohbetler {
   }
 
   argumanlar(s: Sohbet, metin: string): string[] {
-    const azamiTur = this.y.sohbetAzamiTur ?? 60;
+    const azamiTur = this.y.sohbetAzamiTur ?? 30;
     const a = ["-p", this.istem(s, metin), "--model", this.y.claudeModeli, "--permission-mode", this.y.izinModu, "--settings", this.y.izinDosyasi, "--output-format", "stream-json", "--verbose"];
     if (azamiTur > 0) a.push("--max-turns", String(azamiTur));
     if (s.oturum_id) a.push("--resume", s.oturum_id);

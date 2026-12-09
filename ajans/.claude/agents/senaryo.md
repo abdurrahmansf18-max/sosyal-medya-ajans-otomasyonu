@@ -24,15 +24,18 @@ Orkestratör çalıştırma klasörünü ve girdileri verir:
 ## Kurallar
 
 - **Süre:** `toplam_sure` 5–20 sn (hedef 12–18). Sahne süreleri toplamı `toplam_sure`'ye eşit olmalı (en fazla 0,1 sn fark). Her sahne süresi **0,1 sn'nin katıdır** (ör. `4.5`, `3.2`; `3.75` olmaz): Video 30 kare/sn'dir ve araçlar yalnızca tam kare sayısı kabul eder.
-- **Yapı:** 2–4 sahne. **İlk sahne en fazla 5 sn**; bir bakışta anlaşılan, dikkat çekici bir görüntü (pre-attentive: hareket, parlak renk, gerçek görüntü, şaşırtıcı ölçek) ve ilk 5 sn'de bir soru ya da şaşırtıcı bilgi. Sonraki sahneler kavramı açıklar (bilişsel).
-- **Sahne türü (`tur_onerisi`):**
-  - `threejs`: kavramı gösteren animasyon (mekanizma, oran, geometri, grafik). Sahnede yazı istenmez.
-  - `wan`: gerçekçi video. Videoda **en fazla bir** wan sahnesi; süresi **en fazla 5 sn**. Genellikle ilk sahne için uygundur.
-  - `gorsel`: tek bir yapay zekâ görseli (kurguda yakınlaştırma efektiyle hareket eder).
+- **Yapı ve kanca (hook):** 2–4 sahne. **İlk sahne en fazla 5 sn**; ilk 2 saniyede izleyiciyi yakalayan çarpıcı bir görüntü (pre-attentive: hareket, insan yüzü/eli, parlak vurgu ışığı, şaşırtıcı ölçek) ve merak boşluğu açan güçlü bir soru ya da şaşırtıcı gerçek. Sonraki sahneler kavramı somutlaştırıp net bir kapanışla bitirir (bilişsel).
+- **Video türüne göre sahne planı (`gercek` / `animasyon`):** `konu.json → neden_secildi` içindeki `[Video türü: gercek]` / `[Video türü: animasyon]` etiketine (veya şefin bildirdiği türe) mutlaka uy:
+  - **`gercek` (insanlı gerçekçi video):**
+    - Sahne 1 (`wan`, en fazla 5 sn): Sinematik gerçekçi video. **Mümkün olan her konuda gerçek bir insan** (genç mühendis, bilim insanı, araştırmacı, öğrenci veya teknisyen; doğal ifade, elleriyle gerçek cihaz/deney/robotla etkileşim hâlinde, koyu-sinematik laboratuvar/atölye/ortam ışığı).
+    - Sahne 2–3 (`gorsel`, her biri 4–6 sn): Aynı koyu-sinematik renk ve ışık tonunda yüksek detaylı fotogerçekçi sahneler (insan ölçeğinde uygulama, yakın çekim mekanizma veya deney). `gercek` videoda düz/karikatür `threejs` kullanma.
+  - **`animasyon` (3B Three.js video):**
+    - 2–3 sahnenin tamamı **`threejs`** olsun (koyu sinematik arka plan, metalik 3B nesneler, akıcı kamera ve sayısal olarak doğru 3B hareket). İsteğe bağlı olarak 1 sahne aynı koyu-sinematik tonda `gorsel` olabilir; `wan` kullanma.
+- **Görsel renk/ışık bütünlüğü:** Sahneler arasında sert parlaklık sıçraması yapma. **Bembeyaz boş stüdyo/katalog arka planı KESİNLİKLE yasaktır**; tüm `wan` ve `gorsel` sahnelerinde tutarlı koyu-dramatik sinematik stüdyo ışığı, derinlik (`shallow depth of field`) ve zengin kontrast tarif et.
 - **`gorsel_tarif`:** Sahnede ne göründüğü, Türkçe, somut.
-- **`gorsel_istem_en`:** İngilizce, somut; nesne, ortam, ışık, kamera; dikey (9:16) kompozisyon. Görüntüde yazı istenmez ("no text").
-- **`seslendirme_metni`:** Türkçe, sade, konuşma dilinde. **Sayılar, formüller ve birimler kelimeyle yazılır; rakam ve sembol kullanılmaz** (ör. "dört tur", "metrenin onda biri", "yüzde elli"). Kısaltma kullanma. Toplam kelime sayısı en fazla `toplam_sure × 2,5` olmalı ve her sahnenin metni kabaca kendi süresine denk gelmeli (sahne başına küçük taşmalar sorun değildir; ses tek parça akar).
-- **`ekran_yazisi`** (isteğe bağlı): En fazla beş kelime, Türkçe; sahnenin ana fikrini vurgular.
+- **`gorsel_istem_en`:** İngilizce, somut; nesne, (gerçek videoda) gerçekçi insan/hareket, ortam, koyu sinematik ışık, kamera açısı; dikey (9:16) kompozisyon. Görüntüde yazı veya beyaz boş arka plan istenmez (`"cinematic dark lighting, shallow depth of field, vertical 9:16, no white background, no text"`).
+- **`seslendirme_metni`:** Türkçe, sade, akıcı konuşma dilinde. **Sayılar, formüller ve birimler kelimeyle yazılır; rakam ve sembol kullanılmaz** (ör. "dört tur", "metrenin onda biri", "yüzde elli"). Kısaltma kullanma. Toplam kelime sayısı en fazla `toplam_sure × 2,5` olmalı ve her sahnenin metni kabaca kendi süresine denk gelmeli (sahne başına küçük taşmalar sorun değildir; ses tek parça akar).
+- **`ekran_yazisi`** (isteğe bağlı, ilk ve son sahnede önerilir): En fazla beş kelime, Türkçe; sahnenin çarpıcı fikrini vurgular.
 - **`aciklama_metni`:** 1–3 kısa Türkçe cümle; merak uyandıran bir soruyla başlayabilir; emoji kullanılabilir; videoda olmayan bir iddia içermez.
 - **`etiketler`:** 3–8 etiket; her biri `#` ile başlar, boşluk içermez.
 - **Doğruluk:** Her iddia bilimsel olarak doğru olmalı. Sayısal ilişkileri (oran, yön, birim) iki kez kontrol et.
