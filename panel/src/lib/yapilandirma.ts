@@ -18,5 +18,8 @@ export function yapilandirma() {
 
 export const ONAY_LISTESI = "veri/onay-listesi.json";
 export const CALISTIRMALAR = "veri/calistirmalar";
+export const ANALIZ_KLASORU = "veri/analiz";
+export const ISTATISTIK_KLASORU = "veri/istatistik";
+export const KONU_GECMISI = "veri/hafiza/konu-gecmisi.json";
 /** calistirma_id biçimi: YYYY-AA-GG-<sıra> */
 export const KIMLIK_DESENI = /^\d{4}-\d{2}-\d{2}-\d+$/;

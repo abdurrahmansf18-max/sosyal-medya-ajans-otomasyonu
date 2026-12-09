@@ -54,6 +54,7 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 | Canlı Akış | `/canli` | Etkileşimli 3B izometrik sistem ve ajan haritası (Orkestratör ↔ Şef ↔ 7 alt ajan ↔ n8n ↔ araçlar/Instagram). Aktif çalıştırma varsa SSE üzerinden anlık geçişleri canlı ışıklı akış çizgileriyle gösterir; boşta iken örnek akış önizlemesi ve tek tıkla yeni video başlatma sunar. |
 | Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
 | Videolar (Geçmiş) | `/gecmis` | Bütün videolar, duruma göre filtre, arama ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
+| Analiz | `/analiz` | Paylaşılan Instagram Reels performans verileri (izlenme, erişim, etkileşim, alan karşılaştırması), analiz ajanının özeti, öne çıkan gönderiler, sonraki video önerileri ve tek tıkla canlı **Analizi Güncelle** düğmesi. Ajanların okuduğu `veri/analiz/` ve `veri/istatistik/` dosyalarıyla birebir senkronizedir. |
 | Çalıştırmalar | `/calistirmalar` | Tek satırlık sade başlatma çubuğu (İçerik / Analiz + isteğe bağlı not) ve 3 sn'de bir yenilenen çalıştırmalar listesi. |
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
@@ -99,6 +100,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | Uç nokta | Açıklama |
 |---|---|
 | `GET /api/sistem` | Servis `/saglik` yoklamaları, ayar özeti (gizli bilgi yok), video/çalıştırma sayıları ve `veri/hafiza/` özeti |
+| `GET /api/analiz` | Paylaşılan Instagram Reels istatistikleri, alan bazlı performans, en güncel analiz ajanı raporu, konu önerileri ve geçmiş raporlar |
 | `GET /api/calistirmalar` | `{liste, calistirici: {erisilebilir, adres, hata?}}` (çalıştırıcı, yoksa veri klasörü) |
 | `GET /api/calistirmalar/{id}` | `durum.json` (veri klasöründen) |
 | `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`) |

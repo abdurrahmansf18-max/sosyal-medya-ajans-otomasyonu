@@ -20,6 +20,7 @@ const BAGLANTILAR: Baglanti[] = [
   { yol: "/canli", ad: "Canlı Akış", kisaAd: "Canlı", simge: "kivilcim" },
   { yol: "/onay", ad: "Onay", kisaAd: "Onay", simge: "onay" },
   { yol: "/gecmis", ad: "Videolar", kisaAd: "Videolar", simge: "video" },
+  { yol: "/analiz", ad: "Analiz", kisaAd: "Analiz", simge: "grafik" },
   { yol: "/calistirmalar", ad: "Çalıştırmalar", kisaAd: "Çalıştır", simge: "calistir" },
   { yol: "/akislar", ad: "n8n Akışları", kisaAd: "n8n", simge: "akis" },
   { yol: "/sohbet", ad: "Sohbet", kisaAd: "Sohbet", simge: "sohbet" },
@@ -31,6 +32,7 @@ const SAYFA_ADI: Record<string, string> = {
   "/canli": "Canlı Akış",
   "/onay": "Onay",
   "/gecmis": "Videolar",
+  "/analiz": "Analiz",
   "/calistirmalar": "Çalıştırmalar",
   "/akislar": "n8n Akışları",
   "/sohbet": "Sohbet",
@@ -243,7 +245,7 @@ export function Gezinti({ children }: { children: React.ReactNode }) {
         style={{ backgroundColor: "var(--sidebar-bg)" }}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="grid grid-cols-4 sm:grid-cols-8">
+        <div className="grid grid-cols-5 sm:grid-cols-9">
           {BAGLANTILAR.map((b) => {
             const etkin = etkinMi(b);
             return (

@@ -274,12 +274,18 @@ export class Calistirici {
     }
 
     const plan = gunlukVideoPlanla(ayarVideoTuru, bugunAlanlar, bugunTurler);
-    const [hedefMd, tercihMd, konuGecmisi, onayListesi] = await Promise.all([
+    const [hedefMd, tercihMd, konuGecmisi, onayListesi, analizAdlari] = await Promise.all([
       readFile(join(this.y.veriKlasoru, "hafiza", "hedefler.md"), "utf8").catch(() => ""),
       readFile(join(this.y.veriKlasoru, "hafiza", "hoca-tercihleri.md"), "utf8").catch(() => ""),
       jsonOku<any>(join(this.y.veriKlasoru, "hafiza", "konu-gecmisi.json")).catch(() => ({ konular: [] })),
       jsonOku<any>(join(this.y.veriKlasoru, "onay-listesi.json")).catch(() => ({ videolar: [] })),
+      readdir(join(this.y.veriKlasoru, "analiz")).catch(() => []),
     ]);
+
+    const sonAnalizAd = analizAdlari.filter((a) => a.endsWith(".json")).sort().reverse()[0];
+    const sonAnaliz = sonAnalizAd
+      ? await jsonOku<any>(join(this.y.veriKlasoru, "analiz", sonAnalizAd)).catch(() => null)
+      : null;
 
     const hedefler = aktifTabloSatirlari(hedefMd);
     const tercihler = aktifTabloSatirlari(tercihMd);
@@ -289,6 +295,9 @@ export class Calistirici {
     const islenmemisKarar = (Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : []).filter(
       (v: any) => v?.karar && v?.video_id && !tercihMd.includes(String(v.video_id)),
     ).length;
+    const analizOnerileri = (Array.isArray(sonAnaliz?.konu_onerileri) ? sonAnaliz.konu_onerileri : [])
+      .slice(0, 6)
+      .map((o: any) => `${o.alan}: ${o.oneri}`);
 
     const satirlar = [
       "--- Hazır Bağlam Özeti (çalıştırıcı tarafından 0 token ile üretildi) ---",
@@ -298,6 +307,10 @@ export class Calistirici {
       `Aktif hoca tercihleri: ${tercihler.length ? tercihler.join(" ; ") : "yok"}.`,
       `İşlenmemiş onay/ret kararı: ${islenmemisKarar} (0 ise hafiza becerisini çağırmana gerek yok).`,
       `Son işlenen konular (tekrar etme): ${sonKonular.length ? sonKonular.join(" | ") : "yok"}.`,
+      sonAnaliz
+        ? `Son analiz raporu (veri/analiz/${sonAnalizAd}, dönem ${sonAnaliz.donem ?? "-"}): ${sonAnaliz.ozet ?? ""}`
+        : "Son analiz raporu: henüz yok.",
+      ...(analizOnerileri.length ? [`Analiz konu önerileri (konu ajanına ilet): ${analizOnerileri.join(" | ")}.`] : []),
     ];
     return satirlar.join("\n");
   }

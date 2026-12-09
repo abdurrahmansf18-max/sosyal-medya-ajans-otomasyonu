@@ -38,6 +38,7 @@ const KOMUTLAR: KomutOgesi[] = [
   { id: "canli", baslik: "Canlı Akış", alt: "Ajanlar ve sistem içi anlık 3B canlı akış", yol: "/canli", simge: "kivilcim", grup: "Gezinme" },
   { id: "onay", baslik: "Onay", alt: "Bekleyen videoları izle; onaylanan otomatik yayınlanır", yol: "/onay", simge: "onay", grup: "Gezinme" },
   { id: "gecmis", baslik: "Videolar", alt: "Yayınlanan, onaylı ve reddedilen videoların geçmişi", yol: "/gecmis", simge: "video", grup: "Gezinme" },
+  { id: "analiz", baslik: "Analiz", alt: "Instagram performansı, öne çıkan videolar ve ajanın konu önerileri", yol: "/analiz", simge: "grafik", grup: "Gezinme" },
   { id: "calistirmalar", baslik: "Çalıştırmalar", alt: "Yeni video üretimi veya analiz başlat", yol: "/calistirmalar", simge: "calistir", grup: "Gezinme" },
   { id: "akislar", baslik: "n8n Akışları", alt: "Canlı 3B akış haritası ve n8n durumu", yol: "/akislar", simge: "akis", grup: "Gezinme" },
   { id: "sohbet", baslik: "Sohbet", alt: "Şefle konuş ve içerik yönlendirmesi ver", yol: "/sohbet", simge: "sohbet", grup: "Gezinme" },

@@ -847,4 +847,32 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     expect(gunlukVideoPlanla("gercek", ["robotik"], ["gercek"]).hedefTur).toBe("gercek");
     expect(gunlukVideoPlanla("animasyon", [], []).hedefTur).toBe("animasyon");
   });
+
+  it("içerik çalıştırması en güncel analiz raporunu ve konu önerilerini 0 token ile şef istemine ekler", async () => {
+    const { kok, app } = await kur();
+    const argDosyasi = join(kok, "claude-arg.json");
+    vi.stubEnv("SAHTE_ARG_DOSYASI", argDosyasi);
+    mkdirSync(join(kok, "veri", "analiz"), { recursive: true });
+    writeFileSync(
+      join(kok, "veri", "analiz", "2026-12-08.json"),
+      JSON.stringify({ rapor_zamani: "2026-12-08T09:30:00Z", donem: "2026-12-07 / 2026-12-08", ozet: "Eski rapor.", konu_onerileri: [{ alan: "bilim", oneri: "Eski konu", gerekce: "eski" }] }),
+    );
+    writeFileSync(
+      join(kok, "veri", "analiz", "2026-12-09.json"),
+      JSON.stringify({
+        rapor_zamani: "2026-12-09T16:20:09Z",
+        donem: "2026-12-07 / 2026-12-09",
+        ozet: "Fibonacci 206 izlenme ile öne çıktı.",
+        konu_onerileri: [{ alan: "bilim", oneri: "Mıknatısın kutupları neden iter?", gerekce: "Bilim eksik" }],
+      }),
+    );
+
+    const { govde } = await baslat(app, { tur: "icerik" });
+    await bitmesiniBekle(kok, govde.calistirma_id);
+    const argv: string[] = oku(argDosyasi).argv;
+    const istem = argv[argv.indexOf("-p") + 1];
+    expect(istem).toContain("Son analiz raporu (veri/analiz/2026-12-09.json, dönem 2026-12-07 / 2026-12-09): Fibonacci 206 izlenme ile öne çıktı.");
+    expect(istem).toContain("Analiz konu önerileri (konu ajanına ilet): bilim: Mıknatısın kutupları neden iter?.");
+    expect(istem).not.toContain("Eski rapor.");
+  });
 });
