@@ -58,18 +58,36 @@ function sahteTunel(): TunelAcici & { acilan: string[]; kapanan: number; ac: any
   return t;
 }
 
-type Senaryo = { durumlar?: string[]; olusturmaHatasi?: any; permalinkHatasi?: boolean };
+type Senaryo = {
+  durumlar?: string[];
+  olusturmaHatasi?: any;
+  permalinkHatasi?: boolean;
+  /** Doğrudan yüklemede konteyner yanıtındaki uri (null: uri yok) */
+  yuklemeUri?: string | null;
+  /** Doğrudan yükleme yanıtı (varsayılan başarılı) */
+  yuklemeCevabi?: { durum: number; govde: unknown };
+};
 
-/** Sahte Instagram Graph API (Reels akışı). Çağrılar kaydedilir. */
+const RUPLOAD = "https://rupload.facebook.com/ig-api-upload/v27.0/konteyner-1";
+
+/** Sahte Instagram Graph API (Reels akışı) ve sahte rupload.facebook.com. Çağrılar kaydedilir. */
 function sahteGraph(s: Senaryo = {}) {
   const cagrilar: { yontem: string; yol: string; sorgu: URLSearchParams; govde: URLSearchParams; yetki: string; url: string }[] = [];
+  const yuklemeler: { url: string; yetki: string; offset: string; file_size: string; bayt: number }[] = [];
   const durumlar = [...(s.durumlar ?? ["IN_PROGRESS", "FINISHED"])];
   const f = vi.fn(async (url: string, init?: any) => {
     const u = new URL(url);
-    const govde = new URLSearchParams(init?.body ?? "");
-    cagrilar.push({ yontem: init?.method ?? "GET", yol: u.pathname, sorgu: u.searchParams, govde, yetki: init?.headers?.Authorization, url });
     const cevap = (g: unknown, durum = 200) =>
       new Response(JSON.stringify(g), { status: durum, headers: { "content-type": "application/json" } });
+    if (u.hostname === "rupload.facebook.com") {
+      const h = init?.headers ?? {};
+      yuklemeler.push({ url, yetki: h.Authorization, offset: h.offset, file_size: h.file_size, bayt: init?.body?.length ?? 0 });
+      if (h.Authorization !== `OAuth ${TOKEN}`) return cevap({ debug_info: { retriable: false, type: "AuthError", message: "yetkisiz" } }, 400);
+      const y = s.yuklemeCevabi ?? { durum: 200, govde: { success: true, message: "Upload Successful." } };
+      return cevap(y.govde, y.durum);
+    }
+    const govde = new URLSearchParams(typeof init?.body === "string" ? init.body : "");
+    cagrilar.push({ yontem: init?.method ?? "GET", yol: u.pathname, sorgu: u.searchParams, govde, yetki: init?.headers?.Authorization, url });
     if (init?.headers?.Authorization !== `Bearer ${TOKEN}`) {
       return cevap({ error: { message: "Invalid OAuth access token", code: 190 } }, 400);
     }
@@ -77,6 +95,9 @@ function sahteGraph(s: Senaryo = {}) {
     expect(surum).toBe("v27.0");
     if (init?.method === "POST" && id === HESAP && alt === "media") {
       if (s.olusturmaHatasi) return cevap({ error: s.olusturmaHatasi }, 400);
+      if (govde.get("upload_type") === "resumable") {
+        return cevap(s.yuklemeUri === null ? { id: "konteyner-1" } : { id: "konteyner-1", uri: s.yuklemeUri ?? RUPLOAD });
+      }
       return cevap({ id: "konteyner-1" });
     }
     if (!alt && id === "konteyner-1") return cevap({ id, status_code: durumlar.length > 1 ? durumlar.shift() : durumlar[0] });
@@ -87,16 +108,21 @@ function sahteGraph(s: Senaryo = {}) {
     }
     return cevap({ error: { message: "bilinmeyen uç", code: 100 } }, 400);
   });
-  return { fetch: f as unknown as typeof fetch, cagrilar, f };
+  return { fetch: f as unknown as typeof fetch, cagrilar, yuklemeler, f };
 }
 
-function uygulama(s: { token?: string; hesap?: string; fetch?: typeof fetch; tunel?: TunelAcici; kilitBeklemeMs?: number } = {}) {
+/** `yontem` verilmezse tünel yolu sınanır (mevcut testler); null: ortam değişkeni hiç verilmez (varsayılan). */
+function uygulama(
+  s: { token?: string; hesap?: string; fetch?: typeof fetch; tunel?: TunelAcici; kilitBeklemeMs?: number; yontem?: "dogrudan" | "tunel" | null } = {},
+) {
+  const yontem = s.yontem === undefined ? "tunel" : s.yontem;
   return uygulamaOlustur({
     env: {
       SOZLESME_KLASORU: SOZLESME,
       AYARLAR_DOSYASI: ayarDosyasi,
       INSTAGRAM_ACCESS_TOKEN: s.token ?? "",
       INSTAGRAM_USER_ID: s.hesap ?? HESAP,
+      ...(yontem ? { INSTAGRAM_YUKLEME_YONTEMI: yontem } : {}),
     },
     calismaDizini: dizin,
     fetch: s.fetch ?? (vi.fn(async () => { throw new Error("internete istek gitmemeli"); }) as any),
@@ -514,5 +540,82 @@ describe("Gerçek yayın akışı (sahte Graph API ve sahte tünel ile)", () => 
     yanitlar.push((await app.inject({ method: "GET", url: "/saglik" })).body);
     expect(kayitlar.length).toBeGreaterThan(0);
     expect(yanitlar.join("\n") + JSON.stringify(kayitlar)).not.toContain(TOKEN);
+  });
+});
+
+describe("Doğrudan yükleme (varsayılan; sahte Graph API ve sahte rupload ile)", () => {
+  const VIDEO_YOLU = () => join(dizin, "veri/calistirmalar/2026-12-04-1/son-video.mp4");
+
+  beforeEach(() => {
+    listeHazirla({ [VIDEO]: "onaylandi" });
+    ayarla("gercek");
+  });
+
+  it("ortam değişkeni yokken doğrudan yükler: resumable konteyner → rupload → FINISHED → media_publish; tünel açılmaz", async () => {
+    const graph = sahteGraph();
+    const tunel = sahteTunel();
+    const d = await isBitir(uygulama({ token: TOKEN, fetch: graph.fetch, tunel, yontem: null }), { video_id: VIDEO });
+    expect(d.durum).toBe("tamamlandi");
+    expect(d.sonuc).toMatchObject({ video_id: VIDEO, medya_id: "17900000000000099", permalink: "https://www.instagram.com/reel/DENEME/" });
+    expect(tunel.ac).not.toHaveBeenCalled();
+
+    expect(Object.fromEntries(graph.cagrilar[0].govde)).toEqual({
+      media_type: "REELS",
+      caption: `${kayitBul(VIDEO).aciklama_metni}\n\n#robotik #mühendislik #bilim #dişli`,
+      share_to_feed: "true",
+      is_ai_generated: "true",
+      upload_type: "resumable",
+    });
+    expect(graph.cagrilar[0].govde.has("video_url")).toBe(false);
+
+    const boyut = readFileSync(VIDEO_YOLU()).length;
+    expect(graph.yuklemeler).toEqual([{ url: RUPLOAD, yetki: `OAuth ${TOKEN}`, offset: "0", file_size: String(boyut), bayt: boyut }]);
+    expect(graph.cagrilar.map((c) => `${c.yontem} ${c.yol}`)).toEqual([
+      `POST /v27.0/${HESAP}/media`,
+      "GET /v27.0/konteyner-1",
+      "GET /v27.0/konteyner-1",
+      `POST /v27.0/${HESAP}/media_publish`,
+      "GET /v27.0/17900000000000099",
+    ]);
+    expect(kayitBul(VIDEO).durum).toBe("yayinlandi");
+    expect(existsSync(join(dizin, "veri/calistirmalar/2026-12-04-1/yayin.json"))).toBe(true);
+  });
+
+  it("konteyner yanıtında uri yoksa varsayılan rupload adresi kullanılır", async () => {
+    const graph = sahteGraph({ yuklemeUri: null });
+    const d = await isBitir(uygulama({ token: TOKEN, fetch: graph.fetch, yontem: "dogrudan" }), { video_id: VIDEO });
+    expect(d.durum).toBe("tamamlandi");
+    expect(graph.yuklemeler.map((y) => y.url)).toEqual([RUPLOAD]);
+  });
+
+  it("yükleme reddedilirse INSTAGRAM_HATASI + yayin_hatasi; media_publish yok; yeniden deneme başarılı olur", async () => {
+    const graph = sahteGraph({
+      yuklemeCevabi: { durum: 400, govde: { debug_info: { retriable: false, type: "ProcessingFailedError", message: "bozuk dosya" } } },
+    });
+    const d = await isBitir(uygulama({ token: TOKEN, fetch: graph.fetch, yontem: "dogrudan" }), { video_id: VIDEO });
+    expect(d.hata.kod).toBe("INSTAGRAM_HATASI");
+    expect(d.hata.mesaj).toContain("bozuk dosya");
+    expect(graph.cagrilar.some((c) => c.yol.endsWith("media_publish"))).toBe(false);
+    expect(kayitBul(VIDEO)).toMatchObject({ durum: "yayin_hatasi", hata: { kod: "INSTAGRAM_HATASI" } });
+    expect(existsSync(join(dizin, "veri/calistirmalar/2026-12-04-1/yayin.json"))).toBe(false);
+
+    const d2 = await isBitir(uygulama({ token: TOKEN, fetch: sahteGraph().fetch, yontem: "dogrudan" }), { video_id: VIDEO });
+    expect(d2.durum).toBe("tamamlandi");
+    expect(kayitBul(VIDEO).hata).toBeUndefined();
+  });
+
+  it("Instagram rupload dışında bir yükleme adresi döndürürse video ve anahtar gönderilmez", async () => {
+    const graph = sahteGraph({ yuklemeUri: "https://baska-adres.example.com/yukle" });
+    const d = await isBitir(uygulama({ token: TOKEN, fetch: graph.fetch, yontem: "dogrudan" }), { video_id: VIDEO });
+    expect(d.hata.kod).toBe("INSTAGRAM_HATASI");
+    expect(graph.yuklemeler).toEqual([]);
+    expect(graph.f.mock.calls.some(([url]) => String(url).includes("baska-adres"))).toBe(false);
+  });
+
+  it("anahtar URL'de, yanıtlarda ve kayıtlarda geçmez", async () => {
+    const graph = sahteGraph();
+    const d = await isBitir(uygulama({ token: TOKEN, fetch: graph.fetch, yontem: "dogrudan" }), { video_id: VIDEO });
+    for (const y of graph.yuklemeler) expect(y.url).not.toContain(TOKEN);
+    expect(JSON.stringify(d) + JSON.stringify(kayitlar)).not.toContain(TOKEN);
   });
 });

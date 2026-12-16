@@ -1,4 +1,15 @@
+import { readFile } from "node:fs/promises";
 import { AracHatasi } from "./hatalar.js";
+
+/** Doğrudan (resumable) yüklemenin tek izinli adresi; anahtar başka bir adrese gönderilmez. */
+export const RUPLOAD_URL = "https://rupload.facebook.com";
+
+/**
+ * Videonun Instagram'a ulaşma yolu:
+ * - `dosya`: video baytları rupload.facebook.com'a doğrudan yüklenir (upload_type=resumable; herkese açık adres gerekmez),
+ * - `url`: Instagram videoyu verilen herkese açık adresten (tünel) kendisi indirir (video_url).
+ */
+export type VideoKaynagi = { tur: "dosya"; videoYolu: string } | { tur: "url"; videoUrl: string };
 
 export interface IstemciAyari {
   token: string;
@@ -73,24 +84,63 @@ export class InstagramIstemcisi {
   }
 
   /**
-   * Reels yayını (resmî akış): 1) POST /{ig-user-id}/media (media_type=REELS, video_url, caption…)
-   * → konteyner; 2) GET /{konteyner}?fields=status_code, FINISHED olana kadar; 3) POST
-   * /{ig-user-id}/media_publish (creation_id); 4) GET /{medya}?fields=permalink.
+   * Doğrudan yükleme (resumable upload): video baytları tek istekte rupload.facebook.com'a gönderilir.
+   * Anahtar yalnızca `Authorization: OAuth …` başlığındadır ve yalnızca RUPLOAD_URL adresine gider.
+   */
+  private async dosyaYukle(konteyner: string, uri: unknown, videoYolu: string): Promise<void> {
+    const varsayilan = `${RUPLOAD_URL}/ig-api-upload/${this.a.surum}/${encodeURIComponent(konteyner)}`;
+    const hedef = typeof uri === "string" && uri ? uri : varsayilan;
+    if (!hedef.startsWith(`${RUPLOAD_URL}/`)) {
+      throw new AracHatasi("INSTAGRAM_HATASI", "Video yükleme: Instagram beklenmeyen bir yükleme adresi döndürdü; video gönderilmedi.");
+    }
+    const video = await readFile(videoYolu);
+    let yanit: Response;
+    try {
+      yanit = await this.a.fetch(hedef, {
+        method: "POST",
+        headers: { Authorization: `OAuth ${this.a.token}`, offset: "0", file_size: String(video.length) },
+        body: video,
+        signal: AbortSignal.timeout(300_000),
+      });
+    } catch (e: any) {
+      throw new AracHatasi("BAGLANTI_HATASI", `Video Instagram'a yüklenemedi (ağ): ${e?.cause?.code ?? e?.name ?? "bilinmeyen"}`);
+    }
+    const cevap: any = await yanit.json().catch(() => ({}));
+    if (yanit.ok && cevap?.success === true) {
+      this.a.kayit({ konteyner, bayt: video.length }, "video Instagram'a doğrudan yüklendi");
+      return;
+    }
+    if (cevap?.error) this.cevir(new GraphCevapHatasi(cevap.error), "Video yükleme");
+    const ayrinti = cevap?.debug_info?.message ?? cevap?.message ?? `HTTP ${yanit.status}`;
+    throw new AracHatasi("INSTAGRAM_HATASI", `Video yükleme: Instagram videoyu kabul etmedi: ${ayrinti}; yeniden denenebilir.`);
+  }
+
+  /**
+   * Reels yayını (resmî akış): 1) POST /{ig-user-id}/media (media_type=REELS, caption…; dosya için
+   * upload_type=resumable + baytların rupload.facebook.com'a yüklenmesi, url için video_url) → konteyner;
+   * 2) GET /{konteyner}?fields=status_code, FINISHED olana kadar; 3) POST /{ig-user-id}/media_publish
+   * (creation_id); 4) GET /{medya}?fields=permalink.
    */
   async reelsYayinla(
     kullaniciId: string,
     parametreler: ReelsParametreleri,
-    videoUrl: string,
+    kaynak: VideoKaynagi,
     ilerleme: (oran: number) => void,
   ): Promise<{ medya_id: string; permalink?: string }> {
     const hesap = encodeURIComponent(kullaniciId);
+    const ek: Record<string, string> = kaynak.tur === "dosya" ? { upload_type: "resumable" } : { video_url: kaynak.videoUrl };
     let konteyner: string;
+    let uri: unknown;
     try {
-      konteyner = String((await this.istek("POST", `${hesap}/media`, { ...parametreler, video_url: videoUrl })).id);
+      const c = await this.istek("POST", `${hesap}/media`, { ...parametreler, ...ek });
+      konteyner = String(c.id);
+      uri = c.uri;
     } catch (e) {
       this.cevir(e, "Reels konteyneri oluşturma");
     }
-    this.a.kayit({ konteyner }, "Instagram konteyneri oluşturuldu; video işleniyor");
+    this.a.kayit({ konteyner }, "Instagram konteyneri oluşturuldu");
+    if (kaynak.tur === "dosya") await this.dosyaYukle(konteyner, uri, kaynak.videoYolu);
+    this.a.kayit({ konteyner }, "Instagram videoyu işliyor");
     ilerleme(0.4);
 
     const bitis = Date.now() + this.a.durumSuresiMs;

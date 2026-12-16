@@ -1,8 +1,9 @@
 # instagram-yayinla servisinin Docker Compose tanımı. Yalnızca bu bileşenin sahibi değiştirir.
 # Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
 # Göreli yollar bu dosyanın klasörüne (araclar/instagram-yayinla/) göre çözülür.
-# Tünel için ayrı servis yoktur: cloudflared bu konteynerin içinde yalnızca gerçek yayın sırasında
-# çalışır ve yalnızca yayınlanan videoyu sunan iç sunucuya (127.0.0.1) yönlenir.
+# Video varsayılan olarak Instagram'a doğrudan yüklenir (rupload.facebook.com; tünel gerekmez).
+# Yedek yol INSTAGRAM_YUKLEME_YONTEMI=tunel: tünel için ayrı servis yoktur; cloudflared bu konteynerin
+# içinde yalnızca gerçek yayın sırasında çalışır ve yalnızca yayınlanan videoyu sunan iç sunucuya (127.0.0.1) yönlenir.
 services:
   instagram-yayinla:
     build: .
@@ -17,6 +18,7 @@ services:
       # Sistem kullanıcısı anahtarı graph.facebook.com'da çalışır (docs/arastirma/instagram-yayinla.md).
       INSTAGRAM_GRAPH_URL: ${INSTAGRAM_GRAPH_URL:-https://graph.facebook.com}
       INSTAGRAM_GRAPH_SURUM: ${INSTAGRAM_GRAPH_SURUM:-v27.0}
+      INSTAGRAM_YUKLEME_YONTEMI: ${INSTAGRAM_YUKLEME_YONTEMI:-dogrudan}   # dogrudan | tunel
       TUNEL_PROTOKOLU: ${TUNEL_PROTOKOLU:-http2}
     env_file:                     # INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN (yalnızca gerçek mod için)
       - path: ../../.env

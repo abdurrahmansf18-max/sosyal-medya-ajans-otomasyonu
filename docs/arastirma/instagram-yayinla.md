@@ -83,9 +83,17 @@ Meta belgesinde (`ig-user/media`, "AI Content") parametrenin adı **`is_ai_gener
 
 **Birim testleri:** Vitest, 27 test (Graph API ve tünel taklit edilerek; hata eşlemesi, çift yayın engeli, yayın sonrası kayıt hatası, anahtarın hiçbir yanıtta ve kayıtta geçmemesi dahil).
 
+## 2026-12-16: Doğrudan yüklemeye geçiş
+
+- **Sorun:** Onaylanan iki video (`v-2026-12-16-1`, `v-2026-12-16-4`) altı denemede `TUNEL_ACILAMADI` (ENOTFOUND) ile yayınlanamadı.
+- **Kök neden (ölçüm):** `cloudflared 2026.11.0` Cloudflare'e bağlanıyor (`Registered tunnel connection`, `fra10`, bağlantı ön kontrolleri geçti) ve `https://<rastgele>.trycloudflare.com` adresini veriyor; ancak bu ada 200 sn boyunca hiç DNS kaydı açılmadı: 1.1.1.1 ve 8.8.8.8 `NXDOMAIN`, Cloudflare DoH `Status 3`; DNS'siz, doğrudan Cloudflare kenar IP'sine SNI ile istek `530` / hata `1016`. Sorun Cloudflare tarafındadır, kodda veya yerel ağda değildir. (DoH, yerel ağın DNS'ini dışarıda bırakır.)
+- **Çözüm:** Varsayılan yol doğrudan yükleme oldu (`INSTAGRAM_YUKLEME_YONTEMI=dogrudan`); tünel yolu `tunel` değeriyle yedek olarak kaldı. Yayınsız deneme (yalnızca konteyner + yükleme, `media_publish` yok): resumable konteyner `200 {id, uri}`, 6,26 MB yükleme `200 {"success":true}`, durum ilk sorguda `FINISHED`; `caption`, `share_to_feed` ve `is_ai_generated` resumable konteynerde kabul edildi.
+- **Canlı doğrulama:** Panelden yeniden deneme ile `v-2026-12-16-1` (`2026-12-16-9`) ve `v-2026-12-16-4` (`2026-12-16-10`) gerçek modda ~40 sn içinde yayınlandı; onay listesi `yayinlandi`, `yayin.json` yazıldı.
+- **Testler:** Vitest 32/32 (5 yeni doğrudan yükleme testi: varsayılan yöntem, `uri` yokken varsayılan adres, reddedilen yükleme → `INSTAGRAM_HATASI` + `yayin_hatasi`, `rupload.facebook.com` dışı adrese video ve anahtar gönderilmemesi, anahtarın kayıtlarda geçmemesi).
+
 ## Alternatifler ve ücretli seçenekler (yalnızca bilgi)
 
-- **Doğrudan yükleme (resumable upload):** Unified/Facebook Login yolunda `upload_type=resumable` ile video `rupload.facebook.com` adresine baytlarıyla yüklenebilir; herkese açık adres ve tünel gerekmez. Issue Quick Tunnel istediği için kullanılmadı; tünel sorun çıkarırsa en sade yedek budur (aynı anahtar ve izinlerle).
+- **Doğrudan yükleme (resumable upload):** Unified/Facebook Login yolunda `upload_type=resumable` ile video `rupload.facebook.com` adresine baytlarıyla yüklenebilir; herkese açık adres ve tünel gerekmez. Issue Quick Tunnel istediği için başta kullanılmadı; 2026-12-16'dan beri varsayılan yoldur (yukarıdaki bölüm).
 - **ngrok ücretsiz sabit adresi:** Hesap ve `NGROK_AUTHTOKEN` gerekir (yeni bir gizli değer); ücretsiz planda tek sabit alan adı ve bant genişliği sınırı vardır.
 - **Cloudflare adlandırılmış tünel:** Ücretsizdir ama Cloudflare hesabı ve kendi alan adı gerekir.
 - **Facebook Login for Business:** Instagram hesabının bir Facebook sayfasına bağlanmasını gerektirir; bu projede gerekmedi.

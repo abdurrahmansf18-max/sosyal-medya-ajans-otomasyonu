@@ -4,7 +4,7 @@ import { GECERSIZ_ISTEK_HTTP } from "./hatalar.js";
 import { IsDeposu } from "./isler.js";
 import { Dogrulayici } from "./sema.js";
 import { CloudflaredTunel, type TunelAcici, genelDnsIleHead } from "./tunel.js";
-import type { Ortam, YayinIstegi } from "./yayin.js";
+import type { Ortam, YayinIstegi, YuklemeYontemi } from "./yayin.js";
 
 export const SURUM = "1.0.0";
 
@@ -15,7 +15,7 @@ export interface Secenekler {
   fetch?: typeof fetch;
   simdi?: () => Date;
   bekle?: (ms: number) => Promise<void>;
-  /** Testlerde sahte tünel verilir; varsayılan cloudflared Quick Tunnel */
+  /** Testlerde sahte tünel verilir; varsayılan cloudflared Quick Tunnel (yalnızca INSTAGRAM_YUKLEME_YONTEMI=tunel) */
   tunel?: TunelAcici;
   /** Testlerde kayıtları yakalamak için */
   kayit?: (bilgi: object, mesaj: string) => void;
@@ -61,6 +61,8 @@ export function uygulamaOlustur(s: Secenekler = {}): FastifyInstance {
     bekle,
     dogrulayici,
     tunel,
+    // Varsayılan doğrudan yükleme; Quick Tunnel yalnızca açıkça "tunel" seçilirse (yedek yol).
+    yuklemeYontemi: ((env.INSTAGRAM_YUKLEME_YONTEMI ?? "").trim() === "tunel" ? "tunel" : "dogrudan") as YuklemeYontemi,
     kilit: {
       denemeAraligiMs: 100,
       beklemeSuresiMs: s.kilitBeklemeMs ?? 60_000,
