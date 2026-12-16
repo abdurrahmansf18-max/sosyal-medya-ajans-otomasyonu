@@ -13,7 +13,7 @@ Depo kökünden (`veri/` kurulumda oluşturulur: `mkdir -p veri`):
 # Servisi derleyip başlat
 docker compose up -d --build instagram-yayinla
 
-# Testler (Vitest, Docker içinde; internet gerekmez, Instagram ve tünel taklit edilir)
+# Testler (Vitest, Docker içinde; internet gerekmez, Instagram, doğrudan yükleme ve tünel taklit edilir)
 docker compose run --rm --no-deps -w /opt/instagram-yayinla instagram-yayinla npm test
 
 # Sağlık
@@ -67,23 +67,30 @@ Seçilme sırası (sözleşme → "Yayın modu"):
 
 | Mod | Davranış |
 |---|---|
-| `sahte` | Instagram'a ve internete istek gönderilmez, tünel açılmaz. Sonuç `medya_id: "sahte-<video_id>"`, `permalink` yok, `yayin_modu: "sahte"`. Onay kontrolü ve sonuç kaydı gerçek moddakiyle aynıdır. Instagram'a gönderilecek parametreler kayda (Docker log) yazılır: `sahte mod: Instagram'a gönderilecek parametreler`. |
-| `gercek` | Aşağıdaki akış. `INSTAGRAM_ACCESS_TOKEN` boşsa `ANAHTAR_YOK`, `INSTAGRAM_USER_ID` boşsa `HESAP_KIMLIGI_YOK` (Instagram'a ve tünele istek gitmez, servis çalışmaya devam eder). |
+| `sahte` | Instagram'a ve internete istek gönderilmez, video yüklenmez, tünel açılmaz. Sonuç `medya_id: "sahte-<video_id>"`, `permalink` yok, `yayin_modu: "sahte"`. Onay kontrolü ve sonuç kaydı gerçek moddakiyle aynıdır. Instagram'a gönderilecek parametreler kayda (Docker log) yazılır: `sahte mod: Instagram'a gönderilecek parametreler`. |
+| `gercek` | Aşağıdaki akış. `INSTAGRAM_ACCESS_TOKEN` boşsa `ANAHTAR_YOK`, `INSTAGRAM_USER_ID` boşsa `HESAP_KIMLIGI_YOK` (Instagram'a istek gitmez, video yüklenmez, tünel açılmaz; servis çalışmaya devam eder). |
 
 ## Gerçek yayın akışı
 
-Instagram videoyu kendisi indirir (`video_url`), bu yüzden video yayın süresince herkese açık bir adreste olmalıdır:
+Videonun Instagram'a ulaşma yolu `INSTAGRAM_YUKLEME_YONTEMI` ile seçilir:
 
-1. **Video sunucusu:** Konteyner içinde yalnızca `127.0.0.1`'i dinleyen küçük bir HTTP sunucusu, **yalnızca bu videoyu** rastgele bir yolda sunar (`/<32 onaltılık>/video.mp4`, `video/mp4`, aralık/Range destekli). Başka her yol (`/saglik`, `/isler`, `veri/` dosyaları…) 404 alır. Aracın API'si (8000) tünele bağlı değildir.
-2. **Cloudflare Quick Tunnel:** `cloudflared` (imajın içinde, `cloudflare/cloudflared:2026.11.0`'dan) yalnızca bu sunucuya yönlenir ve `https://<rastgele>.trycloudflare.com` adresi alır; hesap gerekmez. Araç videonun tünelden `video/mp4` olarak geldiğini doğrular (yeni adın yerel DNS'te "bulunamadı" olarak önbelleğe alınmaması için kontrol 1.1.1.1 / 8.8.8.8 ile çözer).
-3. **Instagram Graph API** (`INSTAGRAM_GRAPH_URL`/`INSTAGRAM_GRAPH_SURUM`, varsayılan `https://graph.facebook.com/v27.0`):
-   1. `POST /{INSTAGRAM_USER_ID}/media` — `media_type=REELS`, `video_url`, `caption`, `share_to_feed=true`, gerekirse `is_ai_generated=true` → konteyner kimliği
-   2. `GET /{konteyner}?fields=status_code,status` — `FINISHED` olana kadar (varsayılan 10 sn aralık, en fazla 300 sn); `ERROR`/`EXPIRED` → `INSTAGRAM_HATASI`
-   3. `POST /{INSTAGRAM_USER_ID}/media_publish` — `creation_id` → medya kimliği
-   4. `GET /{medya_id}?fields=permalink` (alınamazsa yayın yine başarılıdır; `permalink` şemada isteğe bağlıdır)
-4. **Tünel kapanır** (başarılı veya hatalı): önce video sunucusu durur, sonra `cloudflared` sonlandırılır; video artık o adresten sunulmaz.
+- **`dogrudan` (varsayılan, 2026-12-16):** Video baytları Instagram'ın yükleme adresine (`rupload.facebook.com`) doğrudan yüklenir (resumable upload). Herkese açık adres, tünel veya DNS kaydı gerekmez. Sistem kullanıcısı anahtarıyla `graph.facebook.com` yolunda desteklenir (Meta: *Instagram Platform → Content Publishing → Resumable Uploads*).
+- **`tunel` (yedek):** Instagram videoyu Cloudflare Quick Tunnel adresinden kendisi indirir (`video_url`). 2026-12-16'da Cloudflare yeni Quick Tunnel adlarına DNS kaydı açmadığı için (`530`/hata `1016`, `TUNEL_ACILAMADI`) varsayılan yol değiştirildi.
 
-Erişim anahtarı URL'ye veya gövdeye değil `Authorization: Bearer …` başlığına konur; yanıtlarda, iş sonuçlarında ve kayıtlarda (log) görünmez. `cloudflared` alt sürecine aracın ortam değişkenleri (anahtar dahil) verilmez.
+1. **Doğrudan yükleme (`dogrudan`):**
+   1. `POST /{INSTAGRAM_USER_ID}/media` — `media_type=REELS`, `upload_type=resumable`, `caption`, `share_to_feed=true`, gerekirse `is_ai_generated=true` → `{ id, uri }`
+   2. `POST {uri}` (`https://rupload.facebook.com/ig-api-upload/<sürüm>/<konteyner>`) — başlıklar `Authorization: OAuth …`, `offset: 0`, `file_size: <bayt>`; gövde videonun ham baytları → `{"success": true}`. Yanıttaki adres `https://rupload.facebook.com/` ile başlamıyorsa video ve anahtar gönderilmez (`INSTAGRAM_HATASI`).
+2. **Tünel (`tunel`):**
+   1. **Video sunucusu:** Konteyner içinde yalnızca `127.0.0.1`'i dinleyen küçük bir HTTP sunucusu, **yalnızca bu videoyu** rastgele bir yolda sunar (`/<32 onaltılık>/video.mp4`, `video/mp4`, aralık/Range destekli). Başka her yol (`/saglik`, `/isler`, `veri/` dosyaları…) 404 alır. Aracın API'si (8000) tünele bağlı değildir.
+   2. **Cloudflare Quick Tunnel:** `cloudflared` (imajın içinde, `cloudflare/cloudflared:2026.11.0`'dan) yalnızca bu sunucuya yönlenir ve `https://<rastgele>.trycloudflare.com` adresi alır; hesap gerekmez. Araç videonun tünelden `video/mp4` olarak geldiğini doğrular (yeni adın yerel DNS'te "bulunamadı" olarak önbelleğe alınmaması için kontrol 1.1.1.1 / 8.8.8.8 ile çözer).
+   3. `POST /{INSTAGRAM_USER_ID}/media` — `media_type=REELS`, `video_url`, `caption`, `share_to_feed=true`, gerekirse `is_ai_generated=true` → konteyner kimliği
+   4. **Tünel kapanır** (başarılı veya hatalı; yayın bittikten sonra): önce video sunucusu durur, sonra `cloudflared` sonlandırılır; video artık o adresten sunulmaz.
+3. **Ortak adımlar** (`INSTAGRAM_GRAPH_URL`/`INSTAGRAM_GRAPH_SURUM`, varsayılan `https://graph.facebook.com/v27.0`):
+   1. `GET /{konteyner}?fields=status_code,status` — `FINISHED` olana kadar (varsayılan 10 sn aralık, en fazla 300 sn); `ERROR`/`EXPIRED` → `INSTAGRAM_HATASI`
+   2. `POST /{INSTAGRAM_USER_ID}/media_publish` — `creation_id` → medya kimliği
+   3. `GET /{medya_id}?fields=permalink` (alınamazsa yayın yine başarılıdır; `permalink` şemada isteğe bağlıdır)
+
+Erişim anahtarı URL'ye veya gövdeye değil `Authorization` başlığına konur (`graph.facebook.com`'da `Bearer …`, `rupload.facebook.com`'da `OAuth …`); yanıtlarda, iş sonuçlarında ve kayıtlarda (log) görünmez. `cloudflared` alt sürecine aracın ortam değişkenleri (anahtar dahil) verilmez.
 
 Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınamadı) iş `YAYIN_KAYDEDILEMEDI` ile biter, mesajda `medya_id` yazar ve kayıt **`yayin_hatasi` yapılmaz** (yeniden deneme çift gönderi açmasın).
 
@@ -95,8 +102,9 @@ Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınama
 | `INSTAGRAM_USER_ID` | Hayır (hesap kimliği) | Yayın yapılacak Instagram hesabının kimliği; `.env` içinde |
 | `INSTAGRAM_GRAPH_URL` | Hayır | Varsayılan `https://graph.facebook.com` (`compose.yml`) |
 | `INSTAGRAM_GRAPH_SURUM` | Hayır | Graph API sürümü, varsayılan `v27.0` (`compose.yml`) |
-| `TUNEL_PROTOKOLU` | Hayır | `cloudflared` bağlantısı: `http2` (varsayılan, TCP) veya `quic` |
-| `TUNEL_ACILMA_SURESI_SN` | Hayır | Tünelin açılıp videonun erişilebilir olması için en fazla bekleme, varsayılan `90` |
+| `INSTAGRAM_YUKLEME_YONTEMI` | Hayır | `dogrudan` (varsayılan; video `rupload.facebook.com`'a yüklenir) veya `tunel` (yedek; Quick Tunnel + `video_url`) |
+| `TUNEL_PROTOKOLU` | Hayır | Yalnızca `tunel` yönteminde: `cloudflared` bağlantısı, `http2` (varsayılan, TCP) veya `quic` |
+| `TUNEL_ACILMA_SURESI_SN` | Hayır | Yalnızca `tunel` yönteminde: tünelin açılıp videonun erişilebilir olması için en fazla bekleme, varsayılan `90` |
 | `INSTAGRAM_DURUM_ARALIGI_SN` / `INSTAGRAM_DURUM_SURESI_SN` | Hayır | Konteyner durumunu sorma aralığı / en fazla bekleme, varsayılan `10` / `300` |
 | `AYARLAR_DOSYASI` | Hayır | Ayar dosyası yolu, varsayılan `/app/ayarlar.json` |
 | `SOZLESME_KLASORU` | Hayır | Şemalar, varsayılan `/app/sozlesme` (salt okunur bağlanır) |
@@ -116,13 +124,13 @@ Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınama
 | `VIDEO_BULUNAMADI` | iş hatası | `<calistirma_klasoru>/<video_dosyasi>` yok | `yayin_hatasi` |
 | `ANAHTAR_YOK` | iş hatası | Gerçek mod, `INSTAGRAM_ACCESS_TOKEN` boş | `yayin_hatasi` |
 | `HESAP_KIMLIGI_YOK` | iş hatası | Gerçek mod, `INSTAGRAM_USER_ID` boş | `yayin_hatasi` |
-| `TUNEL_ACILAMADI` | iş hatası | Quick Tunnel adresi alınamadı veya video tünelden erişilemedi | `yayin_hatasi` |
+| `TUNEL_ACILAMADI` | iş hatası | Yalnızca `tunel` yönteminde: Quick Tunnel adresi alınamadı veya video tünelden erişilemedi | `yayin_hatasi` |
 | `ANAHTAR_GECERSIZ` | iş hatası | Instagram anahtarı reddetti (kod 190: geçersiz, iptal edilmiş, süresi dolmuş) | `yayin_hatasi` |
 | `YETKI_YOK` | iş hatası | Anahtarın yayın izni yok (kod 10/200; `instagram_content_publish`) | `yayin_hatasi` |
 | `PAYLASIM_SINIRI` | iş hatası | Instagram istek veya 24 saatlik paylaşım sınırı (kod 4/17/32/613, alt kod 2207042) | `yayin_hatasi` |
-| `INSTAGRAM_HATASI` | iş hatası | Instagram'ın diğer hataları; video işlenemedi (`status_code: ERROR/EXPIRED`) dahil. Mesajda Instagram'ın kodu yazar | `yayin_hatasi` |
+| `INSTAGRAM_HATASI` | iş hatası | Instagram'ın diğer hataları; video işlenemedi (`status_code: ERROR/EXPIRED`) ve doğrudan yüklemenin reddedilmesi dahil. Mesajda Instagram'ın kodu yazar | `yayin_hatasi` |
 | `INSTAGRAM_ZAMAN_ASIMI` | iş hatası | Instagram videoyu `INSTAGRAM_DURUM_SURESI_SN` içinde işlemedi | `yayin_hatasi` |
-| `BAGLANTI_HATASI` | iş hatası | Instagram'a ulaşılamadı (ağ) | `yayin_hatasi` |
+| `BAGLANTI_HATASI` | iş hatası | Instagram'a veya yükleme adresine ulaşılamadı (ağ) | `yayin_hatasi` |
 | `KILIT_ALINAMADI` | iş hatası | Onay listesi kilidi süresinde alınamadı (sahte modda; `yayin.json` geri alınır) | değişmez |
 | `ONAY_LISTESI_YAZILAMADI` | iş hatası | Kayıt kilit altındayken listeden silinmiş veya güncellenen liste şemaya uymuyor | değişmez |
 | `YAYIN_KAYDEDILEMEDI` | iş hatası | Gönderi Instagram'da **yayınlandı** ama kayıt yazılamadı; mesajda `medya_id` | **`yayin_hatasi` yapılmaz** |

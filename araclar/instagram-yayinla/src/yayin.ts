@@ -8,6 +8,9 @@ import { type KilitAyari, type OnayKaydi, YAYINLANABILIR, kaydiGuncelle, onayLis
 import type { Dogrulayici } from "./sema.js";
 import type { TunelAcici } from "./tunel.js";
 
+/** Videonun Instagram'a ulaşma yolu: doğrudan yükleme (varsayılan) veya Quick Tunnel adresi (yedek). */
+export type YuklemeYontemi = "dogrudan" | "tunel";
+
 export interface YayinIstegi {
   video_id: string;
   onay_listesi_dosyasi?: string;
@@ -35,6 +38,7 @@ export interface Ortam {
   bekle: (ms: number) => Promise<void>;
   dogrulayici: Dogrulayici;
   tunel: TunelAcici;
+  yuklemeYontemi: YuklemeYontemi;
   kilit: KilitAyari;
   durumAraligiMs: number;
   durumSuresiMs: number;
@@ -76,7 +80,7 @@ export async function yapayZekaIceriyorMu(calistirmaKlasoru: string, kayit: Orta
 const surenYayinlar = new Set<string>();
 
 export async function yayinla(istek: YayinIstegi, o: Ortam, ilerleme: (oran: number) => void): Promise<YayinSonucu> {
-  // 1) Onay kontrolü (kodla). Geçmezse: Instagram'a istek yok, tünel yok, liste değişmez.
+  // 1) Onay kontrolü (kodla). Geçmezse: Instagram'a istek yok, yükleme/tünel yok, liste değişmez.
   const listeYolu = veriYolu(o.calismaDizini, istek.onay_listesi_dosyasi ?? VARSAYILAN_ONAY_LISTESI, "onay_listesi_dosyasi");
   const liste = await onayListesiOku(listeYolu, o.dogrulayici);
   const kayit = liste.videolar.find((v) => v.video_id === istek.video_id);
@@ -115,8 +119,8 @@ export async function yayinla(istek: YayinIstegi, o: Ortam, ilerleme: (oran: num
     // 4) Yayın.
     let medya: { medya_id: string; permalink?: string };
     if (mod === "sahte") {
-      // Sahte mod: Instagram'a ve internete istek yok, tünel açılmaz; gönderilecek parametreler kayda yazılır.
-      o.kayit({ parametreler, video_url: "(sahte modda tünel açılmaz)" }, "sahte mod: Instagram'a gönderilecek parametreler");
+      // Sahte mod: Instagram'a ve internete istek yok, video yüklenmez, tünel açılmaz; gönderilecek parametreler kayda yazılır.
+      o.kayit({ parametreler, yukleme_yontemi: o.yuklemeYontemi }, "sahte mod: Instagram'a gönderilecek parametreler");
       medya = { medya_id: `sahte-${istek.video_id}` };
     } else {
       if (!o.token) throw new AracHatasi("ANAHTAR_YOK", "Gerçek mod için INSTAGRAM_ACCESS_TOKEN tanımlı değil (.env).");
@@ -131,14 +135,22 @@ export async function yayinla(istek: YayinIstegi, o: Ortam, ilerleme: (oran: num
         durumSuresiMs: o.durumSuresiMs,
         kayit: o.kayit,
       });
-      const tunel = await o.tunel.ac(videoYolu);
-      try {
-        o.kayit({ parametreler }, "Instagram'a gönderilen parametreler (video_url: tünel adresi)");
+      if (o.yuklemeYontemi === "dogrudan") {
+        // Video baytları rupload.facebook.com'a doğrudan yüklenir; herkese açık adres ve tünel gerekmez.
+        o.kayit({ parametreler }, "Instagram'a gönderilen parametreler (video: doğrudan yükleme)");
         ilerleme(0.3);
-        medya = await istemci.reelsYayinla(o.kullaniciId, parametreler, tunel.videoUrl, ilerleme);
+        medya = await istemci.reelsYayinla(o.kullaniciId, parametreler, { tur: "dosya", videoYolu }, ilerleme);
         yayinlananMedya = medya.medya_id;
-      } finally {
-        await tunel.kapat(); // başarılı veya hatalı: video artık tünelden sunulmaz
+      } else {
+        const tunel = await o.tunel.ac(videoYolu);
+        try {
+          o.kayit({ parametreler }, "Instagram'a gönderilen parametreler (video_url: tünel adresi)");
+          ilerleme(0.3);
+          medya = await istemci.reelsYayinla(o.kullaniciId, parametreler, { tur: "url", videoUrl: tunel.videoUrl }, ilerleme);
+          yayinlananMedya = medya.medya_id;
+        } finally {
+          await tunel.kapat(); // başarılı veya hatalı: video artık tünelden sunulmaz
+        }
       }
     }
 
