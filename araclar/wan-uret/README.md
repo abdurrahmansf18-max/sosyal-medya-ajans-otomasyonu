@@ -48,8 +48,7 @@ veya replica açmayın. Normal kapanış kuyruğu tüketir; zorla durdurma işi 
   ölçülür; `uretici: sahte`. İstenen kısa süre için bile örnek kesilmez.
 - `uzak`: HF_TOKEN ile ücretsiz ZeroGPU; varsayılan `HF_SPACE=KingNish/wan2-2-fast`.
   `uretici: hf-zerogpu`.
-- `yerel`: FastWan2.2 veya Wan2.2; yalnızca ayrı GPU imajında, önceden hazırlanmış
-  adlandırılmış model biriminden. Servis model indirmez.
+- `yerel`: **LTX-2.5-Fast** (22B damıtılmış 8 adımlı, `Lightricks/LTX-2.5-Diffusers`, RTX 3090 / 24 GB VRAM için `LTX_QUANT=4bit` NF4 + CPU offload), **FastWan2.2-TI2V-5B** (8 GB GPU) veya **Wan2.2-TI2V-5B**; yalnızca ayrı GPU imajında, önceden hazırlanmış adlandırılmış model biriminden. Servis model indirmez.
 
 ## Medya ve dosya güvenliği
 

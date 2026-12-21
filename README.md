@@ -2,7 +2,7 @@
 
 Matematik, robotik ve bilim konularında Türkçe Instagram Reels videoları üreten, yalnızca onaylanan videoları yayınlayan ve kendi kendini yöneten bir **yapay zekâ ajan ekibi**. Üniversite ajan dersi projesidir.
 
-> Durum: **V1 geliştiriliyor.** Hedef: 2026-12-04.
+> Durum: **Çalışır durumda (LTX-2.5 Fast / RTX 3090 ve tek komutla kurulum hazır).**
 
 ## Nasıl çalışır?
 
@@ -16,7 +16,7 @@ Sistem dört katmandan oluşur:
 | 4. Araçlar | Claude'un tek başına yapamadığı işler | Docker'da HTTP servisleri (`araclar/`) |
 | Sabit işler | Araçları sırayla çağırma, bekleme, kayıt, yayın, istatistik, zamanlama; şefin emri altında, token harcamadan | n8n akışları (`n8n/`) |
 
-Bir çalıştırma: konu → senaryo (5–20 sn, ilk 5 sn dikkat çekici) → doğrulama → sahne üretimi (Three.js, gerçekçi video, yapay zekâ görseli) → Türkçe seslendirme ve kurgu → **onay paneli** → yalnızca onaylananın Instagram'da yayını → istatistik ve analiz.
+Bir çalıştırma: konu (bilimsel web aramalı) → senaryo (5–20 sn, ilk 5 sn dikkat çekici) → doğrulama → sahne üretimi (**LTX-2.5 Fast** / FastWan2.2 gerçekçi video, Three.js 3B animasyon, Z-Image-Turbo yapay zekâ görseli) → Türkçe seslendirme ve kurgu → **onay paneli** → onaylananın otomatik Instagram yayını → istatistik ve analiz.
 
 ## Klasör yapısı
 
@@ -52,26 +52,49 @@ veri/           Çalıştırma kayıtları (depoya girmez)
 - Depoya gizli bilgi (anahtar, token, parola, `.env`) ve kişisel veri girmez. Anahtar adları yalnızca `.env.example` içindedir.
 - Ajanlar ve araçlar arasındaki bütün veri `sozlesme/` içindeki şemalara uyar.
 
-## Kurulum
+## Tek Komutla Kurulum (Önerilen — RTX 3090 / LTX-2.5 Fast)
 
-Gerekenler: Docker ve Docker Compose (v2.20 veya üstü; `include` için). Yerel Wan ve görsel modeli için NVIDIA ekran kartı ve NVIDIA Container Toolkit. Bilgisayara başka bir şey kurulmaz; her şey Docker içinde çalışır.
+Gerekenler: **Docker** ve **Docker Compose (v2.20+)**. Yerel **LTX-2.5 Fast** ve **Z-Image-Turbo** için **NVIDIA ekran kartı** (LTX-2.5 Fast için önerilen: **24 GB VRAM — RTX 3090**, en az 32–64 GB RAM, ~90 GB boş disk) ve **NVIDIA Container Toolkit**. Bilgisayara başka hiçbir paket kurulmaz; her şey Docker içinde çalışır.
 
-1. Depoyu klonlayın ve kökte veri klasörünü oluşturun: `mkdir -p veri`
-2. `.env.example` dosyasını `.env` olarak kopyalayın. `UID` ve `GID` değerlerini `id -u` ve `id -g` komutlarının çıktısıyla doldurun.
-3. Claude aboneliği anahtarını alın (tarayıcıyla bir kez giriş gerekir):
-   `docker compose run --rm -it orkestrator claude setup-token`
-   Çıkan anahtarı `.env` içinde `CLAUDE_CODE_OAUTH_TOKEN=` satırına yazın.
-4. Orkestratörü başlatın: `docker compose up -d orkestrator`
-5. n8n'i başlatın: `docker compose up -d n8n`; http://127.0.0.1:5678 adresinde sahip hesabını oluşturun ve akışları yükleyin: `sh n8n/akis.sh ice-aktar` (ayrıntılar: `n8n/README.md`).
+**Linux / WSL2 / macOS:**
 
-6. Yerel modelleri bir kez indirin (ekran kartlı bilgisayarda; Wan ~22 GB, Z-Image ~31 GB): `araclar/wan-uret/README.md` ve `araclar/gorsel-uret/README.md` → "Liderin bilgisayarında yerel çalıştırma". Modellerin indirildiği Docker birimleri `.env` içinde `WAN_MODEL_VOLUME`, `WAN_HUB_CACHE` ve `GORSEL_MODEL_VOLUME` ile seçilir.
-7. Bütün sistemi ekran kartıyla başlatın:
-   `docker compose -f docker-compose.yml -f araclar/wan-uret/compose.gpu.yml -f araclar/gorsel-uret/compose.gpu.yml up -d`
-   Panel: http://127.0.0.1:3000. Instagram anahtarları ve test hesabı: `araclar/instagram-yayinla/README.md`.
+```bash
+git clone https://github.com/abdurrahmansf18-max/sosyal-medya-ajans-otomasyonu.git && cd sosyal-medya-ajans-otomasyonu && ./kur.sh
+```
 
-Ekran kartı olmayan bilgisayarda `docker compose up -d` yeterlidir; o durumda `ayarlar.json` içinde `wan_uret.mod` ve `gorsel_uret.mod` için `uzak` (anahtar gerekir) veya `sahte` seçilir.
+**Windows (PowerShell):**
 
-Bu bilgisayarda ölçülen (RTX 4060 Laptop 8 GB, 30 GB RAM): FastWan 5 sn klip ~6,5 dk, Wan2.2 yedeği adım başına ~56 sn (30 adım), Z-Image görsel ~50 sn; üç sahneli bir videonun bütün üretimi (Wan + Three.js + görsel + ses + kurgu) ~8 dk.
+```powershell
+git clone https://github.com/abdurrahmansf18-max/sosyal-medya-ajans-otomasyonu.git; cd sosyal-medya-ajans-otomasyonu; .\kur.ps1
+```
+
+Kurulum betiği sırasıyla şunları kendisi yapar:
+1. NVIDIA GPU'yu algılar ve `.env` içine GPU Compose katmanlarını (`COMPOSE_FILE`) kalıcı olarak yazar.
+2. `veri/` klasörünü ve `.env` dosyasını oluşturur (`UID`/`GID` otomatik dolar).
+3. Claude Code aboneliği girişi (`claude setup-token`) ve gerekirse ücretsiz Hugging Face `HF_TOKEN` girişini ister.
+4. Tüm Docker imajlarını derler.
+5. Seçili yerel video modelini (varsayılan **`LTX-2.5-Fast`**, 8 adımlı damıtılmış `Lightricks/LTX-2.5-Diffusers`, 4-bit NF4 + CPU offload) ve **`Z-Image-Turbo`** görsel modelini indirir (zaten önbellekteyse atlar).
+6. 10 servisi ayağa kaldırır ve **n8n** akışlarını otomatik yükleyip etkinleştirir.
+
+> **Notlar:**
+> - **8 GB ekran kartı için:** `./kur.sh --model FastWan2.2-TI2V-5B` (veya paneldeki **Ayarlar → Yerel Video Modeli** menüsünden değiştirilebilir).
+> - **Ekran kartsız bilgisayar için:** `./kur.sh --cpu` (ardından panelde `uzak` veya `sahte` mod seçilir).
+> - **Panel:** http://127.0.0.1:3000 · **n8n:** http://127.0.0.1:5678
+> - **Instagram yayını (isteğe bağlı):** `.env` içinde `INSTAGRAM_USER_ID` ve `INSTAGRAM_ACCESS_TOKEN` doldurulur (`araclar/instagram-yayinla/README.md`).
+
+<details>
+<summary>Elle adım adım kurulum (gelişmiş)</summary>
+
+1. `mkdir -p veri && cp .env.example .env` (`UID`/`GID`, `CLAUDE_CODE_OAUTH_TOKEN`, gerekirse `HF_TOKEN` doldurun).
+2. Claude aboneliği anahtarı: `docker compose run --rm -it orkestrator claude setup-token`
+3. GPU ek dosyalarını `.env` içine yazın: `COMPOSE_FILE=docker-compose.yml:araclar/wan-uret/compose.gpu.yml:araclar/gorsel-uret/compose.gpu.yml:araclar/threejs-render/compose.gpu.yml`
+4. Modelleri indirin:
+   `docker compose run --rm --no-deps --entrypoint python wan-uret /opt/wan-uret/betikler/model_hazirla.py --model LTX-2.5-Fast --indir`
+   (Z-Image-Turbo için `araclar/gorsel-uret/README.md` → "Liderin bilgisayarında yerel çalıştırma").
+5. Tüm sistemi başlatın: `docker compose up -d --build --wait`
+6. n8n akışlarını yükleyin: `sh n8n/akis.sh ice-aktar`
+
+</details>
 
 ## Çalıştırma
 
