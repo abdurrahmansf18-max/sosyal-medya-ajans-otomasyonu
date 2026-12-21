@@ -10,8 +10,9 @@ const DEGER_ACIKLAMA: Record<string, string> = {
   uzak: "Bulut yedeği",
   "wan_uret.sahte": "Test modu",
   "gorsel_uret.sahte": "Test modu",
-  "FastWan2.2-TI2V-5B": "Hızlı (önerilen)",
-  "Wan2.2-TI2V-5B": "Tam model",
+  "LTX-2.5-Fast": "LTX-2.5 22B Hızlı (RTX 3090 / 24 GB önerilen)",
+  "FastWan2.2-TI2V-5B": "FastWan 5B Hızlı (8 GB GPU)",
+  "Wan2.2-TI2V-5B": "Wan 5B Tam model",
   "edge-tts": "Ücretsiz Türkçe ses",
   azure: "Azure yedeği",
   cevrimdisi: "V1 dışı",
@@ -40,7 +41,7 @@ const VIDEO_TURU_ETIKET: Record<string, string> = {
 };
 
 const SECIMLER: [string, string, string, keyof Secenekler][] = [
-  ["wan_uret", "mod", "Video Üretimi (Wan)", "wan_uret_mod"],
+  ["wan_uret", "mod", "Video Üretimi (LTX / Wan)", "wan_uret_mod"],
   ["wan_uret", "yerel_model", "Yerel Video Modeli", "wan_uret_yerel_model"],
   ["gorsel_uret", "mod", "Görsel Üretimi", "gorsel_uret_mod"],
   ["seslendir", "saglayici", "Seslendirme", "seslendir_saglayici"],

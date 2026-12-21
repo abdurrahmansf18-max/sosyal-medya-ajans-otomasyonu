@@ -16,7 +16,7 @@ describe("Ayarlar", () => {
     expect(a.instagram.yayin_modu).toBe("sahte");
     expect(ayarSecenekleri()).toEqual({
       wan_uret_mod: ["yerel", "uzak", "sahte"],
-      wan_uret_yerel_model: ["FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"],
+      wan_uret_yerel_model: ["LTX-2.5-Fast", "FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"],
       gorsel_uret_mod: ["yerel", "uzak", "sahte"],
       seslendir_saglayici: ["edge-tts", "azure", "cevrimdisi", "sahte"],
       seslendir_varsayilan_ses: ["emel", "ahmet"],

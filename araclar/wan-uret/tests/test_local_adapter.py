@@ -128,3 +128,104 @@ def test_4n1_kare(sure):
     n = yerel.kare_sayisi(sure)
     assert 5 <= n <= 121 and n % 4 == 1
     assert n / 24 <= sure + 0.2
+
+@pytest.mark.parametrize("sure", [0.1,1,2,3.5,5])
+def test_ltx_8n1_kare(sure):
+    n = yerel.kare_sayisi_ltx(sure)
+    assert 9 <= n <= 121 and n % 8 == 1
+    assert n / 24 <= sure + 0.4
+
+@pytest.fixture
+def ltx_sdk(monkeypatch):
+    state = {"loads": [], "offload": False, "tiling": False, "cache_clears": 0}
+    class OOM(Exception): pass
+    class Generator:
+        def __init__(self, device):
+            assert device == "cuda"
+        def manual_seed(self, seed):
+            state["seed"] = seed
+        def seed(self): pass
+    class QuantCfg:
+        def __init__(self, **kw):
+            self.kw = kw
+            state["quant_cfg"] = kw
+    class LtxPipe:
+        vae = SimpleNamespace(enable_tiling=lambda: state.update(tiling=True))
+        @classmethod
+        def from_pretrained(cls, path, **kw):
+            assert kw["local_files_only"] and kw["torch_dtype"] == "bf16"
+            state["loads"].append((cls.__name__, kw))
+            return cls()
+        def enable_model_cpu_offload(self):
+            state["offload"] = True
+        def __call__(self, **kw):
+            if state.get("oom"):
+                raise OOM()
+            state["generation"] = kw
+            for n in range(kw["num_inference_steps"]):
+                kw["callback_on_step_end"](self, n, None, {})
+            return ([[0]], [[0]])
+    class LtxI2VPipe(LtxPipe): pass
+    def clear():
+        state["cache_clears"] += 1
+    cuda = SimpleNamespace(is_available=lambda: True, reset_peak_memory_stats=lambda: None,
+        empty_cache=clear, max_memory_allocated=lambda: 0, OutOfMemoryError=OOM)
+    torch = SimpleNamespace(cuda=cuda, device=lambda s: s, Generator=Generator, bfloat16="bf16",
+        inference_mode=contextlib.nullcontext)
+    def snapshot(repo, **kw):
+        state["repo"] = repo
+        assert kw["local_files_only"] is True
+        return "/fake-cache/ltx25"
+    def export(frames, path, **kw):
+        assert kw["fps"] == 24
+        Path(path).write_bytes(b"not-a-real-video-unit-test-only")
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "diffusers", SimpleNamespace(
+        LTX2Pipeline=LtxPipe, LTX2ImageToVideoPipeline=LtxI2VPipe))
+    monkeypatch.setitem(sys.modules, "diffusers.quantizers", SimpleNamespace(
+        PipelineQuantizationConfig=QuantCfg))
+    monkeypatch.setitem(sys.modules, "diffusers.pipelines.ltx2.utils", SimpleNamespace(
+        DISTILLED_SIGMA_VALUES=[1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0]))
+    monkeypatch.setitem(sys.modules, "diffusers.utils", SimpleNamespace(export_to_video=export))
+    import huggingface_hub
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
+    return state
+
+@pytest.mark.parametrize("image", [False, True])
+@pytest.mark.parametrize("quant", ["4bit", "8bit", "none"])
+def test_ltx25_fast_t2v_i2v_ve_niceleme(istek, tmp_path, ltx_sdk, monkeypatch, image, quant):
+    from PIL import Image
+    monkeypatch.setenv("LTX_QUANT", quant)
+    gorsel = tmp_path / "g.png" if image else None
+    if gorsel:
+        Image.new("RGB", (100, 100)).save(gorsel)
+    ilerleme = []
+    kaynak, uretici = yerel.uret(istek, {"yerel_model": "LTX-2.5-Fast"}, gorsel, tmp_path, ilerleme.append)
+    assert kaynak.is_file() and uretici == "LTX-2.5-Fast"
+    assert ltx_sdk["repo"] == "Lightricks/LTX-2.5-Diffusers"
+    assert ltx_sdk["loads"][0][0] == ("LtxI2VPipe" if image else "LtxPipe")
+    if quant == "none":
+        assert "quantization_config" not in ltx_sdk["loads"][0][1]
+    else:
+        assert ltx_sdk["quant_cfg"]["quant_backend"] == f"bitsandbytes_{quant}"
+        assert ltx_sdk["quant_cfg"]["components_to_quantize"] == ["text_encoder", "transformer"]
+    assert ltx_sdk["offload"] and ltx_sdk["tiling"] and ltx_sdk["cache_clears"] >= 1
+    gen = ltx_sdk["generation"]
+    assert (gen["width"], gen["height"], gen["num_frames"], gen["frame_rate"]) == (704, 1280, 121, 24.0)
+    assert (gen["num_inference_steps"], gen["guidance_scale"], gen["audio_guidance_scale"]) == (8, 1.0, 1.0)
+    assert ("image" in gen) is image
+    if image:
+        assert gen["image"].size == (704, 1280)
+    assert ilerleme[-1] == 0.85 and all(0 <= a <= b <= 1 for a, b in zip(ilerleme, ilerleme[1:]))
+
+def test_ltx25_oom_ve_gecersiz_quant(istek, tmp_path, ltx_sdk, monkeypatch):
+    monkeypatch.setenv("LTX_QUANT", "bozuk")
+    with pytest.raises(AracHatasi) as e:
+        yerel.uret(istek, {"yerel_model": "LTX-2.5-Fast"}, None, tmp_path, lambda n: None)
+    assert e.value.kod == "AYARLAR_GECERSIZ"
+    monkeypatch.setenv("LTX_QUANT", "4bit")
+    ltx_sdk["oom"] = True
+    with pytest.raises(AracHatasi) as e:
+        yerel.uret(istek, {"yerel_model": "LTX-2.5-Fast"}, None, tmp_path, lambda n: None)
+    assert e.value.kod == "BELLEK_YETERSIZ"
+    assert ltx_sdk["cache_clears"] >= 1

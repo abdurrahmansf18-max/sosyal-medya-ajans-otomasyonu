@@ -63,10 +63,10 @@ def test_yerel_model_secimi_yenilenir(client, istek, ortam, monkeypatch):
         models.append(ayar["yerel_model"])
         return {}
     monkeypatch.setattr(generation, "uret", uret)
-    for model in ("FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"):
+    for model in ("LTX-2.5-Fast", "FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"):
         ortam("yerel", model)
         bitir(client, istek)
-    assert models == ["FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"]
+    assert models == ["LTX-2.5-Fast", "FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"]
 
 def test_bozuk_ayar(client, istek):
     Path("ayarlar.json").write_text("{")

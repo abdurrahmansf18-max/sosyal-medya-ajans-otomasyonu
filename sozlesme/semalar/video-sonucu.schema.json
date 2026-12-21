@@ -30,7 +30,7 @@
     "uretici": {
       "type": "string",
       "minLength": 1,
-      "description": "Ör. threejs-render, FastWan2.2-TI2V-5B, Wan2.2-TI2V-5B, hf-zerogpu, sahte"
+      "description": "Ör. threejs-render, LTX-2.5-Fast, FastWan2.2-TI2V-5B, Wan2.2-TI2V-5B, hf-zerogpu, sahte"
     },
     "uretim_suresi_sn": {
       "type": "number"
