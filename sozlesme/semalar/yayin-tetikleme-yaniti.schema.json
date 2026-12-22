@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Yayın takvimi tetikleme yanıtı",
+  "description": "POST /n8n/yayin-takvimi/tetikle yanıtı: bu tetiklemede başlatılan yayın çalıştırmaları.",
+  "type": "object",
+  "properties": {
+    "tamam": {
+      "const": true
+    },
+    "baslatilan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calistirma_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "neden": {
+            "type": "string",
+            "enum": [
+              "takvim",
+              "yeniden_deneme"
+            ]
+          }
+        },
+        "required": [
+          "video_id",
+          "calistirma_id",
+          "neden"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tamam",
+    "baslatilan"
+  ],
+  "additionalProperties": false
+}

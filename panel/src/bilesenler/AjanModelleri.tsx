@@ -71,13 +71,13 @@ export function AjanModelleri({
               aria-checked={secili}
               data-testid={`mimari-${id}`}
               onClick={() => degistir(mimariSec(ayar, id))}
-              className={`flex flex-col rounded-xl border p-4 text-left text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber ${
-                secili ? "border-amber bg-amber-50/60 ring-2 ring-amber/30 dark:bg-amber/10" : "border-slate-300 hover:border-slate-400"
+              className={`flex flex-col rounded-xl border-2 p-4 text-left text-sm transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${
+                secili ? "border-vurgu" : "border-cizgi hover:border-cizgi-koyu"
               }`}
             >
               <span className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-900">{ad}</span>
-                <span className={`grid h-5 w-5 place-items-center rounded-full border ${secili ? "border-amber bg-amber text-slate-900" : "border-slate-300 text-transparent"}`}>
+                <span className={`grid h-5 w-5 place-items-center rounded-full border ${secili ? "border-ana bg-ana text-ana-metin" : "border-cizgi-koyu text-transparent"}`}>
                   <Simge ad="tamam" className="h-3 w-3" />
                 </span>
               </span>

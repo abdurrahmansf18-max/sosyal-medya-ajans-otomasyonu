@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Yayın takvimi durumu",
+  "description": "veri/yayin-takvimi-durumu.json: takvimde en son işlenen paylaşım saati. Tek yazıcısı çalıştırıcıdır; yayını başlatmadan önce yazar, böylece aynı saat iki kez işlenmez.",
+  "type": "object",
+  "properties": {
+    "son_islenen": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "son_islenen"
+  ],
+  "additionalProperties": false
+}

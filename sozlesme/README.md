@@ -39,6 +39,8 @@ Bütün servisler depo kökündeki aynı `veri/` klasörünü paylaşır (doğru
 ```text
 veri/
 ├── onay-listesi.json                  onay-listesi
+├── yayin-takvimi.json                 yayin-takvimi (otomatik paylaşımın gün ve saatleri; tek yazıcısı panel; dosya yoksa kapalı)
+├── yayin-takvimi-durumu.json          yayin-takvimi-durumu (en son işlenen paylaşım saati; tek yazıcısı çalıştırıcı)
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
 │   ├── README.md                      yaşayan hafızanın haritası
 │   ├── konu-gecmisi.json              konu-gecmisi (çalıştırıcı ve n8n akışları `ajans` uçlarıyla yazar; her içerik çalıştırmasının başında onay-listesi'ndeki durumlarla eşitlenir)
@@ -68,6 +70,7 @@ veri/
     ├── paylasim-metni.json            paylasim-metni (yayın ajanı; onaya sunmadan önce)
     ├── istekler/instagram-yayinla.json instagram-yayinla-istegi (yalnızca `yayin` çalıştırmalarında; n8n Yayın akışı yazar)
     ├── istekler/istatistik-al.json    istatistik-al-istegi (yalnızca `analiz` çalıştırmalarında; n8n İstatistik akışı yazar)
+    ├── yayin-denemesi.json            yayin-denemesi (yalnızca gerçek modda; Instagram'a gönderilen son yayın isteği, çift paylaşımı önler)
     └── yayin.json                     yayin-sonucu (yalnızca başarılı yayında)
 ```
 
@@ -145,12 +148,14 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `GET /calistirmalar` | Çalıştırmaların listesi | `calistirma-durumu` dizisi |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
+| `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar ("Yayın takvimi") | `yayin-plani` |
 
 - **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
 - **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
 - **Her çalıştırma kendi klasörünü açar:** `icerik`, `yayin` ve `analiz` çalıştırmalarının her biri `veri/calistirmalar/<calistirma_id>/` altında kendi `durum.json` ve `olaylar.jsonl` dosyalarına sahiptir. Yayın çalıştırmasının `durum.json`'u ilgili `video_id`'yi taşır.
 - **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani`, `uretim` (Three.js sahne kodu dahil), `seslendirme`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
-- **Tek giriş noktası:** Panel, n8n "Zamanlama" akışı ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
+- **Tek giriş noktası:** Panel, n8n "Zamanlama" ve "Yayın takvimi" akışları ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
+- **Sıra:** `icerik` ve `analiz` çalıştırmaları birbirini bekler (abonelik limiti ve tek ekran kartı). `yayin` çalıştırmaları yalnızca birbirini bekler; süren bir üretimi beklemez, çünkü ikisini de kullanmaz ve paylaşım saatinde yapılmalıdır.
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
 - **Şefin kararları:** Şef beklenmedik durumlardaki her kararını (`yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`) `ajans karar` ile yazar; çalıştırıcı bunu `tur: ajan_mesaji`, `ajan: orkestrator`, `veri.karar` (tür) ve talep kararlarında `veri.kimden` / `veri.kime` ile olay akışına ekler. Alt ajanların talep biçimi: `ajans/context/gorev-haritasi.md` → "Talepler".
 - **Çökme:** Çalıştırma (Claude Code süreci veya n8n akışı) nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
@@ -159,6 +164,18 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 
 Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onaylanan (`onaylandi`) veya yayını hata almış (`yayin_hatasi`) bir video için yayını başlatmak ya da yeniden denemek üzere `POST /calistir` ile `{"tur": "yayin", "video_id": "..."}` gönderir.
+
+### Yayın takvimi
+
+Kullanıcı otomatik paylaşımın gün ve saatlerini panelde seçer (Ayarlar → Paylaşım Zamanlaması). Panel `veri/yayin-takvimi.json`'u yazar; n8n "Yayın takvimi" akışı her dakika çalıştırıcıyı tetikler; neyin paylaşılacağına çalıştırıcı karar verir ve `yayin` çalıştırması başlatır.
+
+- **Kapalıyken** (varsayılan; dosya yok veya `etkin: false`) onaylanan video panelde hemen yayınlanır. **Açıkken** onay yayını başlatmaz, video sıraya girer.
+- **Sıra:** Yalnızca durumu `onaylandi` olan ve henüz hiç `yayin` çalıştırması olmayan videolar; önce onaylanan önce. Her paylaşım saatinde bir video. Saat geldikten sonra onaylanan video bir sonraki saate kalır.
+- **Saatler** yerel saattir (`TZ`, Europe/Istanbul). Bilgisayar kapalıyken kaçan saat, 3 saat içinde açılırsa paylaşılır; daha geç açılırsa atlanır. Birden çok saat kaçtıysa yalnızca sonuncusu işlenir. Takvimin kaydedilmesinden önceki saatler işlenmez.
+- **Aynı saat iki kez işlenmez:** Çalıştırıcı saati, yayını başlatmadan önce `yayin-takvimi-durumu.json`'a yazar.
+- **Yeniden deneme** (takvim kapalıyken de): Geçici hatayla biten yayın 5, 20 ve 60 dk sonra kendiliğinden yeniden denenir (toplam 4 deneme; `PAYLASIM_SINIRI` en az 3 saat bekler). Anahtar, yetki veya eksik dosya gibi kendiliğinden düzelmeyecek hatalar ve 24 saatten eski hatalar otomatik denenmez. Kullanıcının durdurduğu yayın (`KULLANICI_IPTAL`) yeniden denenmez.
+- **Bildirim:** `GET /yayin-plani` → `sorunlar` paylaşılamayan videoları, son hatayı ve varsa `sonraki_deneme` zamanını verir; panel her sayfada gösterir. `zamanlayici_calisiyor: false`, n8n akışının 5 dakikadır tetiklemediği anlamına gelir.
+- **Çift paylaşım koruması** araçtadır: `instagram-yayinla` yayın isteğini göndermeden önce `yayin-denemesi.json`'a yazar; yeniden denemede önce gönderinin hesapta olup olmadığına bakar (`araclar/instagram-yayinla/README.md`).
 
 Panel testinde kullanılan sahte çalıştırıcının servis adı `orkestrator` olamaz (ör. `sahte-calistirici`); test ayar kopyasında `servisler.orkestrator` bu servise yönlendirilir.
 
@@ -191,6 +208,7 @@ Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayı
 | Yayın | `yayin` | çalıştırıcı (`yayin` çalıştırması; **Claude başlatılmaz**) | Onay kontrolü, `istekler/instagram-yayinla.json`, `instagram-yayinla` işi, `yayin` adımı, hafıza eşitleme | `{"medya_id": "...", "yayin_modu": "..."}` |
 | İstatistik | `istatistik` | çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) | Yayınlanmış kimlikler, `istekler/istatistik-al.json`, `istatistik-al` işi; uygun kayıt yoksa `analiz` adımı `atlandi` | `{"istatistik_dosyasi": "veri/istatistik/<tarih>.json"}` ya da `{"atlandi": true}` |
 | Zamanlama | — (n8n zamanlayıcısı) | n8n | İçerik ve analiz çalıştırmalarını zamanı gelince `POST /calistir` ile başlatır (tek giriş noktası çalıştırıcıdır); aynı türden çalıştırma sürüyor veya sıradaysa başlatmaz. Varsayılan kapalıdır | — |
+| Yayın takvimi | — (n8n zamanlayıcısı, her dakika) | n8n | `POST /n8n/yayin-takvimi/tetikle`: vakti gelen paylaşımı ve yeniden denemeleri çalıştırıcı başlatır ("Yayın takvimi") | — |
 
 Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, bitene kadar sorar, hata olursa bir kez yeniden dener; diğer akışlar çağırır) ve **Akış hatası** (n8n hata akışı; bir akış kutusu çökerse çalıştırıcıya `yurutme_id` ile `durum: hata` bildirir). Çalıştırıcının kendi zamanlayıcısı yoktur; zamanlama yalnızca n8n'dedir.
 
@@ -219,6 +237,7 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 | `POST /n8n/hazirla/yayin` | `calistirma_id`, `video_id` | `{"video_id", "kayit_durumu", "uygun"}`; `uygun` yalnızca `onaylandi` ve `yayin_hatasi` için `true` | — |
 | `POST /n8n/hazirla/istatistik` | `calistirma_id` | `{"medya_idleri", "uygun_sayisi", "cikti_dosyasi"}` (gerçek modda `sahte-` kimlikler hariç) | — |
 | `POST /n8n/hazirla/zamanlama` | `tur` | `{"tur", "calisan_veya_sirada"}`: aynı türden çalıştırma sürüyor veya sırada mı (Zamanlama akışı çift tetiklemeyi önler) | — |
+| `POST /n8n/yayin-takvimi/tetikle` | — | Vakti gelen paylaşımı ve yeniden denemeleri başlatır; `yayin-tetikleme-yaniti` döner | — |
 | `POST /n8n/olay` | `akis-bildirimi` | Olay akışına yazar | — |
 | `POST /n8n/akis-sonucu` | `akis-sonucu` | Akış işini bitirir | — |
 

@@ -41,6 +41,31 @@ class GraphCevapHatasi extends Error {
   }
 }
 
+/** Instagram'da yayında olan gönderi. `zaman` yalnızca hesaptaki gönderilerden bulunduysa vardır. */
+export interface Gonderi {
+  medya_id: string;
+  permalink?: string;
+  zaman?: string;
+}
+
+/**
+ * Yeniden denemede çift paylaşımı önlemek için önceki yayın isteğinin bilgisi ve yeni isteğin kaydı.
+ * `yayin_istendi`, `media_publish` çağrılmadan önce; `yayinlandi`, medya kimliği alınınca bildirilir.
+ */
+export interface YayinDefteri {
+  /** Önceki denemede `media_publish` gönderilen konteyner (sonucu bilinmiyor) ve isteğin zamanı. */
+  onceki?: { konteyner: string; zaman: Date };
+  /** Video daha önce denendiyse: gönderi hesapta zaten var mı diye önce bakılır. */
+  dahaOnceDenendi: boolean;
+  /** Gönderi bu andan önce paylaşılmış olamaz. */
+  enErken: Date;
+  istendi: (konteyner: string) => Promise<void>;
+  yayinlandi: (konteyner: string, medyaId: string) => Promise<void>;
+}
+
+/** Yayınlanmayan konteynerin geçerlilik süresi (Meta: 24 saat sonra EXPIRED). */
+const KONTEYNER_OMRU_MS = 24 * 3600_000;
+
 /** Instagram'ın istek sınırı hata kodları (Graph API: 4, 17, 32, 613; yayın sınırı: 9 / 2207042). */
 const SINIR_KODLARI = new Set([4, 17, 32, 613]);
 
@@ -116,18 +141,30 @@ export class InstagramIstemcisi {
   }
 
   /**
-   * Reels yayını (resmî akış): 1) POST /{ig-user-id}/media (media_type=REELS, caption…; dosya için
-   * upload_type=resumable + baytların rupload.facebook.com'a yüklenmesi, url için video_url) → konteyner;
-   * 2) GET /{konteyner}?fields=status_code, FINISHED olana kadar; 3) POST /{ig-user-id}/media_publish
-   * (creation_id); 4) GET /{medya}?fields=permalink.
+   * Bu açıklamayla `enErken`'den sonra paylaşılmış gönderi (son 50 gönderi içinde). Açıklama onaydan
+   * sonra değişmediği için aynı videonun gönderisini tanımlar; boşluk farkları önemsenmez.
    */
-  async reelsYayinla(
-    kullaniciId: string,
-    parametreler: ReelsParametreleri,
-    kaynak: VideoKaynagi,
-    ilerleme: (oran: number) => void,
-  ): Promise<{ medya_id: string; permalink?: string }> {
-    const hesap = encodeURIComponent(kullaniciId);
+  private async gonderiBul(hesap: string, aciklama: string, enErken: Date): Promise<Gonderi | undefined> {
+    let liste: any;
+    try {
+      liste = await this.istek("GET", `${hesap}/media`, { fields: "id,caption,permalink,timestamp", limit: "50" });
+    } catch (e) {
+      this.cevir(e, "Hesaptaki gönderileri okuma");
+    }
+    const sade = (m: unknown) => String(m ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+    const m = (Array.isArray(liste?.data) ? liste.data : []).find(
+      (g: any) => sade(g?.caption) === sade(aciklama) && Date.parse(g?.timestamp) >= enErken.getTime(),
+    );
+    if (!m) return undefined;
+    return {
+      medya_id: String(m.id),
+      ...(m.permalink ? { permalink: String(m.permalink) } : {}),
+      zaman: new Date(m.timestamp).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    };
+  }
+
+  /** Yeni konteyner oluşturur ve videoyu yükler. */
+  private async konteynerHazirla(hesap: string, parametreler: ReelsParametreleri, kaynak: VideoKaynagi): Promise<string> {
     const ek: Record<string, string> = kaynak.tur === "dosya" ? { upload_type: "resumable" } : { video_url: kaynak.videoUrl };
     let konteyner: string;
     let uri: unknown;
@@ -141,8 +178,11 @@ export class InstagramIstemcisi {
     this.a.kayit({ konteyner }, "Instagram konteyneri oluşturuldu");
     if (kaynak.tur === "dosya") await this.dosyaYukle(konteyner, uri, kaynak.videoYolu);
     this.a.kayit({ konteyner }, "Instagram videoyu işliyor");
-    ilerleme(0.4);
+    return konteyner;
+  }
 
+  /** Konteynerin işlenmesi bitene kadar sorar; son durumu (IN_PROGRESS dışındaki) döner. */
+  private async konteynerBekle(konteyner: string): Promise<{ status_code?: string; status?: string }> {
     const bitis = Date.now() + this.a.durumSuresiMs;
     for (;;) {
       let d: any;
@@ -151,30 +191,92 @@ export class InstagramIstemcisi {
       } catch (e) {
         this.cevir(e, "Konteyner durumu");
       }
-      if (d.status_code === "FINISHED") break;
-      if (d.status_code === "ERROR" || d.status_code === "EXPIRED") {
-        throw new AracHatasi(
-          "INSTAGRAM_HATASI",
-          `Instagram videoyu işleyemedi (status_code: ${d.status_code})${d.status ? `: ${d.status}` : ""}; yeniden denenebilir.`,
-        );
-      }
+      if (["FINISHED", "ERROR", "EXPIRED", "PUBLISHED"].includes(d.status_code)) return d;
       if (Date.now() >= bitis) {
         throw new AracHatasi("INSTAGRAM_ZAMAN_ASIMI", `Instagram videoyu ${Math.round(this.a.durumSuresiMs / 1000)} sn içinde işlemedi (son durum: ${d.status_code ?? "?"}).`);
       }
       await this.a.bekle(this.a.durumAraligiMs);
     }
+  }
+
+  /**
+   * Reels yayını (resmî akış): 1) POST /{ig-user-id}/media (media_type=REELS, caption…; dosya için
+   * upload_type=resumable + baytların rupload.facebook.com'a yüklenmesi, url için video_url) → konteyner;
+   * 2) GET /{konteyner}?fields=status_code, FINISHED olana kadar; 3) POST /{ig-user-id}/media_publish
+   * (creation_id); 4) GET /{medya}?fields=permalink.
+   *
+   * Çift paylaşım koruması: Instagram hata döndürse de gönderi yayınlanmış olabilir. Bu yüzden daha önce
+   * denenmiş videoda önce hesaptaki gönderilere bakılır; önceki isteğin konteyneri hâlâ yayınlanabilirse yeni
+   * konteyner açılmaz, aynısı kullanılır (bir konteyner en fazla bir gönderi olur). Durum öğrenilemezse
+   * yayın yapılmaz, hata döner.
+   */
+  async reelsYayinla(
+    kullaniciId: string,
+    parametreler: ReelsParametreleri,
+    kaynak: VideoKaynagi,
+    ilerleme: (oran: number) => void,
+    defter: YayinDefteri,
+  ): Promise<Gonderi> {
+    const hesap = encodeURIComponent(kullaniciId);
+    let konteyner: string | undefined;
+    if (defter.dahaOnceDenendi) {
+      const mevcut = await this.gonderiBul(hesap, parametreler.caption, defter.enErken);
+      if (mevcut) {
+        this.a.kayit({ medya_id: mevcut.medya_id }, "video hesapta zaten yayında; ikinci kez paylaşılmadı");
+        return mevcut;
+      }
+    }
+    if (defter.onceki) {
+      const onceki = defter.onceki;
+      const d = await this.konteynerBekle(onceki.konteyner).catch((e) => {
+        // Süresi dolmuş konteyner artık okunamayabilir; gönderi hesapta da yok, yenisi açılabilir.
+        if (Date.now() - onceki.zaman.getTime() > KONTEYNER_OMRU_MS) return { status_code: "EXPIRED" };
+        throw e;
+      });
+      if (d.status_code === "PUBLISHED") {
+        throw new AracHatasi(
+          "YAYIN_DOGRULANAMADI",
+          "Instagram bu videonun yayınlandığını bildiriyor ama gönderi hesapta bulunamadı; ikinci kez paylaşılmadı. Instagram hesabını kontrol edin.",
+        );
+      }
+      if (d.status_code === "FINISHED") {
+        konteyner = onceki.konteyner;
+        this.a.kayit({ konteyner }, "önceki konteyner yayınlanmamış; aynısı kullanılıyor");
+      }
+    }
+    if (!konteyner) {
+      konteyner = await this.konteynerHazirla(hesap, parametreler, kaynak);
+      ilerleme(0.4);
+      const d = await this.konteynerBekle(konteyner);
+      if (d.status_code !== "FINISHED") {
+        throw new AracHatasi(
+          "INSTAGRAM_HATASI",
+          `Instagram videoyu işleyemedi (status_code: ${d.status_code})${d.status ? `: ${d.status}` : ""}; yeniden denenebilir.`,
+        );
+      }
+    }
     ilerleme(0.7);
 
+    await defter.istendi(konteyner);
     let medyaId: string;
     try {
       medyaId = String((await this.istek("POST", `${hesap}/media_publish`, { creation_id: konteyner })).id);
     } catch (e) {
-      this.cevir(e, "Yayınlama (media_publish)");
+      // Hata yanıtına rağmen gönderi yayınlanmış olabilir: kısa bir süre sonra hesaba bakılır.
+      await this.a.bekle(this.a.durumAraligiMs);
+      const mevcut = await this.gonderiBul(hesap, parametreler.caption, defter.enErken).catch(() => undefined);
+      if (!mevcut) this.cevir(e, "Yayınlama (media_publish)");
+      this.a.kayit({ medya_id: mevcut.medya_id }, "Instagram hata döndürdü ama gönderi yayında");
+      return mevcut;
     }
     this.a.kayit({ medya_id: medyaId }, "Reels yayınlandı");
+    await defter.yayinlandi(konteyner, medyaId);
     ilerleme(0.85);
+    return this.gonderiBilgisi(medyaId);
+  }
 
-    // Gönderi yayınlandı; bağlantı alınamazsa yayın yine başarılıdır (permalink şemada isteğe bağlı).
+  /** Yayınlanmış gönderinin bağlantısı; alınamazsa yayın yine başarılıdır (permalink şemada isteğe bağlı). */
+  async gonderiBilgisi(medyaId: string): Promise<Gonderi> {
     try {
       const m = await this.istek("GET", encodeURIComponent(medyaId), { fields: "permalink" });
       if (typeof m.permalink === "string" && m.permalink) return { medya_id: medyaId, permalink: m.permalink };

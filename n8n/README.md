@@ -50,6 +50,7 @@ Akışları şef (içerik çalıştırmasında `ajans akis`) ve çalıştırıc�
 | Yayın | `yayin.json` | Yalnızca `onaylandi` / `yayin_hatasi` videoyu `instagram-yayinla` ile yayınlar. Onaysız videoda `ONAY_YOK` verir ve onay listesine dokunmaz | Çalıştırıcı (`yayin` çalıştırması; Claude çalışmaz) |
 | İstatistik | `istatistik.json` | Yayınlanmış gönderilerin istatistiklerini `istatistik-al` ile toplar. Uygun gönderi yoksa `analiz` adımı `atlandi` olur | Çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) |
 | Zamanlama | `zamanlama.json` | Günde 3 içerik (`09:00`, `14:30`, `20:00`) ve 2 günde bir analiz (`09:30`) çalıştırmalarını başlatır. Aynı türden çalıştırma sürüyorsa yenisini başlatmaz | n8n zamanlayıcısı |
+| Yayın takvimi | `yayin-takvimi.json` | Her dakika çalıştırıcıya vakti gelen paylaşım olup olmadığını sorar. Panelde seçilen gün ve saatlerde onaylı videoları paylaşır, geçici hatayla başarısız olan paylaşımı yeniden dener. Kararı çalıştırıcı verir (`sozlesme/README.md` → "Yayın takvimi") | n8n zamanlayıcısı |
 | Araç işi (yardımcı) | `arac-isi.json` | Bir araç işini başlatır, bitene kadar sorar. Hata olursa ayarlı sayıda yeniden dener | Diğer akışlar çağırır |
 | Akış hatası (yardımcı) | `akis-hatasi.json` | Diğer akışlardan birinin kutusu çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter | n8n (hata akışı) |
 | Sağlık kontrolü | `saglik-kontrolu.json` | Araçların ve çalıştırıcının `/saglik` uçlarını sorgular | Editörde elle (**Execute**) veya `GET http://n8n:5678/webhook/saglik-kontrolu` |
@@ -72,8 +73,10 @@ n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_
 | Zamanlama → "Ayarlar" | `not` | Zamanlamayla başlayan çalıştırmanın notu (olay akışında görünür) |
 | Zamanlama → sağ üstteki **Publish / Unpublish** | açık / kapalı | Zamanlamayı açar veya kapatır |
 | Araç işi → "Ayarlar" | `bekleme_sn` (10) | Bir araca "bitti mi?" diye kaç saniyede bir sorulacağı |
-| Araç işi → "Ayarlar" | `yeniden_deneme` (1) | Araç hata verirse kaç kez yeniden deneneceği (Yayın'da bilerek 0: çift paylaşım olmasın) |
+| Araç işi → "Ayarlar" | `yeniden_deneme` (1) | Araç hata verirse kaç kez yeniden deneneceği (Yayın'da bilerek 0: yayını yeniden denemeyi Yayın takvimi akışı yapar) |
 | Araç işi → "Ayarlar" | `en_uzun_dk` (60) | Bir araç işinin en uzun süresi; aşılırsa hata |
+
+Paylaşım gün ve saatleri n8n'de değil, panelde seçilir (Ayarlar → Paylaşım Zamanlaması). Yayın takvimi akışının başarılı çalışmaları kaydedilmez; bu yüzden **Executions** sekmesi boş görünür.
 
 **Dokunmayın:** webhook yolları ve "Webhook" kutuları, "Girdi" kutuları, çalıştırıcıya giden adresler (`/n8n/...`), kutular arasındaki bağlantılar, Akış hatası akışı, HTTP kutularının **Options → Response → Response Format: JSON** ayarı. Bu ayar "Autodetect" olursa n8n yanıtın kodlamasını tahmin eder ve Türkçe harfleri bozar (ör. "dişli" yerine "di艧li"); `sh n8n/akis.sh ice-aktar` ve `disa-aktar` bunu denetler. Bunlar çalıştırıcı ve araçlarla sözleşmeye göre konuşur. Değişirse şef veya panel akışı başlatamaz ya da sonucunu alamaz.
 

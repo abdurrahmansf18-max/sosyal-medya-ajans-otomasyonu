@@ -8,6 +8,7 @@ import "@fontsource/noto-sans/700.css";
 import "./globals.css";
 import { Gezinti } from "@/bilesenler/Gezinti";
 import { PanelSaglayici } from "@/bilesenler/TemaSaglayici";
+import { YayinUyarisi } from "@/bilesenler/YayinUyarisi";
 import { GORUNUM_CEREZI, gorunumCoz, kokSinifi, TEMA_CEREZI } from "@/lib/gorunum";
 
 export const metadata: Metadata = {
@@ -22,7 +23,10 @@ export default async function KokDuzen({ children }: { children: React.ReactNode
     <html lang="tr" className={kokSinifi(secim)} suppressHydrationWarning>
       <body className="font-sans">
         <PanelSaglayici baslangic={secim}>
-          <Gezinti>{children}</Gezinti>
+          <Gezinti>
+            <YayinUyarisi />
+            {children}
+          </Gezinti>
         </PanelSaglayici>
       </body>
     </html>
