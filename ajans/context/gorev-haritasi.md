@@ -57,7 +57,7 @@ engel: evet | hayır
 
 | Talep eden | Kime | Ne zaman |
 |---|---|---|
-| `senaryo` | `konu` | Konu 5–20 saniyede tek bir görselle gösterilemiyor |
+| `senaryo` | `konu` | Konu 5–25 saniyede tek bir görselle gösterilemiyor |
 | `video-yonetmeni` | `senaryo` | Bir sahnenin türü uygun değil (ör. Three.js yerine gerçek görüntü gerekiyor) |
 | `dogrulama` | `konu` | Sorun senaryoda değil konunun kendisinde (bilimsel olarak tartışmalı) |
 | `threejs` | `video-yonetmeni` | Sahne isteği Three.js ile çizilemiyor |

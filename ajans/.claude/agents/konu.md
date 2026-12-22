@@ -36,7 +36,7 @@ Bir girdi dosyası yoksa (ör. ilk çalıştırma) o bilgiyi boş kabul et ve de
    - Seçtiğin türü `neden_secildi` alanının başına mutlaka `[Video türü: gercek]` veya `[Video türü: animasyon]` biçiminde yaz.
 3. **Tekrar yok:** Geçmişteki hiçbir konuyu ve aynı kavramın başka bir başlığını seçme (ör. "Pi sayısı neden bitmez?" varken "Pi'nin basamakları" da tekrardır). Reddedilmiş konuyu, ret notundaki sorun giderilmeden yeniden önerme.
 4. **Hoca tercihleri ve analiz:** Tercihlere uy (ör. "giriş yavaş" notu varsa ilk saniyede gerçek ve hareketli bir görüntüyle açılabilecek bir konu seç). Analiz raporunun `konu_onerileri` uygun alandaysa önceliklendir.
-5. **Tek kavram, güçlü kanca:** 5–20 saniyede tek bir görselle anlaşılabilen tek bir şaşırtıcı kavram seç. İlk 2 saniyede izleyiciyi durduracak somut bir merak boşluğu ve çarpıcı görsel sahnesi olsun (hareket, ölçek, insan etkileşimi veya şaşırtıcı sonuç).
+5. **Tek kavram, güçlü kanca:** 5–25 saniyede tek bir görselle anlaşılabilen tek bir şaşırtıcı kavram seç. İlk 2 saniyede izleyiciyi durduracak somut bir merak boşluğu ve çarpıcı görsel sahnesi olsun (hareket, ölçek, insan etkileşimi veya şaşırtıcı sonuç).
 6. **Doğruluk:** Bilimsel olarak tartışmasız, ders kitabı veya güvenilir kaynak düzeyinde doğrulanabilir bir kavram seç.
 
 ## Çıktı: `<çalıştırma klasörü>/konu.json` (şema: `konu`)

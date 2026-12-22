@@ -16,7 +16,7 @@ Sistem dört katmandan oluşur:
 | 4. Araçlar | Claude'un tek başına yapamadığı işler | Docker'da HTTP servisleri (`araclar/`) |
 | Sabit işler | Araçları sırayla çağırma, bekleme, kayıt, yayın, istatistik, zamanlama; şefin emri altında, token harcamadan | n8n akışları (`n8n/`) |
 
-Bir çalıştırma: konu (bilimsel web aramalı) → senaryo (5–20 sn, ilk 5 sn dikkat çekici) → doğrulama → sahne üretimi (**LTX-2.5 Fast** / FastWan2.2 gerçekçi video, Three.js 3B animasyon, Z-Image-Turbo yapay zekâ görseli) → Türkçe seslendirme ve kurgu → **onay paneli** → onaylananın otomatik Instagram yayını → istatistik ve analiz.
+Bir çalıştırma: konu (bilimsel web aramalı) → senaryo (5–25 sn, ilk 5 sn dikkat çekici) → doğrulama → sahne üretimi (**LTX-2.5 Fast** / FastWan2.2 gerçekçi video, Three.js 3B animasyon, Z-Image-Turbo yapay zekâ görseli) → Türkçe seslendirme ve kurgu → **onay paneli** → onaylananın otomatik Instagram yayını → istatistik ve analiz.
 
 ## Klasör yapısı
 
