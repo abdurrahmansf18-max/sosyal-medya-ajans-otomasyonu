@@ -24,5 +24,15 @@
     "yayin_modu": "sahte"
   },
   "video_turu": "otomatik",
+  "ajan_modelleri": {
+    "mimari": "karma",
+    "opus_effort": "high",
+    "sonnet_effort": "medium",
+    "elle": {
+      "threejs": {
+        "model": "opus"
+      }
+    }
+  },
   "veri_klasoru": "veri"
 }

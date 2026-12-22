@@ -159,7 +159,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 
 ### Alt ajanları çağırma
 
-Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
+Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. `model` ve `effort` parametresi verme: her ajanın modeli ve effort'u panelin Ayarlar ekranından gelir, burada verilen değer o seçimi ezer. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
 
 ## Hata kodları
 
