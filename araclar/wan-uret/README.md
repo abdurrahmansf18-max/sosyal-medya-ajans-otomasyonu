@@ -25,6 +25,8 @@ Kök Compose include düzeninde `docker compose up wan-uret` de kullanılabilir.
 | `GET /saglik` | `saglik`: etkin ayar modu, araç adı ve sürüm. |
 | `POST /isler` | `wan-uret-istegi` gövdesi; HTTP 202, `is_id`, `durum: bekliyor`. |
 | `GET /isler/{is_id}` | `is-durumu`; ilerleme 0–1, UTC zamanları, sonuç veya hata. |
+| `GET /baglanti` | `baglanti`; Higgsfield hesabı bağlı mı (anahtar dönmez). |
+| `POST /baglanti/test` | `baglanti-testi`; kayıtlı anahtarı dener, üretim yapmaz. |
 
 `smoke.py` resmî sahne-1 isteğini gönderir, ara ve son durumları sorgular,
 ffprobe ölçümü yapar ve kanıtları dışlanan `veri/b1-kanit/` altına yazar.
@@ -49,6 +51,39 @@ veya replica açmayın. Normal kapanış kuyruğu tüketir; zorla durdurma işi 
 - `uzak`: HF_TOKEN ile ücretsiz ZeroGPU; varsayılan `HF_SPACE=KingNish/wan2-2-fast`.
   `uretici: hf-zerogpu`.
 - `yerel`: **LTX-2.5-Fast** (22B damıtılmış 8 adımlı, `Lightricks/LTX-2.5-Diffusers`, RTX 3090 / 24 GB VRAM için `LTX_QUANT=4bit` NF4 + CPU offload), **FastWan2.2-TI2V-5B** (8 GB GPU) veya **Wan2.2-TI2V-5B**; yalnızca ayrı GPU imajında, önceden hazırlanmış adlandırılmış model biriminden. Servis model indirmez.
+- `higgsfield`: İsteğe bağlı, ücretli; kullanıcının **kendi** Higgsfield API hesabı. Kullanılamazsa
+  `yerel` moda dönülür. `uretici: higgsfield/<model>`.
+
+## Higgsfield (isteğe bağlı)
+
+Panelde **Ayarlar → Hesap Bağlantıları** ekranından anahtar kimliği ve gizli anahtar girilir, bağlantı
+test edilir, model seçilir (`ayarlar.json` → `wan_uret.higgsfield.model`). Anahtar ayarlara yazılmaz;
+`gizli/.env` veya kök `.env` içindedir (`gizli/README.md`). `HF_TOKEN` ile ilgisi yoktur.
+
+**Web aboneliği API'yi kapsamaz.** Higgsfield API'si ayrı, ön ödemeli USD bakiyesiyle çalışır.
+22 Aralık 2026 belgelerindeki fiyatlar (değişebilir):
+
+| `model` | Çözünürlük | Yaklaşık 5 sn |
+|---|---|---|
+| `happy-wan` (varsayılan) | 720p | 0,50 USD |
+| `kling-4.5-preview` | 1080p | 0,99 USD |
+| `seedance-2.5` | 720p | 0,59 USD |
+
+- İş gönderilir, durumu sorulur, video indirilip diğer gerçek videolarla aynı biçime (704×1280, 24 fps,
+  sessiz) çevrilir. Başlangıç görseli varsa önce Higgsfield'a yüklenir.
+- Her iş tek `Idempotency-Key` ile gönderilir; yanıt kaybolursa aynı anahtarla yinelenir, ikinci kez
+  ücretlendirilmez. Durum sorgusundaki kısa kesintiler ve indirme hatası işi hemen düşürmez.
+- Bekleme sınırı `HIGGSFIELD_ZAMAN_SINIRI_SN` (varsayılan 900 sn).
+- **Dönüş:** Anahtar, bakiye, bağlantı, içerik reddi veya üretim hatasında aynı sahne yerel modelle
+  üretilir; nedeni sonuçtaki `yedek` alanındadır. Zaman aşımında Higgsfield işi sürüyor ve
+  ücretlendirilmiş olabilir. Yerel model de yoksa iş yerel modelin hatasıyla biter.
+- Bu modellerin istek şemasında bulunmadığı için olumsuz istem ve tohum gönderilmez.
+
+Kaynaklar: [kimlik doğrulama](https://docs.higgsfield.ai/docs/authentication.md),
+[istekler](https://docs.higgsfield.ai/docs/concepts/requests.md),
+[hatalar](https://docs.higgsfield.ai/docs/concepts/errors.md),
+[faturalama](https://docs.higgsfield.ai/docs/concepts/billing-and-retention.md),
+[API ve abonelik farkı](https://higgsfield.ai/creator-hub/help-center/integrations/what-is-the-higgsfield-api).
 
 ## Medya ve dosya güvenliği
 
@@ -245,6 +280,7 @@ FastWan başarısızsa ayardan Wan yedeğini seçin; başarısız üretim otomat
 | HF_BAGLANTI_KESILDI | Okuma/yazma/protokol sırasında bağlantı kesildi. |
 | HF_TLS | TLS kurulumu veya sertifika doğrulaması başarısız. |
 | HF_BAGLANTI | Diğer taşıma/bağlantı hatası; kota sayılmaz. |
+| HIGGSFIELD_… | İşi durdurmaz, yerel modele dönülür (`yedek.kod`) ve bağlantı testinde görünür: ANAHTAR_YOK, ANAHTAR_GECERSIZ, BAKIYE_YETERSIZ, MODEL_KAPALI, ISTEK_GECERSIZ, SINIR, SERVIS_HATASI, BAGLANTI, ZAMAN_ASIMI, YANIT_GECERSIZ, YUKLEME_HATASI, INDIRME_HATASI, ICERIK_REDDI, URETIM_HATASI, HATASI. |
 | YEREL_BAGIMLILIK_YOK | Hafif imajda yerel mod istenmiş. |
 | GPU_YOK | CUDA GPU bulunamadı. |
 | YEREL_MODEL_YOK | Model cache'te hazır değil; indirme yapılmadı. |
@@ -273,7 +309,7 @@ videosu diye sunulmaz. Gerçek uzak ve yerel testler ayrıca açık bayrak ister
 Wan/FastWan Apache-2.0; Gradio istemcisi Apache-2.0. FFmpeg/libx264 yapılandırmasının
 GPL ve bağlı kütüphane koşulları korunur; son CPU imajında copyright metinleri
 `/usr/share/licenses/wan-media/` altındadır. Modellerin ve Space LoRA'larının ayrı koşulları
-araştırma raporundadır. Ücretli entegrasyon kodu yoktur.
+araştırma raporundadır. Tek ücretli entegrasyon, kullanıcının kendi hesabıyla çalışan isteğe bağlı Higgsfield'dır.
 
 ## 2 Aralık 2026: gerçek ZeroGPU teşhisi
 

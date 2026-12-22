@@ -12,6 +12,9 @@ def ortam(tmp_path, monkeypatch):
     monkeypatch.setenv("AYARLAR_DOSYASI", str(tmp_path / "ayarlar.json"))
     monkeypatch.delenv("HF_TOKEN", raising=False)
     monkeypatch.setenv("HF_SPACE", "KingNish/wan2-2-fast")
+    monkeypatch.setenv("GIZLI_DOSYASI", str(tmp_path / "gizli/.env"))
+    monkeypatch.delenv("HIGGSFIELD_API_KEY_ID", raising=False)
+    monkeypatch.delenv("HIGGSFIELD_API_KEY_SECRET", raising=False)
     def ayarla(mod, model="FastWan2.2-TI2V-5B"):
         ayar = json.loads((sozlesme() / "ornekler/ayarlar.json").read_text("utf-8"))
         ayar["wan_uret"] = {"mod": mod, "yerel_model": model}

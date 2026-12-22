@@ -195,7 +195,9 @@ export class Sohbetler {
     await this.kaydet(guncel);
     const iptal = new AbortController();
     this.surecler.set(id, iptal);
-    void this.yanitla(guncel, temiz, modelArgumanlari, iptal.signal).finally(() => this.surecler.delete(id));
+    void this.yanitla(guncel, temiz, modelArgumanlari, iptal.signal).finally(() => {
+      if (this.surecler.get(id) === iptal) this.surecler.delete(id);
+    });
     return { sohbet_id: id, sira };
   }
 
@@ -225,10 +227,10 @@ export class Sohbetler {
     let oturum = s.oturum_id;
     let yazilan = 0;
     let sonuc: Record<string, unknown> | undefined;
-    const yazilacak: Promise<void>[] = [];
+    let sirali: Promise<void> = Promise.resolve(); // satırlar geliş sırasıyla yazılır
     const yaz = (m: Omit<SohbetMesaji, "zaman">) => {
       yazilan++;
-      yazilacak.push(this.mesajYaz(id, m));
+      sirali = sirali.then(() => this.mesajYaz(id, m));
     };
     const surec = spawn(this.y.claudeKomutu, this.argumanlar(s, metin, modelArgumanlari), { cwd: this.y.ajansKlasoru, env, stdio: ["ignore", "pipe", "pipe"] });
     const zamanAsimi = setTimeout(() => surec.kill("SIGTERM"), EN_UZUN_YANIT_MS);
@@ -264,7 +266,7 @@ export class Sohbetler {
     });
     clearTimeout(zamanAsimi);
     ham.end();
-    await Promise.all(yazilacak);
+    await sirali;
     if (kod !== 0 && !sonuc) {
       await this.mesajYaz(id, { tur: "uyari", metin: `Şef yanıt veremedi (çıkış ${kod}). ${kisalt(hataMetni, 300)}`.trim() });
       yazilan++;
@@ -272,6 +274,8 @@ export class Sohbetler {
     await this.mesajYaz(id, { tur: "bitti", metin: "Yanıt tamamlandı.", veri: sonuc ?? {} });
     yazilan++;
     const guncel = await this.oku(id);
+    // "hazir" yazılmadan önce bırakılır: dosyada "hazir" gören kullanıcının mesajı 409 almasın.
+    this.surecler.delete(id);
     await this.kaydet({
       ...guncel,
       ...(oturum ? { oturum_id: oturum } : {}),

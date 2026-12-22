@@ -38,6 +38,7 @@ ESLESME = {
     "n8n/akis-bildirimi.json": "akis-bildirimi", "n8n/akis-sonucu.json": "akis-sonucu", "n8n/akis-durumu.json": "akis-durumu",
     "n8n/defter-istegi.json": "defter-istegi", "n8n/arac-isi.json": "arac-isi",
     "sohbet/sohbet.json": "sohbet",
+    "baglanti.json": "baglanti", "baglanti-testi.json": "baglanti-testi",
 }
 # satır başına bir belge olan örnekler
 SATIRLI = {CAL + "olaylar.jsonl": "olay", "sohbet/mesajlar.jsonl": "sohbet-mesaji"}

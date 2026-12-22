@@ -60,8 +60,10 @@
           "enum": [
             "yerel",
             "uzak",
+            "higgsfield",
             "sahte"
-          ]
+          ],
+          "description": "higgsfield: kullanıcının kendi Higgsfield API hesabı; bağlı değilse veya hata verirse yerel modele dönülür."
         },
         "yerel_model": {
           "type": "string",
@@ -70,6 +72,25 @@
             "FastWan2.2-TI2V-5B",
             "Wan2.2-TI2V-5B"
           ]
+        },
+        "higgsfield": {
+          "type": "object",
+          "description": "Yalnızca mod higgsfield iken kullanılır.",
+          "properties": {
+            "model": {
+              "type": "string",
+              "enum": [
+                "happy-wan",
+                "kling-4.5-preview",
+                "seedance-2.5"
+              ],
+              "default": "happy-wan"
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -102,10 +123,12 @@
           "type": "string",
           "enum": [
             "edge-tts",
+            "elevenlabs",
             "azure",
             "cevrimdisi",
             "sahte"
-          ]
+          ],
+          "description": "elevenlabs: kullanıcının kendi ElevenLabs hesabı; bağlı değilse veya hata verirse edge-tts'e dönülür."
         },
         "varsayilan_ses": {
           "type": "string",
@@ -113,6 +136,28 @@
             "emel",
             "ahmet"
           ]
+        },
+        "elevenlabs": {
+          "type": "object",
+          "description": "Yalnızca saglayici elevenlabs iken kullanılır. Ses kimlikleri kullanıcının kendi hesabındandır.",
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$",
+              "default": "eleven_multilingual_v2"
+            },
+            "emel_ses_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{8,64}$",
+              "description": "emel (kadın sesi) istendiğinde kullanılacak ElevenLabs sesi"
+            },
+            "ahmet_ses_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{8,64}$",
+              "description": "ahmet (erkek sesi) istendiğinde kullanılacak ElevenLabs sesi"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
