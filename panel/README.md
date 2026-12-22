@@ -59,7 +59,7 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
-| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
+| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -80,7 +80,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 - **`veri/onay-listesi.json`** (şema `onay-listesi`): Karar yalnızca `bekliyor` durumundaki videoya verilir; verilmiş karar değiştirilemez (`KARAR_VERILMIS`). Sözleşmenin kilit kuralı: `veri/onay-listesi.kilit` klasörüyle kilit (varsa beklenir, 30 sn'den eskisi bayat sayılıp kaldırılır), dosya kilit altında **yeniden okunur**, yalnızca ilgili kaydın `durum` ve `karar` (`karar_veren`, `zaman` UTC ISO 8601, varsa `not`) alanları değişir, şemayla doğrulanır, **atomik** yazılır (geçici dosya + yeniden adlandırma), kilit silinir.
 - **`ayarlar.json`** (şema `ayarlar`): Tek dosya olarak bağlandığı için atomik yazılamaz; yeni içerik şemayla (biçim denetimli: servis adresi `uri`) doğrulandıktan sonra dosyanın üzerine **tek seferde** yazılır. Geçersiz içerik yazılmaz, ekranda nedeni gösterilir.
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
-- **`gizli/.env`** (`gizli/README.md`): Yalnızca "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`).
+- **`gizli/.env`** (`gizli/README.md`): Yalnızca "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
 
 ## Yapılandırma
 
@@ -110,7 +110,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `POST /api/yayinla` | `{video_id}` → yalnızca `onaylandi`/`yayin_hatasi` için `POST /calistir {tur: "yayin", video_id}` |
 | `GET /api/onay-listesi` | Videolar + `video_var` |
 | `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`; `onaylandi` durumunda yayını otomatik başlatır) |
-| `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler / doğrulayıp kaydet |
+| `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler + ajanların geçerli modeli ve effort'u (`ajan_modelleri`) / doğrulayıp kaydet |
 | `GET /api/baglantilar` | ElevenLabs ve Higgsfield bağlantı durumu (servislerin `GET /baglanti` yanıtı; servis kapalıysa `hata`) |
 | `PUT`/`DELETE /api/baglantilar/{elevenlabs\|higgsfield}` | Anahtarı kaydeder / kaldırır; yanıtta anahtar yoktur |
 | `POST /api/baglantilar/{…}/test` | Servisin `POST /baglanti/test` sonucu |

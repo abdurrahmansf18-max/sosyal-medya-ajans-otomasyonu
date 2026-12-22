@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Senaryo",
-  "description": "Senaryo ajanının çıktısı (senaryo.json). Toplam süre 5–20 sn; ilk sahne en fazla 5 sn ve bir bakışta anlaşılan, dikkat çekici bir görsel (pre-attentive) olmalı; sonra açıklama (bilişsel).",
+  "description": "Senaryo ajanının çıktısı (senaryo.json). Toplam süre 5–25 sn; ilk sahne en fazla 5 sn ve bir bakışta anlaşılan, dikkat çekici bir görsel (pre-attentive) olmalı; sonra açıklama (bilişsel).",
   "type": "object",
   "properties": {
     "konu_id": {
@@ -18,7 +18,7 @@
     "toplam_sure": {
       "type": "number",
       "minimum": 5,
-      "maximum": 20
+      "maximum": 25
     },
     "sahneler": {
       "type": "array",
@@ -32,7 +32,7 @@
           "sure": {
             "type": "number",
             "exclusiveMinimum": 0,
-            "maximum": 20
+            "maximum": 25
           },
           "tur_onerisi": {
             "type": "string",

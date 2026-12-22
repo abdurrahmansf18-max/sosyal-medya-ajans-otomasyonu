@@ -3,6 +3,7 @@ import { createWriteStream, watch } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
+import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type AjanModelleri, type AjanSecimi } from "./ajan-modelleri.js";
 import { AkisCevirici } from "./akis.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import {
@@ -156,7 +157,7 @@ class DurumIzleyici {
 /**
  * Çalıştırıcı: çalıştırma klasörünü açar, çalıştırmayı türüne göre yürütür ve
  * süreç nasıl biterse bitsin olay akışını kapatır (olaylar.jsonl'nin tek yazıcısı):
- * - icerik: şefi (Claude Code, Opus) başlatır; şef sabit işleri n8n akışlarına verir.
+ * - icerik: şefi (Claude Code) başlatır; şef sabit işleri n8n akışlarına verir.
  * - yayin: Claude'u başlatmaz; n8n "Yayın" akışını yürütür.
  * - analiz: n8n "İstatistik" akışından sonra yalnızca analiz ajanını (Claude) başlatır.
  * n8n'e ulaşılamazsa sabit iş başka yoldan yapılmaz; çalıştırma N8N_ULASILAMIYOR ile biter.
@@ -332,11 +333,11 @@ export class Calistirici {
     return satirlar.join("\n");
   }
 
-  private sefArgumanlari(is: Is, ozet?: string): string[] {
+  private sefArgumanlari(is: Is, modelArgumanlari: string[], ozet?: string): string[] {
     const azamiTur = this.y.sefAzamiTur ?? 90;
     const args = [
       "-p", this.sefIstemi(is, ozet),
-      "--model", this.y.claudeModeli,
+      ...modelArgumanlari,
       "--permission-mode", this.y.izinModu,
       "--settings", this.y.izinDosyasi,
       "--output-format", "stream-json",
@@ -349,10 +350,10 @@ export class Calistirici {
   /**
    * Analiz çalıştırmasında yalnızca analiz ajanı çalışır: ajan tanımı (.claude/agents/analiz.md)
    * --agents ile verilir; proje ayarları ve şefin talimatı (CLAUDE.md) yüklenmez (--setting-sources user);
-   * izin listesi yine --settings ile uygulanır. Model ajan tanımındandır.
+   * izin listesi yine --settings ile uygulanır. Model ve effort ayarlardan gelir (ajan-modelleri.ts).
    */
-  private async analizArgumanlari(is: Is, istatistikDosyasi: string, raporDosyasi: string): Promise<string[]> {
-    const ajan = await ajanTanimi(join(this.y.ajansKlasoru, ".claude", "agents", "analiz.md"));
+  private async analizArgumanlari(is: Is, secim: AjanSecimi, istatistikDosyasi: string, raporDosyasi: string): Promise<string[]> {
+    const ajan = await ajanTanimi(join(this.y.ajansKlasoru, ".claude", "agents", "analiz.md"), secim);
     const istem = [
       `Analiz çalıştırması: calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
       `İstatistik dosyası: ${istatistikDosyasi}. Onay listesi: veri/onay-listesi.json. Konu geçmişi: veri/hafiza/konu-gecmisi.json.`,
@@ -364,6 +365,7 @@ export class Calistirici {
       "-p", istem,
       "--agent", "analiz",
       "--agents", JSON.stringify({ analiz: ajan }),
+      "--effort", secim.effort,
       "--setting-sources", "user",
       "--permission-mode", this.y.izinModu,
       "--settings", this.y.izinDosyasi,
@@ -446,7 +448,8 @@ export class Calistirici {
     }
     const once = await this.yardimci.hafizaOzeti().catch(() => undefined);
     const ozet = await this.calistirmaOzetiHazirla(is).catch(() => undefined);
-    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, ozet), new AkisCevirici(), iptal);
+    const modelArgumanlari = await sefModelArgumanlari(this.y, await this.ajanModelleri(is));
+    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, modelArgumanlari, ozet), new AkisCevirici(), iptal);
     // Hafızanın güncellendiğinin kanıtı şefin beyanına bırakılmaz: değişen dosyalar burada ölçülür.
     if (once) {
       try {
@@ -459,6 +462,15 @@ export class Calistirici {
     return sonuc;
   }
 
+  /** Bu çalıştırmada geçerli ajan modellerini okur ve olay akışına yazar (`adlar`: çalışacak ajanlar; verilmezse hepsi). */
+  private async ajanModelleri(is: Is, adlar?: string[]): Promise<AjanModelleri> {
+    const m = await ajanModelleriOku(this.y, this.dogrulayici);
+    if (adlar) m.ajanlar = Object.fromEntries(adlar.map((a) => [a, m.ajanlar[a]]));
+    if (m.uyari) await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Ajan modelleri varsayılana döndü; ${m.uyari}` });
+    await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: modelOzeti(m), veri: { mimari: m.mimari, ajan_modelleri: m.ajanlar } });
+    return m;
+  }
+
   private async analizYurut(is: Is, izleyici: DurumIzleyici, iptal: AbortSignal): Promise<SurecSonu> {
     const istatistik = await this.akisCalistir(is, "istatistik", iptal);
     if (istatistik.durum !== "tamamlandi" || istatistik.sonuc?.atlandi === true) {
@@ -467,7 +479,8 @@ export class Calistirici {
     const istatistikDosyasi = String(istatistik.sonuc?.istatistik_dosyasi ?? "");
     const rapor = `veri/analiz/${yerelTarih()}.json`;
     await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `İstatistik hazır (${istatistikDosyasi}); yorum için yalnızca analiz ajanı başlatılıyor.` });
-    const sonuc = await this.claudeCalistir(is, await this.analizArgumanlari(is, istatistikDosyasi, rapor), new AkisCevirici("analiz"), iptal);
+    const { ajanlar } = await this.ajanModelleri(is, ["analiz"]);
+    const sonuc = await this.claudeCalistir(is, await this.analizArgumanlari(is, ajanlar.analiz, istatistikDosyasi, rapor), new AkisCevirici("analiz"), iptal);
     if (sonuc.baslatmaHatasi || iptal.aborted) return sonuc;
 
     const durum = await jsonOku<CalistirmaDurumu>(join(is.klasor, "durum.json"));
@@ -706,20 +719,4 @@ export class Calistirici {
       return null;
     }
   }
-}
-
-/** .claude/agents/<ad>.md (ön bilgi + istem) → Claude Code --agents biçimi. */
-async function ajanTanimi(dosya: string): Promise<Record<string, unknown>> {
-  const metin = await readFile(dosya, "utf8");
-  const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(metin);
-  if (!m) throw new Error(`Ajan tanımı okunamadı: ${dosya}`);
-  const on: Record<string, string> = {};
-  for (const satir of m[1].split("\n")) {
-    const i = satir.indexOf(":");
-    if (i > 0) on[satir.slice(0, i).trim()] = satir.slice(i + 1).trim();
-  }
-  const tanim: Record<string, unknown> = { description: on.description ?? "", prompt: m[2].trim() };
-  if (on.tools) tanim.tools = on.tools.split(/,\s*/);
-  if (on.model) tanim.model = on.model;
-  return tanim;
 }

@@ -1,0 +1,30 @@
+{
+  "aciklama": "Ajan modeli mimarileri (ayarlar.json → ajan_modelleri.mimari). Orkestratör ve panel bu dosyayı okur; 'opus' yazılı ajanlar kritik sayılır.",
+  "varsayilan": {
+    "mimari": "karma",
+    "opus_effort": "high",
+    "sonnet_effort": "medium"
+  },
+  "mimariler": {
+    "karma": {
+      "sef": "opus",
+      "konu": "sonnet",
+      "senaryo": "opus",
+      "dogrulama": "opus",
+      "video-yonetmeni": "sonnet",
+      "threejs": "sonnet",
+      "yayin": "sonnet",
+      "analiz": "sonnet"
+    },
+    "tam_opus": {
+      "sef": "opus",
+      "konu": "opus",
+      "senaryo": "opus",
+      "dogrulama": "opus",
+      "video-yonetmeni": "opus",
+      "threejs": "opus",
+      "yayin": "opus",
+      "analiz": "opus"
+    }
+  }
+}

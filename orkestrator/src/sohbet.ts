@@ -3,6 +3,7 @@ import { createWriteStream } from "node:fs";
 import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { ajanModelleriOku, sefModelArgumanlari } from "./ajan-modelleri.js";
 import { AkisCevirici, tokenVeMaliyet } from "./akis.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import { kisalt } from "./olaylar.js";
@@ -174,6 +175,7 @@ export class Sohbetler {
    * yanıt yazılır; yanıt sürerken gelen mesaj 409 SOHBET_MESGUL alır.
    */
   async mesajGonder(id: string, metin: string): Promise<{ sohbet_id: string; sira: number }> {
+    const modelArgumanlari = await sefModelArgumanlari(this.y, await ajanModelleriOku(this.y, this.dogrulayici));
     const s = await this.oku(id);
     const temiz = metin.trim();
     if (!temiz) throw new SohbetHatasi("GECERSIZ_ISTEK", "Mesaj boş olamaz.", 422);
@@ -193,7 +195,7 @@ export class Sohbetler {
     await this.kaydet(guncel);
     const iptal = new AbortController();
     this.surecler.set(id, iptal);
-    void this.yanitla(guncel, temiz, iptal.signal).finally(() => this.surecler.delete(id));
+    void this.yanitla(guncel, temiz, modelArgumanlari, iptal.signal).finally(() => this.surecler.delete(id));
     return { sohbet_id: id, sira };
   }
 
@@ -206,15 +208,16 @@ export class Sohbetler {
     ].join("\n");
   }
 
-  argumanlar(s: Sohbet, metin: string): string[] {
+  /** @param modelArgumanlari Şefin model, effort ve alt ajan seçimi (ajan-modelleri.ts → sefModelArgumanlari). */
+  argumanlar(s: Sohbet, metin: string, modelArgumanlari: string[]): string[] {
     const azamiTur = this.y.sohbetAzamiTur ?? 30;
-    const a = ["-p", this.istem(s, metin), "--model", this.y.claudeModeli, "--permission-mode", this.y.izinModu, "--settings", this.y.izinDosyasi, "--output-format", "stream-json", "--verbose"];
+    const a = ["-p", this.istem(s, metin), ...modelArgumanlari, "--permission-mode", this.y.izinModu, "--settings", this.y.izinDosyasi, "--output-format", "stream-json", "--verbose"];
     if (azamiTur > 0) a.push("--max-turns", String(azamiTur));
     if (s.oturum_id) a.push("--resume", s.oturum_id);
     return a;
   }
 
-  private async yanitla(s: Sohbet, metin: string, iptal: AbortSignal): Promise<void> {
+  private async yanitla(s: Sohbet, metin: string, modelArgumanlari: string[], iptal: AbortSignal): Promise<void> {
     const id = s.sohbet_id;
     await mkdir(this.oturumKlasoru, { recursive: true });
     const ham = createWriteStream(join(this.sohbetKlasoru(id), "claude-akisi.jsonl"), { flags: "a" });
@@ -227,7 +230,7 @@ export class Sohbetler {
       yazilan++;
       yazilacak.push(this.mesajYaz(id, m));
     };
-    const surec = spawn(this.y.claudeKomutu, this.argumanlar(s, metin), { cwd: this.y.ajansKlasoru, env, stdio: ["ignore", "pipe", "pipe"] });
+    const surec = spawn(this.y.claudeKomutu, this.argumanlar(s, metin, modelArgumanlari), { cwd: this.y.ajansKlasoru, env, stdio: ["ignore", "pipe", "pipe"] });
     const zamanAsimi = setTimeout(() => surec.kill("SIGTERM"), EN_UZUN_YANIT_MS);
     iptal.addEventListener("abort", () => surec.kill("SIGTERM"));
     let hataMetni = "";

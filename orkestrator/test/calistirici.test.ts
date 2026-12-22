@@ -222,6 +222,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     const arg = (ad: string) => argv[argv.indexOf(ad) + 1];
     expect(arg("--permission-mode")).toBe("dontAsk");
     expect(arg("--model")).toBe("opus");
+    expect(arg("--effort")).toBe("high");
     expect(arg("--settings")).toBe(join(kok, ".claude", "settings.json"));
     expect(arg("--output-format")).toBe("stream-json");
     expect(arg("--max-turns")).toBe("90");
@@ -532,7 +533,10 @@ describe("n8n köprüsü: çalıştırma türüne göre yönlendirme", () => {
     expect(arg("--agent")).toBe("analiz");
     expect(arg("--setting-sources")).toBe("user"); // şefin talimatı (CLAUDE.md) yüklenmez
     expect(Object.keys(JSON.parse(arg("--agents")))).toEqual(["analiz"]);
-    expect(argv).not.toContain("--model"); // model ajan tanımından (sonnet)
+    expect(argv).not.toContain("--model"); // model ajan tanımından (ayarlardaki seçimle)
+    expect(JSON.parse(arg("--agents")).analiz).toMatchObject({ model: "sonnet", effort: "medium" });
+    expect(arg("--effort")).toBe("medium");
+    expect(o).toContainEqual(expect.objectContaining({ mesaj: "Ajan modelleri (Karma): analiz sonnet/medium." }));
     expect(arg("-p")).toMatch(/İstatistik dosyası: veri\/istatistik\/\d{4}-\d{2}-\d{2}\.json/);
 
     const giris = o.find((x) => x.veri?.model);
@@ -701,6 +705,13 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
     expect(plan.govde.isler.map((i: any) => [i.sahne_no, i.arac])).toEqual([[1, "wan-uret"], [2, "threejs-render"], [3, "gorsel-uret"]]);
     expect(plan.govde.seslendirme.arac).toBe("seslendir");
     expect(plan.govde.gpu_sirali).toBe(true); // örnek ayarlarda iki ağır araç da yerel
+    // Higgsfield hesabı kullanılamazsa yerel modele dönülür; uzak modda ekran kartı kullanılmaz.
+    const ayarDosyasi = join(kok, "ayarlar.json");
+    for (const [mod, beklenen] of [["higgsfield", true], ["uzak", false], ["yerel", true]] as const) {
+      const ayar = oku(ayarDosyasi);
+      writeFileSync(ayarDosyasi, JSON.stringify({ ...ayar, wan_uret: { ...ayar.wan_uret, mod } }));
+      expect((await post(adres, "/n8n/hazirla/uretim", { calistirma_id: "2026-12-05-1" })).govde.gpu_sirali).toBe(beklenen);
+    }
     for (const [i, is] of plan.govde.isler.entries()) {
       const dosya = join(kok, `arac-isi-${i}.json`);
       writeFileSync(dosya, JSON.stringify(is));

@@ -38,7 +38,7 @@ export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=pr
    };
    const arm=(ms:number)=>{clearTimeout(stage);stage=setTimeout(()=>finish(new AracHatasi('RENDER_ZAMAN_ASIMI','Sahne aşama zaman sınırını aştı.')),ms);};
    const total=setTimeout(()=>finish(new AracHatasi('RENDER_ZAMAN_ASIMI','İş toplam zaman sınırını aştı.')),
-     Math.min(600000,Math.max(1000,Number(env.RENDER_TIMEOUT_MS)||180000)));
+     Math.min(600000,Math.max(1000,Number(env.RENDER_TIMEOUT_MS)||225000)));
    arm(15000);
    child.on('error',()=>finish(new AracHatasi('TARAYICI_HATASI','Render alt süreci başlatılamadı.')));
    child.on('exit',()=>{if(!done)finish(new AracHatasi('TARAYICI_HATASI','Render süreci beklenmeden kapandı.'));});
