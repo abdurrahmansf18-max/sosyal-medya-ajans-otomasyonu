@@ -345,7 +345,7 @@ function UstMenulu({
             <button type="button" onClick={temaDegistir} aria-label={temaYazisi} title={temaYazisi} className={YUVARLAK_DUGME} data-testid="tema">
               <Simge ad={tema === "dark" ? "gunes" : "ay"} className="h-5 w-5" />
             </button>
-            <Link href="/calistirmalar" className={`${dugme} ml-1 hidden sm:inline-flex`}>
+            <Link href="/calistirmalar" className={`${dugme} ml-1 max-sm:hidden`}>
               Yeni video
             </Link>
           </div>

@@ -236,7 +236,9 @@ export default function CanliAkisSayfasi() {
             <Simge ad={buyuk ? "kucult" : "buyut"} className="h-4 w-4" />
             {buyuk ? "Küçült" : "Büyüt"}
           </button>
+          {/* Eski bir kayıt izlenirken süren üretim yanlışlıkla durdurulmasın. */}
           {!buyuk &&
+            !(c.calisan && c.calisan !== c.calistirma) &&
             (c.calisan ? (
               <button type="button" onClick={durdur} disabled={mesgul} className={`${ikincilDugme} h-11 text-rose-700 dark:text-rose-300`}>
                 {mesgul ? "Durduruluyor…" : "Üretimi durdur"}

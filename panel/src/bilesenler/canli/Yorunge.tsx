@@ -94,7 +94,7 @@ export function Yorunge({
       onPointerMove={hareket}
       onPointerUp={birak}
       onPointerCancel={birak}
-      className={`relative h-full min-h-[26rem] overflow-hidden rounded-2xl [container-type:size] ${bakis.z > 1 ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
+      className={`relative h-full min-h-[26rem] select-none overflow-hidden rounded-2xl [container-type:size] ${bakis.z > 1 ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
     >
       <div
         className="absolute inset-0 origin-[50%_48%]"

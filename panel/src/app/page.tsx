@@ -55,9 +55,9 @@ function Kapak({ v }: { v: VideoGorunum }) {
     );
   }
   return (
-    <span className="flex h-full w-full flex-col justify-between bg-one-cikan p-[13%] text-left text-one-cikan-metin">
+    <span className="flex h-full w-full flex-col justify-between bg-one-cikan p-[13%] text-left text-one-cikan-metin [container-type:inline-size]">
       <Simge ad="video" className="h-7 w-7" />
-      <span className="line-clamp-6 break-words font-baslik text-[clamp(0.8rem,1.5vw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
+      <span className="line-clamp-6 break-words font-baslik text-[clamp(0.7rem,15cqw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
     </span>
   );
 }
@@ -188,7 +188,7 @@ function Kapaklar({ videolar, izle }: { videolar: VideoGorunum[]; izle: (v: Vide
   const s = bulunan >= 0 ? bulunan : 0;
   const v = videolar[s];
   const git = (i: number) => setSeciliId(videolar[(i + videolar.length) % videolar.length].video_id);
-  const ok = "absolute top-1/2 z-10 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-xl bg-sirada text-sirada-metin transition hover:bg-one-cikan hover:text-one-cikan-metin";
+  const ok = "grid h-11 w-11 place-items-center rounded-xl bg-sirada text-sirada-metin transition hover:bg-one-cikan hover:text-one-cikan-metin focus-visible:outline-3 focus-visible:outline-one-cikan";
 
   return (
     <section aria-label="Videolar" className="flex min-w-0 flex-col items-center gap-5 md:col-span-2 md:row-start-1 xl:col-span-1 xl:col-start-2" data-testid="kapaklar">
@@ -221,19 +221,21 @@ function Kapaklar({ videolar, izle }: { videolar: VideoGorunum[]; izle: (v: Vide
             </button>
           );
         })}
-        {videolar.length > 1 && (
-          <>
-            <button type="button" aria-label="Önceki video" onClick={() => git(s - 1)} className={`${ok} left-0`}>
-              <Simge ad="ok" className="h-5 w-5" />
-            </button>
-            <button type="button" aria-label="Sonraki video" onClick={() => git(s + 1)} className={`${ok} right-0`}>
-              <Simge ad="sag" className="h-5 w-5" />
-            </button>
-          </>
-        )}
       </div>
       <div className="flex flex-col items-center gap-3 text-center">
-        <span className={`rounded-lg px-3 py-1 text-sm font-bold ${DURUM_RENGI[v.durum]}`}>{v.durum === "bekliyor" ? "Onayını bekliyor" : DURUMLAR[v.durum][0]}</span>
+        <div className="flex items-center gap-3">
+          {videolar.length > 1 && (
+            <button type="button" aria-label="Önceki video" onClick={() => git(s - 1)} className={ok}>
+              <Simge ad="ok" className="h-5 w-5" />
+            </button>
+          )}
+          <span className={`min-w-36 rounded-lg px-3 py-1 text-sm font-bold ${DURUM_RENGI[v.durum]}`}>{v.durum === "bekliyor" ? "Onayını bekliyor" : DURUMLAR[v.durum][0]}</span>
+          {videolar.length > 1 && (
+            <button type="button" aria-label="Sonraki video" onClick={() => git(s + 1)} className={ok}>
+              <Simge ad="sag" className="h-5 w-5" />
+            </button>
+          )}
+        </div>
         <h1 className="max-w-2xl font-baslik text-2xl font-bold leading-tight tracking-tight text-balance sm:text-3xl" data-testid="secili-baslik">
           {v.baslik}
         </h1>

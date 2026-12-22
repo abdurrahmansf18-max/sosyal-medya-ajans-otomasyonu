@@ -1,0 +1,71 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { GET as sahneGet } from "../src/app/api/calistirmalar/[id]/sahne/[no]/route";
+import { GET as urunGet } from "../src/app/api/calistirmalar/[id]/urun/route";
+import { sahneYaniti, urunOzeti } from "../src/lib/urun";
+import { ortamKur } from "./yardimci";
+
+const ID = "2026-12-04-1";
+let klasor: string;
+let o: ReturnType<typeof ortamKur>;
+beforeEach(() => {
+  o = ortamKur();
+  klasor = join(o.dizin, "veri/calistirmalar", ID);
+  mkdirSync(join(klasor, "sahneler"), { recursive: true });
+});
+const planla = (sahne_no: number, cikti_dosyasi: string) => {
+  const yol = join(klasor, "sahne-plani.json");
+  const p = JSON.parse(readFileSync(yol, "utf8"));
+  p.sahneler.find((s: any) => s.sahne_no === sahne_no).cikti_dosyasi = cikti_dosyasi;
+  writeFileSync(yol, JSON.stringify(p));
+};
+
+describe("Çalıştırmanın ürettikleri", () => {
+  it("başlık, sahneler ve bitmiş video; yalnızca dosyası olan sahnenin görüntüsü var", async () => {
+    writeFileSync(join(klasor, "sahneler/sahne-3.png"), "png");
+    const u = await urunOzeti(ID);
+    expect(u.baslik).toBe("Robot kollar dişlileri nasıl bu kadar hassas yerleştirir?");
+    expect(u.sahneler.map((s) => s.no)).toEqual([1, 2, 3]);
+    expect(u.sahneler[2].medya).toEqual({ url: `/api/calistirmalar/${ID}/sahne/3`, tur: "gorsel" });
+    expect(Boolean(u.sahneler[0].medya)).toBe(existsSync(join(klasor, "sahneler/sahne-1.mp4")));
+    expect(u.sahneler[0].metin).toBeTruthy();
+    expect(u.video_url).toBe("/api/video/v-2026-12-04-1");
+  });
+
+  it("henüz dosyası olmayan yeni çalıştırma boş özet döner (çökmez)", async () => {
+    expect(await urunOzeti("2026-12-04-3")).toMatchObject({ sahneler: [] });
+  });
+
+  it("olmayan veya biçimsiz kimlik 404", async () => {
+    for (const id of ["2026-01-01-1", "..", "../../etc"]) {
+      await expect(urunOzeti(id)).rejects.toMatchObject({ kod: "CALISTIRMA_BULUNAMADI", http: 404 });
+      await expect(sahneYaniti(id, 1, null)).rejects.toMatchObject({ http: 404 });
+    }
+  });
+
+  it("sahne dosyası aralık destekli sunulur", async () => {
+    writeFileSync(join(klasor, "sahneler/sahne-1.mp4"), "0123456789");
+    const y = await sahneYaniti(ID, 1, "bytes=2-4");
+    expect(y.status).toBe(206);
+    expect(y.headers.get("content-type")).toBe("video/mp4");
+    expect(await y.text()).toBe("234");
+  });
+
+  it("plan çalıştırma klasörünün dışını veya görüntü olmayan dosyayı gösterse de sunulmaz", async () => {
+    writeFileSync(join(o.dizin, "gizli.png"), "gizli");
+    writeFileSync(join(klasor, "gizli.env"), "ANAHTAR=1");
+    for (const yol of ["../../../gizli.png", join(o.dizin, "gizli.png"), "gizli.env", "durum.json"]) {
+      planla(1, yol);
+      await expect(sahneYaniti(ID, 1, null)).rejects.toMatchObject({ kod: "SAHNE_BULUNAMADI", http: 404 });
+      expect((await urunOzeti(ID)).sahneler[0].medya).toBeUndefined();
+    }
+  });
+
+  it("uç noktalar: özet 200, olmayan sahne 404", async () => {
+    const istek = new Request("http://panel/");
+    expect((await urunGet(istek, { params: Promise.resolve({ id: ID }) })).status).toBe(200);
+    expect((await sahneGet(istek, { params: Promise.resolve({ id: ID, no: "99" }) })).status).toBe(404);
+    expect((await sahneGet(istek, { params: Promise.resolve({ id: ID, no: "abc" }) })).status).toBe(404);
+  });
+});
