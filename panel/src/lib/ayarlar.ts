@@ -11,17 +11,24 @@ export async function ayarlariOku(): Promise<any> {
   }
 }
 
-/** Ekranın seçenekleri doğrudan şemadan gelir: yalnızca şemanın izin verdiği değerler seçilebilir. */
+/**
+ * Şemada geçerli olup ekranda sunulmayan değerler: `sahte` testler içindir (sözleşme → "Sahte mod"),
+ * `cevrimdisi` seslendirme aracında desteklenmez. Dosyada kayıtlıysa geçerli kalır ve korunur.
+ */
+const EKRANDA_YOK = ["sahte", "cevrimdisi"];
+
+/** Ekranın seçenekleri doğrudan şemadan gelir: şemanın izin verdiği değerlerden EKRANDA_YOK dışındakiler. */
 export function ayarSecenekleri() {
   const p = sema("ayarlar").properties;
+  const sunulan = (degerler: string[]) => degerler.filter((d) => !EKRANDA_YOK.includes(d));
   return {
-    wan_uret_mod: p.wan_uret.properties.mod.enum as string[],
+    wan_uret_mod: sunulan(p.wan_uret.properties.mod.enum),
     wan_uret_yerel_model: p.wan_uret.properties.yerel_model.enum as string[],
-    gorsel_uret_mod: p.gorsel_uret.properties.mod.enum as string[],
-    seslendir_saglayici: p.seslendir.properties.saglayici.enum as string[],
+    gorsel_uret_mod: sunulan(p.gorsel_uret.properties.mod.enum),
+    seslendir_saglayici: sunulan(p.seslendir.properties.saglayici.enum),
     seslendir_varsayilan_ses: p.seslendir.properties.varsayilan_ses.enum as string[],
     video_turu: (p.video_turu?.enum ?? ["otomatik", "gercek", "animasyon"]) as string[],
-    instagram_yayin_modu: p.instagram.properties.yayin_modu.enum as string[],
+    instagram_yayin_modu: sunulan(p.instagram.properties.yayin_modu.enum),
     servisler: Object.keys(p.servisler.properties) as string[],
   };
 }
