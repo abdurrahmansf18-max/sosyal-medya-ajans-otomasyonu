@@ -264,7 +264,8 @@ export class Yardimci {
       seslendirme: await this.aracIsi(id, "seslendir", plan.seslendirme.istek_dosyasi),
       kurgu_istek_dosyasi: plan.kurgu_istek_dosyasi,
       // Bilgi: iki ağır araç da yerelse aynı ekran kartını paylaşır; akış sahneleri zaten sırayla üretir.
-      gpu_sirali: ayarlar?.wan_uret?.mod === "yerel" && ayarlar?.gorsel_uret?.mod === "yerel",
+      // Higgsfield seçiliyken de geçerli: hesap kullanılamazsa wan-uret yerel modele döner.
+      gpu_sirali: ["yerel", "higgsfield"].includes(ayarlar?.wan_uret?.mod) && ayarlar?.gorsel_uret?.mod === "yerel",
     };
   }
 

@@ -20,6 +20,7 @@ services:
       - ../veri:/app/veri
       - ../ayarlar.json:/app/ayarlar.json      # panel ayarlar ekranı için yazılabilir
       - ../sozlesme:/app/sozlesme:ro           # şemalar (doğrulama)
+      - ../gizli:/app/gizli                    # hesap anahtarları (gizli/README.md); yalnızca panel yazar
     ports:
       - "127.0.0.1:${PANEL_PORT:-3000}:3000"  # tarayıcıda http://127.0.0.1:3000 (yalnızca yerel bilgisayar)
 

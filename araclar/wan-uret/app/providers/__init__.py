@@ -2,4 +2,5 @@
 from importlib import import_module
 
 def sec(mod):
-    return import_module("app.providers." + {"sahte": "sahte", "uzak": "zerogpu", "yerel": "yerel"}[mod]).uret
+    return import_module("app.providers." + {"sahte": "sahte", "uzak": "zerogpu", "higgsfield": "higgsfield",
+                                             "yerel": "yerel"}[mod]).uret

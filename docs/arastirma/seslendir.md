@@ -73,3 +73,5 @@ Issue #10. Türkçe seslendirme ve kelime zamanlamaları. Deneme tarihi: 2026-12
 | ElevenLabs | Var (çok dilli) | Var (zaman damgalı uç nokta) |
 
 Proje kuralı gereği bunlar kullanılmadı.
+
+**22 Aralık 2026:** ElevenLabs, sistemi kullanacak kişinin kendi aboneliğini bağlayabilmesi için isteğe bağlı sağlayıcı olarak eklendi. Varsayılan edge-tts'tir ve proje ekibi ElevenLabs hesabı açmadı. Kod güncel resmî belgelere göre yazıldı ve taklit yanıtlarla sınandı; **gerçek ElevenLabs hesabıyla denenmedi**. Ayrıntılar: `araclar/seslendir/README.md` → "ElevenLabs".

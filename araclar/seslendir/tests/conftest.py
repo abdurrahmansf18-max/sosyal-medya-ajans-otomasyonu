@@ -31,6 +31,8 @@ def ortam(tmp_path, monkeypatch):
     monkeypatch.setenv("AYARLAR_DOSYASI", str(ayar_dosyasi))
     monkeypatch.delenv("AZURE_SPEECH_KEY", raising=False)
     monkeypatch.delenv("AZURE_SPEECH_REGION", raising=False)
+    monkeypatch.setenv("GIZLI_DOSYASI", str(tmp_path / "gizli/.env"))
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
 
     def ayarla(saglayici: str) -> None:
         ayarlar = json.loads((ornekler() / "ayarlar.json").read_text(encoding="utf-8"))

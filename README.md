@@ -28,6 +28,7 @@ panel/          Yönetim ve onay paneli
 sozlesme/       Ajanlar ve araçlar arasındaki JSON şemaları ve örnek dosyalar
 docs/arastirma/ Araç raporları (ücretsiz ve ücretli seçenekler)
 veri/           Çalıştırma kayıtları (depoya girmez)
+gizli/          Panelden bağlanan hesapların anahtarları (depoya girmez)
 ```
 
 ## Ekip
@@ -47,7 +48,7 @@ veri/           Çalıştırma kayıtları (depoya girmez)
 
 ## Kurallar
 
-- Ücretli araç, servis veya API kullanılmaz.
+- Ücretli araç, servis veya API kullanılmaz. İstisna: sistemi kullanan kişi kendi ElevenLabs veya Higgsfield hesabını isteğe bağlı olarak bağlayabilir; bağlamazsa her şey ücretsiz seçeneklerle çalışır.
 - Her şey Docker içinde çalışır; bilgisayara doğrudan paket kurulmaz.
 - Depoya gizli bilgi (anahtar, token, parola, `.env`) ve kişisel veri girmez. Anahtar adları yalnızca `.env.example` içindedir.
 - Ajanlar ve araçlar arasındaki bütün veri `sozlesme/` içindeki şemalara uyar.
@@ -81,6 +82,7 @@ Kurulum betiği sırasıyla şunları kendisi yapar:
 > - **Ekran kartsız bilgisayar için:** `./kur.sh --cpu` (ardından panelde `uzak` veya `sahte` mod seçilir).
 > - **Panel:** http://127.0.0.1:3000 · **n8n:** http://127.0.0.1:5678
 > - **Instagram yayını (isteğe bağlı):** `.env` içinde `INSTAGRAM_USER_ID` ve `INSTAGRAM_ACCESS_TOKEN` doldurulur (`araclar/instagram-yayinla/README.md`).
+> - **Kendi hesabınız (isteğe bağlı):** ElevenLabs sesi veya Higgsfield videosu için panelde **Ayarlar → Hesap Bağlantıları**. Higgsfield API'si web aboneliğinden ayrı bakiye ister. Hesap yoksa veya hata verirse ücretsiz ses ve yerel model kullanılır.
 
 <details>
 <summary>Elle adım adım kurulum (gelişmiş)</summary>

@@ -4,7 +4,7 @@ import json
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import ayarlar, isler, sema
+from . import ayarlar, elevenlabs, isler, sema
 from .hatalar import GECERSIZ_ISTEK_HTTP
 
 SURUM = "1.0.0"
@@ -19,6 +19,16 @@ def _hata(http_kodu: int, kod: str, mesaj: str) -> JSONResponse:
 @app.get("/saglik")
 def saglik() -> dict:
     return {"durum": "ok", "arac": "seslendir", "surum": SURUM, "mod": ayarlar.saglik_modu()}
+
+
+@app.get("/baglanti")
+def baglanti() -> dict:
+    return elevenlabs.baglanti()
+
+
+@app.post("/baglanti/test")
+async def baglanti_testi() -> dict:
+    return await elevenlabs.baglanti_testi()
 
 
 @app.post("/isler")

@@ -27,7 +27,7 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q 'jsons
 - **Yol kuralı:** `veri/` ile başlayan yollar (ör. `calistirma_klasoru`, `onay_listesi_dosyasi`, istatistikteki `cikti_dosyasi`) çalışma dizinine (`/app`) görelidir. Diğer bütün dosya yolları (ör. `cikti_dosyasi`, `dosya`, `video_dosyasi`, `sahne_kodu_dosyasi`, `ses_dosyasi`) ilgili çalıştırma klasörüne görelidir (ör. `sahneler/sahne-1.mp4`).
 - Zamanlar ISO 8601 biçimindedir (UTC, ör. `2026-12-04T07:00:00Z`). Süreler saniye cinsindendir.
 - Alan adları Türkçe ve ASCII'dir (ör. `seslendirme_metni`). Metin içerikleri Türkçedir; görsel ve video modelleri için istemler İngilizcedir (`istem_en`).
-- Gizli bilgiler hiçbir JSON'da bulunmaz; yalnızca `.env` içindedir.
+- Gizli bilgiler hiçbir JSON'da bulunmaz; yalnızca `.env` içindedir. Panelden bağlanan hesapların anahtarları `gizli/.env` dosyasındadır (`gizli/README.md`).
 - JSON dosyaları atomik yazılır: önce aynı klasörde geçici dosyaya yazılır, sonra yeniden adlandırılır. Böylece panel yarım yazılmış dosya okumaz.
 - **İstisna, `ayarlar.json`:** Tek dosya olarak bağlandığı için yeniden adlandırma ile yazılamaz. Tek yazıcısı paneldir; yeni içerik şemaya göre doğrulandıktan sonra dosyanın üzerine tek seferde yazılır.
 - **Birden çok yazıcısı olan dosya, `veri/onay-listesi.json`:** Orkestratör, panel ve `instagram-yayinla` yazar. Yazmadan önce `veri/onay-listesi.kilit` klasörü oluşturularak kilit alınır (klasör oluşturma atomiktir; varsa kısa aralıklarla yeniden denenir, 30 sn'den eski kilit bayat sayılıp kaldırılır). Kilit alınınca dosya **yeniden okunur**, yalnızca ilgili kaydın kendi alanları değiştirilir, atomik yazılır ve kilit klasörü silinir.
@@ -121,6 +121,15 @@ Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. 
 | kurgu | `kurgu-istegi` | `son-video` | `cikti_dosyasi` uzantısı `.json` ile değiştirilerek (ör. `son-video.json`) |
 | instagram-yayinla | `instagram-yayinla-istegi` | `yayin-sonucu` | `<calistirma_klasoru>/yayin.json` (videonun çalıştırma klasörü) |
 | istatistik-al | `istatistik-al-istegi` | `istatistik` | istekte `cikti_dosyasi` varsa oraya |
+
+**İsteğe bağlı hesaplar:** `seslendir` (ElevenLabs) ve `wan-uret` (Higgsfield) kullanıcının kendi ücretli hesabıyla da çalışabilir. Bu iki araçta iki uç nokta daha vardır; anahtar hiçbir istekte veya yanıtta taşınmaz, servis onu `gizli/.env` ya da ortam değişkeninden okur:
+
+| Uç nokta | Açıklama | Şema |
+|---|---|---|
+| `GET /baglanti` | Anahtar kayıtlı mı, nereden okunuyor, son dört karakteri | `baglanti` |
+| `POST /baglanti/test` | Gövdesiz. Kayıtlı anahtarı gerçek serviste dener, üretim yapmaz. Başarısız test de HTTP 200 döner (`basarili: false`, `kod`, `mesaj`) | `baglanti-testi` |
+
+**Ücretsiz seçeneğe dönüş:** Hesap bağlı değilse veya servis hata verirse iş hata almaz; `seslendir` edge-tts'e, `wan-uret` yerel modele döner. Sonuçta gerçekte kullanılan `saglayici` / `uretici` yazılır ve nedeni `yedek` alanında (`istenen`, `kod`, `mesaj`) bulunur; n8n bu mesajı canlı akışa ekler. Yerel model de çalışamazsa iş yerel modelin hatasıyla biter.
 
 **Uzun işler:** Her iş hemen `is_id` döner; sonuç `GET /isler/{is_id}` ile sorgulanır (ör. wan-uret yaklaşık 25 dk sürebilir). Hata durumunda `durum: hata` ve `hata.kod` / `hata.mesaj` döner.
 
@@ -235,7 +244,7 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 - **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır. Yeni bir ad gerekiyorsa yalnızca kendi aracının başlık yorumunun altına eklenir (paralel PR'larda çakışmayı önler).
 - **Bileşene özel ayarlar:** `ayarlar.json` şeması yalnızca ortak seçimleri tutar. Bileşene özel, gizli olmayan ayarlar (ör. Hugging Face Space adı, uzak görsel sağlayıcısının seçimi) bileşenin kendi `compose.yml` dosyasında ortam değişkeni olarak verilir. `ayarlar` şemasının değişmesi gerekirse issue üzerinden ekip liderine sorulur.
 - **Kullanıcı kimliği:** Bütün konteynerler ana bilgisayardaki kullanıcıyla aynı UID/GID ile çalışır (`user: "${UID:-1000}:${GID:-1000}"`), böylece `veri/` altındaki dosyaları hem araçlar hem panel yazabilir. `UID` ve `GID` kökteki `.env` dosyasında tanımlanır (`id -u`, `id -g` değerleri); bash bu değişkenleri dışa aktarmadığı için `.env` gereklidir. `veri/` klasörü kurulumda (README) kullanıcı tarafından oluşturulur.
-- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur.
+- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki (`wan-uret` için ayrıca yerel modele dönebilen `higgsfield` modundaki) `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur.
 
 ## Ortak HTTP hata kuralları
 
@@ -247,11 +256,11 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 
 Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlarda (`wan-uret`, `gorsel-uret`) **mod ne olursa olsun** aynı anda tek iş çalışır; diğerleri `bekliyor` durumunda sıra bekler.
 
-**`/saglik` → `mod` değeri:** `wan-uret` ve `gorsel-uret` etkin modu yazar (`yerel`, `uzak`, `sahte`). Diğer araçlar sahte moddaysa `sahte`, değilse `yok` yazar.
+**`/saglik` → `mod` değeri:** `wan-uret` ve `gorsel-uret` etkin modu yazar (`yerel`, `uzak`, `sahte`; `wan-uret` ayrıca `higgsfield`). Diğer araçlar sahte moddaysa `sahte`, değilse `yok` yazar.
 
 ## Ayarlar
 
-`ayarlar.json` (şema: `ayarlar`), servis adreslerinin ve model seçimlerinin **tek yeridir**: wan-uret ve gorsel-uret için yerel / uzak / sahte, seslendirme sağlayıcısı, yayın modu. Kalıcı kullanımda hoca kendi modelini bağlamak isterse yalnızca bu dosya ve ilgili `.env` değerleri değişir.
+`ayarlar.json` (şema: `ayarlar`), servis adreslerinin ve model seçimlerinin **tek yeridir**: wan-uret ve gorsel-uret için yerel / uzak / sahte (wan-uret için ayrıca higgsfield), seslendirme sağlayıcısı, yayın modu. Kalıcı kullanımda hoca kendi modelini bağlamak isterse yalnızca bu dosya ve ilgili `.env` değerleri değişir.
 
 ## Örnek dosyalar hakkında
 
