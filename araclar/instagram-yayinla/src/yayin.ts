@@ -1,9 +1,10 @@
 import { readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { type Mod, modOku } from "./ayarlar.js";
+import { denemeOku, denemeYaz } from "./deneme.js";
 import { atomikJsonYaz, klasorIcindeYol, veriYolu } from "./dosya.js";
 import { AracHatasi } from "./hatalar.js";
-import { InstagramIstemcisi, type ReelsParametreleri } from "./instagram.js";
+import { type Gonderi, InstagramIstemcisi, type ReelsParametreleri, type VideoKaynagi, type YayinDefteri } from "./instagram.js";
 import { type KilitAyari, type OnayKaydi, YAYINLANABILIR, kaydiGuncelle, onayListesiOku } from "./onay.js";
 import type { Dogrulayici } from "./sema.js";
 import type { TunelAcici } from "./tunel.js";
@@ -117,7 +118,7 @@ export async function yayinla(istek: YayinIstegi, o: Ortam, ilerleme: (oran: num
     ilerleme(0.2);
 
     // 4) Yayın.
-    let medya: { medya_id: string; permalink?: string };
+    let medya: Gonderi;
     if (mod === "sahte") {
       // Sahte mod: Instagram'a ve internete istek yok, video yüklenmez, tünel açılmaz; gönderilecek parametreler kayda yazılır.
       o.kayit({ parametreler, yukleme_yontemi: o.yuklemeYontemi }, "sahte mod: Instagram'a gönderilecek parametreler");
@@ -135,27 +136,47 @@ export async function yayinla(istek: YayinIstegi, o: Ortam, ilerleme: (oran: num
         durumSuresiMs: o.durumSuresiMs,
         kayit: o.kayit,
       });
-      if (o.yuklemeYontemi === "dogrudan") {
+      // Çift paylaşım koruması: önceki yayın isteği varsa sonucu bilinmeden yeni gönderi açılmaz.
+      const onceki = await denemeOku(klasor, o.dogrulayici);
+      const defter: YayinDefteri = {
+        ...(onceki ? { onceki: { konteyner: onceki.konteyner_id, zaman: new Date(onceki.zaman) } } : {}),
+        dahaOnceDenendi: Boolean(onceki) || kayit.durum === "yayin_hatasi",
+        enErken: new Date(Date.parse(kayit.olusturma_zamani) - 24 * 3600_000), // bilgisayar saati kaymış olabilir
+        istendi: (konteyner_id) =>
+          denemeYaz(klasor, { video_id: istek.video_id, konteyner_id, asama: "yayin_istendi", zaman: utcSimdi(o.simdi()) }),
+        yayinlandi: async (konteyner_id, medya_id) => {
+          yayinlananMedya = medya_id;
+          // Yazılamazsa yayın yine başarılıdır; sonraki deneme gönderiyi hesaptan bulur.
+          await denemeYaz(klasor, { video_id: istek.video_id, konteyner_id, asama: "yayinlandi", medya_id, zaman: utcSimdi(o.simdi()) }).catch(
+            (e) => o.kayit({ medya_id, kod: e?.kod }, "yayin-denemesi.json güncellenemedi"),
+          );
+        },
+      };
+      const gonder = (kaynak: VideoKaynagi) => {
+        ilerleme(0.3);
+        return istemci.reelsYayinla(o.kullaniciId, parametreler, kaynak, ilerleme, defter);
+      };
+      if (onceki?.asama === "yayinlandi" && onceki.medya_id) {
+        o.kayit({ medya_id: onceki.medya_id }, "video önceki denemede yayınlanmış; yalnızca sonuç kaydediliyor");
+        medya = { ...(await istemci.gonderiBilgisi(onceki.medya_id)), zaman: onceki.zaman };
+      } else if (o.yuklemeYontemi === "dogrudan") {
         // Video baytları rupload.facebook.com'a doğrudan yüklenir; herkese açık adres ve tünel gerekmez.
         o.kayit({ parametreler }, "Instagram'a gönderilen parametreler (video: doğrudan yükleme)");
-        ilerleme(0.3);
-        medya = await istemci.reelsYayinla(o.kullaniciId, parametreler, { tur: "dosya", videoYolu }, ilerleme);
-        yayinlananMedya = medya.medya_id;
+        medya = await gonder({ tur: "dosya", videoYolu });
       } else {
         const tunel = await o.tunel.ac(videoYolu);
         try {
           o.kayit({ parametreler }, "Instagram'a gönderilen parametreler (video_url: tünel adresi)");
-          ilerleme(0.3);
-          medya = await istemci.reelsYayinla(o.kullaniciId, parametreler, { tur: "url", videoUrl: tunel.videoUrl }, ilerleme);
-          yayinlananMedya = medya.medya_id;
+          medya = await gonder({ tur: "url", videoUrl: tunel.videoUrl });
         } finally {
           await tunel.kapat(); // başarılı veya hatalı: video artık tünelden sunulmaz
         }
       }
+      yayinlananMedya = medya.medya_id;
     }
 
     // 5) Sonucun kaydı: yayin.json, sonra onay kaydı (kilitle).
-    const zaman = utcSimdi(o.simdi());
+    const zaman = medya.zaman ?? utcSimdi(o.simdi());
     const sonuc: YayinSonucu = { video_id: istek.video_id, medya_id: medya.medya_id, yayin_zamani: zaman, yayin_modu: mod };
     if (medya.permalink) sonuc.permalink = medya.permalink;
     const semaHatasi = o.dogrulayici.dogrula("yayin-sonucu", sonuc);

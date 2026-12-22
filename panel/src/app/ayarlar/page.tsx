@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
@@ -191,6 +192,8 @@ export default function Ayarlar() {
           </div>
         </form>
       )}
+
+      <YayinTakvimi />
     </div>
   );
 }

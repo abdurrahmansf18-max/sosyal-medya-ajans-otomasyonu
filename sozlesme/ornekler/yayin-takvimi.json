@@ -1,0 +1,22 @@
+{
+  "etkin": true,
+  "gunler": {
+    "pazartesi": [
+      "18:30"
+    ],
+    "sali": [],
+    "carsamba": [
+      "12:00",
+      "18:30"
+    ],
+    "persembe": [],
+    "cuma": [
+      "18:30"
+    ],
+    "cumartesi": [],
+    "pazar": [
+      "20:00"
+    ]
+  },
+  "guncelleme_zamani": "2026-12-04T07:00:00Z"
+}

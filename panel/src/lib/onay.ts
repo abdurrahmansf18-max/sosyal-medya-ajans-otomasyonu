@@ -5,6 +5,7 @@ import { dogrula } from "./sema";
 import type { OnayKaydi } from "./tipler";
 import { ONAY_LISTESI, yapilandirma } from "./yapilandirma";
 import { yayinBaslat } from "./yayin";
+import { takvimOku, yayinPlani } from "./yayin-takvimi";
 
 export interface OnayListesi {
   videolar: OnayKaydi[];
@@ -85,10 +86,13 @@ export async function kararVer(istek: KararIstegi, simdi = new Date(), kilit?: K
 export type KararYayinSonucu = OnayKaydi & {
   yayin_calistirmasi?: { calistirma_id: string; calistirma_klasoru: string };
   yayin_hatasi?: string;
+  /** Paylaşım takvimi açık: video hemen değil, sırası gelince paylaşılır. */
+  takvimde?: { zaman?: string };
 };
 
 /**
- * Kararı kaydeder; onay verilmişse yayını otomatik başlatır.
+ * Kararı kaydeder; onay verilmişse yayını otomatik başlatır. Paylaşım takvimi açıksa yayın
+ * başlatılmaz: video takvim sırasına girer.
  * Çalıştırıcıya ulaşılamazsa onay korunur, hata `yayin_hatasi` olarak döner.
  */
 export async function kararVerVeYayinla(
@@ -99,6 +103,11 @@ export async function kararVerVeYayinla(
   const kayit = await kararVer(istek, simdi, kilit);
   if (istek.karar !== "onaylandi") return kayit;
   try {
+    if ((await takvimOku()).etkin) {
+      const plan = await yayinPlani().catch(() => null); // zaman yalnızca bilgi içindir
+      const zaman = plan?.sira.find((v) => v.video_id === kayit.video_id)?.zaman;
+      return { ...kayit, takvimde: zaman ? { zaman } : {} };
+    }
     const yayin_calistirmasi = await yayinBaslat(kayit.video_id);
     return { ...kayit, yayin_calistirmasi };
   } catch (e: any) {

@@ -11,6 +11,7 @@ export interface OnayKaydi {
   aciklama_metni: string;
   etiketler: string[];
   durum: "bekliyor" | "onaylandi" | "reddedildi" | "yayinlandi" | "yayin_hatasi";
+  olusturma_zamani: string;
   yayin?: { medya_id: string; permalink?: string; zaman: string };
   hata?: { kod: string; mesaj: string };
   [alan: string]: unknown;

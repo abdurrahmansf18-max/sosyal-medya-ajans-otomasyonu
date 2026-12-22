@@ -51,7 +51,7 @@ AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up -d instagram-yayin
 4. **Yayın** (gerçek modda, aşağıda) veya sahte sonuç.
 5. **Sonucun kaydı:** `<calistirma_klasoru>/yayin.json` (`yayin-sonucu`) atomik yazılır; onay kaydı **kilit kuralıyla** `durum: yayinlandi` + `yayin` (`medya_id`, `permalink`, `zaman`) olur, varsa `hata` kaldırılır.
 
-Onay kontrolünden **sonra** bir hata olursa kayıt `durum: yayin_hatasi` + `hata` (`kod`, `mesaj`) olur ve `yayin.json` yazılmaz (yazılmışsa geri alınır). Panel bu kaydı yeniden deneyebilir.
+Onay kontrolünden **sonra** bir hata olursa kayıt `durum: yayin_hatasi` + `hata` (`kod`, `mesaj`) olur ve `yayin.json` yazılmaz (yazılmışsa geri alınır). Bu kaydı çalıştırıcı kendiliğinden (sözleşme → "Yayın takvimi") veya kullanıcı panelden yeniden dener.
 
 **Kilit kuralı (sözleşme → "Ortak kurallar"):** `veri/onay-listesi.kilit` klasörü oluşturularak kilit alınır (varsa 100 ms aralıkla en fazla 60 sn beklenir; 30 sn'den eski kilit bayat sayılıp kaldırılır), dosya kilit altında **yeniden okunur**, yalnızca ilgili kaydın `durum` / `yayin` / `hata` alanları değişir, dosya atomik yazılır ve kilit klasörü silinir. Diğer kayıtlar ve kaydın diğer alanları (açıklama, etiketler, karar) değişmez.
 
@@ -90,9 +90,21 @@ Videonun Instagram'a ulaşma yolu `INSTAGRAM_YUKLEME_YONTEMI` ile seçilir:
    2. `POST /{INSTAGRAM_USER_ID}/media_publish` — `creation_id` → medya kimliği
    3. `GET /{medya_id}?fields=permalink` (alınamazsa yayın yine başarılıdır; `permalink` şemada isteğe bağlıdır)
 
+### Çift paylaşım koruması
+
+Yeniden deneme aynı videoyu ikinci kez paylaşmaz. Instagram, `media_publish` isteğine hata döndüğü hâlde gönderiyi yayınlamış olabilir; bu yüzden hataya güvenilmez, hesaba bakılır:
+
+1. `media_publish`'ten hemen önce `<calistirma_klasoru>/yayin-denemesi.json` (`yayin-denemesi`) yazılır: konteyner kimliği ve `asama: yayin_istendi`. Başarılı yanıttan sonra `asama: yayinlandi` ve `medya_id` olur.
+2. `media_publish` hata verirse kısa bir beklemeden sonra hesabın son 50 gönderisine bakılır (`GET /{INSTAGRAM_USER_ID}/media`). Açıklaması aynı olan gönderi varsa yayın başarılı sayılır; yoksa hata döner.
+3. Yeniden denemede (önceki deneme kaydı varsa veya kayıt `yayin_hatasi` ise):
+   - `asama: yayinlandi` → Instagram'a yayın isteği gitmez, yalnızca sonuç kaydedilir.
+   - Gönderi hesapta bulunursa → yayınlanmaz, bulunan gönderi kaydedilir.
+   - Bulunamazsa önceki konteynere bakılır: `FINISHED` → aynı konteyner yayınlanır (video yeniden yüklenmez); `ERROR` / `EXPIRED` → yeni konteyner açılır; `PUBLISHED` → `YAYIN_DOGRULANAMADI`, yayınlanmaz.
+   - Hesap listesi, önceki konteyner veya deneme kaydı okunamazsa **yayınlanmaz**.
+
 Erişim anahtarı URL'ye veya gövdeye değil `Authorization` başlığına konur (`graph.facebook.com`'da `Bearer …`, `rupload.facebook.com`'da `OAuth …`); yanıtlarda, iş sonuçlarında ve kayıtlarda (log) görünmez. `cloudflared` alt sürecine aracın ortam değişkenleri (anahtar dahil) verilmez.
 
-Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınamadı) iş `YAYIN_KAYDEDILEMEDI` ile biter, mesajda `medya_id` yazar ve kayıt **`yayin_hatasi` yapılmaz** (yeniden deneme çift gönderi açmasın).
+Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınamadı) iş `YAYIN_KAYDEDILEMEDI` ile biter, mesajda `medya_id` yazar ve kayıt **`yayin_hatasi` yapılmaz**. Yeniden denemede gönderi yeniden paylaşılmaz, yalnızca kayıt tamamlanır.
 
 ## Ortam değişkenleri
 
@@ -134,6 +146,8 @@ Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınama
 | `KILIT_ALINAMADI` | iş hatası | Onay listesi kilidi süresinde alınamadı (sahte modda; `yayin.json` geri alınır) | değişmez |
 | `ONAY_LISTESI_YAZILAMADI` | iş hatası | Kayıt kilit altındayken listeden silinmiş veya güncellenen liste şemaya uymuyor | değişmez |
 | `YAYIN_KAYDEDILEMEDI` | iş hatası | Gönderi Instagram'da **yayınlandı** ama kayıt yazılamadı; mesajda `medya_id` | **`yayin_hatasi` yapılmaz** |
+| `YAYIN_DOGRULANAMADI` | iş hatası | Instagram önceki denemenin konteynerini yayınlanmış gösteriyor ama gönderi hesapta bulunamadı; ikinci gönderi açılmadı. Hesabı kontrol edin | `yayin_hatasi` |
+| `DENEME_KAYDI_OKUNAMADI` | iş hatası | `yayin-denemesi.json` bozuk; önceki denemenin sonucu bilinmediği için yayınlanmadı | `yayin_hatasi` |
 | `DOSYA_YAZILAMADI` | iş hatası | `yayin.json` veya onay listesi yazılamadı (izin, disk) | `yayin_hatasi` |
 | `SONUC_GECERSIZ` | iş hatası | Sonuç `yayin-sonucu` şemasına uymadı | `yayin_hatasi` |
 | `BEKLENMEYEN_HATA` | iş hatası | Beklenmeyen hata; servis çökmez | `yayin_hatasi` |

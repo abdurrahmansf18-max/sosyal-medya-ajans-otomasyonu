@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, Baslik, basariDugme, girdi, kart, tehlikeDugme, Uyari, zaman } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
+import { gunSaat } from "@/bilesenler/YayinTakvimi";
 import { KARAR_VERENLER, type OnayKaydi } from "@/lib/tipler";
+import type { YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 
 type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
@@ -18,14 +20,17 @@ const KARAR_VEREN_ACIKLAMA: Record<string, string> = {
 type OnayYaniti = OnayKaydi & {
   yayin_calistirmasi?: { calistirma_id: string; calistirma_klasoru: string };
   yayin_hatasi?: string;
+  takvimde?: { zaman?: string };
 };
 
 function VideoKarti({
   v,
+  takvimAcik,
   bitti,
   yaziyorDegisti,
 }: {
   v: Gorunum;
+  takvimAcik: boolean;
   bitti: (tur: "basari" | "uyari", mesaj: React.ReactNode) => void;
   yaziyorDegisti: (aktif: boolean) => void;
 }) {
@@ -51,6 +56,18 @@ function VideoKarti({
       });
       if (karar === "reddedildi") {
         bitti("basari", `${v.video_id} reddedildi.`);
+      } else if (yanit.takvimde) {
+        bitti(
+          "basari",
+          <>
+            {v.video_id} onaylandı ve paylaşım sırasına alındı
+            {yanit.takvimde.zaman ? `: ${gunSaat(yanit.takvimde.zaman)}` : ""}. Hemen paylaşmak için{" "}
+            <Link className="font-semibold underline" href="/gecmis">
+              Videolar
+            </Link>{" "}
+            ekranını kullanın.
+          </>,
+        );
       } else if (yanit.yayin_calistirmasi) {
         bitti(
           "basari",
@@ -194,7 +211,9 @@ function VideoKarti({
             <Simge ad="carpi" className="h-4 w-4" />
             Reddet
           </button>
-          <span className="text-xs text-slate-400">Onaylanan video otomatik olarak yayına alınır.</span>
+          <span className="text-xs text-slate-400" data-testid="yayin-bilgisi">
+            {takvimAcik ? "Onaylanan video, paylaşım takvimindeki sırasında paylaşılır." : "Onaylanan video otomatik olarak yayına alınır."}
+          </span>
         </div>
       </div>
     </article>
@@ -206,6 +225,11 @@ export default function Onay() {
   const [hata, setHata] = useState<string | null>(null);
   const [mesaj, setMesaj] = useState<{ tur: "basari" | "uyari"; icerik: React.ReactNode } | null>(null);
   const yaziyorRef = useRef(false);
+  const [takvimAcik, setTakvimAcik] = useState(false);
+
+  useEffect(() => {
+    api<YayinTakvimiYaniti>("/api/yayin-takvimi").then((y) => setTakvimAcik(y.takvim.etkin)).catch(() => {});
+  }, []);
 
   const yukle = useCallback(async (zorla = false) => {
     if (!zorla && yaziyorRef.current) return;
@@ -235,6 +259,7 @@ export default function Onay() {
           <VideoKarti
             key={v.video_id}
             v={v}
+            takvimAcik={takvimAcik}
             yaziyorDegisti={(aktif) => {
               yaziyorRef.current = aktif;
             }}

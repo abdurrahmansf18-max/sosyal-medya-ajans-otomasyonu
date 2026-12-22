@@ -4,6 +4,7 @@ import type { AdimDurumu } from "./durum.js";
 import { AKIS_DESENI, N8nHatasi, akisAdi } from "./n8n.js";
 import type { Dogrulayici } from "./sema.js";
 import { YardimciHatasi } from "./yardimci.js";
+import type { YayinTakvimcisi } from "./yayin-takvimi.js";
 
 /** N8nHatasi kodlarının HTTP karşılığı. */
 const N8N_HTTP: Record<string, number> = {
@@ -33,7 +34,7 @@ function hataYaniti(yanit: FastifyReply, hata: unknown) {
  * - şef (`ajans akis`) → çalıştırıcı: akış başlatma ve bekleme.
  * Defter uçları `ajans` komutlarıyla aynı yardımcıyı kullanır (atomik yazma, şema, onay listesi kilidi).
  */
-export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici: Dogrulayici): void {
+export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici: Dogrulayici, takvim: YayinTakvimcisi): void {
   const y = c.yardimci;
 
   /** Gövdeyi şemayla ve gereken alanlarla denetler; uygunsa gövdeyi döner. */
@@ -129,6 +130,9 @@ export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici
   uc("/n8n/hazirla/istatistik", ["calistirma_id"], (g) => y.hazirlaIstatistik(g.calistirma_id));
   // Zamanlama akışı: aynı türden çalıştırma sürüyor veya sıradaysa yeni çalıştırma başlatılmaz (çift tetikleme yok).
   uc("/n8n/hazirla/zamanlama", ["tur"], async (g) => ({ tur: g.tur, calisan_veya_sirada: c.aktifVeyaSirada(g.tur) }));
+
+  // Yayın takvimi akışı (her dakika): vadesi gelen paylaşımı ve yeniden denemeleri başlatır.
+  app.post("/n8n/yayin-takvimi/tetikle", async () => ({ tamam: true, baslatilan: await takvim.tetikle() }));
 
   // --- şef (ajans akis) → çalıştırıcı: akış başlatma ve bekleme ---
   app.post("/n8n/akis-baslat", async (istek, yanit) => {

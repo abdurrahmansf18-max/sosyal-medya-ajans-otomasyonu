@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Yayın denemesi",
+  "description": "<calistirma_klasoru>/yayin-denemesi.json: Instagram'a gönderilen son yayın isteği (yalnızca gerçek modda). Tek yazıcısı instagram-yayinla'dır; media_publish'ten hemen önce ve sonra yazar. Yeniden denemede aynı videonun ikinci kez paylaşılmasını önler.",
+  "type": "object",
+  "properties": {
+    "video_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "konteyner_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Instagram medya konteynerinin kimliği (creation_id)"
+    },
+    "asama": {
+      "type": "string",
+      "enum": [
+        "yayin_istendi",
+        "yayinlandi"
+      ],
+      "description": "yayin_istendi: istek gönderildi, sonucu henüz bilinmiyor; yayinlandi: Instagram medya kimliğini verdi"
+    },
+    "zaman": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "medya_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "video_id",
+    "konteyner_id",
+    "asama",
+    "zaman"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "asama": {
+        "const": "yayinlandi"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "medya_id"
+    ]
+  }
+}

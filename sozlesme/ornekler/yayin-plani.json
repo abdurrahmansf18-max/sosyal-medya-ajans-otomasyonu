@@ -1,0 +1,26 @@
+{
+  "etkin": true,
+  "sonraki_saat": "2026-12-06T17:00:00Z",
+  "sira": [
+    {
+      "video_id": "v-2026-12-04-1",
+      "baslik": "Dişliler gücü nasıl artırır?",
+      "zaman": "2026-12-06T17:00:00Z"
+    }
+  ],
+  "sorunlar": [
+    {
+      "video_id": "v-2026-12-03-1",
+      "baslik": "Pi sayısı nereden gelir?",
+      "calistirma_id": "2026-12-05-2",
+      "kod": "INSTAGRAM_HATASI",
+      "mesaj": "Instagram hata döndürdü (kod 2).",
+      "zaman": "2026-12-05T15:31:10Z",
+      "deneme": 2,
+      "azami_deneme": 4,
+      "sonraki_deneme": "2026-12-05T15:51:10Z"
+    }
+  ],
+  "zamanlayici_calisiyor": true,
+  "son_tetikleme": "2026-12-05T15:40:00Z"
+}

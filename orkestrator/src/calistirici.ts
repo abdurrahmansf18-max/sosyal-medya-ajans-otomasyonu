@@ -82,6 +82,21 @@ interface Is {
   olaylar: OlayYazici;
 }
 
+/**
+ * Çalıştırma şeridi. Abonelik limiti ve tek ekran kartı nedeniyle içerik ve analiz sırayla yürür;
+ * yayın ikisini de kullanmaz, bu yüzden saatler süren bir üretimi beklemeden kendi şeridinde yürür.
+ */
+type Serit = "uretim" | "yayin";
+const seritBul = (is: Is): Serit => (is.istek.tur === "yayin" ? "yayin" : "uretim");
+
+/** Yürütülen çalıştırma; yürütme başladıktan sonra izleyici ve durdurma işlevi de atanır. */
+interface Aktif {
+  is: Is;
+  izleyici?: DurumIzleyici;
+  iptalEdildi?: boolean;
+  durdur?: () => void;
+}
+
 interface SurecSonu {
   kod?: number | null;
   sinyal?: NodeJS.Signals | null;
@@ -161,15 +176,17 @@ class DurumIzleyici {
  * - yayin: Claude'u başlatmaz; n8n "Yayın" akışını yürütür.
  * - analiz: n8n "İstatistik" akışından sonra yalnızca analiz ajanını (Claude) başlatır.
  * n8n'e ulaşılamazsa sabit iş başka yoldan yapılmaz; çalıştırma N8N_ULASILAMIYOR ile biter.
- * Çalıştırmalar sırayla yürütülür (abonelik limiti ve tek ekran kartı nedeniyle).
+ * İçerik ve analiz çalıştırmaları sırayla yürütülür (abonelik limiti ve tek ekran kartı nedeniyle);
+ * yayınlar kendi aralarında sıralıdır ve üretimi beklemez.
  */
 export class Calistirici {
   readonly calistirmalarKlasoru: string;
   readonly yardimci: Yardimci;
   readonly n8n: N8nKoprusu;
   private readonly kuyruk: Is[] = [];
-  /** Yürütülen çalıştırma; yürütme başladıktan sonra durdurma işlevi de atanır. */
-  private aktif?: { is: Is; izleyici?: DurumIzleyici; iptalEdildi?: boolean; durdur?: () => void };
+  private readonly aktifler = new Map<Serit, Aktif>();
+  /** Klasörü o an açılan yayınlar; aynı video için eş zamanlı iki istek iki çalıştırma açmasın. */
+  private readonly acilanYayinlar = new Set<string>();
 
   constructor(
     private readonly y: Yapilandirma,
@@ -186,14 +203,22 @@ export class Calistirici {
 
   /** Bir çalıştırmanın olay kaydına yazar (n8n bildirimleri dahil; yürüyen çalıştırmanın yazıcısı kullanılır). */
   async olayYaz(calistirmaId: string, olay: OlayGirdisi): Promise<void> {
-    const aktif = this.aktif?.is;
-    const yazici = aktif?.id === calistirmaId ? aktif.olaylar : new OlayYazici(join(this.klasor(calistirmaId), "olaylar.jsonl"));
+    const yazici = this.aktifBul(calistirmaId)?.is.olaylar ?? new OlayYazici(join(this.klasor(calistirmaId), "olaylar.jsonl"));
     await yazici.yaz(olay);
   }
 
   /** Bir adımı kimin yürüttüğünü (ör. n8n akışı) olay kaydına geçirmek için, adım yazılmadan önce çağrılır. */
   adimKaynagi(calistirmaId: string, adim: string, ajan: string, veri?: Record<string, unknown>): void {
-    if (this.aktif?.is.id === calistirmaId) this.aktif.izleyici?.kaynak(adim, ajan, veri);
+    this.aktifBul(calistirmaId)?.izleyici?.kaynak(adim, ajan, veri);
+  }
+
+  private aktifBul(id: string): Aktif | undefined {
+    return [...this.aktifler.values()].find((a) => a.is.id === id);
+  }
+
+  /** Yürüyen ve sıradaki çalıştırmalar. */
+  private bekleyenler(): Is[] {
+    return [...[...this.aktifler.values()].map((a) => a.is), ...this.kuyruk];
   }
 
   klasor(id: string): string {
@@ -201,48 +226,57 @@ export class Calistirici {
   }
 
   aktifVeyaSirada(tur: CalistirmaTuru): boolean {
-    return this.aktif?.is.istek.tur === tur || this.kuyruk.some((i) => i.istek.tur === tur);
+    return this.bekleyenler().some((i) => i.istek.tur === tur);
   }
 
   yayinAktifVeyaSirada(videoId: string): boolean {
-    return (
-      (this.aktif?.is.istek.tur === "yayin" && this.aktif.is.istek.video_id === videoId) ||
-      this.kuyruk.some((i) => i.istek.tur === "yayin" && i.istek.video_id === videoId)
-    );
+    return this.acilanYayinlar.has(videoId) || this.bekleyenler().some((i) => i.istek.tur === "yayin" && i.istek.video_id === videoId);
   }
 
   async baslat(istek: CalistirIstegi): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
     if (istek.tur === "yayin" && istek.video_id && this.yayinAktifVeyaSirada(istek.video_id)) {
       throw new CalistirmaHatasi("YAYIN_SURUYOR", `Bu video için yayın zaten sürüyor veya sırada: ${istek.video_id}`, 409);
     }
-    const { id, klasor } = await yeniCalistirma(this.calistirmalarKlasoru);
     const videoId = istek.tur === "yayin" ? istek.video_id : undefined;
+    if (videoId) this.acilanYayinlar.add(videoId);
+    try {
+      return await this.siraya(istek, videoId);
+    } finally {
+      if (videoId) this.acilanYayinlar.delete(videoId);
+    }
+  }
+
+  private async siraya(istek: CalistirIstegi, videoId?: string): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+    const { id, klasor } = await yeniCalistirma(this.calistirmalarKlasoru);
     await jsonYaz(join(klasor, "durum.json"), ilkDurum(id, istek.tur, videoId));
     const olaylar = new OlayYazici(join(klasor, "olaylar.jsonl"));
     let mesaj = `${TUR_ADLARI[istek.tur]} çalıştırması başladı (${id}).`;
     if (videoId) mesaj += ` Video: ${videoId}.`;
     if (istek.not) mesaj += ` Not: ${istek.not}`;
     await olaylar.yaz({ tur: "baslangic", mesaj, veri: istek.not ? { not: istek.not } : undefined });
-    if (this.aktif || this.kuyruk.length > 0) {
+    const is: Is = { id, klasor, istek, olaylar };
+    const serit = seritBul(is);
+    if (this.bekleyenler().some((i) => seritBul(i) === serit)) {
       await olaylar.yaz({ tur: "uyari", mesaj: "Önceki çalıştırma bitene kadar sırada bekliyor." });
     }
-    this.kuyruk.push({ id, klasor, istek, olaylar });
-    void this.sonraki();
+    this.kuyruk.push(is);
+    void this.sonraki(serit);
     return { calistirma_id: id, calistirma_klasoru: relative(this.y.ajansKlasoru, klasor) };
   }
 
-  private async sonraki(): Promise<void> {
-    if (this.aktif) return;
-    const is = this.kuyruk.shift();
-    if (!is) return;
-    this.aktif = { is };
+  private async sonraki(serit: Serit): Promise<void> {
+    if (this.aktifler.has(serit)) return;
+    const i = this.kuyruk.findIndex((k) => seritBul(k) === serit);
+    if (i < 0) return;
+    const [is] = this.kuyruk.splice(i, 1);
+    this.aktifler.set(serit, { is });
     try {
       await this.yurut(is);
     } catch (hata) {
       this.gunluk.error(`[${is.id}] çalıştırıcı hatası:`, hata);
     } finally {
-      this.aktif = undefined;
-      void this.sonraki();
+      this.aktifler.delete(serit);
+      void this.sonraki(serit);
     }
   }
 
@@ -381,7 +415,9 @@ export class Calistirici {
     const izleyici = new DurumIzleyici(durumDosyasi, is.olaylar, is.istek.tur === "icerik" ? "orkestrator" : "calistirici");
     const iptal = new AbortController();
     let sureAsildi = false;
-    this.aktif = { is, izleyici, durdur: () => iptal.abort() };
+    const aktif: Aktif = this.aktifBul(is.id) ?? { is };
+    Object.assign(aktif, { izleyici, durdur: () => iptal.abort() });
+    if (aktif.iptalEdildi) iptal.abort(); // yürütme kurulurken iptal edildi
     await izleyici.kontrol();
 
     // durum.json değişince hemen, ayrıca her saniye kontrol edilir (izleme olayı kaçarsa diye).
@@ -406,7 +442,7 @@ export class Calistirici {
       clearTimeout(sure);
     }
     if (sureAsildi) sonuc.sureAsildi = true;
-    if (this.aktif?.iptalEdildi) sonuc.iptalEdildi = true;
+    if (aktif.iptalEdildi) sonuc.iptalEdildi = true;
     await izleyici.kontrol();
     await this.sonlandir(is, izleyici, sonuc);
   }
@@ -657,10 +693,11 @@ export class Calistirici {
     const durum = await this.durumOku(id);
     if (!durum) throw new CalistirmaHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
 
-    if (this.aktif?.is.id === id) {
-      this.aktif.iptalEdildi = true;
-      this.aktif.durdur?.();
-      for (let i = 0; i < 60 && this.aktif?.is.id === id; i++) await new Promise((r) => setTimeout(r, 50));
+    const aktif = this.aktifBul(id);
+    if (aktif) {
+      aktif.iptalEdildi = true;
+      aktif.durdur?.();
+      for (let i = 0; i < 60 && this.aktifBul(id); i++) await new Promise((r) => setTimeout(r, 50));
       return (await this.durumOku(id)) ?? durum;
     }
 
@@ -687,13 +724,11 @@ export class Calistirici {
     return (await this.durumOku(id)) ?? durum;
   }
 
-  /** Kapanırken yürüyen çalıştırmayı durdurur; olay akışı kapandıktan sonra döner. */
+  /** Kapanırken yürüyen çalıştırmaları durdurur; olay akışları kapandıktan sonra döner. */
   async durdur(): Promise<void> {
     this.kuyruk.length = 0;
-    const aktif = this.aktif;
-    if (!aktif) return;
-    aktif.durdur?.();
-    for (let i = 0; i < 100 && this.aktif; i++) await new Promise((r) => setTimeout(r, 100));
+    for (const aktif of this.aktifler.values()) aktif.durdur?.();
+    for (let i = 0; i < 100 && this.aktifler.size > 0; i++) await new Promise((r) => setTimeout(r, 100));
   }
 
   async liste(): Promise<CalistirmaDurumu[]> {
