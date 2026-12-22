@@ -222,6 +222,7 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     const arg = (ad: string) => argv[argv.indexOf(ad) + 1];
     expect(arg("--permission-mode")).toBe("dontAsk");
     expect(arg("--model")).toBe("opus");
+    expect(arg("--effort")).toBe("high");
     expect(arg("--settings")).toBe(join(kok, ".claude", "settings.json"));
     expect(arg("--output-format")).toBe("stream-json");
     expect(arg("--max-turns")).toBe("90");
@@ -532,7 +533,10 @@ describe("n8n köprüsü: çalıştırma türüne göre yönlendirme", () => {
     expect(arg("--agent")).toBe("analiz");
     expect(arg("--setting-sources")).toBe("user"); // şefin talimatı (CLAUDE.md) yüklenmez
     expect(Object.keys(JSON.parse(arg("--agents")))).toEqual(["analiz"]);
-    expect(argv).not.toContain("--model"); // model ajan tanımından (sonnet)
+    expect(argv).not.toContain("--model"); // model ajan tanımından (ayarlardaki seçimle)
+    expect(JSON.parse(arg("--agents")).analiz).toMatchObject({ model: "sonnet", effort: "medium" });
+    expect(arg("--effort")).toBe("medium");
+    expect(o).toContainEqual(expect.objectContaining({ mesaj: "Ajan modelleri (Karma): analiz sonnet/medium." }));
     expect(arg("-p")).toMatch(/İstatistik dosyası: veri\/istatistik\/\d{4}-\d{2}-\d{2}\.json/);
 
     const giris = o.find((x) => x.veri?.model);

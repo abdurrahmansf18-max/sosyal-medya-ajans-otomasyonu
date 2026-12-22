@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
+import type { AjanMimarileri } from "@/lib/ajan-modelleri";
 
 const DEGER_ACIKLAMA: Record<string, string> = {
   yerel: "Bu bilgisayar (GPU)",
@@ -52,15 +54,17 @@ export default function Ayarlar() {
   const [kayitli, setKayitli] = useState<any>(null);
   const [form, setForm] = useState<any>(null);
   const [secenekler, setSecenekler] = useState<Secenekler | null>(null);
+  const [mimariler, setMimariler] = useState<AjanMimarileri | null>(null);
   const [durum, setDurum] = useState<{ tur: "basari" | "hata"; m: string } | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
   useEffect(() => {
-    api<{ ayarlar: any; secenekler: Secenekler }>("/api/ayarlar")
+    api<{ ayarlar: any; secenekler: Secenekler; ajan_mimarileri: AjanMimarileri }>("/api/ayarlar")
       .then((y) => {
         setKayitli(y.ayarlar);
         setForm(structuredClone(y.ayarlar));
         setSecenekler(y.secenekler);
+        setMimariler(y.ajan_mimarileri);
       })
       .catch((e: any) => setDurum({ tur: "hata", m: e.message }));
   }, []);
@@ -70,7 +74,7 @@ export default function Ayarlar() {
     setDurum(null);
   }
 
-  function kokDegistir(alan: string, deger: string) {
+  function kokDegistir(alan: string, deger: unknown) {
     setForm((f: any) => ({ ...f, [alan]: deger }));
     setDurum(null);
   }
@@ -130,6 +134,15 @@ export default function Ayarlar() {
               ))}
             </div>
           </section>
+
+          {mimariler && (
+            <AjanModelleri
+              deger={form.ajan_modelleri}
+              kayitli={kayitli.ajan_modelleri}
+              mimariler={mimariler}
+              degistir={(d) => kokDegistir("ajan_modelleri", d)}
+            />
+          )}
 
           {/* Gelişmiş Docker adresleri — yalnızca teknik kullanıcı açar */}
           <details className="yuzey rounded-2xl border px-5 py-3.5 text-sm">
