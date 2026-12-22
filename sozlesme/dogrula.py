@@ -22,6 +22,9 @@ ESLESME = {
     "istatistik-al-istegi.json": "istatistik-al-istegi", "istatistik.json": "istatistik", "analiz-raporu.json": "analiz-raporu",
     "calistir-istegi-icerik.json": "calistir-istegi", "calistir-istegi-yayin.json": "calistir-istegi",
     "calistir-yaniti.json": "calistir-yaniti", "onay-listesi.json": "onay-listesi",
+    "yayin-denemesi.json": "yayin-denemesi",
+    "yayin-takvimi.json": "yayin-takvimi", "yayin-takvimi-durumu.json": "yayin-takvimi-durumu",
+    "yayin-plani.json": "yayin-plani", "n8n/yayin-tetikleme-yaniti.json": "yayin-tetikleme-yaniti",
     CAL + "konu.json": "konu", CAL + "senaryo.json": "senaryo", CAL + "dogrulama-1.json": "dogrulama",
     CAL + "sahne-plani.json": "sahne-plani", CAL + "istekler/sahne-1.json": "wan-uret-istegi",
     CAL + "istekler/sahne-2.json": "threejs-render-istegi", CAL + "istekler/sahne-3.json": "gorsel-uret-istegi",
@@ -34,9 +37,7 @@ ESLESME = {
     "n8n/akis-istegi.json": "akis-istegi", "n8n/akis-baslatildi.json": "akis-baslatildi",
     "n8n/akis-bildirimi.json": "akis-bildirimi", "n8n/akis-sonucu.json": "akis-sonucu", "n8n/akis-durumu.json": "akis-durumu",
     "n8n/defter-istegi.json": "defter-istegi", "n8n/arac-isi.json": "arac-isi",
-    "sohbet/sohbet.json": "sohbet", "yayin-denemesi.json": "yayin-denemesi",
-    "yayin-takvimi.json": "yayin-takvimi", "yayin-takvimi-durumu.json": "yayin-takvimi-durumu",
-    "yayin-plani.json": "yayin-plani", "n8n/yayin-tetikleme-yaniti.json": "yayin-tetikleme-yaniti",
+    "sohbet/sohbet.json": "sohbet",
 }
 # satır başına bir belge olan örnekler
 SATIRLI = {CAL + "olaylar.jsonl": "olay", "sohbet/mesajlar.jsonl": "sohbet-mesaji"}
