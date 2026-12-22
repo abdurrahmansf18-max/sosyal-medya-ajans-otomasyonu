@@ -33,6 +33,7 @@ AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up -d seslendir
 |---|---|
 | `GET /saglik` | `{"durum":"ok","arac":"seslendir","surum":"1.0.0","mod":"yok"}`; sahte sağlayıcıda `mod: "sahte"` |
 | `POST /isler` | Gövde `seslendir-istegi`. HTTP 202 + `{"is_id":"is-…","durum":"bekliyor"}`. İş arka planda çalışır |
+| `GET /baglanti`, `POST /baglanti/test` | ElevenLabs hesabı bağlı mı / kayıtlı anahtar çalışıyor mu (üretim yapılmaz; hesaptaki sesleri ve modelleri döner). Şemalar: `baglanti`, `baglanti-testi` |
 | `GET /isler/{is_id}` | `is-durumu`: `bekliyor` → `calisiyor` → `tamamlandi` (`sonuc`: `ses-sonucu`) veya `hata` (`hata.kod`, `hata.mesaj`) |
 
 Örnek istek (`sozlesme/ornekler/calistirma/2026-12-04-1/istekler/seslendirme.json`):
@@ -51,9 +52,22 @@ Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte
 | `saglayici` | Davranış | `/saglik` → `mod` |
 |---|---|---|
 | `edge-tts` | Birincil. `emel` → `tr-TR-EmelNeural`, `ahmet` → `tr-TR-AhmetNeural`; `hiz` (ör. `+10%`) konuşma hızına uygulanır. İnternet gerekir, hesap/anahtar gerekmez | `yok` |
+| `elevenlabs` | İsteğe bağlı, ücretli: kullanıcının **kendi** hesabı. Kullanılamazsa edge-tts'e dönülür (aşağıda) | `yok` |
 | `sahte` | İnternet ve servis çağrılmaz; `sozlesme/ornekler/calistirma/2026-12-04-1/ses/anlatim.mp3` istenen konuma kopyalanır, kelimeler örnek `anlatim.json`'dan alınır; `saglayici: "sahte"` | `sahte` |
 | `azure` | Yedek. Anahtar yoksa `AZURE_ANAHTAR_YOK`. edge-tts yeterli olduğu için V1'de Azure çağrısı yazılmadı; anahtar varsa `AZURE_UYGULANMADI` (bkz. `docs/arastirma/seslendir.md`) | `yok` |
 | `cevrimdisi` | V1 kapsamı dışında: `SAGLAYICI_DESTEKLENMIYOR` | `yok` |
+
+### ElevenLabs (isteğe bağlı)
+
+Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden `emel` (kadın) ve `ahmet` (erkek) yerine kullanılacaklar seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
+
+- Uç nokta: `POST /v1/text-to-speech/{ses}/with-timestamps`. Harf zamanlarından kelime sınırları çıkarılır ve aşağıdaki eşleştirme aynen uygulanır.
+- Varsayılan model `eleven_multilingual_v2` (Türkçe). `hiz` bu modelde 0,7–1,2 aralığına sınırlanır; `eleven_v3` / `eleven_v4` hız ayarını desteklemez, gönderilmez.
+- Kodda hazır ses kimliği yoktur: ElevenLabs'in "Default voices" sesleri 31 Aralık 2026'da kalkıyor. Ücretsiz planda Voice Library sesleri API ile kullanılamaz.
+- Anahtar için gereken izinler: Text to Speech, Voices (okuma), Models (okuma); kalan karakterin görünmesi için User (okuma).
+- **Dönüş:** Anahtar, ses seçimi, kredi, bağlantı veya kelime zamanı sorununda aynı metin edge-tts ile seslendirilir. Sonuçta `saglayici: "edge-tts"` ve nedeni `yedek` alanında olur.
+
+Kaynaklar: [zaman damgalı üretim](https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps), [modeller](https://elevenlabs.io/docs/overview/models), [hatalar](https://elevenlabs.io/docs/eleven-api/resources/errors), [Default voices](https://elevenlabs.io/docs/help-center/product/voice-customization/my-voices/what-are-default-voices).
 
 ### Kelime zamanlamaları nasıl üretilir
 
@@ -70,6 +84,8 @@ Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte
 | `SOZLESME_KLASORU` | Hayır | Şemalar ve sahte mod örnekleri, varsayılan `/app/sozlesme` (salt okunur bağlanır) |
 | `SESLENDIR_PORT` | Hayır | Ana bilgisayardaki port, varsayılan `8104` |
 | `UID`, `GID` | Hayır | Konteyner kullanıcısı (kökteki `.env`), varsayılan `1000` |
+| `ELEVENLABS_API_KEY` | **Evet** | `gizli/.env` (panel yazar) veya kökteki `.env`; ikisi de doluysa panelden girilen geçerlidir |
+| `GIZLI_DOSYASI` | Hayır | Panelin yazdığı anahtar dosyası, varsayılan `/app/gizli/.env` (salt okunur bağlanır) |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | **Evet** | Yalnızca Azure yedeği için, `.env` içinde. Yanıtlarda ve kayıtlarda yazılmaz |
 
 ## Hata kodları
@@ -84,6 +100,7 @@ Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte
 | `AZURE_ANAHTAR_YOK` | iş hatası | `azure` seçili, `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` yok |
 | `AZURE_UYGULANMADI` | iş hatası | `azure` seçili ve anahtar var, ama V1'de Azure çağrısı yok |
 | `SAGLAYICI_DESTEKLENMIYOR` | iş hatası | `cevrimdisi` seçili (V1 kapsamı dışında) |
+| `ELEVENLABS_…` | `yedek.kod`, bağlantı testi | İşi durdurmaz, edge-tts'e dönülür: `ANAHTAR_YOK`, `ANAHTAR_GECERSIZ`, `IZIN_YOK`, `KREDI_YETERSIZ`, `PLAN_YETERSIZ`, `SES_SECILMEDI`, `SES_BULUNAMADI`, `MODEL_GECERSIZ`, `SINIR`, `SERVIS_HATASI`, `BAGLANTI`, `ZAMAN_ASIMI`, `YANIT_GECERSIZ`, `HATASI` |
 | `ORNEK_BULUNAMADI` | iş hatası | Sahte modda `/app/sozlesme` altındaki örnek dosyalar okunamadı |
 | `DOSYA_YAZILAMADI` | iş hatası | Çıktı dosyası yazılamadı (izin, disk) |
 | `SONUC_GECERSIZ` | iş hatası | Üretilen sonuç `ses-sonucu` şemasına uymadı (dosya yazılmaz) |

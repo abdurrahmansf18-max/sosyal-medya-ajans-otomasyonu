@@ -1,13 +1,16 @@
 """Bir seslendirme isteğini sağlayıcıya göre çalıştırır ve sonucu dosyalara yazar."""
 import json
+import logging
 import os
 from pathlib import Path
 
 import edge_tts
 from mutagen.mp3 import MP3, HeaderNotFoundError
 
-from . import ayarlar, dosyalar, kelimeler, sema
+from . import ayarlar, dosyalar, elevenlabs, kelimeler, sema
 from .hatalar import AracHatasi
+
+log = logging.getLogger("seslendir")
 
 SESLER = {"emel": "tr-TR-EmelNeural", "ahmet": "tr-TR-AhmetNeural"}
 
@@ -55,6 +58,33 @@ async def _edge_tts(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict]]:
     return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
 
 
+async def _elevenlabs(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict]]:
+    ses_verisi, sinirlar = await elevenlabs.seslendir(istek["metin"], istek["ses"], istek.get("hiz", "+0%"))
+    eslesen = kelimeler.eslestir(istek["metin"], sinirlar)
+    dosyalar.atomik_yaz(mp3_yolu, ses_verisi)
+    sure = mp3_suresi(mp3_yolu)
+    return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
+
+
+async def _elevenlabs_veya_ucretsiz(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict], dict | None]:
+    """ElevenLabs kullanılamazsa iş durmaz: ücretsiz edge-tts ile üretilir, neden sonuca yazılır."""
+    try:
+        return *await _elevenlabs(istek, mp3_yolu), None
+    except AracHatasi as e:
+        if e.kod == "DOSYA_YAZILAMADI":  # disk sorunu; başka sağlayıcı çözmez
+            raise
+        neden = e
+    log.warning("ElevenLabs kullanılamadı (%s); edge-tts ile devam ediliyor", neden.kod)
+    try:
+        sure, kelime_listesi = await _edge_tts(istek, mp3_yolu)
+    except AracHatasi as e:
+        raise AracHatasi(e.kod, f"ElevenLabs kullanılamadı ({neden.mesaj}) ve ücretsiz sese dönülemedi: {e.mesaj}") from e
+    return sure, kelime_listesi, {
+        "istenen": "elevenlabs", "kod": neden.kod,
+        "mesaj": f"ElevenLabs yerine ücretsiz ses kullanıldı: {neden.mesaj}",
+    }
+
+
 def _sahte(mp3_yolu: Path) -> tuple[float, list[dict]]:
     ornek = sema.sozlesme_klasoru() / ORNEK_SES
     try:
@@ -82,8 +112,12 @@ async def seslendir(istek: dict) -> dict:
     klasor = dosyalar.calistirma_klasoru(istek["calistirma_klasoru"])
     mp3_yolu = dosyalar.cikti_yolu(klasor, istek["cikti_dosyasi"])
 
+    yedek = None
     if saglayici == "edge-tts":
         sure, kelime_listesi = await _edge_tts(istek, mp3_yolu)
+    elif saglayici == "elevenlabs":
+        sure, kelime_listesi, yedek = await _elevenlabs_veya_ucretsiz(istek, mp3_yolu)
+        saglayici = "edge-tts" if yedek else saglayici  # sonuca sesi gerçekten üreten yazılır
     elif saglayici == "sahte":
         sure, kelime_listesi = _sahte(mp3_yolu)
     elif saglayici == "azure":
@@ -97,6 +131,8 @@ async def seslendir(istek: dict) -> dict:
         "kelimeler": kelime_listesi,
         "saglayici": saglayici,
     }
+    if yedek:
+        sonuc["yedek"] = yedek
     hatalar = sema.dogrula("ses-sonucu", sonuc)
     if hatalar:  # kendi çıktımız şemaya uymuyorsa yazmayız
         raise AracHatasi("SONUC_GECERSIZ", "Sonuç ses-sonucu şemasına uymuyor: " + "; ".join(hatalar))

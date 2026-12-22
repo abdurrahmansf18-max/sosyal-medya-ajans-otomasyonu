@@ -11,6 +11,8 @@ export function yapilandirma() {
     ayarlarDosyasi: process.env.AYARLAR_DOSYASI || "/app/ayarlar.json",
     /** Şemalar için salt okunur sözleşme klasörü */
     sozlesmeKlasoru: process.env.SOZLESME_KLASORU || "/app/sozlesme",
+    /** Panelden girilen hesap anahtarları (gizli/README.md); veri/ dışında, orkestratöre bağlanmaz */
+    gizliDosyasi: process.env.GIZLI_DOSYASI || "/app/gizli/.env",
     /** Çalıştırıcıya istek zaman aşımı (ms) */
     calistiriciZamanAsimiMs: Number(process.env.CALISTIRICI_ZAMAN_ASIMI_MS || 2500),
   };

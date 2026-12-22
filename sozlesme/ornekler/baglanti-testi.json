@@ -1,0 +1,20 @@
+{
+  "saglayici": "elevenlabs",
+  "basarili": true,
+  "mesaj": "Bağlantı çalışıyor. Bu dönemde kalan: 74.200 karakter.",
+  "kalan_karakter": 74200,
+  "sesler": [
+    {
+      "id": "OrnekSesKimligi00001",
+      "ad": "Örnek kadın sesi",
+      "cinsiyet": "kadin",
+      "turkce": true
+    }
+  ],
+  "modeller": [
+    {
+      "id": "eleven_multilingual_v2",
+      "ad": "Eleven Multilingual v2"
+    }
+  ]
+}

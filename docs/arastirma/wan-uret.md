@@ -161,7 +161,11 @@ Varsayılan eğitim yolu resmî Apache-2.0 modellerdir.
 | [Higgsfield fiyat listesi](https://higgsfield.ai/pricing.md) | 2 Aralık 2026 ABD aylık Starter 19 USD/270 kredi; Plus 59 USD/1.200 kredi (yıllık ödemede 45 USD/ay). Web sınırsız/ücretsiz hakları API/MCP/CLI'ye taşınmaz. Bölge/vergi değişebilir. | Hesap açılmadı, çağrı/entegrasyon yazılmadı. Web fiyatı API fiyatı gibi sunulmaz. |
 | [fal Wan 2.2 5B](https://fal.ai/models/fal-ai/wan/v2.2-5b/text-to-video) | 2 Aralık okuması: 720p/24fps/en çok 5 sn; 4 Ocak 2027 kaldırma bildirimi. O okumada dolar fiyatı doğrulanamadı. | Tarihsel kayıt; aşağıdaki 3 Aralık karşılaştırması farklı A14B endpointlerini kapsar. |
 
-Bu servis ücretli sağlayıcı kodu içermez. Gelecekte başka bir sağlayıcı eklenirse
+**22 Aralık 2026:** Higgsfield, sistemi kullanacak kişinin kendi API hesabını bağlayabilmesi için isteğe
+bağlı mod olarak eklendi; varsayılan yerel modeldir ve proje ekibi hesap açmadı. Yukarıdaki web
+abonelikleri API'yi kapsamaz; API ayrı USD bakiyesi ister. Kod güncel resmî belgelere göre yazıldı ve
+taklit yanıtlarla sınandı; **gerçek Higgsfield hesabıyla denenmedi**. Ayrıntılar:
+[servis belgesi](../../araclar/wan-uret/README.md). Gelecekte başka bir sağlayıcı eklenirse
 ortak istek/sonuç şemaları korunmalı, API imzası resmî kaynaktan doğrulanmalıdır.
 
 ## Kimlikli gerçek test ve executor onarımı
