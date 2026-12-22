@@ -36,7 +36,7 @@ EXPOSE 8000
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
 
 FROM base AS test
-COPY requirements-test.txt /opt/wan-uret/
+COPY requirements.txt requirements-gpu.txt requirements-test.txt /opt/wan-uret/
 RUN pip install --no-cache-dir -r /opt/wan-uret/requirements-test.txt
 COPY app /opt/wan-uret/app
 COPY tests /opt/wan-uret/tests
