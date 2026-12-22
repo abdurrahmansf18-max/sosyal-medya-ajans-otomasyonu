@@ -14,7 +14,8 @@ MODELLER = {
     "Wan2.2-TI2V-5B": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
 }
 
-LTX_VARSAYILAN_SIGMALAR = [1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0]
+# diffusers DISTILLED_SIGMA_VALUES ile aynı: 8 değer = 8 adım. Sondaki 0'ı zamanlayıcı kendisi ekler.
+LTX_VARSAYILAN_SIGMALAR = [1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875]
 
 
 def kare_sayisi(sure):
@@ -61,6 +62,10 @@ def _uret_ltx25(istek, model, yol, gorsel, gecici, ilerle, torch, export_to_vide
         "torch_dtype": torch.bfloat16,
         "low_cpu_mem_usage": True,
         "local_files_only": True,
+        # İstem zenginleştirme kullanılmaz: bu iki isteğe bağlı parça ne indirilir (model_hazirla.py)
+        # ne de belleğe yüklenir. None verilmezse model_index.json'daki kayıt yüzünden yükleme durur.
+        "processor": None,
+        "prompt_enhancer": None,
     }
     if quant_modu == "4bit":
         load_kwargs["quantization_config"] = PipelineQuantizationConfig(
@@ -83,7 +88,7 @@ def _uret_ltx25(istek, model, yol, gorsel, gecici, ilerle, torch, export_to_vide
     pipe = sonuc = frames = generator = params = None
     metrics = {"model": model, "quant": quant_modu}
     t0 = time.monotonic()
-    steps = max(1, len(sigmas) - 1)
+    steps = len(sigmas)
     try:
         torch.cuda.reset_peak_memory_stats()
         cls = LTX2ImageToVideoPipeline if gorsel is not None else LTX2Pipeline
@@ -106,10 +111,16 @@ def _uret_ltx25(istek, model, yol, gorsel, gecici, ilerle, torch, export_to_vide
             "height": 1280,
             "num_frames": kare_sayisi_ltx(istek["sure"]),
             "frame_rate": 24.0,
-            "num_inference_steps": steps,
+            # Damıtılmış model: adım sayısını sigmas belirler, bütün yönlendirmeler kapalıdır.
+            # Verilmezse diffusers tam modelin değerlerini (stg 1.0, modality 3.0) kullanır ve
+            # her adımda transformer'ı iki kez fazladan çalıştırır.
             "sigmas": sigmas,
             "guidance_scale": 1.0,
+            "stg_scale": 0.0,
+            "modality_scale": 1.0,
             "audio_guidance_scale": 1.0,
+            "audio_stg_scale": 0.0,
+            "audio_modality_scale": 1.0,
             "generator": generator,
             "output_type": "np",
             "return_dict": False,

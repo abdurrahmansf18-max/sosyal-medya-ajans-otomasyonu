@@ -12,6 +12,7 @@ MODELLER = {
 DESENLER = {
     # LTX-2.5-Diffusers içinde transformer/ zaten damıtılmış (Fast, 8 adım) ağırlıktır;
     # transformer_full/* ve diffusion_decoder/* indirilmeyerek ~50 GB disk tasarrufu sağlanır.
+    # processor/* ve prompt_enhancer/* da indirilmez; yerel.py bunları None vererek yükler.
     "LTX-2.5-Fast": [
         "model_index.json",
         "scheduler/*",

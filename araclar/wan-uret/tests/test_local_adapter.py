@@ -162,7 +162,8 @@ def ltx_sdk(monkeypatch):
             if state.get("oom"):
                 raise OOM()
             state["generation"] = kw
-            for n in range(kw["num_inference_steps"]):
+            # Gerçek pipeline'da sigmas verilince adım sayısı sigmas uzunluğudur.
+            for n in range(len(kw["sigmas"])):
                 kw["callback_on_step_end"](self, n, None, {})
             return ([[0]], [[0]])
     class LtxI2VPipe(LtxPipe): pass
@@ -185,7 +186,7 @@ def ltx_sdk(monkeypatch):
     monkeypatch.setitem(sys.modules, "diffusers.quantizers", SimpleNamespace(
         PipelineQuantizationConfig=QuantCfg))
     monkeypatch.setitem(sys.modules, "diffusers.pipelines.ltx2.utils", SimpleNamespace(
-        DISTILLED_SIGMA_VALUES=[1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0]))
+        DISTILLED_SIGMA_VALUES=[1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875]))
     monkeypatch.setitem(sys.modules, "diffusers.utils", SimpleNamespace(export_to_video=export))
     import huggingface_hub
     monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
@@ -204,6 +205,9 @@ def test_ltx25_fast_t2v_i2v_ve_niceleme(istek, tmp_path, ltx_sdk, monkeypatch, i
     assert kaynak.is_file() and uretici == "LTX-2.5-Fast"
     assert ltx_sdk["repo"] == "Lightricks/LTX-2.5-Diffusers"
     assert ltx_sdk["loads"][0][0] == ("LtxI2VPipe" if image else "LtxPipe")
+    # İndirilmeyen isteğe bağlı parçalar yüklenmeye çalışılmaz.
+    yukleme = ltx_sdk["loads"][0][1]
+    assert yukleme["processor"] is None and yukleme["prompt_enhancer"] is None
     if quant == "none":
         assert "quantization_config" not in ltx_sdk["loads"][0][1]
     else:
@@ -212,11 +216,21 @@ def test_ltx25_fast_t2v_i2v_ve_niceleme(istek, tmp_path, ltx_sdk, monkeypatch, i
     assert ltx_sdk["offload"] and ltx_sdk["tiling"] and ltx_sdk["cache_clears"] >= 1
     gen = ltx_sdk["generation"]
     assert (gen["width"], gen["height"], gen["num_frames"], gen["frame_rate"]) == (704, 1280, 121, 24.0)
-    assert (gen["num_inference_steps"], gen["guidance_scale"], gen["audio_guidance_scale"]) == (8, 1.0, 1.0)
+    assert len(gen["sigmas"]) == 8 and gen["sigmas"][-1] > 0 and "num_inference_steps" not in gen
+    # Damıtılmış modelde CFG, STG ve modality yönlendirmeleri (görüntü ve ses) kapalıdır.
+    assert (gen["guidance_scale"], gen["stg_scale"], gen["modality_scale"]) == (1.0, 0.0, 1.0)
+    assert (gen["audio_guidance_scale"], gen["audio_stg_scale"], gen["audio_modality_scale"]) == (1.0, 0.0, 1.0)
     assert ("image" in gen) is image
     if image:
         assert gen["image"].size == (704, 1280)
     assert ilerleme[-1] == 0.85 and all(0 <= a <= b <= 1 for a, b in zip(ilerleme, ilerleme[1:]))
+
+def test_ltx25_yedek_sigmalar_diffusers_ile_ayni(istek, tmp_path, ltx_sdk, monkeypatch):
+    monkeypatch.setitem(sys.modules, "diffusers.pipelines.ltx2.utils", SimpleNamespace())
+    ilerleme = []
+    yerel.uret(istek, {"yerel_model": "LTX-2.5-Fast"}, None, tmp_path, ilerleme.append)
+    assert ltx_sdk["generation"]["sigmas"] == [1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875]
+    assert ilerleme == sorted(ilerleme)
 
 def test_ltx25_oom_ve_gecersiz_quant(istek, tmp_path, ltx_sdk, monkeypatch):
     monkeypatch.setenv("LTX_QUANT", "bozuk")
