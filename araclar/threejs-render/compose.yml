@@ -9,7 +9,7 @@ services:
     environment:
       AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
       RENDER_BACKEND: ${RENDER_BACKEND:-auto}
-      RENDER_TIMEOUT_MS: ${RENDER_TIMEOUT_MS:-180000}
+      RENDER_TIMEOUT_MS: ${RENDER_TIMEOUT_MS:-225000}
     volumes:
       - ../../veri:/app/veri
       - ../../ayarlar.json:/app/ayarlar.json:ro

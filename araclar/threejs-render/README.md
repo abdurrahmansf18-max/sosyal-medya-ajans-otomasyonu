@@ -169,12 +169,12 @@ tam sayı kare sayısı gerekir. `kareSayisi(sure,fps)` validasyon, render döng
 ilerleme ve çıktı doğrulamasının ortak hesabıdır: çarpımın en yakın tam sayıya
 uzaklığı en çok `8 * Number.EPSILON * max(1, abs(sure*fps))` ise temsil hatası
 kabul edilir. Böylece 4,1×30=123, 4,2×30=126 ve 0,1×30=3 kabul edilir;
-4,11×30 veya 4,100000001×30 reddedilir. En az 1, en çok 1200 kare (şemanın
-20 sn/60 FPS üst sınırı) korunur. Ortak şemaya uyan fakat bu kaynak sınırını aşan istek
+4,11×30 veya 4,100000001×30 reddedilir. En az 1, en çok 1500 kare (şemanın
+25 sn/60 FPS üst sınırı) korunur. Ortak şemaya uyan fakat bu kaynak sınırını aşan istek
 202'den sonra açık iş hatası alır. Bekleyen kuyruk 32; bellek iş geçmişi en çok
 512 kayıt çevresinde tutulur. Yeniden başlatmada iş geçmişi kaybolur.
 
-Varsayılan render alt süreci toplam sınırı 180 sn (RENDER_TIMEOUT_MS, 1–600 sn).
+Varsayılan render alt süreci toplam sınırı 225 sn (RENDER_TIMEOUT_MS, 1–600 sn).
 Tarayıcı hazırlığı 15 sn, sahne başlatma/kare başına 5 sn, encoder kapanışı 20 sn;
 ffprobe 20 sn. Compose varsayılanında **CPU sınırı yoktur**; düşük çekirdekli
 makinede sabit 8 CPU talep edilmez. İsteğe bağlı sınır ayrı kullanıcı/test Compose
