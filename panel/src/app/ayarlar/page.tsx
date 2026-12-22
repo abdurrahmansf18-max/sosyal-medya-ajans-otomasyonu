@@ -13,16 +13,12 @@ const DEGER_ACIKLAMA: Record<string, string> = {
   yerel: "Bu bilgisayar (GPU)",
   uzak: "Bulut yedeği",
   higgsfield: "Kendi API hesabınız (Hesap Bağlantıları)",
-  "wan_uret.sahte": "Test modu",
-  "gorsel_uret.sahte": "Test modu",
   "LTX-2.5-Fast": "LTX-2.5 22B Hızlı (RTX 3090 / 24 GB önerilen)",
   "FastWan2.2-TI2V-5B": "FastWan 5B Hızlı (8 GB GPU)",
   "Wan2.2-TI2V-5B": "Wan 5B Tam model",
   "edge-tts": "Ücretsiz Türkçe ses",
   elevenlabs: "Kendi hesabınız (Hesap Bağlantıları)",
   azure: "Azure yedeği",
-  cevrimdisi: "V1 dışı",
-  "seslendir.sahte": "Test modu",
   emel: "Kadın sesi",
   ahmet: "Erkek sesi",
   "video_turu.otomatik": "Ajan seçer (günde 2 insanlı gerçek + 1 animasyon)",
@@ -134,6 +130,11 @@ export default function Ayarlar() {
                     secenekler={secenekler[s].map((d) => ({ deger: d, aciklama: DEGER_ACIKLAMA[`${bolum}.${d}`] ?? DEGER_ACIKLAMA[d] }))}
                     vurgulu={form[bolum]?.[alan] !== kayitli[bolum]?.[alan]}
                   />
+                  {!secenekler[s].includes(form[bolum]?.[alan]) && (
+                    <span className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
+                      Gerçek üretim yapılmıyor. Bir seçenek seçip kaydedin.
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

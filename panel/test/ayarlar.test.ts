@@ -10,18 +10,18 @@ beforeEach(() => {
 });
 
 describe("Ayarlar", () => {
-  it("test ayar dosyasındaki değerleri okur; seçenekler şemadan gelir", async () => {
+  it("test ayar dosyasındaki değerleri okur; seçenekler şemadan gelir, test değerleri sunulmaz", async () => {
     const a = await ayarlariOku();
     expect(a.servisler.orkestrator).toBe("http://sahte-calistirici:8000");
     expect(a.instagram.yayin_modu).toBe("sahte");
     expect(ayarSecenekleri()).toEqual({
-      wan_uret_mod: ["yerel", "uzak", "higgsfield", "sahte"],
+      wan_uret_mod: ["yerel", "uzak", "higgsfield"],
       wan_uret_yerel_model: ["LTX-2.5-Fast", "FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"],
-      gorsel_uret_mod: ["yerel", "uzak", "sahte"],
-      seslendir_saglayici: ["edge-tts", "elevenlabs", "azure", "cevrimdisi", "sahte"],
+      gorsel_uret_mod: ["yerel", "uzak"],
+      seslendir_saglayici: ["edge-tts", "elevenlabs", "azure"],
       seslendir_varsayilan_ses: ["emel", "ahmet"],
       video_turu: ["otomatik", "gercek", "animasyon"],
-      instagram_yayin_modu: ["gercek", "sahte"],
+      instagram_yayin_modu: ["gercek"],
       servisler: ["orkestrator", "threejs_render", "wan_uret", "gorsel_uret", "seslendir", "kurgu", "instagram_yayinla", "istatistik_al"],
     });
   });
@@ -40,6 +40,16 @@ describe("Ayarlar", () => {
     beklenen.seslendir.saglayici = "azure";
     beklenen.video_turu = "gercek";
     expect(sonra).toEqual(beklenen);
+  });
+
+  it("ekranda sunulmayan kayıtlı değer (sahte) geçerli kalır: başka bir ayar değişince korunur", async () => {
+    const a = await ayarlariOku();
+    a.wan_uret.mod = "sahte";
+    a.gorsel_uret.mod = "sahte";
+    a.seslendir.saglayici = "sahte";
+    await ayarlariKaydet(a);
+    await ayarlariKaydet({ ...(await ayarlariOku()), video_turu: "animasyon" });
+    expect(JSON.parse(readFileSync(o.ayarYolu, "utf8"))).toEqual({ ...a, video_turu: "animasyon" });
   });
 
   it("şemaya uymayan değer kaydedilmez (geçersiz servis adresi, izinsiz seçenek, eksik alan); dosya değişmez", async () => {
