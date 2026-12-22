@@ -12,6 +12,7 @@ export interface Secenek {
 /**
  * Projeye uygun açılır seçim listesi (tarayıcının yerel listesi yerine). Klavye: ↑/↓, Enter, Esc.
  * Aynı değer gizli bir yerel <select name=...> ile de tutulur (form adı, erişilebilirlik ve otomatik testler).
+ * Değer seçeneklerde yoksa "Seçim yapın" görünür; kullanıcı seçene kadar değer değişmez.
  */
 export function Secici({
   name,
@@ -69,6 +70,7 @@ export function Secici({
   return (
     <div ref={kok} className="relative">
       <select name={name} value={deger} onChange={(e) => degistir(e.target.value)} className="sr-only" tabIndex={-1} aria-hidden>
+        {!secili && <option value={deger}>Seçim yapın</option>}
         {secenekler.map((s) => (
           <option key={s.deger} value={s.deger}>
             {s.etiket ?? s.deger}
@@ -87,7 +89,9 @@ export function Secici({
           vurgulu ? "border-amber ring-2 ring-amber/30" : acik ? "border-lacivert ring-2 ring-lacivert/20" : "border-slate-300"
         }`}
       >
-        <span className="truncate font-medium text-slate-800">{secili?.etiket ?? deger}</span>
+        <span className={`truncate font-medium ${secili ? "text-slate-800" : "text-slate-500"}`}>
+          {secili ? (secili.etiket ?? secili.deger) : "Seçim yapın"}
+        </span>
         <svg viewBox="0 0 20 20" className={`h-4 w-4 shrink-0 text-slate-400 transition ${acik ? "rotate-180" : ""}`} aria-hidden>
           <path d="M5 7l5 6 5-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

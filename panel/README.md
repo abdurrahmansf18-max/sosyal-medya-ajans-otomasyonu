@@ -38,6 +38,8 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 
 Örnek onay listesindeki `2026-11-27-1` … `2026-11-30-1` çalıştırmalarının klasörleri yoktur; panel çökmez, "Video bulunamadı" uyarısı gösterir.
 
+Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının desteklemediği `cevrimdisi` değerini listelemez (`src/lib/ayarlar.ts`). Araçları sahte modda denemek için değer test ayar dosyasına yazılır; dosyada kayıtlıysa panelden başka bir ayar kaydedilince korunur.
+
 ### Sahte çalıştırıcı (yalnızca test)
 
 `sahte-calistirici/sunucu.ts` — gerçek orkestratör çalıştırıcısının **yerine geçmez**. Compose'da `test` profilindedir (normal `docker compose up` ile başlamaz); servis adı `sahte-calistirici` (sözleşme: `orkestrator` olamaz), Docker ağında `http://sahte-calistirici:8000`, ana bilgisayarda `127.0.0.1:8190`.
