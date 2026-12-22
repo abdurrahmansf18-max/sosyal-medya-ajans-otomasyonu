@@ -21,9 +21,9 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 1. Çalıştırıcı `veri/calistirmalar/<calistirma_id>/` klasörünü açar. Kimlik (`YYYY-AA-GG-<sıra>`, saat dilimi `TZ`) klasörün atomik oluşturulmasıyla ayrılır; aynı anda iki başlatma aynı kimliği alamaz.
 2. `durum.json`'u oluşturur (`durum: calisiyor`, türe göre adımlar `bekliyor`) ve ilk olayı (`baslangic`; istekteki `not` mesaja eklenir) yazar.
 3. n8n'e ulaşılabildiğini denetler (`GET /healthz`, `N8N_DENEME_SAYISI` deneme). Ulaşılamazsa çalıştırma Claude başlatılmadan `N8N_ULASILAMIYOR` ile biter: Sabit işler n8n olmadan yapılmaz. Sonra türe göre yürütür:
-   - `icerik`: Yaşayan hafızayı hazırlar (eksik dosyaları `hafiza-sablonu/`'ndan oluşturur, eski biçimi taşır) ve konu geçmişini onay listesiyle eşitler, şefi başlatır: `claude -p "<çalıştırma bilgisi>" --model opus --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `CLAUDE.md`, `.claude/agents/` ve şefin `hafiza` becerisi (`.claude/skills/hafiza/`) buradan yüklenir. Şef sabit işleri `ajans akis` ile n8n'e verir.
+   - `icerik`: Yaşayan hafızayı hazırlar (eksik dosyaları `hafiza-sablonu/`'ndan oluşturur, eski biçimi taşır) ve konu geçmişini onay listesiyle eşitler, şefi başlatır: `claude -p "<çalıştırma bilgisi>" --model <şefin modeli> --effort <şefin effort'u> --agents <alt ajan tanımları> --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `CLAUDE.md`, `.claude/agents/` ve şefin `hafiza` becerisi (`.claude/skills/hafiza/`) buradan yüklenir. Şef sabit işleri `ajans akis` ile n8n'e verir.
    - `yayin`: **Claude'u başlatmaz**; n8n "Yayın" akışını başlatır ve sonucunu bekler.
-   - `analiz`: n8n "İstatistik" akışını başlatır; uygun kayıt yoksa adım `atlandi` olur ve Claude başlatılmaz. Varsa **yalnızca analiz ajanını** başlatır: `claude -p ... --agent analiz --agents <analiz.md'den> --setting-sources user --settings ...` (şefin talimatı yüklenmez; model ajan tanımındaki Sonnet). Ajan bitince raporu (`veri/analiz/<tarih>.json`) şemayla denetler ve adımı bitirir.
+   - `analiz`: n8n "İstatistik" akışını başlatır; uygun kayıt yoksa adım `atlandi` olur ve Claude başlatılmaz. Varsa **yalnızca analiz ajanını** başlatır: `claude -p ... --agent analiz --agents <analiz.md'den> --setting-sources user --settings ...` (şefin talimatı yüklenmez; model ve effort ayarlardan). Ajan bitince raporu (`veri/analiz/<tarih>.json`) şemayla denetler ve adımı bitirir.
 4. `stream-json` çıktısını ve n8n bildirimlerini `olaylar.jsonl`'ye yazar (tek yazıcı): ajan mesajları, alt ajan çağrıları, komutlar, n8n akışları ve araç işleri (`ajan: "n8n"`, `veri.akis`, varsa `veri.is_id`), izin reddi ve kullanım limiti uyarıları. `durum.json`'daki adım değişikliklerini izleyip `adim` olayları yazar; olayın `ajan` alanı adımı kimin yürüttüğünü gösterir (`orkestrator`, `n8n`, `calistirici`).
 5. Süreç nasıl biterse bitsin son olayı yazar: Durum hâlâ `calisiyor` ise `durum: hata` (`ORKESTRATOR_DURDU` veya `SURE_ASIMI`), önce `hata` sonra `bitis` olayı. Çalıştırıcı yeniden başlarsa yarım kalmış çalıştırmalar aynı biçimde kapatılır.
 
@@ -60,6 +60,14 @@ docker compose exec orkestrator baslat icerik
 
 Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, kurgu 8105, instagram-yayinla 8106, istatistik-al 8107. Hata denemesi: `veri/sahte-hata.json` → `{"arac": "kurgu", "kalan": 2}` o aracın sonraki iki işini `SAHTE_HATA` ile bitirir (her işte yeniden okunur). `{"arac": "seslendir", "tur": "uyusmaz", "kalan": 2}` ise işi tamamlar ama sonucu gerçek mod gibi gösterir (`saglayici: edge-tts`) ve kelimeleri istekteki metinle uyuşmaz; şefin gerçek moddaki içerik denetimini sınamak içindir.
 
+## Ajan modelleri ve effort
+
+Şefin ve alt ajanların modeli ile effort'u `ayarlar.json` → `ajan_modelleri`'nden gelir (panelin Ayarlar ekranı; kurallar: `sozlesme/README.md` → "Ajan modelleri"). Her içerik/analiz çalıştırması ve her sohbet yanıtı başlarken yeniden okunur; sürmekte olanı değiştirmez.
+
+- Alt ajan tanımları `.claude/agents/*.md`'den okunur, seçilen `model` ve `effort` eklenip `--agents` ile verilir. Claude Code'da `--agents` tanımı aynı adlı proje dosyasının yerine geçer; dosyadaki `model` satırı yalnızca ayarda karşılığı olmayan ajan için geçerlidir (2.1.314'te denendi).
+- Geçerli seçim çalıştırmanın başında olay akışına yazılır: `Ajan modelleri (Karma): sef opus/high, konu sonnet/medium, ...`. `ayarlar.json` okunamaz veya şemaya uymazsa uyarı yazılır ve varsayılan kullanılır.
+- `CLAUDE_CODE_EFFORT_LEVEL` ortam değişkeni bu seçimlerin hepsini ezer; `compose.yml`'da bu yüzden tanımlı değildir.
+
 ## İzinler (kilitli mod)
 
 - Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Dış kaynak araştırması için `WebSearch` ve güvenilir bilimsel alan adlarıyla kısıtlı `WebFetch(domain:...)` yalnızca `konu` ve `dogrulama` alt ajanlarına tanımlıdır; medya/dosya indirme yasaktır. Bash'te izinli komutlar: `ajans adim|durum|akis|akis-bekle`, `python3 sozlesme/dogrula.py`, `node --check`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir. Araç servislerine doğrudan istek (`curl`) izinli değildir: Sabit işler n8n akışlarındadır.
@@ -76,7 +84,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_CODE_OAUTH_TOKEN` | — | `claude setup-token` ile alınan abonelik anahtarı (`CLAUDE_KIMLIK_MODU=abonelik`) |
 | `ANTHROPIC_API_KEY` | — | Kalıcı kullanımda API anahtarı (`CLAUDE_KIMLIK_MODU=api`) |
 | `CLAUDE_KIMLIK_MODU` | `abonelik` | `abonelik` (OAuth) veya `api` (`ANTHROPIC_API_KEY`) |
-| `CLAUDE_MODELI` | `opus` | Orkestratörün ana oturumu |
+| `CLAUDE_MODELI` | `opus` | Şefin modeli; yalnızca `ayarlar.json`'da `ajan_modelleri` yoksa kullanılır |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
 | `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |
 | `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `90`, `25`, `30` | Token tasarruflu, güvenli `--max-turns` sınırı (`0` = sınırsız) |

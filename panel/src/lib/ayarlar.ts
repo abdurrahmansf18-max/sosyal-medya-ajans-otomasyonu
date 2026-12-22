@@ -1,4 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { etkinAyar, gecerliSecim, type AjanMimarileri, type AjanSecimi } from "./ajan-modelleri";
 import { PanelHatasi } from "./hata";
 import { dogrula, sema } from "./sema";
 import { yapilandirma } from "./yapilandirma";
@@ -24,6 +26,17 @@ export function ayarSecenekleri() {
     instagram_yayin_modu: p.instagram.properties.yayin_modu.enum as string[],
     servisler: Object.keys(p.servisler.properties) as string[],
   };
+}
+
+/** Hazır ajan modeli mimarileri; orkestratör de aynı dosyayı okur. */
+export async function ajanMimarileri(): Promise<AjanMimarileri> {
+  return JSON.parse(await readFile(join(yapilandirma().sozlesmeKlasoru, "ajan-mimarileri.json"), "utf8"));
+}
+
+/** Şef dahil her ajanın geçerli modeli ve effort'u ("sef", "konu", ...). */
+export function ajanModelleri(ayarlar: any, m: AjanMimarileri): Record<string, AjanSecimi> {
+  const ayar = etkinAyar(ayarlar.ajan_modelleri, m);
+  return Object.fromEntries(Object.keys(m.mimariler[ayar.mimari]).map((a) => [a, gecerliSecim(a, ayar, m)]));
 }
 
 /**

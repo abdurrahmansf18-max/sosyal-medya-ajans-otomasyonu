@@ -272,6 +272,16 @@ Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlard
 
 `ayarlar.json` (şema: `ayarlar`), servis adreslerinin ve model seçimlerinin **tek yeridir**: wan-uret ve gorsel-uret için yerel / uzak / sahte, seslendirme sağlayıcısı, yayın modu. Kalıcı kullanımda hoca kendi modelini bağlamak isterse yalnızca bu dosya ve ilgili `.env` değerleri değişir.
 
+### Ajan modelleri
+
+`ajan_modelleri` (isteğe bağlı), şefin ve alt ajanların Claude modelini (`opus`, `sonnet`) ve effort seviyesini (`low`, `medium`, `high`, `xhigh`, `max`) belirler:
+
+- `mimari`: Hangi ajanın hangi modeli miras aldığı `ajan-mimarileri.json` → `mimariler` tablosundadır. `karma`: kritik işler (şef, senaryo, doğrulama) Opus, diğer ajanlar Sonnet. `tam_opus`: hepsi Opus.
+- `opus_effort`, `sonnet_effort`: O modelle çalışan ajanların miras aldığı effort.
+- `elle`: Yalnızca elle değiştirilen ajanlar (`sef`, `konu`, `senaryo`, ...). Yazılmayan ajan veya alan mirası izler; modeli elle değişen ajan, effort'u yeni modelinden miras alır.
+
+Alan yoksa `ajan-mimarileri.json` → `varsayilan` geçerlidir. Tabloyu hem çalıştırıcı (`orkestrator/src/ajan-modelleri.ts`) hem panel (`panel/src/lib/ajan-modelleri.ts`) okur; kritik ajan listesi yalnızca orada değişir.
+
 ## Örnek dosyalar hakkında
 
 | Dosya | Nasıl üretildi |
