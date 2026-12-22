@@ -79,7 +79,7 @@ Kurulum betiği sırasıyla şunları kendisi yapar:
 
 > **Notlar:**
 > - **8 GB ekran kartı için:** `./kur.sh --model FastWan2.2-TI2V-5B` (veya paneldeki **Ayarlar → Yerel Video Modeli** menüsünden değiştirilebilir).
-> - **Ekran kartsız bilgisayar için:** `./kur.sh --cpu` (ardından panelde `uzak` veya `sahte` mod seçilir).
+> - **Ekran kartsız bilgisayar için:** `./kur.sh --cpu` (ardından panelde **Ayarlar → Video Üretimi** ve **Görsel Üretimi** için `uzak` seçilir). Testlerde kullanılan `sahte` mod panelde yer almaz; test ayar dosyasıyla verilir (`sozlesme/README.md` → "Test ayarları").
 > - **Panel:** http://127.0.0.1:3000 · **n8n:** http://127.0.0.1:5678
 > - **Instagram yayını (isteğe bağlı):** `.env` içinde `INSTAGRAM_USER_ID` ve `INSTAGRAM_ACCESS_TOKEN` doldurulur (`araclar/instagram-yayinla/README.md`).
 > - **Kendi hesabınız (isteğe bağlı):** ElevenLabs sesi veya Higgsfield videosu için panelde **Ayarlar → Hesap Bağlantıları**. Higgsfield API'si web aboneliğinden ayrı bakiye ister. Hesap yoksa veya hata verirse ücretsiz ses ve yerel model kullanılır.
