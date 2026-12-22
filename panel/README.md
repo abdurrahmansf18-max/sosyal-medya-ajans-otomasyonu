@@ -52,14 +52,14 @@ Test verisi (`betikler/test-verisi-kur.mjs`):
 |---|---|---|
 | Özet | `/` | Kullanıcı odaklı sade özet: onay bekleyen, yayına hazır/yayında ve sistem durumu kartları; öncelikli eylem şeridi, son videolar (İzle / Yayınla) ve kapalı teknik servis durumu açılır paneli. Daraltılabilir sol menü, koyu/açık tema ve `Ctrl+K` komut paleti tüm ekranlarda geçerlidir. |
 | Canlı Akış | `/canli` | Etkileşimli 3B izometrik sistem ve ajan haritası (Orkestratör ↔ Şef ↔ 7 alt ajan ↔ n8n ↔ araçlar/Instagram). Aktif çalıştırma varsa SSE üzerinden anlık geçişleri canlı ışıklı akış çizgileriyle gösterir; boşta iken örnek akış önizlemesi ve tek tıkla yeni video başlatma sunar. |
-| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
+| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
 | Videolar (Geçmiş) | `/gecmis` | 2 sütunlu kompakt kart ızgarası, dönem (`Tüm zamanlar` / `Bugün` / `Son 7 gün`) ve durum süzgeci, arama, sayfalama (`12`/sayfa) ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
 | Analiz | `/analiz` | Paylaşılan Instagram Reels performans verileri (izlenme, erişim, etkileşim, alan karşılaştırması), analiz ajanının özeti, öne çıkan gönderiler, sonraki video önerileri ve tek tıkla canlı **Analizi Güncelle** düğmesi. Ajanların okuduğu `veri/analiz/` ve `veri/istatistik/` dosyalarıyla birebir senkronizedir. |
 | Çalıştırmalar | `/calistirmalar` | Tek satırlık sade başlatma çubuğu (İçerik / Analiz + isteğe bağlı not), üstte sabit aktif çalıştırma şeridi, tür/durum/arama süzgeci ve günlere göre katlanabilir geçmiş listesi (Bugün açık, eski günler kapalı; 7 gün sayfalı). |
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
-| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
+| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. **Paylaşım Zamanlaması** kartı: otomatik paylaşımı açma/kapama, haftanın günleri ve saatleri, sıradaki paylaşımlar (ayarlar formundan ayrı kaydedilir). |
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -79,6 +79,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 
 - **`veri/onay-listesi.json`** (şema `onay-listesi`): Karar yalnızca `bekliyor` durumundaki videoya verilir; verilmiş karar değiştirilemez (`KARAR_VERILMIS`). Sözleşmenin kilit kuralı: `veri/onay-listesi.kilit` klasörüyle kilit (varsa beklenir, 30 sn'den eskisi bayat sayılıp kaldırılır), dosya kilit altında **yeniden okunur**, yalnızca ilgili kaydın `durum` ve `karar` (`karar_veren`, `zaman` UTC ISO 8601, varsa `not`) alanları değişir, şemayla doğrulanır, **atomik** yazılır (geçici dosya + yeniden adlandırma), kilit silinir.
 - **`ayarlar.json`** (şema `ayarlar`): Tek dosya olarak bağlandığı için atomik yazılamaz; yeni içerik şemayla (biçim denetimli: servis adresi `uri`) doğrulandıktan sonra dosyanın üzerine **tek seferde** yazılır. Geçersiz içerik yazılmaz, ekranda nedeni gösterilir.
+- **`veri/yayin-takvimi.json`** (şema `yayin-takvimi`): Paylaşım gün ve saatleri; tek yazıcısı paneldir, atomik yazılır. Saatler sıralanır ve tekilleştirilir; saatsiz takvim açılamaz (`GECERSIZ_TAKVIM`). Kurallar: `sozlesme/README.md` → "Yayın takvimi".
+- **Paylaşım uyarısı:** Paylaşılamayan video ve çalışmayan zamanlayıcı her sayfanın üstünde gösterilir (30 sn'de bir yenilenir). Otomatik yeniden denenecekse zamanı, denenmeyecekse nedeni yazar; "Şimdi dene" yayını hemen başlatır. İzin verilirse masaüstü bildirimi de gönderilir (panel açıkken).
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
 - **Gizli bilgi yok:** Panel hiçbir anahtar veya token göstermez, istemez, saklamaz; `.env` kullanmaz. `.env.example`'a ekleme yapılmadı.
 
@@ -108,7 +110,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `POST /api/calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı durdurur (`POST /calistirmalar/{id}/iptal`) |
 | `POST /api/yayinla` | `{video_id}` → yalnızca `onaylandi`/`yayin_hatasi` için `POST /calistir {tur: "yayin", video_id}` |
 | `GET /api/onay-listesi` | Videolar + `video_var` |
-| `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`; `onaylandi` durumunda yayını otomatik başlatır) |
+| `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`; `onaylandi` durumunda yayını otomatik başlatır; takvim açıksa `takvimde: {zaman?}` döner) |
+| `GET`/`PUT /api/yayin-takvimi` | `{takvim, plan, plan_hatasi?}` (plan: çalıştırıcının `GET /yayin-plani` yanıtı) / takvimi `{etkin, gunler}` ile kaydeder |
 | `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler / doğrulayıp kaydet |
 | `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |

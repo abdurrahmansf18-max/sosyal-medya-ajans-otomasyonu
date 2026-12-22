@@ -55,7 +55,7 @@ export async function listeDosyadan(): Promise<CalistirmaDurumu[]> {
   return sirala(liste);
 }
 
-async function istek(yol: string, init?: RequestInit): Promise<Response> {
+export async function istek(yol: string, init?: RequestInit): Promise<Response> {
   const adres = await calistiriciAdresi();
   try {
     return await fetch(adres + yol, { ...init, signal: init?.signal ?? AbortSignal.timeout(yapilandirma().calistiriciZamanAsimiMs) });

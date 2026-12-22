@@ -46,7 +46,7 @@ export interface AkislarYaniti {
 }
 
 /** Ekrandaki sıra: ana akışlar, yardımcılar, diğerleri. */
-const SIRA = ["UretimVeKurgu", "OnayaSunma", "Yayin", "Istatistik", "Zamanlama", "AracIsi", "AkisHatasi", "SaglikKontrolu"];
+const SIRA = ["UretimVeKurgu", "OnayaSunma", "Yayin", "Istatistik", "Zamanlama", "YayinTakvimi", "AracIsi", "AkisHatasi", "SaglikKontrolu"];
 const GUNLER = ["pazar", "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi"];
 
 const iki = (n: unknown) => String(n ?? 0).padStart(2, "0");

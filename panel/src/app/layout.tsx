@@ -5,6 +5,7 @@ import "@fontsource/noto-sans/700.css";
 import "./globals.css";
 import { Gezinti } from "@/bilesenler/Gezinti";
 import { PanelSaglayici } from "@/bilesenler/TemaSaglayici";
+import { YayinUyarisi } from "@/bilesenler/YayinUyarisi";
 
 export const metadata: Metadata = {
   title: "Bilim Ajansı — Kontrol Merkezi",
@@ -16,7 +17,10 @@ export default function KokDuzen({ children }: { children: React.ReactNode }) {
     <html lang="tr" suppressHydrationWarning>
       <body className="font-sans">
         <PanelSaglayici>
-          <Gezinti>{children}</Gezinti>
+          <Gezinti>
+            <YayinUyarisi />
+            {children}
+          </Gezinti>
         </PanelSaglayici>
       </body>
     </html>
