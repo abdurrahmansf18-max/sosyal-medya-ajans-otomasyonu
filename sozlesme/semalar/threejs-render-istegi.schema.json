@@ -21,7 +21,7 @@
     "sure": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 20
+      "maximum": 25
     },
     "genislik": {
       "type": "integer",
