@@ -108,7 +108,7 @@ export function Sahne3D({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#060b18] text-white shadow-lg">
+    <div className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[var(--sahne-zemin)] text-white shadow-lg">
       {/* Üst başlık / durum çubuğu */}
       {ustBilgi && (
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/70 px-4 py-2.5 backdrop-blur-md">
@@ -127,7 +127,7 @@ export function Sahne3D({
           perspective: "1500px",
           perspectiveOrigin: "50% 45%",
           background:
-            "radial-gradient(640px 400px at 20% 25%, rgba(56,189,248,0.14), transparent 62%), radial-gradient(620px 420px at 82% 72%, rgba(20,184,166,0.15), transparent 60%), radial-gradient(480px 360px at 50% 10%, rgba(245,180,40,0.08), transparent 60%), #060b18",
+            "radial-gradient(640px 400px at 20% 25%, rgba(56,189,248,0.14), transparent 62%), radial-gradient(620px 420px at 82% 72%, rgba(20,184,166,0.15), transparent 60%), radial-gradient(480px 360px at 50% 10%, rgba(245,180,40,0.08), transparent 60%), var(--sahne-zemin)",
         }}
       >
         {/* İnce arka plan ızgara derinliği */}

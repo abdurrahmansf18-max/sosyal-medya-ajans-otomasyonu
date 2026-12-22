@@ -1,28 +1,281 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { api, Baslik, dugme, DurumRozeti, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ADIM_ADI, api, dugme, DURUMLAR, ikincilDugme, Uyari } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import type { AnalizVerisi } from "@/lib/analiz";
+import type { AkislarYaniti } from "@/lib/n8n";
+import { gununPlani, kapakSirasi, type PlanSatiri } from "@/lib/ozet";
 import type { SistemOzeti } from "@/lib/sistem";
-import { YAYINLANABILIR, type OnayKaydi } from "@/lib/tipler";
+import type { Adim, CalistirmaDurumu, OnayKaydi, VideoDurumu } from "@/lib/tipler";
+import type { UrunOzeti } from "@/lib/urun";
 
 type VideoGorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
+const KAPAK_SAYISI = 12;
+const panelKart = "flex flex-col rounded-2xl bg-yuzey p-5 text-metin sm:p-6";
+
+const DURUM_RENGI: Record<VideoDurumu, string> = {
+  bekliyor: "bg-canli text-canli-metin",
+  onaylandi: "bg-tamam text-tamam-metin",
+  yayinlandi: "bg-tamam text-tamam-metin",
+  reddedildi: "bg-sirada text-sirada-metin",
+  yayin_hatasi: "bg-ana text-ana-metin",
+};
+const ADIM_NOKTASI: Record<Adim["durum"], [string, string]> = {
+  tamamlandi: ["bg-tamam", "Hazır"],
+  calisiyor: ["bg-canli nabiz", "Sürüyor"],
+  bekliyor: ["bg-sirada", "Sırada"],
+  hata: ["bg-rose-500", "Hata"],
+  atlandi: ["bg-sirada", "Atlandı"],
+};
+const PLAN_DURUMU: Record<PlanSatiri["durum"], [string, string]> = {
+  bitti: ["bg-tamam", "Bitti"],
+  suruyor: ["bg-canli nabiz", "Üretiliyor"],
+  hata: ["bg-rose-500", "Hata"],
+  sirada: ["bg-sirada", "Sırada"],
+};
+
+/** Videonun kendi karesi; dosya yoksa veya açılamazsa başlıktan yapılmış kapak. */
+function Kapak({ v }: { v: VideoGorunum }) {
+  const [bozuk, setBozuk] = useState(false);
+  if (v.video_var && !bozuk) {
+    return (
+      <video
+        src={`/api/video/${encodeURIComponent(v.video_id)}#t=1`}
+        preload="metadata"
+        muted
+        playsInline
+        tabIndex={-1}
+        onError={() => setBozuk(true)}
+        className="pointer-events-none h-full w-full scale-[1.02] object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex h-full w-full flex-col justify-between bg-one-cikan p-[13%] text-left text-one-cikan-metin">
+      <Simge ad="video" className="h-7 w-7" />
+      <span className="line-clamp-6 break-words font-baslik text-[clamp(0.8rem,1.5vw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
+    </span>
+  );
+}
+
+function Uretim({ c, urun, baslat, mesgul }: { c: CalistirmaDurumu | null; urun: UrunOzeti | null; baslat: () => void; mesgul: boolean }) {
+  if (!c) {
+    return (
+      <section className={`${panelKart} justify-between gap-6`} data-testid="uretim">
+        <div>
+          <h2 className="font-baslik text-xl font-bold">Şu an üretim yok</h2>
+          <p className="mt-2 text-metin-ikincil">Başlattığında konu, metin, sahneler ve kurgu sırayla hazırlanır. Video, onayın olmadan paylaşılmaz.</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <button type="button" onClick={baslat} disabled={mesgul} className={`${dugme} min-h-12`}>
+            {mesgul ? "Başlatılıyor…" : "Yeni video üret"}
+          </button>
+          <Link href="/canli" className={`${ikincilDugme} min-h-12`}>
+            Son üretimi izle
+          </Link>
+        </div>
+      </section>
+    );
+  }
+  const biten = c.adimlar.filter((a) => a.durum === "tamamlandi" || a.durum === "atlandi").length;
+  const cevre = 2 * Math.PI * 94;
+  const sahne = urun?.sahneler.filter((s) => s.medya).pop()?.medya;
+  return (
+    <section className={`${panelKart} gap-4`} data-testid="uretim">
+      <span className="flex items-center gap-2.5 font-semibold text-canli-yazi">
+        <span className="nabiz h-2.5 w-2.5 rounded-full bg-canli" />
+        Şu an üretiliyor
+      </span>
+      <div className="relative mx-auto h-44 w-44">
+        <svg role="img" aria-label={`${c.adimlar.length} adımın ${biten} tanesi bitti`} viewBox="0 0 210 210" className="h-full w-full">
+          <circle cx="105" cy="105" r="94" fill="none" stroke="var(--sirada)" strokeWidth="14" />
+          <circle
+            cx="105"
+            cy="105"
+            r="94"
+            fill="none"
+            stroke="var(--canli)"
+            strokeWidth="14"
+            strokeLinecap="round"
+            strokeDasharray={`${(cevre * biten) / Math.max(1, c.adimlar.length)} ${cevre}`}
+            transform="rotate(-90 105 105)"
+          />
+        </svg>
+        <div className="absolute inset-[13%] grid place-items-center overflow-hidden rounded-full bg-[var(--halka-ic)]">
+          {sahne?.tur === "gorsel" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={sahne.url} alt="" className="h-full w-full object-cover" />
+          ) : sahne ? (
+            <video src={sahne.url} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+          ) : (
+            <b className="font-baslik text-3xl tabular-nums">
+              {biten}/{c.adimlar.length}
+            </b>
+          )}
+        </div>
+      </div>
+      <h2 className="text-center font-baslik text-xl font-bold leading-tight text-balance">{urun?.baslik ?? "Yeni video hazırlanıyor"}</h2>
+      <ul className="space-y-2.5 border-t border-cizgi pt-4 text-sm">
+        {c.adimlar.map((a) => (
+          <li key={a.ad} className="flex items-center gap-3">
+            <span className={`h-3 w-3 rounded-full ${ADIM_NOKTASI[a.durum][0]}`} />
+            {ADIM_ADI[a.ad] ?? a.ad}
+            <span className="ml-auto text-metin-ikincil">{ADIM_NOKTASI[a.durum][1]}</span>
+          </li>
+        ))}
+      </ul>
+      <Link href="/canli" className={`${ikincilDugme} mt-auto min-h-12`}>
+        Canlı izle
+      </Link>
+    </section>
+  );
+}
+
+function VideoEylemleri({ v, izle }: { v: VideoGorunum; izle: () => void }) {
+  const izleDugmesi = (sinif: string) =>
+    v.video_var && (
+      <button type="button" onClick={izle} className={`${sinif} min-h-12 px-6`}>
+        İzle
+      </button>
+    );
+  if (v.durum === "bekliyor") {
+    return (
+      <>
+        <Link href="/onay" className={`${dugme} min-h-12 px-6`}>
+          İncele ve onayla
+        </Link>
+        {izleDugmesi(ikincilDugme)}
+      </>
+    );
+  }
+  if (v.durum === "onaylandi" || v.durum === "yayin_hatasi") {
+    return (
+      <>
+        <Link href={`/gecmis?video=${encodeURIComponent(v.video_id)}`} className={`${dugme} min-h-12 px-6`}>
+          {v.durum === "onaylandi" ? "Paylaş" : "Yeniden dene"}
+        </Link>
+        {izleDugmesi(ikincilDugme)}
+      </>
+    );
+  }
+  return (
+    <>
+      {v.yayin?.permalink && (
+        <a href={v.yayin.permalink} target="_blank" rel="noreferrer" className={`${dugme} min-h-12 px-6`}>
+          Instagram&apos;da aç
+        </a>
+      )}
+      {izleDugmesi(v.yayin?.permalink ? ikincilDugme : dugme)}
+      {!v.video_var && !v.yayin?.permalink && (
+        <Link href={`/gecmis?video=${encodeURIComponent(v.video_id)}`} className={`${ikincilDugme} min-h-12 px-6`}>
+          Ayrıntıya git
+        </Link>
+      )}
+    </>
+  );
+}
+
+const KAPAK_ENI = ["w-[min(16rem,46%)]", "w-[min(10.5rem,30%)]", "w-[min(7rem,20%)]"];
+const KAPAK_SOLUKLUGU = ["", "opacity-75", "opacity-45"];
+
+function Kapaklar({ videolar, izle }: { videolar: VideoGorunum[]; izle: (v: VideoGorunum) => void }) {
+  const [seciliId, setSeciliId] = useState<string | null>(null);
+  const bulunan = videolar.findIndex((v) => v.video_id === seciliId);
+  const s = bulunan >= 0 ? bulunan : 0;
+  const v = videolar[s];
+  const git = (i: number) => setSeciliId(videolar[(i + videolar.length) % videolar.length].video_id);
+  const ok = "absolute top-1/2 z-10 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-xl bg-sirada text-sirada-metin transition hover:bg-one-cikan hover:text-one-cikan-metin";
+
+  return (
+    <section aria-label="Videolar" className="flex min-w-0 flex-col items-center gap-5 md:col-span-2 md:row-start-1 xl:col-span-1 xl:col-start-2" data-testid="kapaklar">
+      <div className="relative flex h-[24rem] w-full items-center justify-center overflow-hidden sm:h-[30rem]">
+        <svg aria-hidden viewBox="0 0 760 520" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+          <g fill="none" stroke="var(--halka-cizgi)" strokeWidth="1.5" opacity="0.7">
+            <circle cx="380" cy="260" r="250" />
+            <ellipse cx="380" cy="260" rx="370" ry="190" transform="rotate(-14 380 260)" />
+            <ellipse cx="380" cy="260" rx="440" ry="120" transform="rotate(12 380 260)" />
+          </g>
+        </svg>
+        {kapakSirasi(videolar.length, s).map(({ indeks, uzaklik }) => {
+          const k = videolar[indeks];
+          const u = Math.abs(uzaklik);
+          return (
+            <button
+              key={k.video_id}
+              type="button"
+              aria-label={k.baslik}
+              aria-current={uzaklik === 0}
+              onClick={() => (uzaklik === 0 ? k.video_var && izle(k) : git(indeks))}
+              className={`group relative -mx-1.5 aspect-[9/16] max-h-full flex-none overflow-hidden rounded-2xl bg-zemin transition-[width] duration-300 motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${KAPAK_ENI[u]} ${
+                uzaklik === 0 ? "border-4 border-ana" : ""
+              }`}
+              style={{ zIndex: 5 - u }}
+            >
+              <span className={`block h-full w-full transition-opacity group-hover:opacity-100 ${KAPAK_SOLUKLUGU[u]}`}>
+                <Kapak v={k} />
+              </span>
+            </button>
+          );
+        })}
+        {videolar.length > 1 && (
+          <>
+            <button type="button" aria-label="Önceki video" onClick={() => git(s - 1)} className={`${ok} left-0`}>
+              <Simge ad="ok" className="h-5 w-5" />
+            </button>
+            <button type="button" aria-label="Sonraki video" onClick={() => git(s + 1)} className={`${ok} right-0`}>
+              <Simge ad="sag" className="h-5 w-5" />
+            </button>
+          </>
+        )}
+      </div>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <span className={`rounded-lg px-3 py-1 text-sm font-bold ${DURUM_RENGI[v.durum]}`}>{v.durum === "bekliyor" ? "Onayını bekliyor" : DURUMLAR[v.durum][0]}</span>
+        <h1 className="max-w-2xl font-baslik text-2xl font-bold leading-tight tracking-tight text-balance sm:text-3xl" data-testid="secili-baslik">
+          {v.baslik}
+        </h1>
+        {(v.hata || v.karar?.not) && <p className="max-w-xl text-sm text-metin-ikincil">{v.hata?.mesaj ?? v.karar?.not}</p>}
+        <div className="flex flex-wrap justify-center gap-2.5">
+          <VideoEylemleri v={v} izle={() => izle(v)} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function OzetSayfasi() {
+  const router = useRouter();
   const [ozet, setOzet] = useState<SistemOzeti | null>(null);
-  const [videolar, setVideolar] = useState<VideoGorunum[]>([]);
+  const [videolar, setVideolar] = useState<VideoGorunum[] | null>(null);
+  const [calistirmalar, setCalistirmalar] = useState<CalistirmaDurumu[]>([]);
+  const [akislar, setAkislar] = useState<AkislarYaniti | null>(null);
+  const [analiz, setAnaliz] = useState<AnalizVerisi | null>(null);
+  const [urun, setUrun] = useState<UrunOzeti | null>(null);
   const [onizleme, setOnizleme] = useState<VideoGorunum | null>(null);
+  const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
 
   const yukle = useCallback(async () => {
+    // Yardımcı bilgiler (n8n, analiz) gelmezse ekranın geri kalanı etkilenmez.
+    api<AkislarYaniti>("/api/akislar").then(setAkislar).catch(() => {});
+    api<AnalizVerisi>("/api/analiz").then(setAnaliz).catch(() => {});
+    api<SistemOzeti>("/api/sistem").then(setOzet).catch(() => {});
     try {
-      const [s, v] = await Promise.all([
-        api<SistemOzeti>("/api/sistem"),
+      const [v, c] = await Promise.all([
         api<{ videolar: VideoGorunum[] }>("/api/onay-listesi"),
+        api<{ liste: CalistirmaDurumu[] }>("/api/calistirmalar"),
       ]);
-      setOzet(s);
-      setVideolar(v.videolar.slice(0, 5));
+      // Önce onay bekleyenler, sonra en yeniler.
+      const sirali = [...v.videolar].sort(
+        (a, b) => Number(b.durum === "bekliyor") - Number(a.durum === "bekliyor") || b.olusturma_zamani.localeCompare(a.olusturma_zamani),
+      );
+      setVideolar(sirali.slice(0, KAPAK_SAYISI));
+      setCalistirmalar(c.liste);
+      const calisan = c.liste.find((x) => x.durum === "calisiyor" && x.tur === "icerik");
+      setUrun(calisan ? await api<UrunOzeti>(`/api/calistirmalar/${calisan.calistirma_id}/urun`).catch(() => null) : null);
       setHata(null);
     } catch (e: any) {
       setHata(e.message);
@@ -35,174 +288,100 @@ export default function OzetSayfasi() {
     return () => clearInterval(t);
   }, [yukle]);
 
-  const gercekYayin = ozet?.ayarlar_ozeti.instagram_mod === "gercek";
-  const aktif = ozet?.sayilar.aktif_calistirma ?? 0;
-  const bekleyen = ozet?.sayilar.onay_bekleyen ?? 0;
-  const hazir = ozet?.sayilar.yayina_hazir ?? 0;
-  const yayinHatasi = ozet?.sayilar.yayin_hatasi ?? 0;
+  async function uret(not?: string) {
+    setMesgul(true);
+    try {
+      await api("/api/calistir", { method: "POST", body: JSON.stringify({ tur: "icerik", ...(not ? { not } : {}) }) });
+      router.push("/canli");
+    } catch (e: any) {
+      setHata(e.message);
+      setMesgul(false);
+    }
+  }
+
+  const aktif = calistirmalar.find((c) => c.durum === "calisiyor" && c.tur === "icerik") ?? null;
+  const oneri = analiz?.son_rapor?.konu_onerileri[0];
+  const plan = useMemo(() => gununPlani(calistirmalar, akislar?.akislar ?? []), [calistirmalar, akislar]);
 
   return (
-    <div className="space-y-6">
-      <Baslik
-        sag={
-          <>
-            <Link href="/canli" className={ikincilDugme}>
-              <Simge ad="kivilcim" className="h-4 w-4 text-amber" />
-              Canlı Akış
-            </Link>
-            <Link href="/calistirmalar" className={dugme}>
-              <Simge ad="calistir" className="h-4 w-4" />
-              Yeni Video
-            </Link>
-          </>
-        }
-      >
-        Özet
-      </Baslik>
-
+    <div className="space-y-5 text-metin">
       {hata && <Uyari tur="hata">{hata}</Uyari>}
 
-      {/* 3 sade özet kartı */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Link href="/onay" className="yuzey group flex items-center justify-between rounded-2xl border p-5 shadow-xs transition hover:border-amber/60">
-          <div>
-            <div className="text-xs font-semibold text-slate-500">Onay Bekleyen</div>
-            <div className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{ozet ? bekleyen : "—"}</div>
-          </div>
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300">
-            <Simge ad="onay" className="h-5 w-5" />
-          </span>
-        </Link>
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[18rem_minmax(0,1fr)_18rem]">
+        <Uretim c={aktif} urun={urun} baslat={() => uret()} mesgul={mesgul} />
 
-        <Link href="/gecmis" className="yuzey group flex items-center justify-between rounded-2xl border p-5 shadow-xs transition hover:border-emerald-400/60">
-          <div>
-            <div className="text-xs font-semibold text-slate-500">Yayına Hazır · Yayında</div>
-            <div className="mt-1 text-3xl font-bold tabular-nums text-slate-900">
-              {ozet ? `${hazir} · ${ozet.sayilar.yayinlandi}` : "—"}
-            </div>
-          </div>
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-            <Simge ad="yayin" className="h-5 w-5" />
-          </span>
-        </Link>
-
-        <Link href="/canli" className="yuzey group flex items-center justify-between rounded-2xl border p-5 shadow-xs transition hover:border-sky-400/60">
-          <div>
-            <div className="text-xs font-semibold text-slate-500">Sistem</div>
-            <div className="mt-1 flex items-center gap-2 text-lg font-bold text-slate-900">
-              <span className={`h-2.5 w-2.5 rounded-full ${aktif > 0 ? "animate-pulse bg-amber" : "bg-emerald-500"}`} />
-              {aktif > 0 ? "Çalışıyor" : "Hazır"}
-              <span className="font-mono text-xs font-normal text-slate-400">
-                {ozet ? `${ozet.sayilar.saglikli_servis}/${ozet.sayilar.toplam_servis}` : ""}
-              </span>
-            </div>
-          </div>
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300">
-            <Simge ad="kivilcim" className="h-5 w-5" />
-          </span>
-        </Link>
-      </div>
-
-      {/* Öncelikli eylem şeridi */}
-      {ozet && (aktif > 0 || bekleyen > 0 || hazir > 0) && (
-        <section className="yuzey flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber/40 bg-amber/[0.06] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber text-slate-950">
-              <Simge ad={aktif > 0 ? "kivilcim" : bekleyen > 0 ? "onay" : "yayin"} className="h-4 w-4" />
-            </span>
-            <p className="text-sm font-semibold text-slate-800">
-              {aktif > 0
-                ? "Şu an aktif bir üretim sürüyor."
-                : bekleyen > 0
-                  ? `${bekleyen} video onayınızı bekliyor.`
-                  : yayinHatasi > 0 && yayinHatasi === hazir
-                    ? `${yayinHatasi} videoda yayın hatası var; yeniden denenebilir.`
-                    : `${hazir} onaylı video ${gercekYayin ? "Instagram'da paylaşılmaya" : "test yayınına"} hazır.`}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            {aktif > 0 && (
-              <Link href="/canli" className={dugme}>
-                Canlı İzle
-              </Link>
-            )}
-            {bekleyen > 0 && (
-              <Link href="/onay" className={dugme}>
-                Onayla
-              </Link>
-            )}
-            {hazir > 0 && (
-              <Link href="/gecmis" className={bekleyen > 0 ? ikincilDugme : dugme}>
-                {yayinHatasi > 0 && yayinHatasi === hazir ? "Yeniden dene" : "Yayınla"}
-              </Link>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Son videolar — sade ve doğrudan eylemli */}
-      <section className={kart}>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Videolar</h2>
-          <Link href="/gecmis" className="text-xs font-semibold text-lacivert hover:underline">
-            Tümü →
-          </Link>
-        </div>
-
-        {videolar.length === 0 ? (
-          <div className="py-10 text-center text-sm text-slate-500">
-            Henüz video yok.{" "}
-            <Link href="/calistirmalar" className="font-semibold text-lacivert underline">
-              Yeni video üret
-            </Link>
-          </div>
+        {videolar && videolar.length > 0 ? (
+          <Kapaklar videolar={videolar} izle={setOnizleme} />
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {videolar.map((v) => (
-              <li key={v.video_id} className="flex flex-wrap items-center gap-3 py-3">
-                <DurumRozeti durum={v.durum} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">{v.baslik}</p>
-                  <p className="text-xs text-slate-400">{zaman(v.olusturma_zamani)}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {v.video_var && (
-                    <button type="button" onClick={() => setOnizleme(v)} className={ikincilDugme}>
-                      İzle
-                    </button>
-                  )}
-                  {v.durum === "bekliyor" && (
-                    <Link href="/onay" className={dugme}>
-                      Onayla
-                    </Link>
-                  )}
-                  {YAYINLANABILIR.includes(v.durum) && (
-                    <Link href={`/gecmis?video=${v.video_id}`} className={dugme}>
-                      {v.durum === "yayin_hatasi" ? "Yeniden dene" : "Yayınla"}
-                    </Link>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <section className="grid min-h-80 place-items-center text-center md:col-span-2 md:row-start-1 xl:col-span-1 xl:col-start-2">
+            {videolar && (
+              <div>
+                <h1 className="font-baslik text-3xl font-bold">Henüz video yok</h1>
+                <p className="mt-2 text-metin-ikincil">İlk video hazır olduğunda burada görünür.</p>
+              </div>
+            )}
+          </section>
         )}
-      </section>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          {oneri && (
+            <section className="flex flex-col gap-3 rounded-2xl bg-one-cikan p-5 text-one-cikan-metin sm:p-6" data-testid="oneri">
+              <span className="text-sm font-semibold">Analiz ajanının önerisi</span>
+              <h2 className="font-baslik text-xl font-bold leading-snug">{oneri.oneri}</h2>
+              <p className="line-clamp-4 text-sm">{oneri.gerekce}</p>
+              <button
+                type="button"
+                onClick={() => uret(oneri.oneri)}
+                disabled={mesgul || Boolean(aktif)}
+                title={aktif ? "Süren üretim bitince başlatabilirsin" : undefined}
+                className="min-h-12 rounded-xl bg-one-cikan-metin px-4 text-sm font-semibold text-one-cikan transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Bu konuyla üret
+              </button>
+            </section>
+          )}
+
+          <section className={`${panelKart} flex-1 gap-1`} data-testid="plan">
+            <h2 className="mb-1 font-baslik text-xl font-bold">Bugünün üretimleri</h2>
+            {plan.satirlar.map((p) => (
+              <div key={`${p.saat}-${p.calistirma_id ?? ""}`} className="flex min-h-14 items-center gap-3 border-b border-cizgi last-of-type:border-0">
+                <span className={`h-3 w-3 rounded-full ${PLAN_DURUMU[p.durum][0]}`} />
+                <b className="font-baslik text-xl tabular-nums">{p.saat}</b>
+                <span className="ml-auto text-sm text-metin-ikincil">
+                  {p.calistirma_id ? (
+                    <Link href={`/calistirmalar/${p.calistirma_id}`} className="hover:underline">
+                      {PLAN_DURUMU[p.durum][1]}
+                    </Link>
+                  ) : (
+                    PLAN_DURUMU[p.durum][1]
+                  )}
+                </span>
+              </div>
+            ))}
+            {plan.satirlar.length === 0 && <p className="text-metin-ikincil">Bugün üretim yapılmadı.</p>}
+            <p className="mt-auto pt-3 text-sm text-metin-soluk">
+              {!akislar ? "" : !akislar.n8n.erisilebilir ? "Otomatik saatler okunamadı: n8n'e ulaşılamıyor." : plan.zamanlamaAcik ? "Otomatik üretim açık." : "Otomatik üretim kapalı."}
+            </p>
+          </section>
+        </div>
+      </div>
 
       {/* Teknik detaylar — yalnızca isteyen açar */}
       {ozet && (
-        <details className="yuzey rounded-2xl border px-5 py-3.5 text-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-slate-600">
-            <span>Sistem durumu ({ozet.sayilar.saglikli_servis}/{ozet.sayilar.toplam_servis} servis aktif)</span>
-            <span className="text-xs text-slate-400">Aç / Kapat</span>
+        <details className="rounded-2xl bg-yuzey px-5 py-3.5 text-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 font-semibold">
+            <span className={`h-2.5 w-2.5 rounded-full ${ozet.sayilar.saglikli_servis === ozet.sayilar.toplam_servis ? "bg-tamam" : "bg-rose-500"}`} />
+            {ozet.sayilar.toplam_servis} servisin {ozet.sayilar.saglikli_servis} tanesi çalışıyor
+            <Simge ad="asagi" className="ml-auto h-4 w-4 text-metin-soluk" />
           </summary>
           <div className="mt-4 grid gap-2 sm:grid-cols-3">
             {ozet.servisler.map((s) => (
-              <div key={s.anahtar} className="yuzey-alt flex items-center justify-between rounded-xl border px-3 py-2 text-xs">
-                <span className="flex items-center gap-2 font-medium text-slate-700">
-                  <span className={`h-2 w-2 rounded-full ${s.durum === "ok" ? "bg-emerald-500" : "bg-rose-500"}`} />
+              <div key={s.anahtar} className="flex items-center justify-between rounded-xl bg-yuzey-alt px-3 py-2">
+                <span className="flex items-center gap-2 font-medium">
+                  <span className={`h-2 w-2 rounded-full ${s.durum === "ok" ? "bg-tamam" : "bg-rose-500"}`} />
                   {s.ad}
                 </span>
-                <span className="font-mono text-[11px] text-slate-400">{s.durum === "ok" ? `${s.gecikme_ms}ms` : s.hata}</span>
+                <span className="text-xs text-metin-soluk">{s.durum === "ok" ? `${s.gecikme_ms} ms` : s.hata}</span>
               </div>
             ))}
           </div>
@@ -212,24 +391,22 @@ export default function OzetSayfasi() {
       {/* Video önizleme modalı */}
       {onizleme && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={onizleme.baslik}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setOnizleme(null);
           }}
         >
-          <div className="yuzey flex w-full max-w-sm flex-col gap-3 rounded-2xl border p-4 shadow-2xl">
+          <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl bg-yuzey p-4 shadow-2xl">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="truncate text-sm font-bold text-slate-900">{onizleme.baslik}</h3>
-              <button type="button" onClick={() => setOnizleme(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+              <h3 className="truncate text-sm font-bold">{onizleme.baslik}</h3>
+              <button type="button" aria-label="Kapat" onClick={() => setOnizleme(null)} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-yuzey-uzeri">
                 <Simge ad="carpi" className="h-4 w-4" />
               </button>
             </div>
-            <video
-              controls
-              autoPlay
-              className="mx-auto aspect-[9/16] max-h-[68vh] rounded-2xl bg-black"
-              src={`/api/video/${encodeURIComponent(onizleme.video_id)}`}
-            />
+            <video controls autoPlay className="mx-auto aspect-[9/16] max-h-[68vh] rounded-2xl bg-black" src={`/api/video/${encodeURIComponent(onizleme.video_id)}`} />
           </div>
         </div>
       )}

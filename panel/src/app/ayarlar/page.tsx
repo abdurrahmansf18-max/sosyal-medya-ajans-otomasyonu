@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
+import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
 
@@ -96,6 +97,7 @@ export default function Ayarlar() {
   return (
     <div className="space-y-5">
       <Baslik>Ayarlar</Baslik>
+      <GorunumSecimi />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
 
       {form && secenekler && (

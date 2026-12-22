@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { GORUNUM_CEREZI, kokSinifi, TEMA_CEREZI, type Gorunum, type Tema } from "@/lib/gorunum";
 import { Simge, type SimgeAdi } from "./simgeler";
 
-type Tema = "light" | "dark";
-
 interface PanelBaglam {
+  gorunum: Gorunum;
+  gorunumSec: (yeni: Gorunum) => void;
   tema: Tema;
   temaDegistir: () => void;
   komutAcik: boolean;
@@ -14,7 +15,9 @@ interface PanelBaglam {
 }
 
 const Baglam = createContext<PanelBaglam>({
-  tema: "light",
+  gorunum: "gozlemevi",
+  gorunumSec: () => {},
+  tema: "dark",
   temaDegistir: () => {},
   komutAcik: false,
   komutAc: () => {},
@@ -35,40 +38,48 @@ interface KomutOgesi {
 
 const KOMUTLAR: KomutOgesi[] = [
   { id: "genel", baslik: "Özet", alt: "Onay bekleyenler, son videolar ve sistem durumu", yol: "/", simge: "panel", grup: "Gezinme" },
-  { id: "canli", baslik: "Canlı Akış", alt: "Ajanlar ve sistem içi anlık 3B canlı akış", yol: "/canli", simge: "kivilcim", grup: "Gezinme" },
+  { id: "canli", baslik: "Canlı Akış", alt: "Ajanların şu an ne yaptığı; büyütme ve baştan izleme", yol: "/canli", simge: "kivilcim", grup: "Gezinme" },
   { id: "onay", baslik: "Onay", alt: "Bekleyen videoları izle; onaylanan otomatik yayınlanır", yol: "/onay", simge: "onay", grup: "Gezinme" },
   { id: "gecmis", baslik: "Videolar", alt: "Yayınlanan, onaylı ve reddedilen videoların geçmişi", yol: "/gecmis", simge: "video", grup: "Gezinme" },
   { id: "analiz", baslik: "Analiz", alt: "Instagram performansı, öne çıkan videolar ve ajanın konu önerileri", yol: "/analiz", simge: "grafik", grup: "Gezinme" },
   { id: "calistirmalar", baslik: "Çalıştırmalar", alt: "Yeni video üretimi veya analiz başlat", yol: "/calistirmalar", simge: "calistir", grup: "Gezinme" },
   { id: "akislar", baslik: "n8n Akışları", alt: "Canlı 3B akış haritası ve n8n durumu", yol: "/akislar", simge: "akis", grup: "Gezinme" },
   { id: "sohbet", baslik: "Sohbet", alt: "Şefle konuş ve içerik yönlendirmesi ver", yol: "/sohbet", simge: "sohbet", grup: "Gezinme" },
-  { id: "ayarlar", baslik: "Ayarlar", alt: "Video türü (otomatik/gerçek/animasyon) ve üretim modelleri", yol: "/ayarlar", simge: "ayar", grup: "Gezinme" },
+  { id: "ayarlar", baslik: "Ayarlar", alt: "Görünüm, video türü ve üretim modelleri", yol: "/ayarlar", simge: "ayar", grup: "Gezinme" },
 ];
 
-export function PanelSaglayici({ children }: { children: React.ReactNode }) {
-  const [tema, setTema] = useState<Tema>("light");
+const BIR_YIL_SN = 365 * 24 * 3600;
+
+export function PanelSaglayici({
+  baslangic,
+  children,
+}: {
+  baslangic: { gorunum: Gorunum; tema: Tema };
+  children: React.ReactNode;
+}) {
+  const [secim, setSecim] = useState(baslangic);
+  const { gorunum, tema } = secim;
   const [komutAcik, setKomutAcik] = useState(false);
   const [sorgu, setSorgu] = useState("");
   const [secili, setSecili] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
-    const kayit = typeof window !== "undefined" ? window.localStorage.getItem("bilim-ajansi-tema") : null;
-    const baslangic: Tema = kayit === "dark" ? "dark" : "light";
-    setTema(baslangic);
-    document.documentElement.classList.toggle("dark", baslangic === "dark");
+    document.documentElement.className = kokSinifi(secim);
+  }, [secim]);
+
+  const degistir = useCallback((yeni: Partial<typeof baslangic>) => {
+    setSecim((onceki) => ({ ...onceki, ...yeni }));
+    for (const [ad, deger] of [
+      [GORUNUM_CEREZI, yeni.gorunum],
+      [TEMA_CEREZI, yeni.tema],
+    ]) {
+      if (deger) document.cookie = `${ad}=${deger}; path=/; max-age=${BIR_YIL_SN}; samesite=lax`;
+    }
   }, []);
 
-  const temaDegistir = useCallback(() => {
-    setTema((onceki) => {
-      const yeni: Tema = onceki === "dark" ? "light" : "dark";
-      document.documentElement.classList.toggle("dark", yeni === "dark");
-      try {
-        window.localStorage.setItem("bilim-ajansi-tema", yeni);
-      } catch {}
-      return yeni;
-    });
-  }, []);
+  const gorunumSec = useCallback((yeni: Gorunum) => degistir({ gorunum: yeni }), [degistir]);
+  const temaDegistir = useCallback(() => degistir({ tema: tema === "dark" ? "light" : "dark" }), [degistir, tema]);
 
   useEffect(() => {
     const tus = (e: KeyboardEvent) => {
@@ -98,7 +109,7 @@ export function PanelSaglayici({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Baglam.Provider value={{ tema, temaDegistir, komutAcik, komutAc: () => setKomutAcik(true) }}>
+    <Baglam.Provider value={{ gorunum, gorunumSec, tema, temaDegistir, komutAcik, komutAc: () => setKomutAcik(true) }}>
       {children}
       {komutAcik && (
         <div
@@ -165,7 +176,7 @@ export function PanelSaglayici({ children }: { children: React.ReactNode }) {
               <span>↑↓ seç · Enter aç</span>
               <button type="button" onClick={temaDegistir} className="inline-flex items-center gap-1.5 font-semibold hover:underline">
                 <Simge ad={tema === "dark" ? "gunes" : "ay"} className="h-3.5 w-3.5" />
-                {tema === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+                {tema === "dark" ? "Aydınlık moda geç" : "Koyu moda geç"}
               </button>
             </div>
           </div>

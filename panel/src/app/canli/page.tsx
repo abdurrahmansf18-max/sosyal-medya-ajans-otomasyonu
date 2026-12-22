@@ -2,347 +2,292 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ADIM_ADI, api, Baslik, dugme, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
-import { Sahne3D, type Bolge3D, type Dugum3D, type Hat3D } from "@/bilesenler/Sahne3D";
+import { Pencereler, saat } from "@/bilesenler/canli/pencereler";
+import { UrunOnizleme } from "@/bilesenler/canli/UrunOnizleme";
+import { useCanli, type CanliDurum } from "@/bilesenler/canli/useCanli";
+import { ILK_BAKIS, yakinlastir, Yorunge } from "@/bilesenler/canli/Yorunge";
+import { ADIM_ADI, api, dugme, ikincilDugme, Uyari } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
-import { kaynak } from "@/lib/kaynak";
-import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
+import { adimKaresi, DUGUM, type DugumId } from "@/lib/canli";
+import { gorunurCalistirmaDurumu, type Adim } from "@/lib/tipler";
 
-const BOLGELER: Bolge3D[] = [
-  { ad: "Kullanıcı & Orkestratör", x: 26, y: 16, w: 205, h: 524, renk: "#8b5cf6" },
-  { ad: "Ajans (Şef & Alt Ajanlar)", x: 256, y: 16, w: 356, h: 524, renk: "#f59e0b" },
-  { ad: "n8n & Medya Araçları", x: 636, y: 16, w: 378, h: 524, renk: "#14b8a6" },
-];
+const TUR_BASLIGI: Record<string, string> = { icerik: "Yeni video", yayin: "Video paylaşımı", analiz: "İzlenme analizi" };
+const BITIS_CUMLESI: Record<string, string> = {
+  onay_bekliyor: "Video hocanın onayını bekliyor",
+  onaylandi: "Video onaylandı, paylaşılmaya hazır",
+  yayinlandi: "Video Instagram'da paylaşıldı",
+  reddedildi: "Video reddedildi",
+  yayin_hatasi: "Video paylaşılırken hata oluştu",
+  tamamlandi: "Çalıştırma tamamlandı",
+  hata: "Çalıştırma hata ile bitti",
+};
+const ADIM_RENGI: Record<Adim["durum"], string> = {
+  bekliyor: "bg-sirada text-sirada-metin",
+  calisiyor: "bg-canli text-canli-metin",
+  tamamlandi: "bg-tamam text-tamam-metin",
+  hata: "bg-rose-500 text-white",
+  atlandi: "bg-sirada text-sirada-metin line-through",
+};
+const MODEL_ADI: Record<string, string> = { opus: "Opus", sonnet: "Sonnet", haiku: "Haiku" };
+const HIZLAR = [1, 2, 4];
+const kareDugme = `${ikincilDugme} h-11 w-11 !p-0`;
 
-/** Bir olayın 3B sahnedeki hedef düğüm kimliğini çıkarır. */
-function olayDugumu(o: Olay): string {
-  const k = kaynak(o);
-  if (k.tur === "sef") return "sef";
-  if (k.tur === "n8n") {
-    const akis = String(o.veri?.akis ?? "");
-    if (akis === "yayin" || akis === "istatistik") return "instagram";
-    if (akis === "onaya-sunma") return "panel";
-    if (o.adim === "seslendirme") return "seslendir";
-    if (o.adim === "kurgu") return "kurgu";
-    if (o.adim === "uretim") return "medya";
-    return "n8n";
-  }
-  if (k.tur === "alt_ajan") {
-    const a = o.ajan ?? "";
-    if (["konu", "senaryo", "dogrulama", "video-yonetmeni", "threejs", "yayin", "analiz"].includes(a)) return a;
-  }
-  if (o.adim === "yayin") return "instagram";
-  if (o.adim === "uretim") return "medya";
-  if (o.adim === "seslendirme") return "seslendir";
-  if (o.adim === "kurgu") return "kurgu";
-  return "orkestrator";
+/** Ajanların modeli ayarlardan okunur; ayar yoksa model adı gösterilmez. */
+function useAjanModelleri(): Record<string, { model: string }> {
+  const [modeller, setModeller] = useState({});
+  useEffect(() => {
+    api<{ ajan_modelleri?: Record<string, { model: string }> }>("/api/ayarlar")
+      .then((y) => setModeller(y.ajan_modelleri ?? {}))
+      .catch(() => {});
+  }, []);
+  return modeller;
 }
 
-const ORNEK_AKIS: { kimden: string; kime: string; metin: string }[] = [
-  { kimden: "panel", kime: "orkestrator", metin: "Yeni içerik çalıştırması başlatıldı" },
-  { kimden: "orkestrator", kime: "sef", metin: "Şef (Opus) hafızayı okuyup plan yapıyor" },
-  { kimden: "sef", kime: "konu", metin: "Konu ajanı tekrarsız konu seçiyor" },
-  { kimden: "sef", kime: "senaryo", metin: "Senaryo ajanı 5–20 sn Reels yazıyor" },
-  { kimden: "sef", kime: "dogrulama", metin: "Doğrulama ajanı bilimsel denetim yapıyor" },
-  { kimden: "sef", kime: "video-yonetmeni", metin: "Video yönetmeni sahne planı çıkarıyor" },
-  { kimden: "sef", kime: "threejs", metin: "Three.js ajanı 3B sahne kodunu yazıyor" },
-  { kimden: "sef", kime: "n8n", metin: "Şef sabit işleri n8n Üretim akışına veriyor" },
-  { kimden: "n8n", kime: "seslendir", metin: "Türkçe seslendirme ve altyazı zamanları" },
-  { kimden: "n8n", kime: "medya", metin: "Wan / Görsel / Three.js sahne üretimi" },
-  { kimden: "n8n", kime: "kurgu", metin: "FFmpeg ile 9:16 video ve altyazı birleştirme" },
-  { kimden: "sef", kime: "yayin", metin: "Yayın ajanı açıklama ve etiketleri hazırlıyor" },
-  { kimden: "n8n", kime: "panel", metin: "Video hocanın onayına sunuldu" },
-  { kimden: "panel", kime: "orkestrator", metin: "Hoca onayladı, yayın emri orkestratöre gitti" },
-  { kimden: "orkestrator", kime: "n8n", metin: "n8n Yayın akışı başladı (Claude çalışmaz)" },
-  { kimden: "n8n", kime: "instagram", metin: "Reels Instagram'da yayınlandı" },
-];
+/** Tam ekran: tarayıcı destekliyorsa gerçek tam ekran, desteklemiyorsa sayfayı kaplayan görünüm. */
+function useBuyuk(kok: React.RefObject<HTMLDivElement | null>) {
+  const [buyuk, setBuyuk] = useState(false);
+  const degistir = useCallback(() => {
+    if (buyuk) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setBuyuk(false);
+    } else {
+      setBuyuk(true);
+      kok.current?.requestFullscreen?.().catch(() => {});
+    }
+  }, [buyuk, kok]);
+
+  useEffect(() => {
+    if (!buyuk) return;
+    const cikis = () => {
+      if (!document.fullscreenElement) setBuyuk(false);
+    };
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBuyuk(false);
+    };
+    document.addEventListener("fullscreenchange", cikis);
+    window.addEventListener("keydown", tus);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("fullscreenchange", cikis);
+      window.removeEventListener("keydown", tus);
+      document.body.style.overflow = "";
+    };
+  }, [buyuk]);
+
+  return [buyuk, degistir] as const;
+}
+
+function DurumSatiri({ c }: { c: CanliDurum }) {
+  if (!c.calistirma) return null;
+  if (c.canli) {
+    return (
+      <span className="flex items-center gap-2.5 font-semibold text-canli-yazi" data-testid="canli-durum">
+        <span className="nabiz h-2.5 w-2.5 rounded-full bg-canli" />
+        Canlı
+      </span>
+    );
+  }
+  return (
+    <span className="font-semibold text-metin-ikincil" data-testid="canli-durum">
+      {c.ornek ? "Örnek akış" : c.calistirma.durum === "calisiyor" ? `Geri sarıldı · ${saat(c.kare?.zaman)}` : `Kayıt · ${saat(c.calistirma.baslangic, true)}`}
+    </span>
+  );
+}
+
+function ZamanCubugu({ c }: { c: CanliDurum }) {
+  const bostaCalisan = c.calisan && !c.canli;
+  return (
+    <section aria-label="Zaman çubuğu" className="flex flex-wrap items-center gap-3 rounded-2xl bg-yuzey p-3 lg:flex-nowrap">
+      <button
+        type="button"
+        onClick={c.oynat}
+        disabled={c.kareler.length < 2}
+        aria-label={c.oynuyor ? "Duraklat" : c.sonda ? "Baştan oynat" : "Oynat"}
+        title={c.oynuyor ? "Duraklat" : c.sonda ? "Baştan oynat" : "Oynat"}
+        data-testid="oynat"
+        className={`${dugme} h-12 w-12 shrink-0 !p-0`}
+      >
+        <Simge ad={c.oynuyor ? "duraklat" : "calistir"} className="h-5 w-5" />
+      </button>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex gap-1.5 overflow-x-auto">
+          {c.calistirma?.adimlar.map((a) => {
+            const simdi = c.adimlar.find((x) => x.ad === a.ad)?.durum ?? "bekliyor";
+            const kare = adimKaresi(c.kareler, a);
+            return (
+              <button
+                key={a.ad}
+                type="button"
+                disabled={kare < 0}
+                onClick={() => c.git(kare)}
+                className={`h-9 flex-1 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition enabled:hover:brightness-95 disabled:cursor-default ${ADIM_RENGI[simdi]}`}
+              >
+                {ADIM_ADI[a.ad] ?? a.ad}
+              </button>
+            );
+          })}
+        </div>
+        <input
+          type="range"
+          aria-label="Zaman"
+          min={0}
+          max={Math.max(0, c.kareler.length - 1)}
+          value={Math.max(0, c.i)}
+          disabled={c.kareler.length < 2}
+          onChange={(e) => c.git(Number(e.target.value))}
+          className="h-4 w-full cursor-pointer accent-(--ana)"
+        />
+      </div>
+
+      <div className="ml-auto flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => c.setHiz(HIZLAR[(HIZLAR.indexOf(c.hiz) + 1) % HIZLAR.length])}
+          aria-label={`Oynatma hızı ${c.hiz} kat`}
+          title="Oynatma hızı"
+          className={kareDugme}
+        >
+          {c.hiz}×
+        </button>
+        {bostaCalisan && (
+          <button type="button" onClick={() => c.izle(null)} className={`${ikincilDugme} h-11`} data-testid="canliya-don">
+            <span className="nabiz h-2.5 w-2.5 rounded-full bg-canli" />
+            Canlıya dön
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export default function CanliAkisSayfasi() {
-  const [aktifCalistirma, setAktifCalistirma] = useState<CalistirmaDurumu | null>(null);
-  const [sonCalistirma, setSonCalistirma] = useState<CalistirmaDurumu | null>(null);
-  const [canliOlaylar, setCanliOlaylar] = useState<Olay[]>([]);
-  const [aktifDugum, setAktifDugum] = useState<string | null>(null);
-  const [aktifHat, setAktifHat] = useState<{ kimden: string; kime: string } | null>(null);
-  const [canliMesaj, setCanliMesaj] = useState<string>("");
-  const [onizlemeAktif, setOnizlemeAktif] = useState(false);
-  const [secili, setSecili] = useState<string | null>(null);
-  const [baslatiliyor, setBaslatiliyor] = useState(false);
-  const [durduruluyor, setDurduruluyor] = useState(false);
-  const [hata, setHata] = useState<string | null>(null);
-  const oncekiDugumRef = useRef<string>("orkestrator");
+  const c = useCanli();
+  const kok = useRef<HTMLDivElement>(null);
+  const [buyuk, buyukDegistir] = useBuyuk(kok);
+  const [bakis, setBakis] = useState(ILK_BAKIS);
+  const [secilen, setSecilen] = useState<DugumId | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+  const modeller = useAjanModelleri();
 
-  // Her 2 saniyede bir aktif çalışan bir iş var mı kontrol et
-  const denetle = useCallback(async () => {
+  const simdiki = c.etkin ?? "sef";
+  const dugum = DUGUM[secilen ?? simdiki];
+  const model = modeller[dugum.id]?.model;
+  const sonMesaj = c.kareler.slice(0, c.i + 1).findLast((k) => k.dugum === dugum.id)?.mesaj;
+  const cumle = !c.calistirma || !c.kare
+    ? ""
+    : c.bitti
+      ? (BITIS_CUMLESI[gorunurCalistirmaDurumu(c.calistirma)] ?? "Çalıştırma tamamlandı")
+      : c.kare.hata
+        ? "Bir hata oluştu"
+        : DUGUM[simdiki].cumle;
+  const baslik = c.urun?.baslik ?? (c.ornek ? "Bir video nasıl hazırlanıyor?" : TUR_BASLIGI[c.calistirma?.tur ?? "icerik"]);
+
+  async function yap(istek: () => Promise<unknown>) {
+    setMesgul(true);
     try {
-      const { liste } = await api<{ liste: CalistirmaDurumu[] }>("/api/calistirmalar");
-      const calisan = liste.find((c) => c.durum === "calisiyor") ?? null;
-      setAktifCalistirma(calisan);
-      setSonCalistirma(liste[0] ?? null);
-      setHata(null);
+      await istek();
+      await c.denetle();
     } catch (e: any) {
-      setHata(e.message);
+      c.setHata(e.message);
+    } finally {
+      setMesgul(false);
     }
-  }, []);
-
-  useEffect(() => {
-    denetle();
-    const t = setInterval(denetle, 2000);
-    return () => clearInterval(t);
-  }, [denetle]);
-
-  const aktifId = aktifCalistirma?.calistirma_id ?? null;
-
-  // Aktif çalıştırma başladığında örnek önizlemeyi kapat
-  useEffect(() => {
-    if (aktifId) setOnizlemeAktif(false);
-  }, [aktifId]);
-
-  // Boşta iken ve önizleme kapalıyken aktif sahne vurgusunu temizle
-  useEffect(() => {
-    if (!aktifId && !onizlemeAktif) {
-      setAktifDugum(null);
-      setAktifHat(null);
-      setCanliMesaj("");
-    }
-  }, [aktifId, onizlemeAktif]);
-
-  // Gerçek aktif çalıştırma varsa SSE ile canlı dinle
-  useEffect(() => {
-    if (!aktifId) return;
-    setCanliOlaylar([]);
-    oncekiDugumRef.current = "orkestrator";
-
-    const es = new EventSource(`/api/calistirmalar/${encodeURIComponent(aktifId)}/olaylar`);
-    es.onmessage = (m) => {
-      try {
-        const o = JSON.parse(m.data) as Olay;
-        setCanliOlaylar((prev) => [...prev.slice(-14), o]);
-        const yeni = olayDugumu(o);
-        if (yeni !== oncekiDugumRef.current) {
-          setAktifHat({ kimden: oncekiDugumRef.current, kime: yeni });
-          oncekiDugumRef.current = yeni;
-        }
-        setAktifDugum(yeni);
-        setCanliMesaj(o.mesaj);
-      } catch {}
-    };
-    return () => es.close();
-  }, [aktifId]);
-
-  // Boşta iken canlı akışı 3B sahnede önizleme / demo oynatma
-  useEffect(() => {
-    if (!onizlemeAktif || aktifCalistirma) return;
-    let i = 0;
-    const uygula = () => {
-      const a = ORNEK_AKIS[i];
-      setAktifDugum(a.kime);
-      setAktifHat({ kimden: a.kimden, kime: a.kime });
-      setCanliMesaj(`${i + 1}/${ORNEK_AKIS.length} · ${a.metin}`);
-      i = (i + 1) % ORNEK_AKIS.length;
-    };
-    uygula();
-    const t = setInterval(uygula, 1600);
-    return () => clearInterval(t);
-  }, [onizlemeAktif, aktifCalistirma]);
-
-  async function yeniVideoBaslat() {
-    setBaslatiliyor(true);
-    setHata(null);
-    try {
+  }
+  const baslat = () =>
+    yap(async () => {
       await api("/api/calistir", { method: "POST", body: JSON.stringify({ tur: "icerik" }) });
-      await denetle();
-    } catch (e: any) {
-      setHata(e.message);
-    } finally {
-      setBaslatiliyor(false);
-    }
-  }
-
-  async function aktifCalistirmayiDurdur() {
-    if (!aktifCalistirma) return;
-    setDurduruluyor(true);
-    setHata(null);
-    try {
-      await api(`/api/calistirmalar/${encodeURIComponent(aktifCalistirma.calistirma_id)}/iptal`, { method: "POST" });
-      await denetle();
-    } catch (e: any) {
-      setHata(e.message);
-    } finally {
-      setDurduruluyor(false);
-    }
-  }
-
-  const dugumDurumu = (id: string): Dugum3D["durum"] => {
-    if (aktifDugum === id) return "canli";
-    return "etkin";
-  };
-
-  const dugumler: Dugum3D[] = [
-    // Sol: Kullanıcı & Orkestratör
-    { id: "panel", ad: "Panel · Hoca", alt: "Onay ve komut", x: 52, y: 120, w: 152, h: 66, renk: "#3b82f6", durum: dugumDurumu("panel") },
-    { id: "orkestrator", ad: "Orkestratör", alt: "Kuyruk · SSE · Defter", x: 52, y: 310, w: 152, h: 72, renk: "#8b5cf6", durum: dugumDurumu("orkestrator") },
-
-    // Orta: Şef ve 7 Alt Ajan
-    { id: "sef", ad: "Şef (Opus)", alt: "Karar ve koordinasyon", x: 356, y: 228, w: 156, h: 76, derinlik: 26, renk: "#f59e0b", durum: dugumDurumu("sef") },
-    { id: "konu", ad: "Konu", alt: "Sonnet", x: 278, y: 74, w: 112, h: 54, renk: "#d97706", durum: dugumDurumu("konu") },
-    { id: "senaryo", ad: "Senaryo", alt: "Sonnet", x: 404, y: 74, w: 112, h: 54, renk: "#d97706", durum: dugumDurumu("senaryo") },
-    { id: "dogrulama", ad: "Doğrulama", alt: "Opus", x: 478, y: 146, w: 116, h: 54, renk: "#ea580c", durum: dugumDurumu("dogrulama") },
-    { id: "video-yonetmeni", ad: "Video Yön.", alt: "Sonnet", x: 274, y: 344, w: 116, h: 54, renk: "#d97706", durum: dugumDurumu("video-yonetmeni") },
-    { id: "threejs", ad: "Three.js", alt: "Sonnet", x: 406, y: 344, w: 112, h: 54, renk: "#d97706", durum: dugumDurumu("threejs") },
-    { id: "yayin", ad: "Yayın Ajanı", alt: "Metin & etiket", x: 274, y: 426, w: 118, h: 54, renk: "#d97706", durum: dugumDurumu("yayin") },
-    { id: "analiz", ad: "Analiz", alt: "İstatistik yorumu", x: 410, y: 426, w: 116, h: 54, renk: "#b45309", durum: dugumDurumu("analiz") },
-
-    // Sağ: n8n & Medya / Yayın Araçları
-    { id: "n8n", ad: "n8n Akışları", alt: "Sabit işler (0 token)", x: 662, y: 228, w: 146, h: 74, derinlik: 24, renk: "#14b8a6", durum: dugumDurumu("n8n") },
-    { id: "seslendir", ad: "Seslendir", alt: "Türkçe ses", x: 842, y: 76, w: 146, h: 58, renk: "#10b981", durum: dugumDurumu("seslendir") },
-    { id: "medya", ad: "Wan · Görsel · 3B", alt: "GPU & Chromium", x: 842, y: 170, w: 146, h: 64, renk: "#e11d48", durum: dugumDurumu("medya") },
-    { id: "kurgu", ad: "Kurgu (FFmpeg)", alt: "9:16 + Altyazı", x: 842, y: 272, w: 146, h: 58, renk: "#10b981", durum: dugumDurumu("kurgu") },
-    { id: "instagram", ad: "Instagram", alt: "Reels & İstatistik", x: 842, y: 374, w: 146, h: 62, renk: "#ec4899", durum: dugumDurumu("instagram") },
-  ];
-
-  const ciftEslesir = (a: string, b: string) =>
-    aktifHat && ((aktifHat.kimden === a && aktifHat.kime === b) || (aktifHat.kimden === b && aktifHat.kime === a));
-
-  const hat = (kimden: string, kime: string, renk: string): Hat3D => ({
-    kimden,
-    kime,
-    renk,
-    durum: ciftEslesir(kimden, kime) ? "canli" : aktifCalistirma || onizlemeAktif ? "akan" : "durgun",
-  });
-
-  const hatlar: Hat3D[] = [
-    hat("panel", "orkestrator", "#3b82f6"),
-    hat("orkestrator", "sef", "#8b5cf6"),
-    hat("sef", "konu", "#f59e0b"),
-    hat("sef", "senaryo", "#f59e0b"),
-    hat("sef", "dogrulama", "#f59e0b"),
-    hat("sef", "video-yonetmeni", "#f59e0b"),
-    hat("sef", "threejs", "#f59e0b"),
-    hat("sef", "yayin", "#f59e0b"),
-    hat("orkestrator", "analiz", "#b45309"),
-    hat("sef", "n8n", "#14b8a6"),
-    hat("orkestrator", "n8n", "#14b8a6"),
-    hat("n8n", "seslendir", "#10b981"),
-    hat("n8n", "medya", "#e11d48"),
-    hat("n8n", "kurgu", "#10b981"),
-    hat("n8n", "instagram", "#ec4899"),
-    hat("n8n", "panel", "#38bdf8"),
-  ];
-
-  const canliMi = Boolean(aktifCalistirma);
+      c.izle(null);
+    });
+  const durdur = () => yap(() => api(`/api/calistirmalar/${encodeURIComponent(c.calisan!.calistirma_id)}/iptal`, { method: "POST" }));
 
   return (
-    <div className="space-y-5">
-      <Baslik
-        sag={
-          <>
-            {canliMi ? (
-              <button
-                type="button"
-                onClick={aktifCalistirmayiDurdur}
-                disabled={durduruluyor}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
-              >
-                <Simge ad="carpi" className="h-4 w-4" />
-                {durduruluyor ? "Durduruluyor…" : "Çalıştırmayı Durdur"}
+    <div
+      ref={kok}
+      data-testid="canli-kok"
+      data-buyuk={buyuk}
+      className={`flex flex-col gap-4 text-metin ${buyuk ? "fixed inset-0 z-40 overflow-auto bg-zemin p-4 sm:p-6" : ""}`}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-[1_1_24rem]">
+          <DurumSatiri c={c} />
+          <h1 className={`font-baslik font-bold leading-tight tracking-tight text-balance ${buyuk ? "text-[clamp(1.5rem,2.6vw,3rem)]" : "text-2xl sm:text-3xl"}`}>
+            {c.yuklendi ? baslik : "Canlı gösterim"}
+          </h1>
+          {!buyuk && cumle && (
+            <p className="mt-1 text-metin-ikincil" data-testid="cumle">
+              {cumle}.
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" aria-label="Uzaklaştır" title="Uzaklaştır" onClick={() => setBakis((b) => yakinlastir(b, 1 / 1.25))} className={kareDugme}>
+            <Simge ad="eksi" className="h-4 w-4" />
+          </button>
+          <button type="button" aria-label="Yakınlaştır" title="Yakınlaştır" onClick={() => setBakis((b) => yakinlastir(b, 1.25))} className={kareDugme}>
+            <Simge ad="arti" className="h-4 w-4" />
+          </button>
+          {bakis.z !== 1 && (
+            <button type="button" onClick={() => setBakis(ILK_BAKIS)} className={`${ikincilDugme} h-11`}>
+              Sığdır
+            </button>
+          )}
+          <button type="button" onClick={buyukDegistir} className={`${buyuk ? dugme : ikincilDugme} h-11`} data-testid="buyut">
+            <Simge ad={buyuk ? "kucult" : "buyut"} className="h-4 w-4" />
+            {buyuk ? "Küçült" : "Büyüt"}
+          </button>
+          {!buyuk &&
+            (c.calisan ? (
+              <button type="button" onClick={durdur} disabled={mesgul} className={`${ikincilDugme} h-11 text-rose-700 dark:text-rose-300`}>
+                {mesgul ? "Durduruluyor…" : "Üretimi durdur"}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setOnizlemeAktif((o) => !o)}
-                className={ikincilDugme}
-              >
-                <Simge ad={onizlemeAktif ? "carpi" : "calistir"} className="h-4 w-4 text-amber" />
-                {onizlemeAktif ? "Önizlemeyi Durdur" : "Örnek Akışı Oynat"}
+              <button type="button" onClick={baslat} disabled={mesgul || !c.yuklendi} className={`${dugme} h-11`}>
+                {mesgul ? "Başlatılıyor…" : "Üretimi başlat"}
               </button>
-            )}
-            <button type="button" onClick={yeniVideoBaslat} disabled={baslatiliyor || canliMi} className={dugme}>
-              <Simge ad="calistir" className="h-4 w-4" />
-              {canliMi ? "Çalışıyor…" : baslatiliyor ? "Başlatılıyor…" : "Yeni Video Başlat"}
-            </button>
-          </>
-        }
+            ))}
+        </div>
+      </div>
+
+      {c.hata && <Uyari tur="hata">{c.hata}</Uyari>}
+
+      <div
+        className={`grid min-h-0 gap-4 sm:grid-cols-2 xl:grid-cols-[17rem_minmax(0,1fr)_19rem] ${buyuk ? "flex-1 xl:grid-rows-[minmax(0,1fr)] 2xl:grid-cols-[21rem_minmax(0,1fr)_22rem]" : ""}`}
       >
-        Canlı Akış
-      </Baslik>
+        <div className={`h-[30rem] sm:col-span-2 xl:order-2 xl:col-span-1 ${buyuk ? "xl:h-auto" : "xl:h-[40rem]"}`}>
+          <Yorunge durumlar={c.dugumler} secili={secilen} sec={(id) => setSecilen((s) => (s === id ? null : id))} bakis={bakis} setBakis={setBakis} buyuk={buyuk} />
+        </div>
 
-      {hata && <Uyari tur="hata">{hata}</Uyari>}
-
-      {/* Gerçek Zamanlı 3B Ajan ve Sistem Akışı */}
-      <Sahne3D
-        dugumler={dugumler}
-        hatlar={hatlar}
-        bolgeler={BOLGELER}
-        seciliId={secili}
-        sec={setSecili}
-        ustBilgi={
-          <>
-            <div className="flex items-center gap-2.5 text-xs font-semibold">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  canliMi ? "animate-pulse bg-emerald-400" : onizlemeAktif ? "animate-pulse bg-amber" : "bg-slate-500"
-                }`}
-              />
-              {canliMi ? (
-                <span>
-                  CANLI · Çalıştırma <code className="font-mono text-amber">{aktifCalistirma!.calistirma_id}</code>
-                </span>
-              ) : onizlemeAktif ? (
-                <span className="text-amber">Örnek Akış Simülasyonu</span>
-              ) : (
-                <span className="text-slate-300">Şu an aktif akış yok — Beklemede</span>
-              )}
-            </div>
-            {aktifCalistirma && (
-              <Link
-                href={`/calistirmalar/${aktifCalistirma.calistirma_id}`}
-                className="text-xs font-semibold text-amber hover:underline"
-              >
-                Tam kayıt →
+        <aside aria-label="Üretim" className={`flex min-w-0 flex-col gap-4 xl:order-1 ${buyuk ? "xl:min-h-0" : "xl:h-[40rem]"}`}>
+          <UrunOnizleme c={c} />
+          <section className="rounded-2xl bg-yuzey p-5" data-testid="dugum-ayrintisi">
+            <h2 className="font-baslik text-xl font-bold">{dugum.ad}</h2>
+            <p className="text-sm text-metin-soluk">
+              {dugum.tur}
+              {model && ` · ${MODEL_ADI[model] ?? model}`}
+            </p>
+            <p className="mt-2 text-sm">{dugum.aciklama}</p>
+            {sonMesaj && <p className="mt-2 line-clamp-3 break-words border-t border-cizgi pt-2 text-sm text-metin-ikincil">{sonMesaj}</p>}
+            {c.calistirma && !c.ornek && !buyuk && (
+              <Link href={`/calistirmalar/${c.calistirma.calistirma_id}`} className="mt-3 inline-block text-sm font-semibold text-vurgu hover:underline">
+                Bütün kaydı aç
               </Link>
             )}
-          </>
-        }
-        altBilgi={
-          canliMesaj ? (
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber" />
-              <span className="truncate font-medium text-white">{canliMesaj}</span>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
-              <span>Yeni bir çalıştırma veya yayın başladığında ajanlar arası geçişler burada anlık olarak canlanır.</span>
-              {sonCalistirma && (
-                <Link href={`/calistirmalar/${sonCalistirma.calistirma_id}`} className="font-semibold text-sky-300 hover:underline">
-                  Son çalıştırma: {sonCalistirma.calistirma_id} →
-                </Link>
-              )}
-            </div>
-          )
-        }
-      />
+          </section>
+        </aside>
 
-      {/* Canlı çalışırken son gelen sade olay akışı */}
-      {canliMi && canliOlaylar.length > 0 && (
-        <section className={kart}>
-          <h2 className="mb-3 text-sm font-bold text-slate-900">Son Hareketler</h2>
-          <ul className="space-y-1.5 text-xs">
-            {canliOlaylar
-              .slice(-6)
-              .reverse()
-              .map((o, i) => (
-                <li key={i} className="yuzey-alt flex items-center gap-3 rounded-xl border px-3 py-2">
-                  <span className="shrink-0 font-mono text-[11px] text-slate-400">{zaman(o.zaman)}</span>
-                  <span className="shrink-0 rounded-full bg-lacivert/10 px-2 py-0.5 text-[11px] font-semibold text-lacivert">
-                    {kaynak(o).ad}
-                  </span>
-                  {o.adim && <span className="shrink-0 text-slate-400">{ADIM_ADI[o.adim] ?? o.adim}</span>}
-                  <span className="truncate text-slate-700">{o.mesaj}</span>
-                </li>
-              ))}
-          </ul>
-        </section>
+        <div className={`xl:order-3 xl:overflow-y-auto xl:rounded-2xl ${buyuk ? "xl:min-h-0" : "xl:max-h-[40rem]"}`}>
+          <Pencereler c={c} />
+        </div>
+      </div>
+
+      {buyuk && cumle && (
+        <p className="text-center font-baslik text-[clamp(1.5rem,2.6vw,3.25rem)] font-bold leading-tight text-vurgu" data-testid="cumle" aria-live="polite">
+          {cumle}
+        </p>
       )}
+
+      <ZamanCubugu c={c} />
     </div>
   );
 }

@@ -7,21 +7,82 @@
   --color-amber: #f5b428;
 }
 
+/* Anlamlı renk adları (ör. bg-ana, text-vurgu). Değerleri görünüme ve temaya göre aşağıda belirlenir. */
+@theme inline {
+  --font-baslik: var(--yazi-baslik);
+  --color-zemin: var(--bg-app);
+  --color-yuzey: var(--bg-surface);
+  --color-yuzey-alt: var(--bg-subtle);
+  --color-yuzey-uzeri: var(--bg-hover);
+  --color-cizgi: var(--border-subtle);
+  --color-cizgi-koyu: var(--border-strong);
+  --color-metin: var(--text-primary);
+  --color-metin-ikincil: var(--text-secondary);
+  --color-metin-soluk: var(--text-muted);
+  --color-vurgu: var(--vurgu);
+  --color-ana: var(--ana);
+  --color-ana-uzeri: var(--ana-uzeri);
+  --color-ana-metin: var(--ana-metin);
+  --color-onay: var(--onay);
+  --color-onay-uzeri: var(--onay-uzeri);
+  --color-onay-metin: var(--onay-metin);
+  --color-one-cikan: var(--one-cikan);
+  --color-one-cikan-metin: var(--one-cikan-metin);
+  --color-canli: var(--canli);
+  --color-canli-metin: var(--canli-metin);
+  --color-canli-yazi: var(--canli-yazi);
+  --color-tamam: var(--tamam);
+  --color-tamam-metin: var(--tamam-metin);
+  --color-sirada: var(--sirada);
+  --color-sirada-metin: var(--sirada-metin);
+}
+
+/*
+ * Görünüm = <html class="gozlemevi | klasik">, tema = varsa "dark" sınıfı. İkisi de çerezden okunup
+ * sunucuda basılır (layout.tsx). Yeni bir ekran yalnızca yukarıdaki renk adlarını kullanırsa dört
+ * görünümde de doğru çıkar.
+ */
+
+/* Klasik · aydınlık */
 :root {
+  --yazi-baslik: var(--font-sans);
   --bg-app: #f4f6fa;
   --bg-surface: #ffffff;
   --bg-subtle: #f8fafc;
   --bg-hover: #f1f5f9;
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
+  --kart-kenar: var(--border-subtle);
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
   --sidebar-bg: #0b1426;
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --topbar-bg: rgba(255, 255, 255, 0.85);
+  --vurgu: #16306e;
+  --vurgu-zemin: color-mix(in oklab, #16306e 10%, transparent);
+  --ana: #16306e;
+  --ana-uzeri: #1d4a8a;
+  --ana-metin: #ffffff;
+  --onay: #059669;
+  --onay-uzeri: #047857;
+  --onay-metin: #ffffff;
+  --one-cikan: #16306e;
+  --one-cikan-metin: #ffffff;
+  --canli: #f5b428;
+  --canli-metin: #241a02;
+  --canli-yazi: #92560a;
+  --tamam: #6ee7b7;
+  --tamam-metin: #064e3b;
+  --sirada: #dbe3ee;
+  --sirada-metin: #334155;
+  --halka-dis: #eaeff7;
+  --halka-ic: #dde5f1;
+  --halka-cizgi: #b4c2d6;
+  --sahne-zemin: #060b18;
 }
 
+/* Klasik · koyu */
 html.dark {
   color-scheme: dark;
   --bg-app: #090d16;
@@ -36,21 +97,156 @@ html.dark {
   --sidebar-bg: #070b13;
   --sidebar-border: rgba(148, 163, 184, 0.12);
   --topbar-bg: rgba(11, 17, 30, 0.84);
+  --vurgu: #7dd3fc;
+  --vurgu-zemin: rgba(56, 189, 248, 0.14);
+  --canli-yazi: #f5b428;
+  --sirada: #26344c;
+  --sirada-metin: #e2e8f0;
+  --halka-dis: #0e1524;
+  --halka-ic: #162036;
+  --halka-cizgi: #3a4b68;
+}
+
+/* Gözlemevi · aydınlık */
+html.gozlemevi {
+  --font-sans: "Inter Variable", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --yazi-baslik: "Space Grotesk Variable", "Inter Variable", "Noto Sans", sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+
+  --bg-app: #f4edf9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8f3fb;
+  --bg-hover: #ede2f5;
+  --border-subtle: #e3d6ec;
+  --border-strong: #a287b7;
+  --kart-kenar: transparent;
+  --text-primary: #241331;
+  --text-secondary: #544063;
+  --text-muted: #6f5a80;
+  --vurgu: #6b2fa0;
+  --vurgu-zemin: color-mix(in oklab, #6b2fa0 11%, transparent);
+  --menu-zemin: #ffffff;
+  --menu-secili: #3b2050;
+  --menu-secili-metin: #ffffff;
+  --ana: #ff9f6e;
+  --ana-uzeri: #ff8c54;
+  --ana-metin: #241331;
+  --onay: var(--ana);
+  --onay-uzeri: var(--ana-uzeri);
+  --onay-metin: var(--ana-metin);
+  --one-cikan: #c8b2ff;
+  --one-cikan-metin: #241331;
+  --canli: #ff6f91;
+  --canli-metin: #241331;
+  --canli-yazi: #b3214b;
+  --tamam: #86d9b8;
+  --tamam-metin: #12382b;
+  --sirada: #e3d6ec;
+  --sirada-metin: #544063;
+  --halka-dis: #ebdff5;
+  --halka-ic: #decdee;
+  --halka-cizgi: #b79ccc;
+  --sahne-zemin: #22142d;
+
+  /* Mevcut ekranların kullandığı Tailwind renkleri bu görünümde mor tonlara döner. */
+  --color-lacivert: #5a2d82;
+  --color-amber: #f08a54;
+  --color-slate-50: #f8f3fb;
+  --color-slate-100: #f0e7f5;
+  --color-slate-200: #e2d5eb;
+  --color-slate-300: #cbb8d8;
+  --color-slate-400: #7c6790;
+  --color-slate-500: #6f5a80;
+  --color-slate-600: #574466;
+  --color-slate-700: #433052;
+  --color-slate-800: #33213f;
+  --color-slate-900: #241331;
+  --color-slate-950: #180c20;
+}
+
+/* Gözlemevi · koyu */
+html.gozlemevi.dark {
+  --bg-app: #1c1124;
+  --bg-surface: #2a1b35;
+  --bg-subtle: #352342;
+  --bg-hover: #3f2b4f;
+  --border-subtle: #46325a;
+  --border-strong: #7d6494;
+  --text-primary: #f8f0f8;
+  --text-secondary: #d3c3dd;
+  --text-muted: #b5a1c4;
+  --vurgu: #ffb48a;
+  --vurgu-zemin: color-mix(in oklab, #c8b2ff 16%, transparent);
+  --menu-zemin: #2a1b35;
+  --menu-secili: #f8f0f8;
+  --menu-secili-metin: #1c1124;
+  --ana: #ffb48a;
+  --ana-uzeri: #ffc7a6;
+  --ana-metin: #1c1124;
+  --one-cikan-metin: #1c1124;
+  --canli-metin: #1c1124;
+  --canli-yazi: #ff9db4;
+  --tamam: #8fe0c0;
+  --tamam-metin: #1c1124;
+  --sirada: #46325a;
+  --sirada-metin: #f8f0f8;
+  --halka-dis: #231630;
+  --halka-ic: #2e1d3c;
+  --halka-cizgi: #6b5085;
+  --sahne-zemin: #160c1d;
+
+  --color-lacivert: #c8b2ff;
+  --color-amber: #ffb48a;
+  --color-slate-50: #f8f0f8;
+  --color-slate-100: #ede2f1;
+  --color-slate-200: #e3d5ea;
+  --color-slate-300: #d3c3dd;
+  --color-slate-400: #b5a1c4;
+  --color-slate-500: #8a7399;
+  --color-slate-600: #6b5381;
+  --color-slate-700: #523c66;
+  --color-slate-800: #3f2b4f;
+  --color-slate-900: #241630;
+  --color-slate-950: #160c1d;
 }
 
 body {
   background-color: var(--bg-app);
   color: var(--text-primary);
   @apply antialiased;
+}
+
+html.klasik body {
   background-image:
     radial-gradient(circle at 95% 0%, rgba(245, 180, 40, 0.06), transparent 36%),
     radial-gradient(circle at 12% 100%, rgba(22, 48, 110, 0.07), transparent 42%);
 }
 
-html.dark body {
+html.klasik.dark body {
   background-image:
     radial-gradient(circle at 90% 0%, rgba(245, 180, 40, 0.07), transparent 34%),
     radial-gradient(circle at 10% 100%, rgba(56, 189, 248, 0.06), transparent 40%);
+}
+
+html.gozlemevi :is(h1, h2, h3) {
+  font-family: var(--yazi-baslik);
+}
+
+/* Sabit piksel yazılmış küçük etiketler bu görünümde okunur boyda kalsın. */
+html.gozlemevi .text-\[11px\] {
+  font-size: 0.8125rem;
+}
+html.gozlemevi .text-\[10px\] {
+  font-size: 0.75rem;
+}
+
+/* Koyu temada seçili öğe açık lila olduğu için üzerindeki yazı koyu olmalı. */
+html.gozlemevi.dark .bg-lacivert {
+  color: var(--ana-metin);
 }
 
 /* Tailwind 4'te varsayılan kenarlık rengi currentColor'dır; belirgin ama nazik yüzey çizgileri. */
@@ -63,7 +259,7 @@ html.dark body {
 /* Yüzey yardımcıları — açık ve koyu temada tek kaynaktan dengeli kontrast. */
 .yuzey {
   background-color: var(--bg-surface);
-  border-color: var(--border-subtle);
+  border-color: var(--kart-kenar);
 }
 
 .yuzey-alt {
@@ -93,25 +289,25 @@ html.dark .bg-slate-50\/80 {
   background-color: var(--bg-subtle);
 }
 html.dark .bg-slate-100 {
-  background-color: #1e293b;
+  background-color: var(--color-slate-800);
 }
 html.dark .text-slate-900 {
-  color: #f8fafc;
+  color: var(--color-slate-50);
 }
 html.dark .text-slate-800 {
-  color: #e2e8f0;
+  color: var(--color-slate-200);
 }
 html.dark .text-slate-700 {
-  color: #cbd5e1;
+  color: var(--color-slate-300);
 }
 html.dark .text-slate-600 {
-  color: #94a3b8;
+  color: var(--color-slate-400);
 }
 html.dark .text-slate-500 {
-  color: #94a3b8;
+  color: var(--color-slate-400);
 }
 html.dark .text-lacivert {
-  color: #7dd3fc;
+  color: var(--vurgu);
 }
 html.dark .border-slate-200,
 html.dark .border-slate-300,
@@ -121,13 +317,13 @@ html.dark .divide-slate-100 > :not(:last-child) {
 }
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-amber-50\/40:hover {
-  background-color: rgba(30, 41, 59, 0.7);
+  background-color: color-mix(in oklab, var(--color-slate-800) 70%, transparent);
 }
 html.dark .bg-lacivert\/10 {
-  background-color: rgba(56, 189, 248, 0.14);
+  background-color: var(--vurgu-zemin);
 }
 html.dark .ring-lacivert\/20 {
-  --tw-ring-color: rgba(56, 189, 248, 0.28);
+  --tw-ring-color: color-mix(in oklab, var(--vurgu) 28%, transparent);
 }
 
 /* İnce özel kaydırma çubuğu */
@@ -206,3 +402,32 @@ html.dark .ring-lacivert\/20 {
   background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.38) 0 6px, transparent 6px 14px);
 }
 
+/* Canlı gösterim (yörünge) ve canlı durum noktaları */
+@keyframes nabiz {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.nabiz {
+  animation: nabiz 1.4s ease-in-out infinite;
+}
+
+@keyframes isin {
+  to {
+    stroke-dashoffset: -30;
+  }
+}
+
+.isin {
+  animation: isin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nabiz,
+  .isin,
+  .hat3d-akan,
+  .hat3d-canli {
+    animation: none;
+  }
+}

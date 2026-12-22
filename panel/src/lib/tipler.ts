@@ -19,6 +19,19 @@ export interface OnayKaydi {
 export type AdimAdi =
   | "konu" | "senaryo" | "dogrulama" | "sahne_plani" | "uretim" | "seslendirme" | "kurgu" | "onaya_sunma" | "yayin" | "analiz";
 
+export const ADIM_ADI: Record<string, string> = {
+  konu: "Konu",
+  senaryo: "Senaryo",
+  dogrulama: "Doğrulama",
+  sahne_plani: "Sahne planı",
+  uretim: "Üretim",
+  seslendirme: "Seslendirme",
+  kurgu: "Kurgu",
+  onaya_sunma: "Onaya sunma",
+  yayin: "Yayın",
+  analiz: "Analiz",
+};
+
 export interface Adim {
   ad: AdimAdi;
   durum: "bekliyor" | "calisiyor" | "tamamlandi" | "hata" | "atlandi";
