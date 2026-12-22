@@ -318,7 +318,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Başlangıç').first().json.calistirma_id, akis: $('Başlangıç').first().json.akis, akis_is_id: $('Başlangıç').first().json.akis_is_id, tur: 'arac_sonucu', adim: $('Başlangıç').first().json.adim, mesaj: $('Başlangıç').first().json.etiket + ' hazır (' + $('Başlangıç').first().json.arac + ').', veri: { arac: $('Başlangıç').first().json.arac, is_id: $('Durumu sor').first().json.is_id, durum: 'tamamlandi', sahne_no: $('Başlangıç').first().json.sahne_no } }) }}"
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Başlangıç').first().json.calistirma_id, akis: $('Başlangıç').first().json.akis, akis_is_id: $('Başlangıç').first().json.akis_is_id, tur: 'arac_sonucu', adim: $('Başlangıç').first().json.adim, mesaj: $('Başlangıç').first().json.etiket + ' hazır (' + $('Başlangıç').first().json.arac + ').' + ($('Durumu sor').first().json.sonuc?.yedek?.mesaj ? ' ' + $('Durumu sor').first().json.sonuc.yedek.mesaj : ''), veri: { arac: $('Başlangıç').first().json.arac, is_id: $('Durumu sor').first().json.is_id, durum: 'tamamlandi', sahne_no: $('Başlangıç').first().json.sahne_no } }) }}"
       },
       "id": "1edb7fa7-5055-53db-b251-f45eb7c107b0",
       "name": "Bittiğini bildir",

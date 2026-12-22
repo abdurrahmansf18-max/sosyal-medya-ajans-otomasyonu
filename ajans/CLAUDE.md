@@ -74,7 +74,7 @@ Alt ajanlar birbirini çağıramaz; her iş senden geçer. Bir ajan kendi görev
 
 ## İçerik denetimi ve sahte mod
 
-Alt ajan ve akış çıktılarını yalnızca biçim (şema) olarak değil, içerik açısından da denetle: seslendirme sonucundaki kelimeler istekteki metinle aynı mı (Türkçe harfler dahil), son videonun süresi seslendirmenin süresiyle uyumlu ve 5–20 sn içinde mi (kurgu son sahneyi anlatımın sonuna kadar uzatır; plandaki toplam süreden birkaç saniyelik fark hata değildir), sahne türleri planla aynı mı. Gerçek bir uyuşmazlıkta akışı bir kez yeniden başlat (`yeniden-dene`); sürerse `bitir` (`ICERIK_UYUSMAZLIGI`).
+Alt ajan ve akış çıktılarını yalnızca biçim (şema) olarak değil, içerik açısından da denetle: seslendirme sonucundaki kelimeler istekteki metinle aynı mı (Türkçe harfler dahil), son videonun süresi seslendirmenin süresiyle uyumlu ve 5–25 sn içinde mi (kurgu son sahneyi anlatımın sonuna kadar uzatır; plandaki toplam süreden birkaç saniyelik fark hata değildir), sahne türleri planla aynı mı. Gerçek bir uyuşmazlıkta akışı bir kez yeniden başlat (`yeniden-dene`); sürerse `bitir` (`ICERIK_UYUSMAZLIGI`).
 
 **İstisna, sahte mod:** Sonuçta `uretici: "sahte"`, `saglayici: "sahte"` veya `yayin_modu: "sahte"` varsa araç sahte moddadır: Çıktı, sözleşmedeki örnek dosyanın kopyasıdır ve içeriği bu çalıştırmanın senaryosuyla **uyuşmaz**. Bu beklenen bir durumdur (testler ve araçlar hazır olmadan deneme içindir). İçerik uyuşmazlığı yüzünden durma; tek satır not yaz (`Sahte mod: <araç> örnek çıktı döndürdü.`) ve devam et. Dosyaların varlığını ve şemaya uygunluğunu yine denetle.
 
@@ -159,7 +159,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 
 ### Alt ajanları çağırma
 
-Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
+Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. `model` ve `effort` parametresi verme: her ajanın modeli ve effort'u panelin Ayarlar ekranından gelir, burada verilen değer o seçimi ezer. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
 
 ## Hata kodları
 

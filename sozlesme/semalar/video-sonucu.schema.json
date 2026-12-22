@@ -30,10 +30,33 @@
     "uretici": {
       "type": "string",
       "minLength": 1,
-      "description": "Ör. threejs-render, LTX-2.5-Fast, FastWan2.2-TI2V-5B, Wan2.2-TI2V-5B, hf-zerogpu, sahte"
+      "description": "Ör. threejs-render, LTX-2.5-Fast, FastWan2.2-TI2V-5B, Wan2.2-TI2V-5B, hf-zerogpu, higgsfield/happy-wan, sahte"
     },
     "uretim_suresi_sn": {
       "type": "number"
+    },
+    "yedek": {
+      "type": "object",
+      "description": "Yalnızca bağlı hesap kullanılamayıp ücretsiz seçeneğe dönüldüyse yazılır.",
+      "properties": {
+        "istenen": {
+          "const": "higgsfield"
+        },
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "istenen",
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

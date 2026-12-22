@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hesap bağlantısı",
+  "description": "GET /baglanti yanıtı (seslendir, wan-uret). Anahtarın kendisi hiçbir yanıtta bulunmaz.",
+  "type": "object",
+  "properties": {
+    "saglayici": {
+      "type": "string",
+      "enum": [
+        "elevenlabs",
+        "higgsfield"
+      ]
+    },
+    "bagli": {
+      "type": "boolean",
+      "description": "Anahtar kayıtlı mı (geçerliliği /baglanti/test ile denenir)"
+    },
+    "kaynak": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "panel",
+        "env",
+        null
+      ],
+      "description": "panel: gizli/.env; env: kökteki .env"
+    },
+    "ipucu": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^…[!-~]{4}$",
+      "description": "Anahtarın son 4 karakteri"
+    }
+  },
+  "required": [
+    "saglayici",
+    "bagli",
+    "kaynak",
+    "ipucu"
+  ],
+  "additionalProperties": false
+}

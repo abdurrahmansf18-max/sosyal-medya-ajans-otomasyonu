@@ -60,8 +60,10 @@
           "enum": [
             "yerel",
             "uzak",
+            "higgsfield",
             "sahte"
-          ]
+          ],
+          "description": "higgsfield: kullanıcının kendi Higgsfield API hesabı; bağlı değilse veya hata verirse yerel modele dönülür."
         },
         "yerel_model": {
           "type": "string",
@@ -70,6 +72,25 @@
             "FastWan2.2-TI2V-5B",
             "Wan2.2-TI2V-5B"
           ]
+        },
+        "higgsfield": {
+          "type": "object",
+          "description": "Yalnızca mod higgsfield iken kullanılır.",
+          "properties": {
+            "model": {
+              "type": "string",
+              "enum": [
+                "happy-wan",
+                "kling-4.5-preview",
+                "seedance-2.5"
+              ],
+              "default": "happy-wan"
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -102,10 +123,12 @@
           "type": "string",
           "enum": [
             "edge-tts",
+            "elevenlabs",
             "azure",
             "cevrimdisi",
             "sahte"
-          ]
+          ],
+          "description": "elevenlabs: kullanıcının kendi ElevenLabs hesabı; bağlı değilse veya hata verirse edge-tts'e dönülür."
         },
         "varsayilan_ses": {
           "type": "string",
@@ -113,6 +136,28 @@
             "emel",
             "ahmet"
           ]
+        },
+        "elevenlabs": {
+          "type": "object",
+          "description": "Yalnızca saglayici elevenlabs iken kullanılır. Ses kimlikleri kullanıcının kendi hesabındandır.",
+          "properties": {
+            "model": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$",
+              "default": "eleven_multilingual_v2"
+            },
+            "emel_ses_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{8,64}$",
+              "description": "emel (kadın sesi) istendiğinde kullanılacak ElevenLabs sesi"
+            },
+            "ahmet_ses_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{8,64}$",
+              "description": "ahmet (erkek sesi) istendiğinde kullanılacak ElevenLabs sesi"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [
@@ -147,6 +192,79 @@
       "default": "otomatik",
       "description": "Üretilecek video biçimi: otomatik (ajanlar günde 2 insanlı gerçek + 1 animasyon seçer), gercek veya animasyon."
     },
+    "ajan_modelleri": {
+      "type": "object",
+      "description": "Ajanların dil modeli ve effort seçimi. Yoksa sozlesme/ajan-mimarileri.json içindeki varsayilan geçerlidir.",
+      "properties": {
+        "mimari": {
+          "type": "string",
+          "enum": [
+            "karma",
+            "tam_opus"
+          ],
+          "description": "Hangi ajanın hangi modeli miras aldığı: sozlesme/ajan-mimarileri.json."
+        },
+        "opus_effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "description": "Opus ile çalışan ajanların miras aldığı effort."
+        },
+        "sonnet_effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "description": "Sonnet ile çalışan ajanların miras aldığı effort."
+        },
+        "elle": {
+          "type": "object",
+          "description": "Yalnızca elle değiştirilen ajanlar; yazılmayan ajan veya alan mirası izler.",
+          "properties": {
+            "sef": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "konu": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "senaryo": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "dogrulama": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "video-yonetmeni": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "threejs": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "yayin": {
+              "$ref": "#/$defs/ajan_secimi"
+            },
+            "analiz": {
+              "$ref": "#/$defs/ajan_secimi"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "mimari",
+        "opus_effort",
+        "sonnet_effort"
+      ],
+      "additionalProperties": false
+    },
     "veri_klasoru": {
       "type": "string",
       "default": "veri"
@@ -159,5 +277,31 @@
     "seslendir",
     "instagram"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "ajan_secimi": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "enum": [
+            "opus",
+            "sonnet"
+          ]
+        },
+        "effort": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    }
+  }
 }

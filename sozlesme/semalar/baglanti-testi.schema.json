@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hesap bağlantı testi",
+  "description": "POST /baglanti/test yanıtı (gövdesiz istek; kayıtlı anahtar denenir, üretim yapılmaz).",
+  "type": "object",
+  "properties": {
+    "saglayici": {
+      "type": "string",
+      "enum": [
+        "elevenlabs",
+        "higgsfield"
+      ]
+    },
+    "basarili": {
+      "type": "boolean"
+    },
+    "kod": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Yalnızca basarili false iken"
+    },
+    "mesaj": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kalan_karakter": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "ElevenLabs: bu dönemde kalan karakter (anahtarın izni varsa)"
+    },
+    "tahmini_ucret_usd": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?$",
+      "description": "Higgsfield: seçili modelde 5 saniyelik bir sahnenin tahmini ücreti"
+    },
+    "sesler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ad": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cinsiyet": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "kadin",
+              "erkek",
+              null
+            ]
+          },
+          "turkce": {
+            "type": "boolean",
+            "description": "Ses Türkçe için doğrulanmış mı"
+          }
+        },
+        "required": [
+          "id",
+          "ad",
+          "cinsiyet",
+          "turkce"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "modeller": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ad": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "ad"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "saglayici",
+    "basarili",
+    "mesaj"
+  ],
+  "additionalProperties": false
+}
