@@ -42,6 +42,13 @@ Bütün dosya yolları `<K>`'ye görelidir; istek dosyalarındaki `calistirma_kl
 3. **`istekler/kurgu.json`** (şema `kurgu-istegi`):
    - `genislik: 1080`, `yukseklik: 1920`, `fps: 30`, `ses_dosyasi: "ses/anlatim.mp3"`, `cikti_dosyasi: "son-video.mp4"`.
    - `parcalar`: Her sahne için `sahne_no`, `dosya` (sahnenin çıktı dosyası), `tur` (`.mp4` → `video`, `.png` → `gorsel`), `sure`, `efekt` (`gorsel` → `yakinlastir`, `video` → `yok`), `gecis` (son parça `yok`, diğerleri `soldur`).
+   - `fon_muzigi`: konunun havasına en uygun müzik; müziğin açık olup olmadığına ve seviyesine sen karar vermezsin (`ayarlar.json`):
+     - `merak`: soru soran, şaşırtıcı bilgi veren konular
+     - `enerjik`: hareket, spor, hız, günlük hayat
+     - `sakin`: beyin, uyku, doğa, zaman
+     - `teknoloji`: robotik, bilgisayar, mühendislik
+     - `ilham`: uzay, büyük ölçek, keşif, bilim insanları
+     - `oyunbaz`: matematik oyunları, paradoks, bulmaca
    - `altyazi`: **`{"kelimeler": [], "en_fazla_kelime": 3}`**. Kelimeleri seslendirmeden sonra orkestratör doldurur.
    - `ekran_yazilari`: `ekran_yazisi` olan her sahne için `metin`, `baslangic` = sahnenin başladığı an + 0,5 sn, `bitis` = sahnenin bittiği an − 0,5 sn. Sahnenin başladığı an, önceki sahnelerin süreleri toplamıdır.
 4. **`sahne-plani.json`** (şema `sahne-plani`): `konu_id`, `genislik: 1080`, `yukseklik: 1920`, `fps: 30`; `sahneler` (her biri `sahne_no`, `sure`, `arac`, `istek_dosyasi`, `cikti_dosyasi`); `seslendirme` (`ses`, `istek_dosyasi: "istekler/seslendirme.json"`); `kurgu_istek_dosyasi: "istekler/kurgu.json"`; `notlar` (kısa yönetmen notu).

@@ -52,23 +52,17 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 
 | Ekran | Yol | İçerik |
 |---|---|---|
-<<<<<<< HEAD
 | Özet | `/` | Süren üretim (halka, adımlar, hazır olan son sahne), ortada videolar (önce onay bekleyenler; oklarla veya kapağa tıklayarak gezilir), analiz ajanının sıradaki konu önerisi ve **Bu konuyla üret**, bugünün üretimleri (başlayanlar ve n8n "Zamanlama" akışının sıradaki saatleri) ve kapalı duran servis durumu. Onay burada verilmez; **İncele ve onayla** Onay ekranını açar. |
 | Canlı Akış | `/canli` | Ajanlar ve araçlar Şef'in çevresinde bir yörüngede durur; işi veren düğümden çalışan düğüme hareketli ışın gider. Ayrıntısı aşağıda. |
-| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
-=======
-| Özet | `/` | Kullanıcı odaklı sade özet: onay bekleyen, yayına hazır/yayında ve sistem durumu kartları; öncelikli eylem şeridi, son videolar (İzle / Yayınla) ve kapalı teknik servis durumu açılır paneli. Daraltılabilir sol menü, koyu/açık tema ve `Ctrl+K` komut paleti tüm ekranlarda geçerlidir. |
-| Canlı Akış | `/canli` | Etkileşimli 3B izometrik sistem ve ajan haritası (Orkestratör ↔ Şef ↔ 7 alt ajan ↔ n8n ↔ araçlar/Instagram). Aktif çalıştırma varsa SSE üzerinden anlık geçişleri canlı ışıklı akış çizgileriyle gösterir; boşta iken örnek akış önizlemesi ve tek tıkla yeni video başlatma sunar. |
 | Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
 | Paylaşım Zamanlaması | `/ayarlar` (en alttaki kart) | Otomatik paylaşımı açma/kapama, haftanın günleri ve saatleri, sıradaki paylaşımlar. Ayarlar formundan ayrı kaydedilir. |
->>>>>>> 94a3f235bbbd414811a475ceefe7b8366b392717
 | Videolar (Geçmiş) | `/gecmis` | 2 sütunlu kompakt kart ızgarası, dönem (`Tüm zamanlar` / `Bugün` / `Son 7 gün`) ve durum süzgeci, arama, sayfalama (`12`/sayfa) ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
 | Analiz | `/analiz` | Paylaşılan Instagram Reels performans verileri (izlenme, erişim, etkileşim, alan karşılaştırması), analiz ajanının özeti, öne çıkan gönderiler, sonraki video önerileri ve tek tıkla canlı **Analizi Güncelle** düğmesi. Ajanların okuduğu `veri/analiz/` ve `veri/istatistik/` dosyalarıyla birebir senkronizedir. |
 | Çalıştırmalar | `/calistirmalar` | Tek satırlık sade başlatma çubuğu (İçerik / Analiz + isteğe bağlı not), üstte sabit aktif çalıştırma şeridi, tür/durum/arama süzgeci ve günlere göre katlanabilir geçmiş listesi (Bugün açık, eski günler kapalı; 7 gün sayfalı). |
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
-| Ayarlar | `/ayarlar` | **Görünüm** (Gözlemevi / Klasik, koyu / aydınlık); video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
+| Ayarlar | `/ayarlar` | **Görünüm** (Gözlemevi / Klasik, koyu / aydınlık); video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`), fon müziği ve ses efektleri (`kurgu`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
 ### Görünüm ve mod
 

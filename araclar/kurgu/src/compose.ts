@@ -7,8 +7,9 @@ import {GuvenliDosyalar} from './files.js';
 import {calistir} from './process.js';
 import {girdiBicimi,inputOptions,probe,medyaKontrol,ciktiKontrol} from './media.js';
 import {zamanPlani,metinPlani} from './timeline.js';
+import {sesHazirla,muzikSec,VARSAYILAN_SES_AYARI,type SesAyari,type Efekt} from './ses.js';
 
-export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options:{tani?:boolean}={}){
+export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options:{tani?:boolean;ses?:SesAyari}={}){
   const started=performance.now(),files=new GuvenliDosyalar();
   const temp=await mkdtemp(join(tmpdir(),'b3-'));
   const controller=new AbortController();
@@ -42,6 +43,15 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
       text:string;font:number;satir:number;genislik:number;y:number;
       parcalar?:{text:string;x:number;y:number;aktif:boolean}[];
     }[]=JSON.parse(layout.stdout);
+    const sesSecimi=options.ses??VARSAYILAN_SES_AYARI;
+    // Geçiş efektinin tepesi soldurmanın ortasına, yazı efekti yazının göründüğü kareye gelir.
+    const efektler:Efekt[]=sesSecimi.ses_efektleri==='acik'?[
+      ...plan.parcalar.flatMap((p,i)=>p.gecis_kare?[{tur:'gecis' as const,an:(plan.parcalar[i+1].baslangic_kare+p.gecis_kare/2)/30}]:[]),
+      ...events.filter(e=>e.tur==='ekran').map(e=>({tur:'yazi' as const,an:e.ilk/30}))]:[];
+    const muzik=sesSecimi.fon_muzigi==='kapali'?undefined:
+      {ad:muzikSec(r.fon_muzigi,r.calistirma_klasoru),seviye:sesSecimi.fon_muzigi};
+    const karisim=await sesHazirla({anlatim:sound,format:audioFormat,anlatimSuresi:audio.duration,videoSuresi:plan.sure,
+      muzik,efektler,temp,signal});
     const filters:string[]=[],args=['-hide_banner','-v','warning','-nostdin','-filter_complex_threads','1'];
     for(const [i,p] of r.parcalar.entries()){
       const src=sources[i];
@@ -63,7 +73,7 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
         "zoompan=z='1+0.12*min(on,"+(n-1)+")/"+Math.max(n-1,1)+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30";
       filters.push('['+i+':v:0]'+filter+',format=yuv420p,settb=1/30,setpts=N[v'+i+']');
     }
-    args.push('-threads','2',...inputOptions(audioFormat),'-i',sound);
+    args.push(...inputOptions('wav'),'-i',karisim.dosya);
     let current='v0';
     for(let i=1;i<sources.length;i++){
       const fade=plan.parcalar[i-1].gecis_kare,label='mix'+i;
@@ -116,7 +126,7 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
     args.push('-filter_complex_script',graphPath,'-map','[out]','-map',sources.length+':a:0',
       '-r','30','-fps_mode','cfr','-c:v','libx264',
       '-preset','veryfast','-crf','20','-threads','4','-pix_fmt','yuv420p',
-      '-c:a','aac','-b:a','192k','-ar','48000','-ac',String(Math.min(2,audio.stream.channels)),
+      '-c:a','aac','-b:a','192k','-ar','48000','-ac','2',
       '-map_metadata','-1','-movflags','+faststart','-video_track_timescale','15360',
       '-fs','314572801','-progress','pipe:1','-stats_period','0.2','-nostats','-y',output);
     progress(0.12);
@@ -128,8 +138,9 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
       }
     });
     progress(0.94);
-    const checked=await ciktiKontrol(output,plan.toplam_kare,audio.duration,signal);
-    checked.result.dosya=r.cikti_dosyasi;
+    const checked=await ciktiKontrol(output,plan.toplam_kare,karisim.sure,signal);
+    Object.assign(checked.result,{dosya:r.cikti_dosyasi,...(muzik&&{fon_muzigi:muzik.ad}),
+      ...(karisim.duzey!==null&&{ses_seviyesi:karisim.duzey})});
     // Kalıcı kanıt yazılmaz. Yalnız açık test çağrısı sınırlı plan/metaveriyi bellekte alır.
     const diagnostic=options.tani?{plan,events:events.map((e,i)=>({...e,...measured[i]})),graph,
       ffprobe:checked.raw,faststart:checked.boxes}:undefined;

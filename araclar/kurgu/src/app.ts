@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import {randomUUID} from 'node:crypto';
 import {Semalar,ayarOku,AracHatasi,type Istek} from './core.js';
 import {kurgu} from './compose.js';
+import {sesAyari} from './ses.js';
 
 export function uygulama(){
   const app=Fastify({bodyLimit:1048576,logger:false}),semalar=new Semalar();
@@ -15,7 +16,7 @@ export function uygulama(){
         const {job,r}=queue.shift()!;
         Object.assign(job,{durum:'calisiyor',ilerleme:0.01,baslangic:new Date().toISOString()});
         try {
-          const value=await kurgu(r,job.is_id,n=>{job.ilerleme=Math.max(job.ilerleme,n);});
+          const value=await kurgu(r,job.is_id,n=>{job.ilerleme=Math.max(job.ilerleme,n);},{ses:sesAyari(ayarOku(semalar))});
           try {
             semalar.kontrol('son-video',value.result);
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi,{dosya:value.output});

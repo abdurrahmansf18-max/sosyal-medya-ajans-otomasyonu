@@ -166,6 +166,33 @@
       ],
       "additionalProperties": false
     },
+    "kurgu": {
+      "type": "object",
+      "description": "Videonun ses düzeni. Yoksa fon müziği orta, efektler açık kabul edilir.",
+      "properties": {
+        "fon_muzigi": {
+          "type": "string",
+          "enum": [
+            "kapali",
+            "az",
+            "orta",
+            "cok"
+          ],
+          "default": "orta",
+          "description": "Konuşma sürerken müzik anlatımdan yaklaşık 24 (az), 20 (orta) veya 16 dB (cok) kısıktır."
+        },
+        "ses_efektleri": {
+          "type": "string",
+          "enum": [
+            "acik",
+            "kapali"
+          ],
+          "default": "acik",
+          "description": "Sahne geçişi ve ekran yazısı efektleri."
+        }
+      },
+      "additionalProperties": false
+    },
     "instagram": {
       "type": "object",
       "properties": {

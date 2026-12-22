@@ -10,7 +10,7 @@ import {probe,ciktiKontrol} from '../dist/media.js';
 const exec=promisify(execFile),app=uygulama(),semalar=new Semalar();
 const root='veri/b3-kanit',run='veri/calistirmalar/b3-test';
 const helper='/opt/kurgu/test/kanit.py';
-let official:any,settings:string;
+let official:any,original:string,settings:string;
 async function save(name:string,obj:any){await writeFile(root+'/'+name,JSON.stringify(obj,null,2));}
 function small(extra:any={}){
   return {calistirma_klasoru:run,genislik:1080,yukseklik:1920,fps:30,
@@ -52,17 +52,20 @@ beforeAll(async()=>{
     await writeFile(target,await readFile(sample+'/'+name));
   }
   process.env.AYARLAR_DOSYASI='/app/veri/ayarlar.test.json';
-  settings=await readFile(process.env.AYARLAR_DOSYASI,'utf8').catch(async()=>{
+  original=await readFile(process.env.AYARLAR_DOSYASI,'utf8').catch(async()=>{
     const s=await readFile('sozlesme/ornekler/ayarlar.json','utf8');
     await writeFile(process.env.AYARLAR_DOSYASI!,s);return s;
   });
+  // Bu dosya anlatımın değişmeden taşındığını ölçer; müzik ve efektler ses.test.ts'te denenir.
+  settings=JSON.stringify({...JSON.parse(original),kurgu:{fon_muzigi:'kapali',ses_efektleri:'kapali'}});
+  await writeFile(process.env.AYARLAR_DOSYASI,settings);
   await exec('python3',[helper,'fixtures',run],{timeout:20000});
   await writeFile(run+'/corrupt.mp4','not media');
   await writeFile(run+'/unsupported.txt','no external resources');
   await app.ready();
 });
 afterAll(async()=>{
-  if(settings)await writeFile(process.env.AYARLAR_DOSYASI!,settings);
+  if(original)await writeFile(process.env.AYARLAR_DOSYASI!,original);
   for(const name of ['link.png','escape'])await unlink(run+'/'+name).catch(()=>{});
   await app.close();
 });
@@ -273,6 +276,14 @@ d={n:[whites(n,150,600),whites(n,1450,1850)] for n in ['once','aktif','sonra']}
 assert d['once']==[0,0] and d['sonra']==[0,0] and min(d['aktif'])>100
 print(json.dumps(d))`]);
   await writeFile(root+'/yazi-zamani-bolge.json',stdout);
+});
+test('müzik ayardan gelir: bölüm yoksa açık, isteğin seçtiği parça kullanılır, kapalıyken yok sayılır',async()=>{
+  const ayar=JSON.parse(settings),req=small({fon_muzigi:'sakin'});
+  delete ayar.kurgu;await writeFile(process.env.AYARLAR_DOSYASI!,JSON.stringify(ayar));
+  try{expect((await success(req)).final.sonuc).toMatchObject({fon_muzigi:'sakin',ses_seviyesi:expect.any(Number)});}
+  finally{await writeFile(process.env.AYARLAR_DOSYASI!,settings);}
+  expect((await success(req)).final.sonuc.fon_muzigi).toBeUndefined();
+  expect((await app.inject({method:'POST',url:'/isler',payload:small({fon_muzigi:'yok-boyle'})})).statusCode).toBe(422);
 });
 test('FIFO, ara ilerleme ve HTTP sağlık yanıtı render sırasında sürer',async()=>{
   const a=(await app.inject({method:'POST',url:'/isler',payload:small()})).json();

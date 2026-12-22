@@ -29,6 +29,8 @@ export function ayarSecenekleri() {
     gorsel_uret_mod: sunulan(p.gorsel_uret.properties.mod.enum),
     seslendir_saglayici: sunulan(p.seslendir.properties.saglayici.enum),
     seslendir_varsayilan_ses: p.seslendir.properties.varsayilan_ses.enum as string[],
+    kurgu_fon_muzigi: p.kurgu.properties.fon_muzigi.enum as string[],
+    kurgu_ses_efektleri: p.kurgu.properties.ses_efektleri.enum as string[],
     video_turu: (p.video_turu?.enum ?? ["otomatik", "gercek", "animasyon"]) as string[],
     instagram_yayin_modu: sunulan(p.instagram.properties.yayin_modu.enum),
     servisler: Object.keys(p.servisler.properties) as string[],

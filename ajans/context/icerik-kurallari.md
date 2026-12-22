@@ -23,6 +23,11 @@
 - **Sayılar, formüller ve birimler kelimeyle yazılır**; seslendirme metninde rakam ve sembol bulunmaz (ör. "dört tur", "metrenin onda biri", "pi sayısı").
 - Seslendirme videoya sığar: Bütün sahnelerin toplam kelime sayısı en fazla `toplam_sure × 2,5` (Türkçe ses saniyede yaklaşık iki kelime okur). Ses tek parça aktığı için sahne başına küçük taşmalar sorun değildir; her sahnenin metni kabaca kendi süresine denk gelmelidir.
 
+## Fon müziği
+
+- Müzik yalnızca projenin kendi parçalarından seçilir (`fon_muzigi`; liste video yönetmeninin talimatında). İnternetten müzik indirilmez, popüler şarkı kullanılmaz: Telif nedeniyle video kaldırılabilir.
+- Kurgu müziği anlatımın altında tutar; açma, kapama ve seviye Ayarlar ekranındadır.
+
 ## Ekran yazısı, açıklama ve etiketler
 
 - Ekran yazısı kısa (en fazla beş kelime) ve Türkçedir.
