@@ -35,8 +35,8 @@ export function kareSayisi(sure:number,fps:number):number{
  // Çarpımın birkaç ULP'lik temsil hatasına izin ver; kesirli kareyi yuvarlama.
  const tolerance=8*Number.EPSILON*Math.max(1,Math.abs(raw));
  if(!Number.isFinite(sure)||sure<=0||!Number.isInteger(fps)||fps<=0||
-    !Number.isSafeInteger(rounded)||rounded<1||rounded>1200||Math.abs(raw-rounded)>tolerance)
-  throw new AracHatasi('RENDER_SINIRI','Pozitif tam kare sayısı ve en çok 1200 kare gerekir.');
+    !Number.isSafeInteger(rounded)||rounded<1||rounded>1500||Math.abs(raw-rounded)>tolerance)
+  throw new AracHatasi('RENDER_SINIRI','Pozitif tam kare sayısı ve en çok 1500 kare gerekir.');
  return rounded;
 }
 export function sinirlar(r:Istek){

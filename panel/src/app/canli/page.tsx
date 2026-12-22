@@ -42,7 +42,7 @@ const ORNEK_AKIS: { kimden: string; kime: string; metin: string }[] = [
   { kimden: "panel", kime: "orkestrator", metin: "Yeni içerik çalıştırması başlatıldı" },
   { kimden: "orkestrator", kime: "sef", metin: "Şef (Opus) hafızayı okuyup plan yapıyor" },
   { kimden: "sef", kime: "konu", metin: "Konu ajanı tekrarsız konu seçiyor" },
-  { kimden: "sef", kime: "senaryo", metin: "Senaryo ajanı 5–20 sn Reels yazıyor" },
+  { kimden: "sef", kime: "senaryo", metin: "Senaryo ajanı 5–25 sn Reels yazıyor" },
   { kimden: "sef", kime: "dogrulama", metin: "Doğrulama ajanı bilimsel denetim yapıyor" },
   { kimden: "sef", kime: "video-yonetmeni", metin: "Video yönetmeni sahne planı çıkarıyor" },
   { kimden: "sef", kime: "threejs", metin: "Three.js ajanı 3B sahne kodunu yazıyor" },

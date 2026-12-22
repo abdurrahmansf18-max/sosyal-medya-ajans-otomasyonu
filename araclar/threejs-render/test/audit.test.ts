@@ -5,17 +5,17 @@ import {promisify} from 'node:util';
 import {kareSayisi,sinirlar,Semalar} from '../dist/core.js';
 import {render} from '../dist/render.js';
 const exec=promisify(execFile),root='veri/b2-kanit';
-test.each([[4.1,30,123],[4.2,30,126],[0.1,30,3],[20,60,1200],[1/30,30,1]])('kare hesabı %s × %s = %s',(sure,fps,kare)=>{
+test.each([[4.1,30,123],[4.2,30,126],[0.1,30,3],[25,60,1500],[1/30,30,1]])('kare hesabı %s × %s = %s',(sure,fps,kare)=>{
  expect(kareSayisi(sure,fps)).toBe(kare);
 });
-test.each([[4.11,30],[0.11,30],[4.100000001,30],[0,30],[-1,30],[Infinity,30],[NaN,30],[21,60]])('kesirli/geçersiz/aşırı kare reddi %s × %s',(sure,fps)=>{
+test.each([[4.11,30],[0.11,30],[4.100000001,30],[0,30],[-1,30],[Infinity,30],[NaN,30],[26,60]])('kesirli/geçersiz/aşırı kare reddi %s × %s',(sure,fps)=>{
  expect(()=>kareSayisi(sure,fps)).toThrow();
 });
 test('ortak şema ve kaynak sınırları korunur',async()=>{
  const req=JSON.parse(await readFile('sozlesme/ornekler/calistirma/2026-12-04-1/istekler/sahne-2.json','utf8'));
  const schemas=new Semalar();
- for(const sure of [0.1,4.1,4.2,20]){expect(schemas.hata('threejs-render-istegi',{...req,sure})).toBe(false);expect(()=>sinirlar({...req,sure})).not.toThrow();}
- for(const change of [{sure:0},{sure:20.1},{fps:22},{fps:61}])expect(schemas.hata('threejs-render-istegi',{...req,...change})).toBe(true);
+ for(const sure of [0.1,4.1,4.2,25]){expect(schemas.hata('threejs-render-istegi',{...req,sure})).toBe(false);expect(()=>sinirlar({...req,sure})).not.toThrow();}
+ for(const change of [{sure:0},{sure:25.1},{fps:22},{fps:61}])expect(schemas.hata('threejs-render-istegi',{...req,...change})).toBe(true);
  for(const change of [{genislik:65},{genislik:4000},{genislik:3840,yukseklik:3840},{sure:4.11}])expect(()=>sinirlar({...req,...change})).toThrow();
 });
 test('4.1 saniye 30 FPS gerçek Chromium/FFmpeg ile 123 kare',async()=>{
