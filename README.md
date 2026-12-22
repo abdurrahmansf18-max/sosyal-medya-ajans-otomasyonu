@@ -72,7 +72,7 @@ git clone https://github.com/abdurrahmansf18-max/sosyal-medya-ajans-otomasyonu.g
 Kurulum betiği sırasıyla şunları kendisi yapar:
 1. NVIDIA GPU'yu algılar ve `.env` içine GPU Compose katmanlarını (`COMPOSE_FILE`) kalıcı olarak yazar.
 2. `veri/` klasörünü ve `.env` dosyasını oluşturur (`UID`/`GID` otomatik dolar).
-3. Claude Code aboneliği girişi (`claude setup-token`) ve gerekirse ücretsiz Hugging Face `HF_TOKEN` girişini ister.
+3. Claude Code aboneliği girişi (`claude setup-token`) ve ücretsiz Hugging Face `HF_TOKEN` girişini ister (`LTX-2.5-Fast` için zorunlu; model sayfasında lisans onayı da gerekir).
 4. Tüm Docker imajlarını derler.
 5. Seçili yerel video modelini (varsayılan **`LTX-2.5-Fast`**, 8 adımlı damıtılmış `Lightricks/LTX-2.5-Diffusers`, 4-bit NF4 + CPU offload) ve **`Z-Image-Turbo`** görsel modelini indirir (zaten önbellekteyse atlar).
 6. 10 servisi ayağa kaldırır ve **n8n** akışlarını otomatik yükleyip etkinleştirir.

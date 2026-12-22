@@ -117,13 +117,15 @@ if (-not $ClaudeAtla -and -not (EnvOku "CLAUDE_CODE_OAUTH_TOKEN") -and -not (Env
 }
 
 if ($gpuModu -eq "gpu" -and -not $ModelAtla -and $aktifModel -eq "LTX-2.5-Fast" -and -not (EnvOku "HF_TOKEN")) {
-  Write-Host "Not: LTX-2.5-Fast için ücretsiz Hugging Face hesabı ve lisans onayı gerekebilir (https://huggingface.co/Lightricks/LTX-2.5-Diffusers)."
-  $sec = Read-Host "HF_TOKEN değeriniz varsa yapıştırın (yoksa Enter)" -AsSecureString
+  Write-Host "LTX-2.5-Fast modelini indirmek için ücretsiz Hugging Face hesabı, model sayfasında lisans onayı ve okuma yetkili bir HF_TOKEN gerekir: https://huggingface.co/Lightricks/LTX-2.5-Diffusers"
+  $sec = Read-Host "HF_TOKEN değerini yapıştırın (boş bırakılırsa model indirilemez)" -AsSecureString
   $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
   try { $hf = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
   if ($hf) {
     EnvYaz "HF_TOKEN" $hf
     Write-Host "HF_TOKEN .env içine kaydedildi."
+  } else {
+    Uyari "HF_TOKEN boş; LTX-2.5-Fast indirilemezse kurulum 5/7 adımında durur. .env içine ekleyip yeniden çalıştırın."
   }
 }
 

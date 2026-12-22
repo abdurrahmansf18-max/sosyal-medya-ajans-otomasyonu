@@ -179,14 +179,16 @@ fi
 if [ "$GPU_MODU" = "gpu" ] && [ "$MODEL_ATLA" -eq 0 ] && [ "$AKTIF_MODEL" = "LTX-2.5-Fast" ]; then
   HF_MEVCUT="$(env_oku HF_TOKEN)"
   if [ -z "$HF_MEVCUT" ] && [ -t 0 ]; then
-    echo "Not: LTX-2.5-Fast (Lightricks/LTX-2.5-Diffusers) indirmesi için ücretsiz Hugging Face hesabı"
-    echo "ve lisans onayı gerekebilir (https://huggingface.co/Lightricks/LTX-2.5-Diffusers)."
-    printf "HF_TOKEN değeriniz varsa yapıştırın (yoksa doğrudan Enter): "
+    echo "LTX-2.5-Fast modelini indirmek için ücretsiz Hugging Face hesabı, model sayfasında lisans onayı"
+    echo "ve okuma yetkili bir HF_TOKEN gerekir: https://huggingface.co/Lightricks/LTX-2.5-Diffusers"
+    printf "HF_TOKEN değerini yapıştırın (boş bırakılırsa model indirilemez): "
     read -rs YENI_HF_TOKEN
     printf '\n'
     if [ -n "$YENI_HF_TOKEN" ]; then
       env_yaz "HF_TOKEN" "$YENI_HF_TOKEN"
       echo "HF_TOKEN .env içine kaydedildi."
+    else
+      uyari "HF_TOKEN boş; LTX-2.5-Fast indirilemezse kurulum 5/7 adımında durur. .env içine ekleyip yeniden çalıştırın."
     fi
   fi
 fi
