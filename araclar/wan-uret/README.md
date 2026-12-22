@@ -51,6 +51,9 @@ veya replica açmayın. Normal kapanış kuyruğu tüketir; zorla durdurma işi 
 - `uzak`: HF_TOKEN ile ücretsiz ZeroGPU; varsayılan `HF_SPACE=KingNish/wan2-2-fast`.
   `uretici: hf-zerogpu`.
 - `yerel`: **LTX-2.5-Fast** (22B damıtılmış 8 adımlı, `Lightricks/LTX-2.5-Diffusers`, RTX 3090 / 24 GB VRAM için `LTX_QUANT=4bit` NF4 + CPU offload), **FastWan2.2-TI2V-5B** (8 GB GPU) veya **Wan2.2-TI2V-5B**; yalnızca ayrı GPU imajında, önceden hazırlanmış adlandırılmış model biriminden. Servis model indirmez.
+  LTX-2.5-Fast damıtılmış model olduğu için CFG, STG ve modality yönlendirmeleri (görüntü ve ses) kapalıdır;
+  açık kalırsa her adımda transformer üç kez çalışır. İstem zenginleştirme parçaları (`processor/`,
+  `prompt_enhancer/`) indirilmez ve yüklenmez.
 - `higgsfield`: İsteğe bağlı, ücretli; kullanıcının **kendi** Higgsfield API hesabı. Kullanılamazsa
   `yerel` moda dönülür. `uretici: higgsfield/<model>`.
 
