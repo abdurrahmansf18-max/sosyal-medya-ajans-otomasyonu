@@ -327,10 +327,9 @@ export class Yardimci {
     return kurgu.altyazi.kelimeler.length;
   }
 
-  /** veri/onay-listesi.json'u sözleşmedeki kilit kuralıyla değiştirir. */
-  async onayListesiniDegistir<T>(degistir: (liste: { videolar: any[] }) => T): Promise<T> {
-    const dosya = join(this.y.veri, "onay-listesi.json");
-    const kilit = join(this.y.veri, "onay-listesi.kilit");
+  /** Sözleşmedeki kilit kuralı: veri/<ad>.kilit klasörünü oluşturabilen yazar (süreçler arası). */
+  private async kilitle<T>(ad: string, neyin: string, is: () => Promise<T>): Promise<T> {
+    const kilit = join(this.y.veri, `${ad}.kilit`);
     const sinir = Date.now() + 60_000;
     for (;;) {
       try {
@@ -343,11 +342,21 @@ export class Yardimci {
           await rmdir(kilit).catch(() => undefined); // bayat kilit
           continue;
         }
-        if (Date.now() > sinir) throw new YardimciHatasi("Onay listesi kilidi 60 sn içinde alınamadı.");
+        if (Date.now() > sinir) throw new YardimciHatasi(`${neyin} kilidi 60 sn içinde alınamadı.`);
         await new Promise((r) => setTimeout(r, 200));
       }
     }
     try {
+      return await is();
+    } finally {
+      await rmdir(kilit).catch(() => undefined);
+    }
+  }
+
+  /** veri/onay-listesi.json'u sözleşmedeki kilit kuralıyla değiştirir. */
+  async onayListesiniDegistir<T>(degistir: (liste: { videolar: any[] }) => T): Promise<T> {
+    const dosya = join(this.y.veri, "onay-listesi.json");
+    return this.kilitle("onay-listesi", "Onay listesi", async () => {
       let liste: { videolar: any[] };
       try {
         liste = await jsonOku(dosya); // kilit alındıktan sonra yeniden okunur
@@ -359,9 +368,7 @@ export class Yardimci {
       this.dogrulaVeyaHata("onay-listesi", liste, "veri/onay-listesi.json");
       await jsonYaz(dosya, liste);
       return sonuc;
-    } finally {
-      await rmdir(kilit).catch(() => undefined);
-    }
+    });
   }
 
   /** Son videoyu, yayın ajanının yazdığı paylaşım metniyle onay listesine `bekliyor` olarak ekler. */
@@ -515,8 +522,17 @@ export class Yardimci {
     return ozet;
   }
 
+  /** Konu geçmişini kilitle değiştirir: yayın, üretimle aynı anda yürüyebilir ve ikisi de bu dosyayı yazar. */
+  private konuGecmisiKilidi<T>(is: () => Promise<T>): Promise<T> {
+    return this.kilitle("konu-gecmisi", "Konu geçmişi", is);
+  }
+
   /** Konu geçmişindeki onay durumlarını onay listesiyle eşitler (her çalıştırmanın başında). */
   async hafizaEsitle(): Promise<number> {
+    return this.konuGecmisiKilidi(() => this.hafizaEsitleKilitli());
+  }
+
+  private async hafizaEsitleKilitli(): Promise<number> {
     const { dosya, gecmis } = await this.konuGecmisi();
     let liste: { videolar: any[] } = { videolar: [] };
     try {
@@ -539,6 +555,10 @@ export class Yardimci {
 
   /** Çalıştırmanın konusunu konu geçmişine ekler (aynı konu_id varsa günceller). */
   async konuEkle(girdi: string, videoId?: string): Promise<any> {
+    return this.konuGecmisiKilidi(() => this.konuEkleKilitli(girdi, videoId));
+  }
+
+  private async konuEkleKilitli(girdi: string, videoId?: string): Promise<any> {
     const id = this.kimlik(girdi);
     const konu = await jsonOku<any>(join(this.klasor(id), "konu.json"));
     this.dogrulaVeyaHata("konu", konu, "konu.json");

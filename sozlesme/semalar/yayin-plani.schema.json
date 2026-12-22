@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Yayın planı",
+  "description": "GET /yayin-plani yanıtı: takvimin sıradaki paylaşımları ve paylaşılamayan videolar. Dosyaya yazılmaz; her istekte onay listesi, takvim ve yayın çalıştırmalarından hesaplanır.",
+  "type": "object",
+  "properties": {
+    "etkin": {
+      "type": "boolean"
+    },
+    "sonraki_saat": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Takvimdeki bir sonraki paylaşım saati (takvim açıksa)"
+    },
+    "sira": {
+      "type": "array",
+      "description": "Takvimle paylaşılacak onaylı videolar, paylaşım sırasıyla (önce onaylanan önce)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zaman": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "video_id",
+          "baslik"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sorunlar": {
+      "type": "array",
+      "description": "Onaylı olduğu hâlde son yayını hata almış videolar",
+      "items": {
+        "type": "object",
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calistirma_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kod": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mesaj": {
+            "type": "string",
+            "minLength": 1
+          },
+          "zaman": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Son hatanın zamanı"
+          },
+          "deneme": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Arka arkaya başarısız deneme sayısı"
+          },
+          "azami_deneme": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sonraki_deneme": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Otomatik yeniden deneme zamanı; yoksa otomatik denenmez, kullanıcı elle dener"
+          }
+        },
+        "required": [
+          "video_id",
+          "baslik",
+          "calistirma_id",
+          "kod",
+          "mesaj",
+          "zaman",
+          "deneme",
+          "azami_deneme"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "zamanlayici_calisiyor": {
+      "type": "boolean",
+      "description": "n8n \"Yayın takvimi\" akışı son dakikalarda çalıştı mı; false ise otomatik paylaşım ve yeniden deneme yapılamaz"
+    },
+    "son_tetikleme": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "takvim_hatasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Takvim dosyası okunamadıysa nedeni"
+    }
+  },
+  "required": [
+    "etkin",
+    "sira",
+    "sorunlar",
+    "zamanlayici_calisiyor"
+  ],
+  "additionalProperties": false
+}

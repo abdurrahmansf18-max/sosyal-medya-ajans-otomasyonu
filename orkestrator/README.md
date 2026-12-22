@@ -12,8 +12,9 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (SSE): her mesaj `data: <olay JSON'u>`; önce geçmiş olaylar, sonra yenileri; `bitis` olayından sonra akış kapanır |
 | `POST /calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı `KULLANICI_IPTAL` koduyla durdurur; olay akışı `bitis` ile kapanır |
 | `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür |
+| `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar (`sozlesme/README.md` → "Yayın takvimi"; `src/yayin-takvimi.ts`) |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
-| `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
+| `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları, yayın takviminin dakikalık tetiklemesi (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
 
 ## Bir çalıştırma nasıl yürür?
 
@@ -26,7 +27,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 4. `stream-json` çıktısını ve n8n bildirimlerini `olaylar.jsonl`'ye yazar (tek yazıcı): ajan mesajları, alt ajan çağrıları, komutlar, n8n akışları ve araç işleri (`ajan: "n8n"`, `veri.akis`, varsa `veri.is_id`), izin reddi ve kullanım limiti uyarıları. `durum.json`'daki adım değişikliklerini izleyip `adim` olayları yazar; olayın `ajan` alanı adımı kimin yürüttüğünü gösterir (`orkestrator`, `n8n`, `calistirici`).
 5. Süreç nasıl biterse bitsin son olayı yazar: Durum hâlâ `calisiyor` ise `durum: hata` (`ORKESTRATOR_DURDU` veya `SURE_ASIMI`), önce `hata` sonra `bitis` olayı. Çalıştırıcı yeniden başlarsa yarım kalmış çalıştırmalar aynı biçimde kapatılır.
 
-Çalıştırmalar **sırayla** yürütülür (abonelik limiti ve tek ekran kartı); aynı anda gelen başlatmalar kimliğini hemen alır ve sırada bekler (olay akışında uyarı görünür). Claude Code'un ham çıktısı hata ayıklama için `claude-akisi.jsonl` dosyasında tutulur (sözleşme dosyası değildir, panel okumaz).
+İçerik ve analiz çalıştırmaları **sırayla** yürütülür (abonelik limiti ve tek ekran kartı). Yayınlar kendi aralarında sıralıdır ve üretimi beklemez; aynı anda gelen başlatmalar kimliğini hemen alır ve sırada bekler (olay akışında uyarı görünür). Claude Code'un ham çıktısı hata ayıklama için `claude-akisi.jsonl` dosyasında tutulur (sözleşme dosyası değildir, panel okumaz).
 
 ## `ajans` komutları (şefin defter tutması ve n8n akışları)
 

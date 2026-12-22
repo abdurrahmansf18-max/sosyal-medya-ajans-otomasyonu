@@ -34,7 +34,9 @@ ESLESME = {
     "n8n/akis-istegi.json": "akis-istegi", "n8n/akis-baslatildi.json": "akis-baslatildi",
     "n8n/akis-bildirimi.json": "akis-bildirimi", "n8n/akis-sonucu.json": "akis-sonucu", "n8n/akis-durumu.json": "akis-durumu",
     "n8n/defter-istegi.json": "defter-istegi", "n8n/arac-isi.json": "arac-isi",
-    "sohbet/sohbet.json": "sohbet",
+    "sohbet/sohbet.json": "sohbet", "yayin-denemesi.json": "yayin-denemesi",
+    "yayin-takvimi.json": "yayin-takvimi", "yayin-takvimi-durumu.json": "yayin-takvimi-durumu",
+    "yayin-plani.json": "yayin-plani", "n8n/yayin-tetikleme-yaniti.json": "yayin-tetikleme-yaniti",
 }
 # satır başına bir belge olan örnekler
 SATIRLI = {CAL + "olaylar.jsonl": "olay", "sohbet/mesajlar.jsonl": "sohbet-mesaji"}

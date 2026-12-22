@@ -1,0 +1,123 @@
+{
+  "id": "YayinTakvimi",
+  "name": "Yayın takvimi",
+  "description": "Panelde seçilen gün ve saatlerde onaylı videoları paylaşır; geçici hatayla yarım kalan paylaşımı yeniden dener.",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Yayın takvimi\nPanelde seçilen gün ve saatlerde onaylı videoları paylaşır; geçici hatayla yarım kalan paylaşımı yeniden dener.\n\nHer dakika çalıştırıcıya \"vakti gelen paylaşım var mı?\" diye sorar. Neyin ne zaman paylaşılacağına çalıştırıcı karar verir: yalnızca **onaylanmış** videolar, her saatte bir video.\n\n**Gün ve saatler burada değil, panelde seçilir:** Ayarlar → Paylaşım Zamanlaması.\n\n**Kapatırsanız (Unpublish):** otomatik paylaşım ve yeniden deneme durur; panel bunu bildirir.\n\nBaşarılı çalışmalar kaydedilmez (günde 1440 kayıt geçmişi doldurmasın).\n\n**Dokunmayın:** \"Her dakika\" kutusu ve \"Ayarlar\" → `orkestrator` adresi.",
+        "height": 400,
+        "width": 640
+      },
+      "id": "31f46456-5f7a-5a1a-9787-268cd31066db",
+      "name": "Not 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "a5627d83-ff89-5773-81a8-b48e90d97695",
+      "name": "Her dakika",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e15e7f50-b6fc-50a1-8a41-dfee679e96e7",
+              "name": "orkestrator",
+              "value": "http://orkestrator:8000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7d7e1929-3005-5be6-93f4-3e7321cbc5af",
+      "name": "Ayarlar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.orkestrator }}/n8n/yayin-takvimi/tetikle",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}"
+      },
+      "id": "917dee38-2c4a-5f1c-9ea0-590852bc883c",
+      "name": "Vakti gelen paylaşımları başlat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Her dakika": {
+      "main": [
+        [
+          {
+            "node": "Ayarlar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ayarlar": {
+      "main": [
+        [
+          {
+            "node": "Vakti gelen paylaşımları başlat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 60,
+    "saveDataSuccessExecution": "none"
+  }
+}
