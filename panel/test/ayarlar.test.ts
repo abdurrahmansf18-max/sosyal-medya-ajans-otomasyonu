@@ -15,10 +15,10 @@ describe("Ayarlar", () => {
     expect(a.servisler.orkestrator).toBe("http://sahte-calistirici:8000");
     expect(a.instagram.yayin_modu).toBe("sahte");
     expect(ayarSecenekleri()).toEqual({
-      wan_uret_mod: ["yerel", "uzak"],
+      wan_uret_mod: ["yerel", "uzak", "higgsfield"],
       wan_uret_yerel_model: ["LTX-2.5-Fast", "FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"],
       gorsel_uret_mod: ["yerel", "uzak"],
-      seslendir_saglayici: ["edge-tts", "azure"],
+      seslendir_saglayici: ["edge-tts", "elevenlabs", "azure"],
       seslendir_varsayilan_ses: ["emel", "ahmet"],
       video_turu: ["otomatik", "gercek", "animasyon"],
       instagram_yayin_modu: ["gercek"],

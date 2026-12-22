@@ -61,7 +61,7 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
-| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
+| Ayarlar | `/ayarlar` | Video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -82,7 +82,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 - **`veri/onay-listesi.json`** (şema `onay-listesi`): Karar yalnızca `bekliyor` durumundaki videoya verilir; verilmiş karar değiştirilemez (`KARAR_VERILMIS`). Sözleşmenin kilit kuralı: `veri/onay-listesi.kilit` klasörüyle kilit (varsa beklenir, 30 sn'den eskisi bayat sayılıp kaldırılır), dosya kilit altında **yeniden okunur**, yalnızca ilgili kaydın `durum` ve `karar` (`karar_veren`, `zaman` UTC ISO 8601, varsa `not`) alanları değişir, şemayla doğrulanır, **atomik** yazılır (geçici dosya + yeniden adlandırma), kilit silinir.
 - **`ayarlar.json`** (şema `ayarlar`): Tek dosya olarak bağlandığı için atomik yazılamaz; yeni içerik şemayla (biçim denetimli: servis adresi `uri`) doğrulandıktan sonra dosyanın üzerine **tek seferde** yazılır. Geçersiz içerik yazılmaz, ekranda nedeni gösterilir.
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
-- **Gizli bilgi yok:** Panel hiçbir anahtar veya token göstermez, istemez, saklamaz; `.env` kullanmaz. `.env.example`'a ekleme yapılmadı.
+- **`gizli/.env`** (`gizli/README.md`): Yalnızca "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
 
 ## Yapılandırma
 
@@ -90,6 +90,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 |---|---|---|
 | `AYARLAR_DOSYASI` | `/app/ayarlar.json` | Ayar dosyası (panel için yazılabilir bağlanır). Test: `/app/veri/ayarlar.test.json`. `compose.yml`'da sabit yazılmaz. |
 | Veri klasörü | `/app/veri` | Kökteki `veri/` (çalışma dizini `/app`; `veri/...` yolları buna görelidir). `CALISMA_DIZINI` ile değiştirilebilir. |
+| `GIZLI_DOSYASI` | `/app/gizli/.env` | Panelden girilen hesap anahtarları (`gizli/` yazılabilir bağlanır). |
 | Çalıştırıcı adresi | `ayarlar.json` → `servisler.orkestrator` | Her istekte yeniden okunur. |
 | `SOZLESME_KLASORU` | `/app/sozlesme` | Şemalar (salt okunur bağlanır). |
 | `CALISTIRICI_ZAMAN_ASIMI_MS` | `2500` | Çalıştırıcıya istek zaman aşımı. |
@@ -112,7 +113,10 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/onay-listesi` | Videolar + `video_var` |
 | `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`; `onaylandi` durumunda yayını otomatik başlatır) |
 | `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler + ajanların geçerli modeli ve effort'u (`ajan_modelleri`) / doğrulayıp kaydet |
+| `GET /api/baglantilar` | ElevenLabs ve Higgsfield bağlantı durumu (servislerin `GET /baglanti` yanıtı; servis kapalıysa `hata`) |
+| `PUT`/`DELETE /api/baglantilar/{elevenlabs\|higgsfield}` | Anahtarı kaydeder / kaldırır; yanıtta anahtar yoktur |
+| `POST /api/baglantilar/{…}/test` | Servisin `POST /baglanti/test` sonucu |
 | `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |
 
-Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).
+Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `GECERSIZ_ANAHTAR` / `GECERSIZ_SAGLAYICI` (422), `KOKEN_REDDEDILDI` (403), `SERVIS_ULASILAMIYOR` (503), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).

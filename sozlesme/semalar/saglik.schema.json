@@ -20,10 +20,11 @@
       "enum": [
         "yerel",
         "uzak",
+        "higgsfield",
         "sahte",
         "yok"
       ],
-      "description": "wan-uret ve gorsel-uret: etkin mod (yerel/uzak/sahte); diğer araçlar: sahte moddaysa 'sahte', değilse 'yok'"
+      "description": "wan-uret ve gorsel-uret: etkin mod (yerel/uzak/sahte; wan-uret ayrıca higgsfield); diğer araçlar: sahte moddaysa 'sahte', değilse 'yok'"
     }
   },
   "required": [

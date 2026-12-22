@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
+import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
 import type { AjanMimarileri } from "@/lib/ajan-modelleri";
@@ -10,10 +11,12 @@ import type { AjanMimarileri } from "@/lib/ajan-modelleri";
 const DEGER_ACIKLAMA: Record<string, string> = {
   yerel: "Bu bilgisayar (GPU)",
   uzak: "Bulut yedeği",
+  higgsfield: "Kendi API hesabınız (Hesap Bağlantıları)",
   "LTX-2.5-Fast": "LTX-2.5 22B Hızlı (RTX 3090 / 24 GB önerilen)",
   "FastWan2.2-TI2V-5B": "FastWan 5B Hızlı (8 GB GPU)",
   "Wan2.2-TI2V-5B": "Wan 5B Tam model",
   "edge-tts": "Ücretsiz Türkçe ses",
+  elevenlabs: "Kendi hesabınız (Hesap Bağlantıları)",
   azure: "Azure yedeği",
   emel: "Kadın sesi",
   ahmet: "Erkek sesi",
@@ -65,7 +68,7 @@ export default function Ayarlar() {
       .catch((e: any) => setDurum({ tur: "hata", m: e.message }));
   }, []);
 
-  function degistir(bolum: string, alan: string, deger: string) {
+  function degistir(bolum: string, alan: string, deger: unknown) {
     setForm((f: any) => ({ ...f, [bolum]: { ...f[bolum], [alan]: deger } }));
     setDurum(null);
   }
@@ -135,6 +138,8 @@ export default function Ayarlar() {
               ))}
             </div>
           </section>
+
+          <HesapBaglantilari form={form} degistir={degistir} />
 
           {mimariler && (
             <AjanModelleri

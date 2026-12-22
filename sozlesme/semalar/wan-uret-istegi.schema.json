@@ -45,6 +45,7 @@
       "enum": [
         "yerel",
         "uzak",
+        "higgsfield",
         "sahte"
       ],
       "description": "Verilmezse ayarlar.json'daki mod"

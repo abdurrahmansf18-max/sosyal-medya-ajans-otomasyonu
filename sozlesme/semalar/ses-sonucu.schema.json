@@ -44,10 +44,34 @@
       "type": "string",
       "enum": [
         "edge-tts",
+        "elevenlabs",
         "azure",
         "cevrimdisi",
         "sahte"
       ]
+    },
+    "yedek": {
+      "type": "object",
+      "description": "Yalnızca bağlı hesap kullanılamayıp ücretsiz seçeneğe dönüldüyse yazılır.",
+      "properties": {
+        "istenen": {
+          "const": "elevenlabs"
+        },
+        "kod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mesaj": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "istenen",
+        "kod",
+        "mesaj"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

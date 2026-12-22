@@ -12,6 +12,7 @@ from jsonschema import ValidationError
 
 from app import generation
 from app.core import AracHatasi, dogrula, ayar_oku, json_yukle
+from app.providers import higgsfield
 
 
 def simdi():
@@ -68,6 +69,19 @@ app = FastAPI(title="wan-uret", version="1.0.0", lifespan=omur)
 async def saglik():
     try:
         return {"durum": "ok", "arac": "wan-uret", "surum": "1.0.0", "mod": ayar_oku()["mod"]}
+    except AracHatasi as e:
+        return hata(503, e.kod, e.mesaj)
+
+
+@app.get("/baglanti")
+def baglanti():
+    return higgsfield.baglanti()
+
+
+@app.post("/baglanti/test")
+def baglanti_testi():  # eşzamanlı uç: FastAPI iş parçacığında çalıştırır, kuyruğu engellemez
+    try:
+        return higgsfield.baglanti_testi(ayar_oku())
     except AracHatasi as e:
         return hata(503, e.kod, e.mesaj)
 
