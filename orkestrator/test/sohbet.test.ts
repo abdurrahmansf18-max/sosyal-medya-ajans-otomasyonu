@@ -64,7 +64,7 @@ describe("şefle konuşma (çalıştırıcı)", () => {
     await s.mesajGonder(id, "Bu hafta robotik ağırlıklı olsun.");
     m = await bitenYanit(s, id, 2);
     expect(m.at(-2)!.metin).toContain('önceki mesaj sayısı: 1 (ilk: "Onay bekleyen video var mı?")');
-    expect(s.argumanlar(await s.oku(id), "x")).toEqual(expect.arrayContaining(["--resume", ilk.oturum_id!]));
+    expect(s.argumanlar(await s.oku(id), "x", [])).toEqual(expect.arrayContaining(["--resume", ilk.oturum_id!]));
     // Claude oturumu veri/ altında tutulur (konteyner yeniden başlasa da kalır).
     expect(readFileSync(join(y.veriKlasoru, "sohbetler", ".claude", "sahte-oturumlar", `${ilk.oturum_id}.json`), "utf8")).toContain("robotik");
 
