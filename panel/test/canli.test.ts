@@ -1,0 +1,110 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  adimKaresi,
+  adimlarAni,
+  dugumDurumlari,
+  DUGUMLER,
+  etkinDugum,
+  kareleriKur,
+  kareSuresiMs,
+  olayDugumu,
+  ORNEK_CALISTIRMA,
+  ORNEK_OLAYLAR,
+} from "../src/lib/canli";
+import { dogrula } from "../src/lib/sema";
+import type { CalistirmaDurumu, Olay } from "../src/lib/tipler";
+import { ornek, PANEL, SOZLESME } from "./yardimci";
+
+const oku = (klasor: string): { c: CalistirmaDurumu; olaylar: Olay[] } => ({
+  c: JSON.parse(readFileSync(join(klasor, "durum.json"), "utf8")),
+  olaylar: readFileSync(join(klasor, "olaylar.jsonl"), "utf8").trim().split("\n").map((s) => JSON.parse(s)),
+});
+const calisan = oku(join(PANEL, "ornek-veri/calistirmalar/2026-12-04-3"));
+const hatali = oku(join(PANEL, "ornek-veri/calistirmalar/2026-12-03-1"));
+const biten = oku(join(SOZLESME, "ornekler/calistirma/2026-12-04-1"));
+
+const sonDurum = ({ c, olaylar }: typeof calisan) => {
+  const kareler = kareleriKur(olaylar, c);
+  return { kareler, durumlar: dugumDurumlari(kareler, kareler.length - 1, c.adimlar, c.durum !== "calisiyor") };
+};
+
+describe("Canlı gösterim: olaydan düğüme", () => {
+  const olay = (o: Partial<Olay>) => olayDugumu({ zaman: "2026-12-04T11:00:00Z", tur: "ajan_mesaji", mesaj: "", ...o } as Olay);
+  it("ajan, araç ve n8n olayları kendi düğümüne gider", () => {
+    expect(olay({ ajan: "senaryo", adim: "senaryo" })).toBe("senaryo");
+    expect(olay({ tur: "arac_cagrisi", ajan: "orkestrator", adim: "uretim", veri: { arac: "threejs-render" } })).toBe("medya");
+    expect(olay({ tur: "arac_cagrisi", ajan: "n8n", adim: "seslendirme", veri: { arac: "seslendir" } })).toBe("seslendir");
+    expect(olay({ tur: "arac_cagrisi", ajan: "n8n", veri: { akis: "onaya-sunma" } })).toBe("panel");
+  });
+  it("her düğümü çalıştıran düğüm tanımlıdır ve konumlar sahnenin içindedir", () => {
+    const idler = DUGUMLER.map((d) => d.id);
+    expect(new Set(idler).size).toBe(idler.length);
+    for (const d of DUGUMLER) {
+      if (d.veren) expect(idler).toContain(d.veren);
+      for (const k of [d.x, d.y]) {
+        expect(k).toBeGreaterThan(4);
+        expect(k).toBeLessThan(96);
+      }
+    }
+  });
+});
+
+describe("Canlı gösterim: kareler", () => {
+  it("kareler zaman sırasındadır; olayı yazılmamış adım da atlanmaz", () => {
+    const { kareler } = sonDurum(calisan);
+    const zamanlar = kareler.map((k) => Date.parse(k.zaman));
+    expect(zamanlar).toEqual([...zamanlar].sort((a, b) => a - b));
+    for (const a of calisan.c.adimlar.filter((x) => x.baslangic)) expect(kareler.some((k) => k.adim === a.ad)).toBe(true);
+  });
+
+  it("aynı düğümün art arda olayları tek karede toplanır, son mesaj kalır", () => {
+    const o = (sn: number, mesaj: string): Olay => ({ zaman: `2026-12-04T11:00:0${sn}Z`, tur: "ajan_mesaji", ajan: "konu", adim: "konu", mesaj });
+    const kareler = kareleriKur([o(1, "ilk"), o(2, "son")], { adimlar: [], durum: "calisiyor" });
+    expect(kareler).toHaveLength(1);
+    expect(kareler[0].mesaj).toBe("son");
+  });
+
+  it("ses bitmiş, sahneler sürerken etkin düğüm sahne üretimidir; işi veren n8n de çalışıyor görünür", () => {
+    const { kareler, durumlar } = sonDurum(calisan);
+    expect(etkinDugum(kareler, kareler.length - 1, calisan.c.adimlar)).toBe("medya");
+    expect(durumlar).toMatchObject({ medya: "calisiyor", n8n: "calisiyor", seslendir: "tamam", kurgu: "sirada" });
+  });
+
+  it("biten çalıştırmanın sonunda hiçbir düğüm çalışıyor görünmez; hata düğümünde kalır", () => {
+    expect(Object.values(sonDurum(biten).durumlar)).not.toContain("calisiyor");
+    const h = sonDurum(hatali).durumlar;
+    expect(h.medya).toBe("hata");
+    expect(Object.values(h)).not.toContain("calisiyor");
+  });
+
+  it("geri sarınca sonraki adımlar sırada görünür", () => {
+    const an = biten.c.adimlar.find((a) => a.ad === "senaryo")!.baslangic!;
+    const adimlar = adimlarAni(biten.c.adimlar, an);
+    expect(adimlar.find((a) => a.ad === "konu")!.durum).toBe("tamamlandi");
+    expect(adimlar.find((a) => a.ad === "senaryo")!.durum).toBe("calisiyor");
+    expect(adimlar.find((a) => a.ad === "kurgu")!.durum).toBe("bekliyor");
+  });
+
+  it("zaman çubuğunda başlamış adımın karesi vardır, başlamamış adımın yoktur", () => {
+    const { kareler } = sonDurum(calisan);
+    const adim = (ad: string) => calisan.c.adimlar.find((a) => a.ad === ad)!;
+    expect(kareler[adimKaresi(kareler, adim("senaryo"))].adim).toBe("senaryo");
+    expect(adimKaresi(kareler, adim("kurgu"))).toBe(-1);
+  });
+
+  it("uzun kayıt da yaklaşık bir dakikada oynar; hız süreyi böler", () => {
+    expect(kareSuresiMs(5, 1)).toBe(1600);
+    expect(kareSuresiMs(300, 1) * 300).toBeLessThanOrEqual(60_000);
+    expect(kareSuresiMs(300, 4)).toBe(kareSuresiMs(300, 1) / 4);
+  });
+
+  it("örnek akış şemalara uyar ve bütün adımlardan geçer", () => {
+    // Kimlik gerçek bir çalıştırmayla karışmasın diye "ornek"; şema denetimi için gerçek biçimde kimlik verilir.
+    expect(dogrula("calistirma-durumu", { ...ORNEK_CALISTIRMA, calistirma_id: ornek("calistirma/2026-12-04-1/durum.json").calistirma_id })).toBeNull();
+    for (const o of ORNEK_OLAYLAR) expect(dogrula("olay", o)).toBeNull();
+    const adimlar = new Set(kareleriKur(ORNEK_OLAYLAR, ORNEK_CALISTIRMA).map((k) => k.adim));
+    for (const a of ORNEK_CALISTIRMA.adimlar) expect(adimlar).toContain(a.ad);
+  });
+});

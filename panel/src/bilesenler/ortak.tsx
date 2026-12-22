@@ -67,18 +67,7 @@ export function TurEtiketi({ tur }: { tur: string }) {
   );
 }
 
-export const ADIM_ADI: Record<string, string> = {
-  konu: "Konu",
-  senaryo: "Senaryo",
-  dogrulama: "Doğrulama",
-  sahne_plani: "Sahne planı",
-  uretim: "Üretim",
-  seslendirme: "Seslendirme",
-  kurgu: "Kurgu",
-  onaya_sunma: "Onaya sunma",
-  yayin: "Yayın",
-  analiz: "Analiz",
-};
+export { ADIM_ADI } from "@/lib/tipler";
 
 /** Tamamlanan (veya atlanan) adım oranı. */
 export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string }[]; genis?: boolean }) {
@@ -167,14 +156,12 @@ export function IstatistikKarti({
 }
 
 export const kart = "yuzey rounded-2xl border p-4 shadow-xs sm:p-5";
-export const dugme =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-lacivert px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#1d4a8a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber disabled:cursor-not-allowed disabled:opacity-50";
-export const basariDugme =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
-export const tehlikeDugme =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-white px-5 py-2.5 text-sm font-semibold text-rose-700 shadow-xs transition hover:bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50";
-export const ikincilDugme =
-  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50";
+const dugmeTemeli =
+  "inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan disabled:cursor-not-allowed disabled:opacity-50";
+export const dugme = `${dugmeTemeli} bg-ana px-4 py-2.5 text-ana-metin hover:bg-ana-uzeri`;
+export const basariDugme = `${dugmeTemeli} bg-onay px-5 py-2.5 text-onay-metin hover:bg-onay-uzeri`;
+export const tehlikeDugme = `${dugmeTemeli} border border-rose-400 px-5 py-2.5 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300`;
+export const ikincilDugme = `${dugmeTemeli} border border-cizgi-koyu bg-yuzey px-4 py-2.5 text-metin hover:bg-yuzey-uzeri`;
 export const girdi =
   "rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs outline-none transition focus:border-lacivert focus:ring-2 focus:ring-lacivert/20 dark:bg-slate-900/70 dark:text-slate-100";
 

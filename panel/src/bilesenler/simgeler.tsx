@@ -34,6 +34,18 @@ const YOLLAR = {
   asagi: "M6 9l6 6 6-6",
   sag: "M9 6l6 6-6 6",
   grafik: "M4 20h16M7 16v-5M12 16V7M17 16v-8",
+  ampul: "M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z",
+  kalem: "M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3",
+  klaket: "M4 10h16v9H4zM4 10l2-5h14l-2 5M10 5l-2 5M15 5l-2 5",
+  kup: "M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2zM12 11l8-4.5M12 11v9M12 11L4 6.5",
+  etiket: "M4 4h8l8 8-8 8-8-8V4zM8 8h.01",
+  ses: "M5 10v4M9 6v12M13 9v6M17 4v16M21 10v4",
+  makas: "M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM8.5 7.5L20 18M8.5 16.5L20 6",
+  buyut: "M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6",
+  kucult: "M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6",
+  arti: "M12 5v14M5 12h14",
+  eksi: "M5 12h14",
+  duraklat: "M8 5v14M16 5v14",
 } as const;
 
 export type SimgeAdi = keyof typeof YOLLAR;

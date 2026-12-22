@@ -271,7 +271,7 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
               name={`${saglayici}.kullan`}
               checked={kullaniliyor}
               onChange={(e) => degistir(h.bolum, h.alan, e.target.checked ? saglayici : h.ucretsiz)}
-              className="h-4 w-4 accent-[#163a6b]"
+              className="h-4 w-4 accent-(--ana)"
             />
             Üretimde {h.ad} kullan
           </label>

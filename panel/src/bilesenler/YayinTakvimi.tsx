@@ -105,7 +105,7 @@ export function YayinTakvimi() {
           aria-checked={taslak.etkin}
           aria-label="Zamanlanmış paylaşım"
           onClick={() => degistir({ ...taslak, etkin: !taslak.etkin })}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber ${taslak.etkin ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-600"}`}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${taslak.etkin ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-600"}`}
         >
           <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform ${taslak.etkin ? "translate-x-5" : ""}`} />
         </button>
@@ -136,7 +136,7 @@ export function YayinTakvimi() {
                       aria-label={ad}
                       onClick={() => setSecili(isaretli ? secili.filter((x) => x !== g) : [...secili, g])}
                       className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset transition ${
-                        isaretli ? "bg-lacivert text-white ring-lacivert dark:bg-sky-600 dark:ring-sky-400" : "text-slate-600 ring-slate-300 hover:bg-slate-100 dark:text-slate-300 dark:ring-slate-600 dark:hover:bg-slate-800"
+                        isaretli ? "bg-ana text-ana-metin ring-transparent" : "text-metin-ikincil ring-cizgi-koyu hover:bg-yuzey-uzeri"
                       }`}
                     >
                       {kisa}

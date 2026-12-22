@@ -1,0 +1,85 @@
+import { calistirmaKlasoru, durumDosyadan } from "./calistirici";
+import { dosyaVarMi, jsonOku, klasorIcinde } from "./dosya";
+import { PanelHatasi } from "./hata";
+import { dosyaYaniti, medyaMi } from "./medya";
+import { onayListesiOku, videoYolu } from "./onay";
+
+export interface UrunSahnesi {
+  no: number;
+  sure?: number;
+  arac?: string;
+  metin?: string;
+  /** Sahnenin görüntüsü hazırsa adresi ve türü. */
+  medya?: { url: string; tur: "video" | "gorsel" };
+}
+
+/** Bir çalıştırmanın o ana kadar ürettikleri (canlı gösterim ve Özet için). */
+export interface UrunOzeti {
+  baslik?: string;
+  alan?: string;
+  neden_secildi?: string;
+  sahneler: UrunSahnesi[];
+  /** Kurgusu bitmiş videonun adresi. */
+  video_url?: string;
+}
+
+const VIDEO = /\.(mp4|mov|webm)$/i;
+
+async function oku(id: string, dosya: string): Promise<any> {
+  const klasor = calistirmaKlasoru(id);
+  const yol = klasor && klasorIcinde(klasor, dosya);
+  return yol ? jsonOku(yol).catch(() => null) : null;
+}
+
+/** Sahne planındaki dosya; plan çalıştırma klasörünün dışını veya görüntü olmayan bir dosyayı gösteremez. */
+async function sahneDosyasi(id: string, plan: any, no: number): Promise<string | null> {
+  const klasor = calistirmaKlasoru(id);
+  const goreli = plan?.sahneler?.find((s: any) => s?.sahne_no === no)?.cikti_dosyasi;
+  if (!klasor || typeof goreli !== "string" || !medyaMi(goreli)) return null;
+  const yol = klasorIcinde(klasor, goreli);
+  return yol && (await dosyaVarMi(yol)) ? yol : null;
+}
+
+export async function urunOzeti(id: string): Promise<UrunOzeti> {
+  const durum = await durumDosyadan(id);
+  if (!durum) throw new PanelHatasi("CALISTIRMA_BULUNAMADI", `Çalıştırma bulunamadı: ${id}`, 404);
+  const [konu, senaryo, plan, onay] = await Promise.all([
+    oku(id, "konu.json"),
+    oku(id, "senaryo.json"),
+    oku(id, "sahne-plani.json"),
+    onayListesiOku().catch(() => ({ videolar: [] })),
+  ]);
+  // Yayın çalıştırmasının kendi klasöründe konu ve video yoktur; ilgili videonun onay kaydından alınır.
+  const kayit = durum.video_id ? onay.videolar.find((v) => v.video_id === durum.video_id) : undefined;
+  const video = kayit && videoYolu(kayit);
+  const planli: any[] = Array.isArray(plan?.sahneler) ? plan.sahneler : Array.isArray(senaryo?.sahneler) ? senaryo.sahneler : [];
+
+  const sahneler = await Promise.all(
+    planli
+      .filter((s) => Number.isInteger(s?.sahne_no))
+      .map(async (s): Promise<UrunSahnesi> => {
+        const yol = await sahneDosyasi(id, plan, s.sahne_no);
+        return {
+          no: s.sahne_no,
+          sure: typeof s.sure === "number" ? s.sure : undefined,
+          arac: typeof s.arac === "string" ? s.arac : undefined,
+          metin: senaryo?.sahneler?.find((x: any) => x?.sahne_no === s.sahne_no)?.seslendirme_metni,
+          medya: yol ? { url: `/api/calistirmalar/${id}/sahne/${s.sahne_no}`, tur: VIDEO.test(yol) ? "video" : "gorsel" } : undefined,
+        };
+      }),
+  );
+
+  return {
+    baslik: konu?.baslik ?? senaryo?.baslik ?? kayit?.baslik,
+    alan: konu?.alan,
+    neden_secildi: konu?.neden_secildi,
+    sahneler,
+    video_url: kayit && video && (await dosyaVarMi(video)) ? `/api/video/${encodeURIComponent(kayit.video_id)}` : undefined,
+  };
+}
+
+export async function sahneYaniti(id: string, no: number, range: string | null): Promise<Response> {
+  const yanit = await dosyaYaniti(await sahneDosyasi(id, await oku(id, "sahne-plani.json"), no), range);
+  if (!yanit) throw new PanelHatasi("SAHNE_BULUNAMADI", `${id} çalıştırmasında ${no}. sahnenin görüntüsü yok.`, 404);
+  return yanit;
+}

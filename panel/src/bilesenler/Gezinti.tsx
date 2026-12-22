@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { SistemOzeti } from "@/lib/sistem";
+import { dugme } from "./ortak";
 import { Simge, type SimgeAdi } from "./simgeler";
 import { usePanel } from "./TemaSaglayici";
 
@@ -41,7 +42,7 @@ const SAYFA_ADI: Record<string, string> = {
 
 export function Gezinti({ children }: { children: React.ReactNode }) {
   const yol = usePathname();
-  const { tema, temaDegistir, komutAc } = usePanel();
+  const { gorunum, tema, temaDegistir, komutAc } = usePanel();
   const [dar, setDar] = useState(false);
   const [ozet, setOzet] = useState<SistemOzeti | null>(null);
 
@@ -90,6 +91,14 @@ export function Gezinti({ children }: { children: React.ReactNode }) {
   };
 
   const gercekYayin = ozet?.ayarlar_ozeti.instagram_mod === "gercek";
+
+  if (gorunum === "gozlemevi") {
+    return (
+      <UstMenulu ozet={ozet} etkinMi={etkinMi} genis={yol === "/" || yol === "/canli"}>
+        {children}
+      </UstMenulu>
+    );
+  }
 
   return (
     <div className="flex min-h-screen w-full">
@@ -161,11 +170,11 @@ export function Gezinti({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={temaDegistir}
-              title={tema === "dark" ? "Açık temaya geç" : "Koyu temaya geç"}
+              title={tema === "dark" ? "Aydınlık moda geç" : "Koyu moda geç"}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
               <Simge ad={tema === "dark" ? "gunes" : "ay"} className="h-3.5 w-3.5 text-amber" />
-              {!dar && <span>{tema === "dark" ? "Açık" : "Koyu"}</span>}
+              {!dar && <span>{tema === "dark" ? "Aydınlık" : "Koyu"}</span>}
             </button>
             {dar && (
               <button
@@ -263,6 +272,116 @@ export function Gezinti({ children }: { children: React.ReactNode }) {
             );
           })}
         </div>
+      </nav>
+    </div>
+  );
+}
+
+const YUVARLAK_DUGME =
+  "grid h-11 w-11 shrink-0 place-items-center rounded-xl text-metin transition hover:bg-yuzey-uzeri focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan";
+
+/** Menüdeki sayı: canlı çalıştırma ve onay bekleyen video. */
+function menuSayisi(yol: string, ozet: SistemOzeti | null): number {
+  if (yol === "/canli") return ozet?.sayilar.aktif_calistirma ?? 0;
+  if (yol === "/onay") return ozet?.sayilar.onay_bekleyen ?? 0;
+  return 0;
+}
+
+/** Gözlemevi görünümünün çerçevesi: üstte menü, telefonda altta beş düğme. */
+function UstMenulu({
+  ozet,
+  etkinMi,
+  genis,
+  children,
+}: {
+  ozet: SistemOzeti | null;
+  etkinMi: (b: Baglanti) => boolean;
+  genis: boolean;
+  children: React.ReactNode;
+}) {
+  const { tema, temaDegistir, komutAc } = usePanel();
+  const temaYazisi = tema === "dark" ? "Aydınlık moda geç" : "Koyu moda geç";
+  const enlik = genis ? "max-w-[1560px]" : "max-w-[1280px]";
+
+  return (
+    <div className="flex min-h-screen w-full flex-col">
+      <header className="sticky top-0 z-20 bg-zemin">
+        <div className="mx-auto flex w-full max-w-[1560px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
+          <Link href="/" className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="" width={40} height={40} className="h-10 w-10" />
+            <span className="font-baslik text-lg font-bold text-metin">Bilim Ajansı</span>
+          </Link>
+
+          <nav aria-label="Ana menü" className="order-last hidden w-full lg:block xl:order-none xl:mx-auto xl:w-auto">
+            <ul className="mx-auto flex w-fit gap-0.5 rounded-full bg-[var(--menu-zemin)] p-1">
+              {BAGLANTILAR.map((b) => {
+                const etkin = etkinMi(b);
+                const sayi = menuSayisi(b.yol, ozet);
+                return (
+                  <li key={b.yol}>
+                    <Link
+                      href={b.yol}
+                      aria-current={etkin ? "page" : undefined}
+                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-one-cikan ${
+                        etkin ? "bg-[var(--menu-secili)] text-[var(--menu-secili-metin)]" : "text-metin hover:bg-yuzey-uzeri"
+                      }`}
+                    >
+                      {b.ad}
+                      {sayi > 0 && (
+                        <span className="min-w-5 rounded-full bg-canli px-1.5 text-center text-xs font-bold tabular-nums text-canli-metin">{sayi}</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="ml-auto flex items-center gap-1 xl:ml-0">
+            <button type="button" onClick={komutAc} aria-label="Ekran ara" title="Ekran ara (Ctrl+K)" className={YUVARLAK_DUGME}>
+              <Simge ad="ara" className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={temaDegistir} aria-label={temaYazisi} title={temaYazisi} className={YUVARLAK_DUGME} data-testid="tema">
+              <Simge ad={tema === "dark" ? "gunes" : "ay"} className="h-5 w-5" />
+            </button>
+            <Link href="/calistirmalar" className={`${dugme} ml-1 max-sm:hidden`}>
+              Yeni video
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className={`mx-auto w-full flex-1 px-4 pb-8 pt-4 sm:px-6 lg:px-8 ${enlik}`}>{children}</main>
+
+      <footer className="px-4 pb-24 pt-2 text-center text-xs text-metin-soluk lg:pb-5">Yalnızca onaylanan videolar paylaşılır.</footer>
+
+      <nav
+        aria-label="Mobil menü"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 bg-yuzey pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_var(--border-subtle)] lg:hidden"
+      >
+        {BAGLANTILAR.slice(0, 4).map((b) => {
+          const etkin = etkinMi(b);
+          const sayi = menuSayisi(b.yol, ozet);
+          return (
+            <Link
+              key={b.yol}
+              href={b.yol}
+              aria-current={etkin ? "page" : undefined}
+              className={`relative flex flex-col items-center gap-1 py-2.5 text-xs font-semibold ${etkin ? "text-vurgu" : "text-metin-ikincil"}`}
+            >
+              <Simge ad={b.simge} className="h-5 w-5" />
+              {b.kisaAd}
+              {sayi > 0 && (
+                <span className="absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-canli px-1 text-center text-[10px] font-bold text-canli-metin">{sayi}</span>
+              )}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={komutAc} className="flex flex-col items-center gap-1 py-2.5 text-xs font-semibold text-metin-ikincil">
+          <Simge ad="kenar" className="h-5 w-5" />
+          Diğer
+        </button>
       </nav>
     </div>
   );
