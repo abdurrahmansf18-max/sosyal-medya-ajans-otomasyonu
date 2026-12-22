@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
+import type {Muzik} from './ses.js';
 const require=createRequire(import.meta.url);
 const Ajv=require('ajv/dist/2020').default;
 const formats=require('ajv-formats');
@@ -32,7 +33,7 @@ export interface Parca {
 }
 export interface Istek {
   calistirma_klasoru:string;genislik:1080;yukseklik:1920;fps:30;
-  parcalar:Parca[];ses_dosyasi:string;
+  parcalar:Parca[];ses_dosyasi:string;fon_muzigi?:Muzik;
   altyazi:{kelimeler:Kelime[];en_fazla_kelime?:number};
   ekran_yazilari?:EkranYazisi[];cikti_dosyasi:string;
 }

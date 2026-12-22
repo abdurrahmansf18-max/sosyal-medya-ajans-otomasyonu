@@ -22,6 +22,12 @@ const DEGER_ACIKLAMA: Record<string, string> = {
   azure: "Azure yedeği",
   emel: "Kadın sesi",
   ahmet: "Erkek sesi",
+  "fon_muzigi.kapali": "Yalnızca anlatım",
+  "fon_muzigi.az": "Arka planda, zor duyulur",
+  "fon_muzigi.orta": "Anlatımı bastırmaz (önerilen)",
+  "fon_muzigi.cok": "Belirgin müzik",
+  "ses_efektleri.acik": "Sahne geçişi ve ekran yazısında",
+  "ses_efektleri.kapali": "Efekt yok",
   "video_turu.otomatik": "Ajan seçer (günde 2 insanlı gerçek + 1 animasyon)",
   "video_turu.gercek": "İnsanlı gerçekçi sahneler (Wan + Görsel)",
   "video_turu.animasyon": "3B animasyon sahneler (Three.js)",
@@ -33,6 +39,8 @@ interface Secenekler {
   gorsel_uret_mod: string[];
   seslendir_saglayici: string[];
   seslendir_varsayilan_ses: string[];
+  kurgu_fon_muzigi: string[];
+  kurgu_ses_efektleri: string[];
   video_turu: string[];
   servisler: string[];
 }
@@ -43,12 +51,20 @@ const VIDEO_TURU_ETIKET: Record<string, string> = {
   animasyon: "Animasyon (3B)",
 };
 
+const ETIKET: Record<string, string> = { kapali: "Kapalı", acik: "Açık", az: "Az", orta: "Orta", cok: "Çok" };
+
+/** Ayar dosyasında bölüm yoksa aracın kullandığı değer (şemadaki varsayılan). */
+const VARSAYILAN: Record<string, string> = { fon_muzigi: "orta", ses_efektleri: "acik" };
+const secili = (ayarlar: any, bolum: string, alan: string): string => ayarlar[bolum]?.[alan] ?? VARSAYILAN[alan] ?? "";
+
 const SECIMLER: [string, string, string, keyof Secenekler][] = [
   ["wan_uret", "mod", "Video Üretimi (LTX / Wan)", "wan_uret_mod"],
   ["wan_uret", "yerel_model", "Yerel Video Modeli", "wan_uret_yerel_model"],
   ["gorsel_uret", "mod", "Görsel Üretimi", "gorsel_uret_mod"],
   ["seslendir", "saglayici", "Seslendirme", "seslendir_saglayici"],
   ["seslendir", "varsayilan_ses", "Varsayılan Ses", "seslendir_varsayilan_ses"],
+  ["kurgu", "fon_muzigi", "Fon Müziği", "kurgu_fon_muzigi"],
+  ["kurgu", "ses_efektleri", "Ses Efektleri", "kurgu_ses_efektleri"],
 ];
 
 export default function Ayarlar() {
@@ -127,12 +143,16 @@ export default function Ayarlar() {
                   <span className="mb-1.5 font-semibold text-slate-800">{etiket}</span>
                   <Secici
                     name={`${bolum}.${alan}`}
-                    deger={form[bolum]?.[alan] ?? ""}
+                    deger={secili(form, bolum, alan)}
                     degistir={(d) => degistir(bolum, alan, d)}
-                    secenekler={secenekler[s].map((d) => ({ deger: d, aciklama: DEGER_ACIKLAMA[`${bolum}.${d}`] ?? DEGER_ACIKLAMA[d] }))}
-                    vurgulu={form[bolum]?.[alan] !== kayitli[bolum]?.[alan]}
+                    secenekler={secenekler[s].map((d) => ({
+                      deger: d,
+                      etiket: ETIKET[d],
+                      aciklama: DEGER_ACIKLAMA[`${bolum}.${d}`] ?? DEGER_ACIKLAMA[`${alan}.${d}`] ?? DEGER_ACIKLAMA[d],
+                    }))}
+                    vurgulu={secili(form, bolum, alan) !== secili(kayitli, bolum, alan)}
                   />
-                  {!secenekler[s].includes(form[bolum]?.[alan]) && (
+                  {!secenekler[s].includes(secili(form, bolum, alan)) && (
                     <span className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
                       Gerçek üretim yapılmıyor. Bir seçenek seçip kaydedin.
                     </span>

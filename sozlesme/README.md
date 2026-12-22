@@ -281,6 +281,10 @@ Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlard
 
 `ayarlar.json` (şema: `ayarlar`), servis adreslerinin ve model seçimlerinin **tek yeridir**: wan-uret ve gorsel-uret için yerel / uzak / sahte (wan-uret için ayrıca higgsfield), seslendirme sağlayıcısı, yayın modu. Kalıcı kullanımda hoca kendi modelini bağlamak isterse yalnızca bu dosya ve ilgili `.env` değerleri değişir.
 
+### Fon müziği ve efektler
+
+`kurgu` (isteğe bağlı): `fon_muzigi` (`kapali`, `az`, `orta`, `cok`) ve `ses_efektleri` (`acik`, `kapali`). Bölüm yoksa müzik `orta`, efektler `acik` kabul edilir. Hangi parçanın çalacağını video yönetmeni `istekler/kurgu.json` → `fon_muzigi` ile seçer; açma ve seviye kararı istekte yer almaz.
+
 ### Ajan modelleri
 
 `ajan_modelleri` (isteğe bağlı), şefin ve alt ajanların Claude modelini (`opus`, `sonnet`) ve effort seviyesini (`low`, `medium`, `high`, `xhigh`, `max`) belirler:

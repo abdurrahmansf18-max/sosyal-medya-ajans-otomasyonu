@@ -9,6 +9,8 @@ RUN python3 -m venv /opt/validator && /opt/validator/bin/pip install --no-cache-
 COPY tsconfig.json vitest.config.mjs ./
 COPY src ./src
 COPY betikler ./betikler
+# Projeye özel fon müzikleri ve efektler; nasıl üretildikleri: muzik/uret/bestele.py
+COPY muzik/*.ogg ./muzik/
 RUN npm run build
 COPY test ./test
 RUN mkdir -p node_modules/.vite && chmod a+rwx node_modules/.vite

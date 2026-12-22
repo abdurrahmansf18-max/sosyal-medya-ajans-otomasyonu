@@ -73,6 +73,18 @@
       "minLength": 1,
       "description": "Çalıştırma klasörüne göreli dosya yolu"
     },
+    "fon_muzigi": {
+      "type": "string",
+      "enum": [
+        "merak",
+        "enerjik",
+        "sakin",
+        "teknoloji",
+        "ilham",
+        "oyunbaz"
+      ],
+      "description": "Videonun havasına uygun fon müziği (araclar/kurgu/muzik). Yazılmazsa kurgu seçer. Müziğin açık olup olmadığı ve seviyesi ayarlar.json → kurgu.fon_muzigi'dedir."
+    },
     "altyazi": {
       "type": "object",
       "properties": {

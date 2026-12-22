@@ -54,7 +54,9 @@ atomik yazımlar bitince 1 olur. Hata sonrası kuyruktaki sonraki işe devam edi
 - parcalar: dizi sırası kurgu sırasıdır; sahne_no tanımlayıcıdır, sıralama anahtarı değildir.
   dosya, tur (video/gorsel), sure; efekt yok/yakinlastir (varsayılan yok),
   gecis yok/soldur (varsayılan yok). Son parçanın çıkış geçişi uygulanmaz; sonraki parça yoktur.
-- ses_dosyasi: tek ses kaynağı; parça sesleri map edilmez.
+- ses_dosyasi: anlatım; parça sesleri kullanılmaz.
+- fon_muzigi: isteğe bağlı müzik adı ([liste](muzik/README.md)). Verilmezse çalıştırma
+  klasörünün adından seçilir: aynı çalıştırma hep aynı parçayı alır.
 - altyazi.kelimeler: sıralı kelime, baslangic, bitis verileri; yeniden seslendirme yok.
   en_fazla_kelime 1–6, verilmezse 3.
 - ekran_yazilari: metin ve tam başlangıç/bitiş aralığı; verilmezse yazı yok.
@@ -145,16 +147,35 @@ NUL ve diğer desteklenmeyen kontrol karakterleri reddedilir.
 
 ## Ses ve Instagram çıktısı
 
-Yalnızca ayrı anlatım girişi map edilir; sahne kliplerinin sesleri atılır.
-Tempo, offset, adelay, atrim, apad veya otomatik yeniden seslendirme uygulanmaz.
-AAC 192 kbps, 48 kHz, en çok iki kanal kodlanır.
-Resmî örnekte decoded PCM süresi iki tarafta da 16,32 sn, kayma 0 ms ve korelasyon
+Sahne kliplerinin sesleri atılır. Anlatımın temposu ve zamanı değişmez; altyazı kaymaz.
+Ses üç adımda hazırlanır (`src/ses.ts`), sonra görüntüyle birleştirilir:
+
+1. **Ses seviyesi (her zaman):** Anlatım ölçülür ve karışım **-14 LUFS**'a getirilir; tepeler
+   -1,5 dBFS'te sınırlanır. Sessiz kayıt yükseltilmez. Instagram resmî bir düzey
+   yayımlamaz; -14 yaygın kullanılan hedeftir. Ölçülen değer sonuçta `ses_seviyesi`'dir.
+2. **Fon müziği:** Konuşma başlayınca kendiliğinden kısılır (sidechain), 2,5 kHz çevresinde
+   anlatıma yer açar, videonun son saniyesinde söner. Video parçadan uzunsa başa döner.
+3. **Efektler:** Soldurmanın ortasında geçiş sesi, ekran yazısı görünürken kısa bir "pıt".
+
+Seçim `ayarlar.json` → `kurgu` bölümündedir (panelde Ayarlar → Fon Müziği, Ses Efektleri):
+
+| Alan | Değerler | Varsayılan |
+|---|---|---|
+| `fon_muzigi` | `kapali`, `az`, `orta`, `cok`: konuşma sürerken anlatımdan yaklaşık 24 / 20 / 16 dB kısık | `orta` |
+| `ses_efektleri` | `acik`, `kapali` | `acik` |
+
+20 dB fark, WCAG 1.4.7'nin konuşma altındaki fon sesi için istediği değerdir. Bölüm hiç yoksa
+varsayılanlar geçerlidir. Müzik ve efekt açıkken ses videonun sonuna kadar sürer; ikisi de
+kapalıysa anlatım bitince biter.
+
+AAC 192 kbps, 48 kHz, iki kanal kodlanır.
+Müzik ve efekt kapalıyken resmî örnekte decoded PCM süresi iki tarafta da 16,32 sn, kayma 0 ms ve korelasyon
 yaklaşık 0,999996'dır. Bu kayıplı AAC olduğu için örneklerin bayt eşitliği beklenmez.
 **Kulakla dinleme yapılmadı**; doğrulama çözülmüş ses, korelasyon/SNR ve gecikme ölçümüdür.
 
 Yayınlanmadan önce gerçek dosya denetlenir:
 1080×1920, H.264/yuv420p, 30/1 avg/r frame rate, bütün paket PTS'leri 1/30 aralıklı;
-AAC ≤48 kHz, 3–900 sn, ≤314572800 B, istenen kare sayısı ve ses süresi ±0,1 sn.
+AAC ≤48 kHz, 3–900 sn, ≤314572800 B, istenen kare sayısı ve beklenen ses süresi ±0,1 sn.
 MP4 kutuları taranıp moov'un mdat'tan önce olduğu kontrol edilir.
 Başarısız medya doğrulanmış gibi JSON'a yazılmaz.
 Gerçek Instagram yükleme/hesap testi yapılmaz; ekip liderinin kabulü bekler.

@@ -20,6 +20,8 @@ describe("Ayarlar", () => {
       gorsel_uret_mod: ["yerel", "uzak"],
       seslendir_saglayici: ["edge-tts", "elevenlabs", "azure"],
       seslendir_varsayilan_ses: ["emel", "ahmet"],
+      kurgu_fon_muzigi: ["kapali", "az", "orta", "cok"],
+      kurgu_ses_efektleri: ["acik", "kapali"],
       video_turu: ["otomatik", "gercek", "animasyon"],
       instagram_yayin_modu: ["gercek"],
       servisler: ["orkestrator", "threejs_render", "wan_uret", "gorsel_uret", "seslendir", "kurgu", "instagram_yayinla", "istatistik_al"],
@@ -40,6 +42,15 @@ describe("Ayarlar", () => {
     beklenen.seslendir.saglayici = "azure";
     beklenen.video_turu = "gercek";
     expect(sonra).toEqual(beklenen);
+  });
+
+  it("kurgu bölümü olmayan eski ayar dosyası geçerlidir; müzik seçimi eklenince kaydedilir", async () => {
+    const a = await ayarlariOku();
+    delete a.kurgu;
+    expect(dogrula("ayarlar", a)).toBeNull();
+    await ayarlariKaydet({ ...a, kurgu: { fon_muzigi: "kapali" } });
+    expect((await ayarlariOku()).kurgu).toEqual({ fon_muzigi: "kapali" });
+    await expect(ayarlariKaydet({ ...a, kurgu: { fon_muzigi: "yüksek" } })).rejects.toMatchObject({ kod: "GECERSIZ_AYAR" });
   });
 
   it("ekranda sunulmayan kayıtlı değer (sahte) geçerli kalır: başka bir ayar değişince korunur", async () => {
