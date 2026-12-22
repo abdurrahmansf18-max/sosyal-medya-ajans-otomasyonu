@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
+import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
-import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 
 const DEGER_ACIKLAMA: Record<string, string> = {
   yerel: "Bu bilgisayar (GPU)",
