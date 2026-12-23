@@ -22,6 +22,8 @@ export interface HafizaKaydi {
   durumAyrinti?: string;
   /** Kaydın nereden geldiği (ör. "Sohbette söylendi · «müzik az olsun»"). */
   kaynak?: string;
+  /** Kayıt bir konuşmadan geldiyse o konuşma (ekranda kimlik yerine bağlantı olur). */
+  sohbet_id?: string;
   gecerlilik?: string;
   alanlar?: string;
   /** Ekip talebinde: neden şefte uygulanmadı. */
@@ -118,6 +120,10 @@ const KAYNAK_ADI: Record<string, string> = {
   kaynak: "Verilen kaynak",
 };
 
+/** Video (v-…), konuşma (s-…) ve çalıştırma kimliği. */
+const KIMLIK = /(?<![\w-])(?:[vs]-)?\d{4}-\d{2}-\d{2}-\d+(?![\w-])(?:\s*,\s*)?/g;
+const SOHBET_KIMLIGI = /(?<![\w-])s-\d{4}-\d{2}-\d{2}-\d+(?![\w-])/;
+
 /** Dayanak / Kaynak sütunu → okunur metin ("konuşma · 2026-12-21 · "…"" → "Sohbette söylendi · «…»"). */
 export function kaynakMetni(ham: string): string | undefined {
   const s = ham.trim();
@@ -127,7 +133,9 @@ export function kaynakMetni(ham: string): string | undefined {
   const ad = KAYNAK_ADI[ilk];
   const kalan = (ad ? parcalar.slice(1) : parcalar)
     .filter((p) => !(ad === "Sohbette söylendi" && /^\d{4}-\d{2}-\d{2}$/.test(p))) // tarih zaten kayıtta
-    .filter((p) => !/^(v-)?\d{4}-\d{2}-\d{2}-\d+(\s*,\s*(v-)?\d{4}-\d{2}-\d{2}-\d+)*$/.test(p)) // video ve çalıştırma kimliği gösterilmez
+    // Video, çalıştırma ve konuşma kimliği gösterilmez (konuşmaya ekranda bağlantı verilir).
+    .map((p) => (/^".*"$/.test(p) ? p : p.replace(KIMLIK, "").replace(/^[\s,;:]+|[\s,;:]+$/g, "")))
+    .filter(Boolean)
     .map((p) => p.replace(/^"(.*)"$/, "«$1»"));
   return tarihleriOkunur([ad, ...kalan].filter(Boolean).join(" · "));
 }
@@ -153,6 +161,7 @@ export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (Hafi
         durum: ad,
         ...(ayrinti ? { durumAyrinti: ayrinti } : {}),
         ...(kaynak ? { kaynak } : {}),
+        ...(SOHBET_KIMLIGI.test(s.Dayanak ?? s.Kaynak ?? "") ? { sohbet_id: SOHBET_KIMLIGI.exec(s.Dayanak ?? s.Kaynak ?? "")![0] } : {}),
         ...(s["Geçerlilik"] ? { gecerlilik: tarihleriOkunur(s["Geçerlilik"]) } : {}),
         ...(s["Etkilediği alanlar"] && s["Etkilediği alanlar"] !== "—" ? { alanlar: s["Etkilediği alanlar"] } : {}),
         ...(s["Neden şefte uygulanmadı"] ? { neden: s["Neden şefte uygulanmadı"] } : {}),

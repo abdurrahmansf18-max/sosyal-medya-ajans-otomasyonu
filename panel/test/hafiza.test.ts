@@ -17,6 +17,7 @@ const HEDEFLER = `${sablon("hedefler.md").trimEnd()}
 const TERCIHLER = `${sablon("kullanici-tercihleri.md").trimEnd()}
 | 2026-12-05 | Açılış bir soruyla başlasın | ret · v-2026-12-05-1 · "giriş yavaş" | aktif | senaryo |
 | 2026-12-14 | Onaylanan konular ve anlatım: LiDAR | onay · v-2026-12-14-1 | bilgi | konu seçimi |
+| 2026-12-07 | Kısa cümleler | konuşma · s-2026-12-07-1 · "cümleler kısa olsun" | aktif | senaryo |
 | 2026-12-12 | Onaylanan konular ve anlatım: Uydular, Kâğıt katlama | onay · v-2026-12-12-1, v-2026-12-12-2 | aktif | konu seçimi |
 | 2026-12-13 | Kısa ve net anlatım | onay · v-2026-12-13-1 · "kısa ve net, böyle devam" | aktif | senaryo |
 | 2026-12-18 | Ses Emma olsun | konuşma · 2026-12-18 | değiştirildi (2026-12-21: Ses Ava olsun) | seslendirme |
@@ -42,6 +43,9 @@ describe("Hafıza ekranı", () => {
     expect(kaynakMetni('konuşma · 2026-12-21 · "müzik az olsun"')).toBe("Sohbette söylendi · «müzik az olsun»");
     expect(kaynakMetni('ret · v-2026-12-05-1 · "giriş yavaş"')).toBe("Video reddi · «giriş yavaş»");
     expect(kaynakMetni("onay · v-2026-12-12-1, v-2026-12-12-2")).toBe("Video onayı");
+    expect(kaynakMetni('konuşma · s-2026-12-07-1 · "müzik az olsun"')).toBe("Sohbette söylendi · «müzik az olsun»");
+    expect(kaynakMetni("konuşma · 2026-12-07 · s-2026-12-07-1")).toBe("Sohbette söylendi");
+    expect(kaynakMetni("konuşma s-2026-12-07-1")).toBe("konuşma");
     expect(kaynakMetni('not · 2026-12-20-2 · "hep kısa giriş"')).toBe("Üretim notu · «hep kısa giriş»");
     expect(kaynakMetni("—")).toBeUndefined();
     expect(tarihleriOkunur("2026-12-01 / 2026-12-07", 2026)).toBe("1 Aralık / 7 Aralık");
@@ -64,7 +68,9 @@ describe("Hafıza ekranı", () => {
     expect(g.hedefler.map((k) => k.metin)).toEqual(["Robotik ağırlıklı"]);
     expect(g.hedefler[0]).toMatchObject({ tarih: "2026-12-21", gecerlilik: tarihleriOkunur("2026-12-21 / 2026-12-28"), kaynak: "Sohbette söylendi · «bu hafta robotik ağırlıklı olsun»" });
     // Eski kurala göre "aktif" yazılmış notsuz onay da tercih sayılmaz; notlu onay tercihtir.
-    expect(g.tercihler.map((k) => k.metin)).toEqual(["Kısa ve net anlatım", "Açılış bir soruyla başlasın"]);
+    expect(g.tercihler.map((k) => k.metin)).toEqual(["Kısa ve net anlatım", "Kısa cümleler", "Açılış bir soruyla başlasın"]);
+    expect(g.tercihler[1]).toMatchObject({ kaynak: "Sohbette söylendi · «cümleler kısa olsun»", sohbet_id: "s-2026-12-07-1" });
+    expect(g.tercihler[0].sohbet_id).toBeUndefined();
     expect(g.onaylar.map((k) => [k.metin, k.arsivde ?? false])).toEqual([
       ["Onaylanan konular ve anlatım: LiDAR", false],
       ["Onaylanan konular ve anlatım: Uydular, Kâğıt katlama", false],

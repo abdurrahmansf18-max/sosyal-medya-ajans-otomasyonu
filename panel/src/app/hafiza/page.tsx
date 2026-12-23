@@ -75,7 +75,13 @@ function Kayit({ k, turGoster = false, durumGoster = true }: { k: HafizaKaydi; t
         {k.gecerlilik && <Bilgi simge="saat">Geçerlilik: {k.gecerlilik}</Bilgi>}
         {k.kaynak && (
           <Bilgi simge={k.kaynak.startsWith("Sohbet") ? "sohbet" : k.kaynak.startsWith("Video") ? "video" : "not"} className="max-w-full">
-            <span className="break-words">{k.kaynak}</span>
+            {k.sohbet_id ? (
+              <Link href={`/sohbet?id=${encodeURIComponent(k.sohbet_id)}`} className="dokun break-words underline decoration-cizgi underline-offset-2 hover:text-vurgu">
+                {k.kaynak}
+              </Link>
+            ) : (
+              <span className="break-words">{k.kaynak}</span>
+            )}
           </Bilgi>
         )}
         {k.alanlar && <Bilgi simge="etiket">{k.alanlar}</Bilgi>}
