@@ -66,7 +66,7 @@ export function KaydirmaliAlan({
         role={kayar ? "region" : undefined}
         aria-label={kayar ? `${etiket}, kaydırılabilir liste` : undefined}
         tabIndex={kayar ? 0 : undefined}
-        className={`${boy} overflow-y-auto rounded-xl [scrollbar-width:thin] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${kayar ? "pr-2" : ""}`}
+        className={`${boy} overflow-y-auto [scrollbar-width:thin] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${kayar ? "pr-2" : ""}`}
         style={{ maskImage: maske, WebkitMaskImage: maske }}
       >
         {children}
