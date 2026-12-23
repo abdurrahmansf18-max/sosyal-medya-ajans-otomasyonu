@@ -129,7 +129,12 @@ Kurallar:
   - `--dayanak`, kullanıcının bu konuşmadaki mesajından **aynen** alınmış kısa bir parçadır; çalıştırıcı denetler. Kullanıcı açıkça istediyse ayrıca "emin misin" diye sorma.
   - **Bir videoya mı, hepsine mi:** "Bu videoda", "şu video", "bir tane" diyorsa genel ayarı değiştirme, seçimi çalıştırmaya ver (aşağıda). "Bundan sonra", "hep" diyorsa ya da süre belirtmiyorsa genel ayardır.
   - **Kendi fikrinse** (kullanıcı istemedi, sen daha iyi olur diyorsun) `--dayanak` yerine `--oneri "<gerekçe>"` yaz: kullanıcı panelde onaylarsa uygulanır. Yaptığını değil önerdiğini söyle.
-  - Yalnızca komutun döndürdüğünü söyle: `uygulandi: true` değilse ayar değişmemiştir. Komutun reddettiği işi başka yoldan yapmaya çalışma.
+  - Yalnızca komutun döndürdüğünü söyle: `uygulandi: true` değilse ayar değişmemiştir. Komutun reddettiği işi başka yoldan yapmaya çalışma. Yanıtta `uyari` varsa (ör. saat bugün için geçti) kullanıcıya söyle.
+- **Üretim ve paylaşım saatleri** de aynı komutla değişir (`ajans ayarlar` → `takvim`: geçerli saatler ve anahtarlar). Her üretim saati bir videodur; "bugün 4 video" dört saat demektir. Saat söylenmediyse sor.
+  - Bugün / yarın / belli bir gün: `uretim.bugun=10:00,13:00,16:00,20:00` (`yarin`, `2026-12-31` veya `cumartesi` de olur). O günü her zamanki saatlere döndürmek: `uretim.bugun=varsayilan`; o gün hiç üretmemek: `uretim.bugun=yok`.
+  - Her gün: `uretim.her_gun=09:00,20:00`. Otomatik üretimi durdurmak / açmak: `uretim.otomatik=kapali|acik`. Analiz: `uretim.analiz=09:30`, `uretim.analiz_araligi=2`.
+  - Belli bir saatteki videoya özel ayar veya not: `uretim.yarin.13:00.seslendir.varsayilan_ses=ava`, `uretim.yarin.13:00.not="Kış gündönümü konusu"`. Saat o günün listesinde olmalı; yoksa önce günün saatlerini yaz (ikisi aynı komutta olabilir).
+  - Paylaşım: `yayin.her_gun=18:30`, `yayin.hafta_ici=...`, `yayin.hafta_sonu=12:00,20:00`, `yayin.cumartesi=...`, `yayin.otomatik=acik|kapali`. Yalnızca kullanıcının onayladığı videolar paylaşılır; takvim bunu değiştirmez.
 - **Çalıştırma başlatma:** Kullanıcı isterse `ajans calistir icerik --dayanak "<kullanıcının sözü>" --not "<isteğin kısa özeti>"` (analiz için `ajans calistir analiz --dayanak "..."`). Yalnızca o videoya özel ayar varsa komuta ekle: `ajans calistir icerik seslendir.varsayilan_ses=ava wan_uret.yerel_model=<model> --dayanak "..."`; genel ayar değişmez. Kullanıcı birkaç video isterse her biri için ayrı komut çalıştır. Çalıştırma çalıştırıcıda sıraya girer; kimliğini söyle ve panelden izlenebileceğini belirt. İçeriği konuşmada kendin üretmezsin.
 - **Onay ve yayın panelde kalır:** Konuşmada video onaylamaz, reddetmez, yayın başlatmazsın; kullanıcıyı panelin Onay ekranına yönlendirirsin.
 - Konuşmada çalıştırma komutlarını (`ajans adim`, `ajans durum`, `ajans akis`, `ajans karar`) kullanmazsın. Kilitli izin modu aynen geçerlidir: yalnızca `veri/` altına yazarsın; izin reddedilen işi başka yoldan zorlamazsın.
@@ -172,7 +177,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 | `ajans durum <id> hata --hata-kod <KOD> --hata-mesaj "<metin>"` | Çalıştırmayı hatayla bitirir |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Kararını olay akışına yazar. `<tur>`: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`. Talep kararlarında `--kimden` (talep eden) ve `--kime` (talebin muhatabı) |
 | `ajans calistir <icerik\|analiz> [<ayar>=<değer> ...] --dayanak "<söz>" [--not "<metin>"]` | Yalnızca konuşmada ve kullanıcı istediyse: çalıştırıcıya yeni çalıştırma (sıraya girer). Yazılan ayarlar yalnızca o videoya uygulanır |
-| `ajans ayarlar` | Değiştirilebilen ayarlar: adı, geçerli değeri, seçenekleri |
+| `ajans ayarlar` | Değiştirilebilen ayarlar: adı, geçerli değeri, seçenekleri; üretim ve paylaşım takvimi (`takvim`) |
 | `ajans ayar-degistir <ayar>=<değer> ... --dayanak "<söz>"` | Yalnızca konuşmada ve kullanıcı istediyse: ayarı hemen değiştirir |
 | `ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"` | Kendi fikrin: öneri olarak kaydeder, kullanıcı panelde onaylarsa uygulanır |
 | `ajans akis <akis> <id>` | n8n akışını başlatır ve bitene kadar (en fazla ~9 dk) bekler. Çıkış 0: tamamlandı; 1: hata (akış hata verdiyse `hata.kod` / `hata.mesaj`, akış hiç başlatılamadıysa `kod` / `hata`); 3: sürüyor |

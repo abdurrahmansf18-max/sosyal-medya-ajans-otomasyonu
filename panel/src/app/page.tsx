@@ -6,10 +6,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ADIM_ADI, api, dugme, DURUMLAR, ikincilDugme, Uyari } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { VideoPenceresi } from "@/bilesenler/VideoPenceresi";
+import { gunSaat } from "@/bilesenler/YayinTakvimi";
 import type { AnalizVerisi } from "@/lib/analiz";
-import type { AkislarYaniti } from "@/lib/n8n";
 import { useYanaKaydirma } from "@/lib/kaydirma";
 import { gununPlani, kapakSirasi, type PlanSatiri } from "@/lib/ozet";
+import type { UretimTakvimiYaniti } from "@/lib/uretim-takvimi";
 import type { SistemOzeti } from "@/lib/sistem";
 import type { Adim, CalistirmaDurumu, OnayKaydi, VideoDurumu } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
@@ -265,7 +266,7 @@ export default function OzetSayfasi() {
   const [ozet, setOzet] = useState<SistemOzeti | null>(null);
   const [videolar, setVideolar] = useState<VideoGorunum[] | null>(null);
   const [calistirmalar, setCalistirmalar] = useState<CalistirmaDurumu[]>([]);
-  const [akislar, setAkislar] = useState<AkislarYaniti | null>(null);
+  const [uretimPlani, setUretimPlani] = useState<UretimTakvimiYaniti | null>(null);
   const [analiz, setAnaliz] = useState<AnalizVerisi | null>(null);
   const [urun, setUrun] = useState<UrunOzeti | null>(null);
   const [onizleme, setOnizleme] = useState<VideoGorunum | null>(null);
@@ -275,8 +276,8 @@ export default function OzetSayfasi() {
   const onizlemeKapat = useCallback(() => setOnizleme(null), []);
 
   const yukle = useCallback(async () => {
-    // Yardımcı bilgiler (n8n, analiz) gelmezse ekranın geri kalanı etkilenmez.
-    api<AkislarYaniti>("/api/akislar").then(setAkislar).catch(() => {});
+    // Yardımcı bilgiler (üretim planı, analiz) gelmezse ekranın geri kalanı etkilenmez.
+    api<UretimTakvimiYaniti>("/api/uretim-takvimi").then(setUretimPlani).catch(() => {});
     api<AnalizVerisi>("/api/analiz").then(setAnaliz).catch(() => {});
     api<SistemOzeti>("/api/sistem").then(setOzet).catch(() => {});
     try {
@@ -317,7 +318,8 @@ export default function OzetSayfasi() {
 
   const aktif = calistirmalar.find((c) => c.durum === "calisiyor" && c.tur === "icerik") ?? null;
   const oneri = analiz?.son_rapor?.konu_onerileri[0];
-  const plan = useMemo(() => gununPlani(calistirmalar, akislar?.akislar ?? []), [calistirmalar, akislar]);
+  const plan = useMemo(() => gununPlani(calistirmalar, uretimPlani?.plan), [calistirmalar, uretimPlani]);
+  const sonraki = uretimPlani?.plan?.sonraki;
 
   return (
     <div className="space-y-5 text-metin">
@@ -376,7 +378,17 @@ export default function OzetSayfasi() {
             ))}
             {plan.satirlar.length === 0 && <p className="text-metin-ikincil">Bugün üretim yapılmadı.</p>}
             <p className="mt-auto pt-3 text-sm text-metin-soluk">
-              {!akislar ? "" : !akislar.n8n.erisilebilir ? "Otomatik saatler okunamadı: n8n'e ulaşılamıyor." : plan.zamanlamaAcik ? "Otomatik üretim açık." : "Otomatik üretim kapalı."}
+              {!uretimPlani
+                ? ""
+                : {
+                    acik: `Otomatik üretim açık.${sonraki ? ` Sıradaki video: ${gunSaat(sonraki)}.` : ""}`,
+                    kapali: "Otomatik üretim kapalı.",
+                    durdu: "Otomatik üretim açık, ama n8n \"Zamanlama\" akışı çalışmıyor.",
+                    bilinmiyor: `Otomatik saatler okunamadı: ${uretimPlani.plan_hatasi ?? "çalıştırıcıya ulaşılamıyor"}.`,
+                  }[plan.zamanlama]}{" "}
+              <Link href="/ayarlar#uretim-baslik" className="font-semibold text-metin-ikincil hover:underline">
+                Saatleri değiştir
+              </Link>
             </p>
           </section>
         </div>

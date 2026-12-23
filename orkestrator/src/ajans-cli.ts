@@ -15,9 +15,11 @@ const KULLANIM = `Kullanım:
   ajans onaya-sun <calistirma_id>
   ajans karar <calistirma_id> <yeniden-dene|geri-gonder|talep-kabul|talep-red|atla|bitir> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]
   ajans calistir <icerik|analiz> [<ayar>=<değer> ...] --dayanak "<kullanıcının sözü>" [--not <metin>]   (yalnızca konuşmada; ayarlar yalnızca o videoya)
-  ajans ayarlar   (değiştirilebilen ayarlar, geçerli değerleri ve seçenekleri)
+  ajans ayarlar   (değiştirilebilen ayarlar, geçerli değerleri ve seçenekleri; üretim ve paylaşım takvimi)
   ajans ayar-degistir <ayar>=<değer> ... --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
   ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"   (kendi fikrin: kullanıcı panelde onaylarsa uygulanır)
+      takvim örnekleri: uretim.bugun=10:00,13:00,16:00,20:00   uretim.yarin.13:00.seslendir.varsayilan_ses=ava
+                        uretim.her_gun=09:00,20:00   uretim.otomatik=kapali   yayin.hafta_sonu=12:00,20:00
   ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;

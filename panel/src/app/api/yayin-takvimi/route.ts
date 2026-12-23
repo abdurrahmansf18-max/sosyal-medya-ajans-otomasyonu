@@ -12,7 +12,7 @@ export async function GET() {
   }
 }
 
-/** Takvimi kaydeder: {etkin, gunler: {pazartesi: ["18:30"], …}}. */
+/** Takvimi kaydeder: {etkin, gunler: {pazartesi: ["18:30"], …}, temel?}; `temel` ekranın yüklendiği andaki takvimdir. */
 export async function PUT(istek: Request) {
   try {
     const g = await istek.json().catch(() => {

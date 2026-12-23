@@ -1,0 +1,30 @@
+{
+  "etkin": true,
+  "bugun": [
+    {
+      "saat": "09:00",
+      "zaman": "2026-12-23T06:00:00Z",
+      "calistirma_id": "2026-12-23-2",
+      "gecti": true
+    },
+    {
+      "saat": "14:30",
+      "zaman": "2026-12-23T11:30:00Z",
+      "calistirma_id": "2026-12-23-4",
+      "gecti": true
+    },
+    {
+      "saat": "20:00",
+      "zaman": "2026-12-23T17:00:00Z",
+      "gecti": false
+    }
+  ],
+  "analiz": {
+    "saat": "09:30",
+    "gun_araligi": 2,
+    "sonraki": "2026-12-25T06:30:00Z"
+  },
+  "sonraki": "2026-12-23T17:00:00Z",
+  "zamanlayici_calisiyor": true,
+  "son_tetikleme": "2026-12-23T12:41:00Z"
+}

@@ -1,12 +1,14 @@
 import { istek } from "./calistirici";
-import { atomikJsonYaz, jsonOku, veriYolu } from "./dosya";
+import { degisenleriUygula } from "./ayarlar";
+import { atomikJsonYaz, jsonOku, kilitle, veriYolu } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
 import { yapilandirma } from "./yapilandirma";
 
 /**
- * Otomatik paylaşım takvimi (veri/yayin-takvimi.json; tek yazıcısı panel). Saati gelen paylaşımı
- * n8n "Yayın takvimi" akışı ve çalıştırıcı yürütür; panel yalnızca takvimi yazar ve planı gösterir.
+ * Otomatik paylaşım takvimi (veri/yayin-takvimi.json). İki yazıcısı vardır: panel ve çalıştırıcı
+ * (kullanıcının şefe söylediği değişiklik); ikisi de veri/yayin-takvimi.kilit kilidini alır. Saati gelen
+ * paylaşımı n8n "Yayın takvimi" akışı ve çalıştırıcı yürütür.
  */
 export const YAYIN_TAKVIMI = "veri/yayin-takvimi.json";
 
@@ -65,21 +67,28 @@ export async function takvimOku(): Promise<YayinTakvimi> {
   return takvim;
 }
 
-/** Takvimi yazar. Saatler sıralanır, yinelenenler atılır; saatsiz takvim açılamaz. */
+/**
+ * Takvimi yazar. Saatler sıralanır, yinelenenler atılır; saatsiz takvim açılamaz. `temel` (ekranın
+ * yüklendiği andaki takvim) verilirse o sırada şefe söylenerek değişen günler korunur.
+ */
 export async function takvimKaydet(govde: any, simdi = new Date()): Promise<YayinTakvimi> {
-  const gunler = bosGunler();
-  for (const g of GUNLER) {
-    const saatler = govde?.gunler?.[g] ?? [];
-    gunler[g] = Array.isArray(saatler) ? [...new Set(saatler)].sort() : saatler;
-  }
-  const takvim = { etkin: govde?.etkin, gunler, guncelleme_zamani: simdi.toISOString().replace(/\.\d{3}Z$/, "Z") };
-  const hata = dogrula("yayin-takvimi", takvim);
-  if (hata) throw new PanelHatasi("GECERSIZ_TAKVIM", `Paylaşım takvimi kaydedilmedi: ${hata}`, 422);
-  if (takvim.etkin && !GUNLER.some((g) => gunler[g].length)) {
-    throw new PanelHatasi("GECERSIZ_TAKVIM", "Otomatik paylaşımı açmak için en az bir gün ve saat ekleyin.", 422);
-  }
-  await atomikJsonYaz(takvimYolu(), takvim);
-  return takvim;
+  return kilitle(takvimYolu(), async () => {
+    const alanlar = (t: any) => ({ etkin: t?.etkin, gunler: t?.gunler });
+    const kaynak = govde?.temel === undefined ? alanlar(govde) : degisenleriUygula(alanlar(await takvimOku()), alanlar(govde.temel), alanlar(govde));
+    const gunler = bosGunler();
+    for (const g of GUNLER) {
+      const saatler = kaynak?.gunler?.[g] ?? [];
+      gunler[g] = Array.isArray(saatler) ? [...new Set(saatler)].sort() : saatler;
+    }
+    const takvim = { etkin: kaynak?.etkin, gunler, guncelleme_zamani: simdi.toISOString().replace(/\.\d{3}Z$/, "Z") };
+    const hata = dogrula("yayin-takvimi", takvim);
+    if (hata) throw new PanelHatasi("GECERSIZ_TAKVIM", `Paylaşım takvimi kaydedilmedi: ${hata}`, 422);
+    if (takvim.etkin && !GUNLER.some((g) => gunler[g].length)) {
+      throw new PanelHatasi("GECERSIZ_TAKVIM", "Otomatik paylaşımı açmak için en az bir gün ve saat ekleyin.", 422);
+    }
+    await atomikJsonYaz(takvimYolu(), takvim);
+    return takvim;
+  });
 }
 
 /** Sıradaki paylaşımlar ve paylaşılamayan videolar (çalıştırıcı hesaplar). */

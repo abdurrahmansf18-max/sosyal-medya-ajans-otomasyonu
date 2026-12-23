@@ -1,5 +1,5 @@
-import type { Akis } from "./n8n";
 import type { CalistirmaDurumu } from "./tipler";
+import type { UretimPlani } from "./uretim-takvimi";
 
 export interface PlanSatiri {
   /** Yerel saat, ör. "14:30". */
@@ -8,16 +8,18 @@ export interface PlanSatiri {
   calistirma_id?: string;
 }
 
+/** acik: saatler gelince üretilir; durdu: takvim açık ama n8n "Zamanlama" akışı tetiklemiyor. */
+export type ZamanlamaDurumu = "acik" | "kapali" | "durdu" | "bilinmiyor";
+
 const TZ = "Europe/Istanbul";
 const gun = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
 const saat = (d: Date) => d.toLocaleTimeString("tr-TR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 
 /**
- * Bugünün video üretimleri: başlamış olanlar çalıştırmalardan, sıradakiler n8n "Zamanlama" akışının
- * "Her gün SS:DD" saatlerinden. Akış kapalıysa veya n8n okunamıyorsa yalnızca başlamış olanlar döner.
+ * Bugünün video üretimleri: başlamış olanlar çalıştırmalardan, sıradakiler ve başlatılamayanlar
+ * çalıştırıcının üretim planından (GET /uretim-plani). Plan okunamazsa yalnızca başlamış olanlar döner.
  */
-export function gununPlani(calistirmalar: CalistirmaDurumu[], akislar: Akis[], simdi = new Date()): { satirlar: PlanSatiri[]; zamanlamaAcik: boolean } {
-  const zamanlama = akislar.find((a) => a.id === "Zamanlama" && a.etkin);
+export function gununPlani(calistirmalar: CalistirmaDurumu[], plan: UretimPlani | null | undefined, simdi = new Date()): { satirlar: PlanSatiri[]; zamanlama: ZamanlamaDurumu } {
   const baslamis: PlanSatiri[] = calistirmalar
     .filter((c) => c.tur === "icerik" && gun(new Date(c.baslangic)) === gun(simdi))
     .map((c) => ({
@@ -25,11 +27,11 @@ export function gununPlani(calistirmalar: CalistirmaDurumu[], akislar: Akis[], s
       durum: c.durum === "calisiyor" ? "suruyor" : c.durum === "hata" ? "hata" : "bitti",
       calistirma_id: c.calistirma_id,
     }));
-  const siradaki: PlanSatiri[] = (zamanlama?.zamanlama ?? [])
-    .map((z) => /^Her gün (\d{2}:\d{2})$/.exec(z)?.[1])
-    .filter((s): s is string => Boolean(s) && s! > saat(simdi))
-    .map((s) => ({ saat: s, durum: "sirada" }));
-  return { satirlar: [...baslamis, ...siradaki].sort((a, b) => a.saat.localeCompare(b.saat)), zamanlamaAcik: Boolean(zamanlama) };
+  const kalan: PlanSatiri[] = plan?.etkin
+    ? plan.bugun.filter((s) => !s.calistirma_id && (s.hata || !s.gecti)).map((s) => ({ saat: s.saat, durum: s.hata ? "hata" : "sirada" }))
+    : [];
+  const zamanlama: ZamanlamaDurumu = !plan ? "bilinmiyor" : !plan.etkin ? "kapali" : plan.zamanlayici_calisiyor ? "acik" : "durdu";
+  return { satirlar: [...baslamis, ...kalan].sort((a, b) => a.saat.localeCompare(b.saat)), zamanlama };
 }
 
 /** Seçili öğenin iki yanında en çok ikişer komşu; liste kısaysa aynı öğe iki kez gösterilmez. */
