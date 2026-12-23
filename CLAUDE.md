@@ -13,7 +13,7 @@ Bu dosya, bu depoda **geliştirme yapan** ekip üyelerinin yapay zekâ ajanları
 - Ücretli araç, servis veya API kullanma.
 - Her şey Docker içinde çalışır; bilgisayara doğrudan paket kurma.
 - Gizli bilgileri (anahtar, token, parola) yalnızca `.env` içinde tut; `.env` depoya girmez. Yeni bir anahtar gerekiyorsa adını `.env.example`'a ekle.
-- Kişisel veri ve hocanın görsellerini depoya ekleme.
+- Kişisel veri ve kullanıcının görsellerini depoya ekleme.
 - Ajanlar ve araçlar arasındaki veri `sozlesme/` içindeki şemalara uyar; şemayı değiştirmen gerekiyorsa issue üzerinden ekip liderine sor.
 - Yalnızca görevinin klasöründe çalış. `ajans/` klasörü ekip liderinindir; orada değişiklik yapma.
 - Ağır modelleri (Wan, yerel görsel modeli) kendi bilgisayarında çalıştırma; bunları uzak yedek veya sahte model moduyla test et. Gerçek çalıştırma ekip liderinin bilgisayarında yapılır.

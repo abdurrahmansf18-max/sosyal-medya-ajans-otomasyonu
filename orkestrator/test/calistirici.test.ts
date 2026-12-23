@@ -932,10 +932,10 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     const hafiza = join(kok, "veri", "hafiza");
     mkdirSync(hafiza, { recursive: true });
     writeFileSync(join(hafiza, "hedefler.md"), "| Tarih | Hedef | Kaynak | Geçerlilik | Durum |\n|---|---|---|---|---|\n| 2026-12-01 | Robotik ağırlıklı | konuşma | süresiz | aktif |\n| 2026-01-01 | Eski hedef | konuşma | 2026-01-07 | aktif |\n");
-    writeFileSync(join(hafiza, "hoca-tercihleri.md"), "| Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar |\n|---|---|---|---|---|\n| 2026-12-01 | İlk sahne hareketli | ret · v-2026-11-29-11 | aktif | senaryo |\n");
+    writeFileSync(join(hafiza, "kullanici-tercihleri.md"), "| Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar |\n|---|---|---|---|---|\n| 2026-12-01 | İlk sahne hareketli | ret · v-2026-11-29-11 | aktif | senaryo |\n");
     const video = (video_id: string, not: string) => ({
       video_id, calistirma_klasoru: `veri/calistirmalar/${video_id.slice(2)}`, video_dosyasi: "son-video.mp4", baslik: "Deneme", aciklama_metni: "Deneme.", etiketler: ["#a", "#b", "#c"],
-      durum: "reddedildi", olusturma_zamani: "2026-11-29T07:00:00Z", karar: { karar_veren: "hoca", zaman: "2026-11-29T09:00:00Z", not },
+      durum: "reddedildi", olusturma_zamani: "2026-11-29T07:00:00Z", karar: { karar_veren: "kullanici", zaman: "2026-11-29T09:00:00Z", not },
     });
     writeFileSync(join(kok, "veri", "onay-listesi.json"), JSON.stringify({ videolar: [video("v-2026-11-29-11", "işlendi"), video("v-2026-11-29-1", "Giriş yavaş")] }));
     const eski = join(kok, "veri", "calistirmalar", "2026-11-29-1");
@@ -946,9 +946,9 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     await bitmesiniBekle(kok, govde.calistirma_id);
     const argv: string[] = oku(argDosyasi).argv;
     const istem = argv[argv.indexOf("-p") + 1];
-    expect(istem).toContain("Aktif hoca hedefleri: Robotik ağırlıklı (geçerlilik: süresiz).");
+    expect(istem).toContain("Aktif kullanıcı hedefleri: Robotik ağırlıklı (geçerlilik: süresiz).");
     expect(istem).toContain("hafiza becerisiyle kapat): Eski hedef (2026-01-07).");
-    expect(istem).toContain("Aktif hoca tercihleri: İlk sahne hareketli.");
+    expect(istem).toContain("Aktif kullanıcı tercihleri: İlk sahne hareketli.");
     expect(istem).toContain('İşlenmemiş onay/ret kararı: 1 → v-2026-11-29-1 ret (2026-11-29) "Deneme" not: "Giriş yavaş".');
     expect(istem).toContain("aynı hata yinelenmesin): Dişli yönü ters..");
   });

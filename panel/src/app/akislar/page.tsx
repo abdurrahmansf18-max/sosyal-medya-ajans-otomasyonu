@@ -93,7 +93,7 @@ export default function Akislar() {
 
     // Sağ: Çıktılar & Araçlar
     { id: "medya", ad: "Medya Araçları", alt: "Wan · Görsel · 3B · FFmpeg", x: 792, y: 84, w: 192, h: 72, renk: "#10b981", durum: "etkin" },
-    { id: "onaykuyruk", ad: "Onay Ekranı", alt: "Hoca kararı", x: 792, y: 186, w: 192, h: 64, renk: "#8b5cf6", durum: "etkin" },
+    { id: "onaykuyruk", ad: "Onay Ekranı", alt: "Kullanıcı kararı", x: 792, y: 186, w: 192, h: 64, renk: "#8b5cf6", durum: "etkin" },
     { id: "instagram", ad: "Instagram Reels", alt: "Reels paylaşımı", x: 792, y: 278, w: 192, h: 64, renk: "#ec4899", durum: "etkin" },
     { id: "rapor", ad: "Analiz Raporu", alt: "Konu önerileri", x: 792, y: 372, w: 192, h: 64, renk: "#38bdf8", durum: "etkin" },
   ];

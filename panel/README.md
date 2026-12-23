@@ -1,6 +1,6 @@
 # panel — yönetim ve onay paneli
 
-Hocanın ve ekibin sistemi tek ekrandan yönettiği web paneli: çalıştırma başlatma, ajanları canlı izleme, videoyu izleyip **onaylama / reddetme**, geçmiş ve ayarlar. Next.js 16 (App Router) + Tailwind CSS 4 + TypeScript; testler Vitest. Arayüz Türkçedir (fontlar: Inter ve Space Grotesk; Klasik görünümde Noto Sans. Üçü de OFL-1.1 lisanslıdır ve Türkçe harfleri içerir).
+Kullanıcının ve ekibin sistemi tek ekrandan yönettiği web paneli: çalıştırma başlatma, ajanları canlı izleme, videoyu izleyip **onaylama / reddetme**, geçmiş ve ayarlar. Next.js 16 (App Router) + Tailwind CSS 4 + TypeScript; testler Vitest. Arayüz Türkçedir (fontlar: Inter ve Space Grotesk; Klasik görünümde Noto Sans. Üçü de OFL-1.1 lisanslıdır ve Türkçe harfleri içerir).
 
 Panel giriş sistemi içermez (V1); bu yüzden yalnızca yerel bilgisayardan açılır: **http://127.0.0.1:3000**.
 
@@ -54,7 +54,7 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 |---|---|---|
 | Özet | `/` | Süren üretim (halka, adımlar, hazır olan son sahne), ortada videolar (önce onay bekleyenler; oklarla veya kapağa tıklayarak gezilir), analiz ajanının sıradaki konu önerisi ve **Bu konuyla üret**, bugünün üretimleri (başlayanlar ve n8n "Zamanlama" akışının sıradaki saatleri) ve kapalı duran servis durumu. Onay burada verilmez; **İncele ve onayla** Onay ekranını açar. |
 | Canlı Akış | `/canli` | Ajanlar ve araçlar Şef'in çevresinde bir yörüngede durur; işi veren düğümden çalışan düğüme hareketli ışın gider. Ayrıntısı aşağıda. |
-| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
+| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`kullanici`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
 | Paylaşım Zamanlaması | `/ayarlar` (en alttaki kart) | Otomatik paylaşımı açma/kapama, haftanın günleri ve saatleri, sıradaki paylaşımlar. Ayarlar formundan ayrı kaydedilir. |
 | Videolar (Geçmiş) | `/gecmis` | 2 sütunlu kompakt kart ızgarası, dönem (`Tüm zamanlar` / `Bugün` / `Son 7 gün`) ve durum süzgeci, arama, sayfalama (`12`/sayfa) ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
 | Analiz | `/analiz` | Paylaşılan Instagram Reels performans verileri (izlenme, erişim, etkileşim, alan karşılaştırması), analiz ajanının özeti, öne çıkan gönderiler, sonraki video önerileri ve tek tıkla canlı **Analizi Güncelle** düğmesi. Ajanların okuduğu `veri/analiz/` ve `veri/istatistik/` dosyalarıyla birebir senkronizedir. |

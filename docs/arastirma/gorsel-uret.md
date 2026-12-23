@@ -118,4 +118,4 @@ Bu görevde Higgsfield entegrasyonu veya ücretli çağrı kodu yazılmadı.
 
 İleride yeni sağlayıcı, `uret(istek, ilerle) -> (baytlar, uretici)` arayüzünü uygulayan tek
 modülle eklenebilir; `UZAK_SAGLAYICI` Compose ortam değişkeniyle seçilir. Ortak şema değişmez.
-Yeni ticari servis kullanımına geçilirse öğretmenin kararı, bütçe ve koşullar ayrıca değerlendirilir.
+Yeni ticari servis kullanımına geçilirse kullanıcının kararı, bütçe ve koşullar ayrıca değerlendirilir.

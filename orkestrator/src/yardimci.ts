@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rmdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rmdir, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { atomikYaz, jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
@@ -30,6 +30,25 @@ export function yollariOku(env: NodeJS.ProcessEnv = process.env): Yollar {
   };
 }
 
+/** Kullanıcının kararları ve tercihleri (veri/hafiza/'ya göreli). */
+const TERCIH_DOSYASI = "kullanici-tercihleri.md";
+/** Dosyanın 2026-12-23 öncesindeki adı; kurulu sistemlerdeki kayıtlar yeni ada taşınır. */
+const ESKI_TERCIH_DOSYASI = "hoca-tercihleri.md";
+
+/** "hoca" → "kullanıcı"; iki sözcük aynı ekleri alır (hocanın → kullanıcının, hocaya → kullanıcıya). */
+const yeniAdlandirma = (metin: string) =>
+  metin.replaceAll(ESKI_TERCIH_DOSYASI, TERCIH_DOSYASI).replace(/\bhoca/g, "kullanıcı").replace(/\bHoca/g, "Kullanıcı");
+
+const tabloKayitlari = (metin: string) => metin.split("\n").filter((s) => s.startsWith("| ") && !/^\| Tarih \|/.test(s));
+
+/** `yeni`deki kayıtlardan `eski`de olmayanları `eski`nin tablosunun sonuna ekler. */
+function kayitlariBirlestir(eski: string, yeni: string): string {
+  const satirlar = eski.split("\n");
+  const eksik = tabloKayitlari(yeni).filter((s) => !satirlar.includes(s));
+  const son = satirlar.findLastIndex((s) => s.startsWith("|"));
+  return [...satirlar.slice(0, son + 1), ...eksik, ...satirlar.slice(son + 1)].join("\n");
+}
+
 /** Tercihler dosyasının yeni (tablolu) biçimi; bu başlık yoksa dosya eski (madde işaretli) biçimdedir. */
 const TERCIH_TABLOSU = /^\| Tarih \| Tercih \|/m;
 /** Eski biçim: `- <tarih> · onay|ret · "<not>" → <tercih>` (notsuz onaylarda `→` olmayabilir). */
@@ -45,7 +64,7 @@ export interface KararOzeti {
 const hucre = (metin: string) => metin.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();
 
 /**
- * Eski biçimdeki `hoca-tercihleri.md`'yi şablondaki tabloya kayıpsız çevirir: Her tercih satırı bir
+ * Eski biçimdeki tercihler dosyasını şablondaki tabloya kayıpsız çevirir: Her tercih satırı bir
  * tablo satırı olur (dayanağına notu eşleşen kararların video_id'leri eklenir, böylece aynı karar
  * yeniden işlenmez); çevrilemeyen satırlar ayrı bir bölümde aynen korunur.
  */
@@ -508,10 +527,56 @@ export class Yardimci {
       }));
   }
 
+  /** veri/hafiza/ altındaki dosyanın içeriği; dosya yoksa undefined. */
+  private async hafizaMetni(goreli: string): Promise<string | undefined> {
+    try {
+      return await readFile(join(this.y.veri, "hafiza", goreli), "utf8");
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+  }
+
+  /** Dosyanın değişiklik öncesi kopyasını veri/hafiza/eski/ altına koyar. */
+  private async hafizaYedekle(goreli: string): Promise<void> {
+    const klasor = join(this.y.veri, "hafiza");
+    const zaman = new Date().toISOString().replace(/[-:.]/g, "");
+    await mkdir(join(klasor, "eski"), { recursive: true });
+    await copyFile(join(klasor, goreli), join(klasor, "eski", `${basename(goreli, ".md")}-${zaman}.md`), constants.COPYFILE_EXCL);
+  }
+
   /**
-   * Yaşayan hafızayı hazırlar (içerik çalıştırmasının başında): Eski biçimdeki tercihleri kayıpsız
-   * tabloya taşır (öncesinin kopyası veri/hafiza/eski/), şablondaki (hafiza-sablonu/) eksik dosyaları
-   * oluşturur. Var olan dosyanın üzerine yazmaz.
+   * "Hoca" adlandırmasıyla kurulmuş hafızayı bir kez "kullanıcı" adlandırmasına taşır. Kayıtlara (tablo
+   * satırlarına) dokunulmaz; yalnızca açıklamalar, harita ve tercihler dosyasının adı değişir. Yeni adlı
+   * dosya da varsa (eski sürüm onu şablondan oluşturmuş olabilir) kayıtlar birleştirilir.
+   */
+  private async hafizaAdlariniTasi(): Promise<boolean> {
+    const klasor = join(this.y.veri, "hafiza");
+    if ((await this.hafizaMetni(ESKI_TERCIH_DOSYASI)) === undefined) return false;
+    for (const goreli of ["README.md", "hedefler.md", "ekip-talepleri.md", join("kaynaklar", "kaynak-indeksi.md"), ESKI_TERCIH_DOSYASI]) {
+      const metin = await this.hafizaMetni(goreli);
+      if (metin === undefined) continue;
+      // README yalnızca haritadır, bütünüyle çevrilir; diğerlerinde ilk tablodan önceki açıklama.
+      const sinir = goreli === "README.md" ? metin.length : Math.max(0, metin.search(/^\|/m));
+      const cevrilmis = yeniAdlandirma(metin.slice(0, sinir)) + metin.slice(sinir);
+      if (cevrilmis === metin) continue;
+      await this.hafizaYedekle(goreli);
+      await atomikYaz(join(klasor, goreli), cevrilmis);
+    }
+    const yeni = await this.hafizaMetni(TERCIH_DOSYASI);
+    if (yeni !== undefined) {
+      await this.hafizaYedekle(TERCIH_DOSYASI);
+      const eski = (await this.hafizaMetni(ESKI_TERCIH_DOSYASI)) ?? "";
+      await atomikYaz(join(klasor, ESKI_TERCIH_DOSYASI), kayitlariBirlestir(eski, yeni));
+    }
+    // En son: yarıda kalırsa bir sonraki hazırlıkta baştan denenir.
+    await rename(join(klasor, ESKI_TERCIH_DOSYASI), join(klasor, TERCIH_DOSYASI));
+    return true;
+  }
+
+  /**
+   * Yaşayan hafızayı hazırlar (çalıştırıcı açılırken ve içerik çalıştırmasının başında): Eski biçimdeki
+   * tercihleri kayıpsız tabloya, eski adlı dosyayı yeni adına taşır (öncesinin kopyası veri/hafiza/eski/),
+   * şablondaki (hafiza-sablonu/) eksik dosyaları oluşturur. Var olan kayıtları silmez.
    */
   async hafizaHazirla(): Promise<HafizaHazirligi> {
     const sablon = join(this.y.kok, "hafiza-sablonu");
@@ -519,21 +584,15 @@ export class Yardimci {
     const sonuc: HafizaHazirligi = { olusturulan: [], tasinan: [] };
     await mkdir(klasor, { recursive: true });
 
-    const tercihler = join(klasor, "hoca-tercihleri.md");
-    let eski: string | undefined;
-    try {
-      eski = await readFile(tercihler, "utf8");
-    } catch (hata) {
-      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    for (const ad of [ESKI_TERCIH_DOSYASI, TERCIH_DOSYASI]) {
+      const eski = await this.hafizaMetni(ad);
+      if (eski === undefined || TERCIH_TABLOSU.test(eski)) continue;
+      await this.hafizaYedekle(ad);
+      const baslik = await readFile(join(sablon, TERCIH_DOSYASI), "utf8");
+      await atomikYaz(join(klasor, ad), eskiTercihleriTasi(eski, baslik, await this.kararlar()));
+      sonuc.tasinan.push(ad);
     }
-    if (eski !== undefined && !TERCIH_TABLOSU.test(eski)) {
-      const yedek = join(klasor, "eski", `hoca-tercihleri-${simdi().replace(/[-:]/g, "")}.md`);
-      await mkdir(dirname(yedek), { recursive: true });
-      await copyFile(tercihler, yedek, constants.COPYFILE_EXCL);
-      const baslik = await readFile(join(sablon, "hoca-tercihleri.md"), "utf8");
-      await atomikYaz(tercihler, eskiTercihleriTasi(eski, baslik, await this.kararlar()));
-      sonuc.tasinan.push("hoca-tercihleri.md");
-    }
+    if (await this.hafizaAdlariniTasi()) sonuc.tasinan.push(`${ESKI_TERCIH_DOSYASI} → ${TERCIH_DOSYASI}`);
 
     for (const goreli of (await readdir(sablon, { recursive: true })).sort()) {
       const kaynak = join(sablon, goreli);
