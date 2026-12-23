@@ -9,6 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/opt/seslendir \
     HF_HUB_OFFLINE=1 \
+    HF_HOME=/tmp/hf \
     SES_MODELLERI=/modeller \
     AYARLAR_DOSYASI=/app/ayarlar.json \
     SOZLESME_KLASORU=/app/sozlesme
