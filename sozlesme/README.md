@@ -80,7 +80,9 @@ veri/
     ├── sahneler/sahne-<n>.mp4|.png    araç çıktıları (+ aynı adla .json sonucu; kullanıcı açtıysa bitmiş videodan 30 gün sonra silinir, "Disk temizliği")
     ├── ses/anlatim.mp3 + anlatim.json ses-sonucu (kelime zamanlamaları)
     ├── son-video.mp4 + son-video.json son-video
-    ├── kontrol-kareleri.jpg           videodan eşit aralıklı 12 kare (kurgu yazar; şef gözle denetler)
+    ├── kontrol-kareleri.jpg           videodan eşit aralıklı 12 kare (kurgu yazar; şefe genel bakış)
+    ├── kontrol/sahne-<n>.jpg          sahnenin başı, ortası, sonu: üç büyük kare (kurgu yazar; şef sahne sahne inceler)
+    ├── kalite-raporu.json             kalite-raporu (kurgu yazar: otomatik denetim; şef incelemesini `ajans kalite` ile ekler)
     ├── paylasim-metni.json            paylasim-metni (yayın ajanı; onaya sunmadan önce)
     ├── istekler/instagram-yayinla.json instagram-yayinla-istegi (yalnızca `yayin` çalıştırmalarında; n8n Yayın akışı yazar)
     ├── istekler/istatistik-al.json    istatistik-al-istegi (yalnızca `analiz` çalıştırmalarında; n8n İstatistik akışı yazar)
@@ -102,12 +104,15 @@ veri/
 | Seslendirme | n8n "Üretim ve kurgu" akışı → seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
 | Üretim | n8n "Üretim ve kurgu" akışı → threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
 | Altyazı aktarımı | n8n "Üretim ve kurgu" akışı (çalıştırıcının defter ucuyla) | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (sahneler bitince, kurgudan önce) |
-| Kurgu | n8n "Üretim ve kurgu" akışı → kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
+| Kurgu | n8n "Üretim ve kurgu" akışı → kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json`, `kontrol-kareleri.jpg`, `kontrol/sahne-<n>.jpg`, `kalite-raporu.json` (otomatik denetim) |
+| Kalite incelemesi | şef (`ajans kalite`) | `kalite-raporu.json`, `kontrol/sahne-<n>.jpg` | `kalite-raporu.json` → `sef_incelemesi` |
 | Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json`, `hafiza/kullanici-tercihleri.md` | `paylasim-metni.json` (onaya sunmadan önce) |
-| Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
+| Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json`, `kalite-raporu.json` (kalite kapısı) | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
 | Onay / ret | panel (kullanıcı) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
 | Yayın | n8n "Yayın" akışı (onay kontrolü, `istekler/instagram-yayinla.json`, işi başlatır; Claude çalışmaz) + instagram-yayinla (sonucu yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |
 | Analiz | n8n "İstatistik" akışı → istatistik-al; sonra yalnızca analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istekler/istatistik-al.json`, `istatistik/*.json`, `analiz/*.json` |
+
+**Kalite denetimi:** Onaya yalnızca kalite kontrolünden geçen video gider. Kurgu aracı bitmiş videoyu Claude ve ekran kartı kullanmadan denetler (kenarda beyaz şerit, boş kare, sahne içinde ani sıçrama veya başa sarma; ses `yaziya-dok` ile yazıya dökülüp altyazı kelimeleriyle karşılaştırılır) ve `kalite-raporu.json` yazar (ayrıntı: `araclar/kurgu/README.md` → "Kalite denetimi"). Şef her sahnenin karelerine bakar ve kararını `ajans kalite <id> <gecti|kaldi> --not "..."` ile rapora `sef_incelemesi` olarak yazar; otomatik denetimde `hata` seviyesinde bulgu varken `gecti` yazılamaz. Kusurda en fazla bir düzeltme turu yapılır; kusur sürerse çalıştırma `KALITE_KONTROLU` ile `hata` biter ve panelde Hatalı görünür. **Kalite kapısı kodla uygulanır:** çalıştırıcı onay kaydını oluşturmadan önce raporun var olduğunu, `video_ozeti` alanının `son-video.mp4`'ün güncel SHA-256 özetiyle eşleştiğini, `hata` bulgusu olmadığını ve `sef_incelemesi.sonuc` değerinin `gecti` olduğunu denetler; biri tutmazsa `KALITE_KONTROLU` hatasıyla reddeder. Sahte modda üretilen çalıştırmalar (seslendirme veya bir sahne `sahte`) kapıdan muaftır. Bu kapı kullanıcı onayının yerine geçmez; yalnızca kusurlu videonun onay ekranına gelmesini önler.
 
 **Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` ya da `yayin_hatasi` (daha önce onaylanmış, yayını hata almış; yeniden deneme) olmayan videoyu `ONAY_YOK` hatasıyla reddeder ve bu durumda **onay listesini değiştirmez**. Bu kontrol kodla yapılır. `yayin_hatasi` yalnızca onay kontrolünden geçmiş bir yayının başarısız olmasıyla yazılır.
 

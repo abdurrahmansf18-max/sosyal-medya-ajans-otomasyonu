@@ -9,6 +9,9 @@ services:
     environment:
       AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
       KURGU_TIMEOUT_MS: ${KURGU_TIMEOUT_MS:-300000}
+      # Kalite denetiminde videonun sesi bu servise yazdırılır (README.md → "Kalite denetimi"); kapali: ses denetlenmez
+      YAZIYA_DOK_ADRESI: ${YAZIYA_DOK_ADRESI:-http://yaziya-dok:8000}
+      KALITE_SES_ZAMAN_ASIMI_MS: ${KALITE_SES_ZAMAN_ASIMI_MS:-300000}
     volumes:
       - ../../veri:/app/veri
       - ../../ayarlar.json:/app/ayarlar.json:ro

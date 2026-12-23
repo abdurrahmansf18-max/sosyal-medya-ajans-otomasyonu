@@ -64,7 +64,35 @@ atomik yazımlar bitince 1 olur. Hata sonrası kuyruktaki sonraki işe devam edi
 - cikti_dosyasi: MP4 hedefi. Metadata, uzantı değiştirilerek yazılır:
   son-video.mp4 → **son-video.json**; son-video.mp4.json kullanılmaz.
   Aynı klasöre **kontrol-kareleri.jpg** da yazılır: ilk kareden son kareye eşit aralıklı
-  12 kare (4×3, 1080×1440). Şef, videoyu onaya sunmadan önce buna bakar.
+  12 kare (4×3, 1080×1440). Şefe genel bakış verir.
+
+## Kalite denetimi
+
+Kurgu bittikten sonra araç, bitmiş videoyu Claude ve ekran kartı kullanmadan denetler
+ve sonucu çıktı klasörüne **kalite-raporu.json** olarak yazar
+([şema](../../sozlesme/semalar/kalite-raporu.schema.json)). Bulgular işi başarısız yapmaz;
+iş yine `tamamlandi` olur. Karar çalıştırıcınındır: otomatik denetimde `hata` seviyesinde
+bulgu olan ya da şefin geçirmediği video onaya sunulamaz (sozlesme/README.md → "Kalite denetimi").
+
+| Bulgu | Seviye | Nasıl bulunur |
+|---|---|---|
+| beyaz_serit | hata | Karenin bir kenarında boydan boya, saf beyaz (her kanal ≥246), düz kenarlı bir şerit (kenarın %2,5'inden geniş). Beyaz stüdyo zemini veya kâğıt gibi düz kenarı olmayan beyazlar sayılmaz. |
+| bos_kare | hata | En az 0,5 sn tamamen beyaz ya da 1 sn tamamen siyah görüntü (altyazı bandı hariç). Sahne geçişindeki soldurma sayılmaz. |
+| ani_sicrama | hata | Bir sahnenin içinde, komşu karelerden çok büyük tek kare farkı: kesinti veya animasyonun başa sarması. Sahne sınırları, geçişler ve ekran yazısının girip çıktığı kareler hariç tutulur. |
+| anlasilmayan_ses | hata | Videonun sesi `yaziya-dok` servisinde (faster-whisper large-v3, işlemcide) yazıya dökülür ve altyazı kelimeleriyle hizalanır. Art arda 5 kelimeden en az 4'ü duyulmuyorsa o aralık ve cümle bildirilir. Sayılar, `%` ve ondalıklar okunuşa çevrilerek karşılaştırılır. |
+| dusuk_anlasilirlik | uyarı / hata | Tek bölge yoksa ama kelimelerin %85'inden azı duyuluyorsa uyarı, %70'inden azıysa hata. |
+| ses_denetlenemedi | uyarı | `yaziya-dok` kapalı, yanıt vermiyor ya da süre aşıldı. Video yine şefin incelemesine gider. |
+| goruntu_denetlenemedi | hata | Görüntü denetimi çöktü. Şef işi bir kez yeniden dener. |
+
+Ses sahte modda (`YAZIYA_DOK_MODU=sahte`) yazıya dökülmez; rapor `ses.denetlendi: false` yazar
+ve bulgu eklemez. Ses denetimini kapatmak için `YAZIYA_DOK_ADRESI=kapali`; bekleme süresi
+`KALITE_SES_ZAMAN_ASIMI_MS` (varsayılan 300000).
+
+Araç ayrıca ilk 12 sahne için **kontrol/sahne-<n>.jpg** yazar: sahnenin başından, ortasından ve
+sonundan üç büyük kare (yan yana, 1096×640). Şef her sahneyi bu karelerle tek tek inceler; otomatik
+denetimin göremediği kusurlar (yazının ana nesneyi kapatması, cevabın erken görünmesi, bozuk el,
+yapay görünüm) burada yakalanır. Raporun `video_ozeti` alanı videonun SHA-256 özetidir; video
+değişirse eski rapor geçersiz sayılır.
 
 Video MP4/MOV/MKV/WebM, görsel PNG/JPEG/WebP, ses MP3/WAV/M4A/AAC/OGG/FLAC
 uzantıları desteklenir. İçerik ffprobe ile doğrulanır; dosya uzantısı tek başına

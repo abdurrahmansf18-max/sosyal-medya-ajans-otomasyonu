@@ -738,6 +738,29 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
     expect(olaylar(kok, "2026-12-05-2")).toContainEqual(expect.objectContaining({ ajan: "n8n", mesaj: expect.stringContaining("Altyazı aktarıldı"), veri: expect.objectContaining({ akis: "uretim-ve-kurgu" }) }));
   });
 
+  it("kalite: kurgu bitince otomatik denetimin özeti olaya yazılır; ajans kalite şefin incelemesini rapora ve olaya yazar", async () => {
+    const { kok, adres } = await kur();
+    const id = "2026-12-05-3";
+    const k = join(kok, "veri", "calistirmalar", id);
+    cpSync(join(SOZLESME, "ornekler", "calistirma", "2026-12-04-1"), k, { recursive: true });
+    writeFileSync(join(k, "durum.json"), JSON.stringify(ilkDurum(id, "icerik")));
+    const rapor = oku(join(k, "kalite-raporu.json"));
+    delete rapor.sef_incelemesi;
+    rapor.sonuc = "kaldi";
+    rapor.bulgular = [{ tur: "anlasilmayan_ses", seviye: "hata", sahne_no: 2, baslangic: 6.2, bitis: 8.4, mesaj: "6,2–8,4 sn arası anlaşılmıyor: “küçük dişli dört tur” duyulmadı." }];
+    writeFileSync(join(k, "kalite-raporu.json"), JSON.stringify(rapor));
+
+    expect((await post(adres, "/n8n/defter/adim", { calistirma_id: id, akis: "uretim-ve-kurgu", adim: "kurgu", durum: "tamamlandi", cikti: "son-video.mp4" })).kod).toBe(200);
+    expect(olaylar(kok, id)).toContainEqual(expect.objectContaining({ tur: "uyari", ajan: "n8n", adim: "kurgu", mesaj: "Otomatik kalite denetimi: 1 sorun. 6,2–8,4 sn arası anlaşılmıyor: “küçük dişli dört tur” duyulmadı." }));
+
+    const red = await ajans(kok, adres, "kalite", id, "gecti", "--not", "Bence iyi");
+    expect(red.kod).toBe(1);
+    expect(JSON.stringify(red)).toMatch(/gecti\\?" denemez/);
+    expect((await ajans(kok, adres, "kalite", id, "kaldi", "--not", "2. sahnede anlatım anlaşılmıyor.")).kod).toBe(0);
+    expect(oku(join(k, "kalite-raporu.json")).sef_incelemesi).toMatchObject({ sonuc: "kaldi", not: "2. sahnede anlatım anlaşılmıyor." });
+    expect(olaylar(kok, id)).toContainEqual(expect.objectContaining({ tur: "ajan_mesaji", ajan: "orkestrator", adim: "onaya_sunma", mesaj: "Kalite incelemesi: kaldı. 2. sahnede anlatım anlaşılmıyor." }));
+  });
+
   it("hazırlık uçları: sahne planından araç işleri; Three.js kodu yoksa SAHNE_KODU_YOK; mod yazılmış istek reddedilir", async () => {
     const { kok, adres } = await kur();
     const k = join(kok, "veri", "calistirmalar", "2026-12-05-1");

@@ -456,6 +456,86 @@ export class Yardimci {
     });
   }
 
+  /**
+   * Sahte araçlarla mı üretildi (deneme): seslendirme veya bir sahne sahte modda. Sahte çıktı sözleşmedeki örnek
+   * dosyanın kopyasıdır; kalite denetimi anlamsızdır, kapı uygulanmaz.
+   */
+  private async sahteUretim(klasor: string): Promise<boolean> {
+    const ses = await jsonOku<any>(join(klasor, "ses", "anlatim.json")).catch(() => undefined);
+    if (ses?.saglayici === "sahte") return true;
+    const plan = await jsonOku<any>(join(klasor, "sahne-plani.json")).catch(() => undefined);
+    for (const s of plan?.sahneler ?? []) {
+      if (typeof s?.cikti_dosyasi !== "string") continue;
+      const sonuc = await jsonOku<any>(join(klasor, `${s.cikti_dosyasi}.json`)).catch(() => undefined);
+      if (sonuc?.uretici === "sahte") return true;
+    }
+    return false;
+  }
+
+  /**
+   * <K>/kalite-raporu.json (kurgu yazar; sozlesme/README.md → "Kalite denetimi"). Rapor şimdiki videoya ait
+   * değilse (video sonradan değiştiyse) eski sayılır. Rapor yoksa undefined.
+   */
+  async kaliteRaporu(girdi: string): Promise<{ rapor: any; yol: string; guncel: boolean } | undefined> {
+    const klasor = this.klasor(this.kimlik(girdi));
+    const yol = join(klasor, "kalite-raporu.json");
+    let rapor: any;
+    try {
+      rapor = await jsonOku<any>(yol);
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw hata;
+    }
+    this.dogrulaVeyaHata("kalite-raporu", rapor, "kalite-raporu.json");
+    const video = join(klasor, rapor.video_dosyasi);
+    let ozet = "";
+    try {
+      ozet = createHash("sha256").update(await readFile(video)).digest("hex");
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "ENOENT") throw hata;
+    }
+    return { rapor, yol, guncel: ozet === rapor.video_ozeti };
+  }
+
+  /**
+   * Şefin kalite incelemesini (`ajans kalite <id> gecti|kaldi --not "..."`) rapora yazar. Otomatik denetimde
+   * hata varken "geçti" denemez: o bulgu ya düzeltilir ya da video Hatalı olur.
+   */
+  async kaliteIncele(girdi: string, sonuc: string, not: string): Promise<{ sonuc: string; otomatik: string; hatalar: string[]; uyarilar: string[] }> {
+    const id = this.kimlik(girdi);
+    if (sonuc !== "gecti" && sonuc !== "kaldi") throw new YardimciHatasi(`GECERSIZ_ISTEK: Sonuç gecti veya kaldi olmalı: ${sonuc}`);
+    if (!not.trim()) throw new YardimciHatasi("GECERSIZ_ISTEK: --not ile ne gördüğünü yaz (kaldi ise hangi sahnede hangi kusur).");
+    const k = await this.kaliteRaporu(id);
+    if (!k) throw new YardimciHatasi("KALITE_RAPORU_YOK: Kalite raporu yok; önce üretim ve kurgu akışı videoyu kurgulamalı.");
+    if (!k.guncel) throw new YardimciHatasi("KALITE_RAPORU_ESKI: Kalite raporu şimdiki videoya ait değil; üretim ve kurgu akışını yeniden başlat.");
+    const hatalar = k.rapor.bulgular.filter((b: any) => b.seviye === "hata").map((b: any) => b.mesaj);
+    if (sonuc === "gecti" && hatalar.length) {
+      throw new YardimciHatasi(`KALITE_KONTROLU: Otomatik denetimde hata var, "gecti" denemez: ${hatalar.join(" ")} Düzeltme turunu yaptır ya da hakkın bittiyse çalıştırmayı KALITE_KONTROLU ile bitir.`);
+    }
+    k.rapor.sef_incelemesi = { sonuc, not: not.trim().slice(0, 1000), zaman: simdi() };
+    this.dogrulaVeyaHata("kalite-raporu", k.rapor, "kalite-raporu.json");
+    await jsonYaz(k.yol, k.rapor);
+    return { sonuc, otomatik: k.rapor.sonuc, hatalar, uyarilar: k.rapor.bulgular.filter((b: any) => b.seviye === "uyari").map((b: any) => b.mesaj) };
+  }
+
+  /**
+   * Onay listesine yalnızca kalite denetiminden geçen video girer: kurgunun otomatik denetiminde `hata` yok ve
+   * şef kareleri inceleyip "gecti" dedi; ikisi de şimdiki videoya ait. Sahte araçlarla yapılan denemede uygulanmaz.
+   */
+  private async kaliteKapisi(id: string, videoDosyasi: string): Promise<void> {
+    const klasor = this.klasor(id);
+    if (await this.sahteUretim(klasor)) return;
+    const k = await this.kaliteRaporu(id);
+    const red = (neden: string) => new YardimciHatasi(`KALITE_KONTROLU: Video onaya sunulamaz: ${neden}`);
+    if (!k) throw red("kalite raporu yok (video kalite denetiminden geçmedi).");
+    if (k.rapor.video_dosyasi !== videoDosyasi || !k.guncel) throw red("kalite raporu şimdiki videoya ait değil; üretim ve kurgu akışı yeniden çalışmalı.");
+    const hatalar = k.rapor.bulgular.filter((b: any) => b.seviye === "hata");
+    if (hatalar.length) throw red(`otomatik denetimde hata var: ${hatalar.map((b: any) => b.mesaj).join(" ")}`);
+    if (k.rapor.sef_incelemesi?.sonuc !== "gecti") {
+      throw red(k.rapor.sef_incelemesi ? `şefin incelemesinde kaldı: ${k.rapor.sef_incelemesi.not}` : `şef kontrol karelerine bakıp "ajans kalite ${id} gecti --not ..." yazmadı.`);
+    }
+  }
+
   /** Son videoyu, yayın ajanının yazdığı paylaşım metniyle onay listesine `bekliyor` olarak ekler. */
   async onayaSun(girdi: string): Promise<any> {
     const id = this.kimlik(girdi);
@@ -464,6 +544,7 @@ export class Yardimci {
     this.dogrulaVeyaHata("son-video", sonVideo, "son-video.json");
     const metin = await jsonOku<any>(join(klasor, "paylasim-metni.json"));
     this.dogrulaVeyaHata("paylasim-metni", metin, "paylasim-metni.json");
+    await this.kaliteKapisi(id, sonVideo.dosya);
     const senaryo = await jsonOku<any>(join(klasor, "senaryo.json")).catch(() => undefined);
     const konu = await jsonOku<any>(join(klasor, "konu.json")).catch(() => undefined);
     // Alan ve hesap onaya sunulduğu anki karttan yazılır; yayın aracı hesabı olmayan kaydı yayınlamaz.

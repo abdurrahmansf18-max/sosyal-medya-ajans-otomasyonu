@@ -11,7 +11,8 @@ import { hareketleriKur, hazirSahneSayisi, sinirAyrintisi } from "@/lib/hareketl
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
 import { siraAdi, siraSaati } from "@/bilesenler/CalismaSirasi";
 import { saatte } from "@/lib/liste";
-import { bitmedi, CLAUDE_SINIRI, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu, type Olay } from "@/lib/tipler";
+import { bitmedi, CLAUDE_SINIRI, gorunurCalistirmaDurumu, KALITE_KONTROLU, type CalistirmaDurumu, type KuyrukDurumu, type Olay } from "@/lib/tipler";
+import { KaliteKontrolu } from "@/bilesenler/KaliteKontrolu";
 
 const KAYNAKLAR: KaynakTuru[] = ["sef", "alt_ajan", "n8n", "calistirici"];
 
@@ -142,6 +143,10 @@ export default function CalistirmaAyrintisi() {
           <Uyari tur="bilgi">
             <b>İptal edildi.</b> Sıradan çıkarıldı; hiç başlamadı.
           </Uyari>
+        ) : durum.hata.kod === KALITE_KONTROLU ? (
+          <Uyari tur="hata">
+            <b>Kalite kontrolünden geçmedi.</b> Video onaya gönderilmedi. {durum.hata.mesaj}
+          </Uyari>
         ) : gorunur === "durduruldu" ? (
           <Uyari tur="uyari">
             <b>Durduruldu.</b> {durum.hata.mesaj}
@@ -209,19 +214,27 @@ export default function CalistirmaAyrintisi() {
       )}
 
       {durum && (
-        <div className={`grid items-start gap-5 ${metinVar || urun?.video_url ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}>
+        <div className={`grid items-start gap-5 ${metinVar || urun?.video_url || urun?.kalite ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}>
           <section className={kart}>
             <div className="mb-5">
               <KartBasligi simge="kivilcim">{bitti ? "Neler yapıldı?" : "Son hareketler"}</KartBasligi>
             </div>
             <HareketListesi liste={hareketler} />
           </section>
-          {(metinVar || urun?.video_url) && (
+          {(metinVar || urun?.video_url || urun?.kalite) && (
             <div className="space-y-5">
               {urun?.video_url && (
                 <section className={kart}>
                   <KartBasligi simge="video">Video</KartBasligi>
                   <video controls playsInline preload="metadata" src={`${urun.video_url}#t=0.001`} className="mx-auto mt-4 aspect-[9/16] max-h-[28rem] rounded-2xl bg-black" />
+                </section>
+              )}
+              {urun?.kalite && (
+                <section className={kart}>
+                  <div className="mb-4">
+                    <KartBasligi simge="kalkan">Kalite kontrolü</KartBasligi>
+                  </div>
+                  <KaliteKontrolu kalite={urun.kalite} />
                 </section>
               )}
               {metinVar && (

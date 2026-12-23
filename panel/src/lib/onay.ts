@@ -5,6 +5,7 @@ import { dogrula } from "./sema";
 import { hesapBagliMi, type OnayKaydi } from "./tipler";
 import { alanAdlari } from "./alanlar";
 import { kaynakNotuOzeti, type VideoKaynagi } from "./kaynaklar";
+import { kaliteOzeti } from "./kalite";
 import { ONAY_LISTESI, yapilandirma } from "./yapilandirma";
 import { yayinBaslat } from "./yayin";
 import { takvimOku, yayinPlani } from "./yayin-takvimi";
@@ -42,8 +43,8 @@ async function videoKaynaklari(k: Pick<OnayKaydi, "calistirma_klasoru">): Promis
 }
 
 /**
- * Ekranda gösterilecek liste: her kayda videonun bulunup bulunmadığı, çalıştırma kimliği, alanın adı ve bilgilerin
- * kaynakları eklenir.
+ * Ekranda gösterilecek liste: her kayda videonun bulunup bulunmadığı, çalıştırma kimliği, alanın adı, bilgilerin
+ * kaynakları ve kalite kontrolünün özeti eklenir.
  */
 export async function onayListesiGorunumu() {
   const [liste, adlar] = await Promise.all([onayListesiOku(), alanAdlari()]);
@@ -58,6 +59,7 @@ export async function onayListesiGorunumu() {
         alan_adi: adlar[alan] ?? alan,
         paylasilabilir: hesapBagliMi(k),
         kaynaklar: await videoKaynaklari(k),
+        kalite: await kaliteOzeti(veriYolu(yapilandirma().calismaDizini, k.calistirma_klasoru)),
       };
     }),
   );

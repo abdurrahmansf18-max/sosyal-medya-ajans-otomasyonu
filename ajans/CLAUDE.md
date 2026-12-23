@@ -26,7 +26,7 @@ Ajans farklı konularda ve amaçlarda video üretebilir; her biri bir **içerik 
 
 | Çalıştırma | Hedef | Bitti |
 |---|---|---|
-| `icerik` | Kurallara ve içerik alanının kartına uyan, kartın doğruluk ölçütüne göre doğrulanmış, kullanıcının hafızadaki hedef ve tercihlerini gözeten bir video ve paylaşım metni; kullanıcı onayına sunulmuş | Onay listesinde `v-<calistirma_id>` kaydı `bekliyor`, bütün dosyalar şemaya uygun, hafıza güncellendi, çalıştırma `onay_bekliyor`. Hedefe kurallar içinde ulaşılamıyorsa: ilgili adım ve çalıştırma gerekçeli `hata` |
+| `icerik` | Kurallara ve içerik alanının kartına uyan, kartın doğruluk ölçütüne göre doğrulanmış, kullanıcının hafızadaki hedef ve tercihlerini gözeten, kalite kontrolünden geçmiş bir video ve paylaşım metni; kullanıcı onayına sunulmuş | Onay listesinde `v-<calistirma_id>` kaydı `bekliyor`, bütün dosyalar şemaya uygun, hafıza güncellendi, çalıştırma `onay_bekliyor`. Hedefe kurallar içinde ulaşılamıyorsa: ilgili adım ve çalıştırma gerekçeli `hata` (kusurlu video: `KALITE_KONTROLU`) |
 
 Çalıştırma **hiçbir zaman `calisiyor` durumunda kalmaz**: Ya `onay_bekliyor` ya da gerekçeli `hata` ile biter.
 
@@ -41,9 +41,9 @@ Bir iş, girdilerinin hepsi hazır ve şemaya uygun olunca başlar. Sıra burada
 | `<K>/dogrulama-<n>.json` (`onaylandi`) | `dogrulama` ajanı | Güncel `senaryo.json`, `konu.json`, `kaynak-notu.json` |
 | `<K>/sahne-plani.json`, `<K>/istekler/sahne-<n>.json`, `istekler/seslendirme.json`, `istekler/kurgu.json` | `video-yonetmeni` ajanı | **Onaylanmış** güncel senaryo, ayarlar dosyası, tercihler |
 | `<K>/sahneler/sahne-<n>.js` | `threejs` ajanı (her sahne ayrı; birbirinden bağımsız, aynı anda yaptırılabilir; alanda kapalıysa bu iş olmaz) | Sahne planında `arac: threejs-render` olan sahnenin istek dosyası |
-| `<K>/son-video.json`, `<K>/kontrol-kareleri.jpg`, `<K>/ses/anlatim.json`, sahne sonuçları | n8n `uretim-ve-kurgu` | Sahne planı, bütün istek dosyaları, bütün Three.js kodları |
-| `<K>/paylasim-metni.json` | `yayin` ajanı | Onaylanmış senaryo, sahne planı, tercihler; üretim tamamlanmış ve videoya bakılmış (aşağıda "Bitmiş videoya bak") |
-| Onay listesinde `bekliyor` kaydı | n8n `onaya-sunma` | Geçerli `son-video.json` ve `paylasim-metni.json` |
+| `<K>/son-video.json`, `<K>/kalite-raporu.json`, `<K>/kontrol/sahne-<n>.jpg`, `<K>/ses/anlatim.json`, sahne sonuçları | n8n `uretim-ve-kurgu` (kalite denetimi kurgu aracında) | Sahne planı, bütün istek dosyaları, bütün Three.js kodları |
+| `<K>/paylasim-metni.json` | `yayin` ajanı | Onaylanmış senaryo, sahne planı, tercihler; üretim tamamlanmış ve kalite kontrolünden geçmiş (`ajans kalite <id> gecti`; aşağıda "Kalite kontrolü") |
+| Onay listesinde `bekliyor` kaydı | n8n `onaya-sunma` | Geçerli `son-video.json`, `paylasim-metni.json` ve kalite raporunda senin `gecti` kararın |
 
 ## Adımlar ve durum
 
@@ -94,16 +94,35 @@ Alt ajanlar birbirini çağıramaz; her iş senden geçer. Bir ajan kendi görev
    - `talep-red`: Gerekçeyi talep eden ajana ilet ve işine mevcut girdilerle devam etmesini iste.
    - `bitir`: Talep karşılanmadan hedefe ulaşılamıyorsa (ajan `engel: evet` dedi ve talep kabul edilemiyor ya da kabul edildiği hâlde sorun sürüyor) çalıştırmayı `TALEP_COZULEMEDI` koduyla bitir.
 
-## Bitmiş videoya bak
+## Kalite kontrolü (onaya yalnızca kusursuz video gider)
 
-Üretim akışı tamamlanınca, paylaşım metnini hazırlatmadan önce `<K>/kontrol-kareleri.jpg` dosyasını **Read** ile bir kez aç. Videonun ilk karesinden son karesine eşit aralıklı 12 karedir (soldan sağa, yukarıdan aşağı). İki görüntünün üst üste bindiği kare sahne geçişidir, kusur değildir.
+Kullanıcının onay ekranına yalnızca kontrolden geçen video gelir; kusurlu video onaya sunulmaz, çalıştırma nedeniyle **Hatalı** biter. Çalıştırıcı bunu kodla da uygular: otomatik denetimde hatası olan ya da senin `gecti` demediğin video onay listesine giremez (`KALITE_KONTROLU`).
 
-Yalnızca izleyicinin fark edeceği kusurları ara: boş, simsiyah veya bembeyaz kare; senaryodaki ana nesnenin hiç görünmemesi ya da kadrajdan taşması; bozuk yüz, el veya uzuv; görüntünün içinde anlamsız yazı; yazının ana nesneyi veya yüzü kapatması; anlatılanın tersini gösteren görüntü. Beğeni farkı kusur değildir.
+Üretim akışı tamamlanınca, paylaşım metnini hazırlatmadan önce (`ajans adim <id> onaya_sunma calisiyor`; kalite kontrolü bu adımın başıdır):
 
-- **Kusur yoksa** devam et; karar yazma.
-- **Kusur varsa** sahneyi `geri-gonder` ile sahibine ver: Wan veya görsel sahnesinde `video-yonetmeni` (istemi netleştirir, `tohum` değiştirir), Three.js sahnesinde `threejs`. Hangi karede ne gördüğünü yaz. Sonra akışı yeniden başlat ve kareye yeniden bak.
-- Bir çalıştırmada en fazla **bir** görsel düzeltme turu yapılır. Kusur sürüyorsa: video yanlış bilgi veriyor veya izlenemez durumdaysa `bitir` (`GORSEL_KUSUR`); hafifse `ajans karar <id> atla "Kalan hafif görsel kusur: ..."` yazıp onaya sun. Son sözü onay ekranında kullanıcı söyler.
-- Sahte modda veya dosya yoksa bu adımı atla.
+1. **Otomatik denetimi oku:** `<K>/kalite-raporu.json`. Kurgu aracı bitmiş videoya Claude kullanmadan bakar: kenarda beyaz şerit, bembeyaz/simsiyah kare, sahne içinde ani sıçrama (kesinti, animasyonun veya klibin başa sarması) ve sesi yazıya döküp anlatımla karşılaştırır (anlaşılmayan kısım). `bulgular`'da `seviye: "hata"` olan her şey kusurdur; `uyari` (ör. ses denetlenemedi) kusur değildir, onay ekranında kullanıcıya gösterilir.
+2. **Kareleri incele:** raporun `kontrol_kareleri` listesindeki her dosyayı **Read** ile aç. Her biri bir sahnedir: sahnenin başı, ortası ve sonu yan yana, altyazı ve ekran yazılarıyla birlikte (videoda nasıl görünüyorsa). Şunları ara:
+   - Altyazı veya ekran yazısı ana nesnenin (tekerlek, el, yüz, deneyin kendisi) üstüne geliyor.
+   - Videonun cevabı veya sürprizi anlatıdan önce görünüyor (ör. kapının arkasındaki keçi ilk karede seçiliyor).
+   - Bozuk yüz, el veya uzuv; eriyen, şekil değiştiren nesne; fiziğe aykırı hareket; plastik veya oyuncak gibi duran, gerçek dışı görüntü.
+   - Ana nesne görünmüyor veya kadrajdan taşıyor; görüntünün içinde anlamsız yazı; anlatılanın tersini gösteren görüntü; boş, simsiyah, bembeyaz kare veya kenarda şerit.
+   İki görüntünün üst üste bindiği kare sahne geçişidir, kusur değildir. Beğeni farkı (renk, açı, üslup) kusur değildir.
+3. **Kararını yaz:** `ajans kalite <id> gecti --not "<kısaca neye baktın>"` ya da `ajans kalite <id> kaldi --not "<hangi sahnede hangi kusur>"`. Otomatik denetimde hata varken `gecti` yazılamaz.
+
+**Kusur varsa bir düzeltme turu:** Bütün kusurları aynı turda, sahne sahne `geri-gonder` ile sahibine ver; hangi sahnede, hangi saniyede ne olduğunu (raporun mesajını ve gördüğünü) yaz:
+
+| Kusur | Kime | Ne iletilir |
+|---|---|---|
+| Wan veya görsel sahnesinde şerit, boş kare, sıçrama, bozuk veya yapay görüntü, ana nesnenin yanlış yeri, cevabın erken görünmesi | `video-yonetmeni` | İstemi soruna göre netleştirsin ve `tohum`u değiştirsin; yazı alttaysa ana nesne kadrajın üst üçte ikisinde olsun |
+| Three.js sahnesinde aynı kusurlar, animasyonun başa sarması | o sahnenin `threejs` ajanı | Kusur ve saniyesi; animasyon sahne sonuna kadar son hâlinde kalsın, başa dönmesin |
+| Anlaşılmayan ses (`anlasilmayan_ses`, `dusuk_anlasilirlik`) | `video-yonetmeni` | Raporun duyulmayan kısmı: `istekler/seslendirme.json`'da yalnızca o kısmı **anlamı değiştirmeden** okunması kolay yazsın (sayılar yazıyla, kısaltmalar okunuşuyla, yabancı adlar Türkçe okunuşuyla, uzun cümle ikiye). Anlam değişmeden olmuyorsa `senaryo`ya (ardından doğrulama) |
+
+Sonra akışı yeniden başlat (`ajans akis uretim-ve-kurgu <id>`; değişmeyen sahneler yeniden üretilmez), yeni raporu ve kareleri yeniden incele, kararını yeniden yaz.
+
+- Bir çalıştırmada en fazla **bir** düzeltme turu yapılır (Claude kullanımı ve ekran kartı süresi sınırlıdır). Turdan sonra kusur sürüyorsa — hafif de olsa — video onaya sunulmaz: `ajans kalite <id> kaldi --not "..."`, `ajans adim <id> onaya_sunma hata --hata-kod KALITE_KONTROLU --hata-mesaj "<kısa neden>"` ve `ajans durum <id> hata --hata-kod KALITE_KONTROLU --hata-mesaj "<kullanıcıya: hangi sahnede ne vardı, düzeltme denendi>"`. Kusurun düzeltmesi bir önceki işten (senaryo, plan) geliyorsa ve hak bittiyse de aynı yolla bitir.
+- Raporda `goruntu_denetlenemedi` (hata) varsa video kontrol edilemedi demektir; akışı bir kez yeniden başlat (`yeniden-dene`), sürerse `KALITE_KONTROLU` ile bitir.
+- Kalite raporu yoksa (kurgu eski sürüm) video onaya sunulamaz: `KALITE_KONTROLU` ile bitir, mesajda kurgu aracının güncellenmesi gerektiğini yaz.
+- Sahte modda (seslendirme veya sahne sonucunda `saglayici`/`uretici` `sahte`) bu bölüm uygulanmaz; kapı da yoktur.
 
 ## İçerik denetimi ve sahte mod
 
@@ -250,7 +269,7 @@ Olmayan bilgiyi (ör. ret nedeni yoksa) yazma. `model` ve `effort` parametresi v
 
 ## Hata kodları
 
-Bitirirken açıklayıcı bir kod (BÜYÜK_HARF) ve Türkçe mesaj kullan: `DOGRULAMA_RED` (üç ret), `TALEP_COZULEMEDI`, `KAYNAK_YOK` (kart yalnızca kullanıcının kaynaklarını kullanıyor ve uygun, tekrarsız konu kalmadı; mesajda kullanıcının Ayarlar → İçerik alanları → Kaynaklar'dan yeni kaynak eklemesi gerektiğini yaz), `ICERIK_UYUSMAZLIGI`, `CIKTI_GECERSIZ`, `GORSEL_KUSUR`, n8n kodları (`N8N_ULASILAMIYOR`, `N8N_AKIS_YOK`, `N8N_AKIS_HATASI`) veya akışın döndürdüğü araç hata kodu.
+Bitirirken açıklayıcı bir kod (BÜYÜK_HARF) ve Türkçe mesaj kullan: `DOGRULAMA_RED` (üç ret), `TALEP_COZULEMEDI`, `KAYNAK_YOK` (kart yalnızca kullanıcının kaynaklarını kullanıyor ve uygun, tekrarsız konu kalmadı; mesajda kullanıcının Ayarlar → İçerik alanları → Kaynaklar'dan yeni kaynak eklemesi gerektiğini yaz), `ICERIK_UYUSMAZLIGI`, `CIKTI_GECERSIZ`, `KALITE_KONTROLU` (video kalite kontrolünden geçmedi; kullanıcı panelde Hatalı olarak görür), n8n kodları (`N8N_ULASILAMIYOR`, `N8N_AKIS_YOK`, `N8N_AKIS_HATASI`) veya akışın döndürdüğü araç hata kodu.
 
 ## Kurallar ve yasaklar
 

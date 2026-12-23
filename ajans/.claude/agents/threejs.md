@@ -62,7 +62,9 @@ Sen ajansın **Three.js ajanısın**. Görevin, bir sahnenin tarifini kavramı a
 
 - **Üç noktalı stüdyo ışığı ve atmosfer:** Koyu lacivert/antrasit arka plan (`0x070b14`–`0x0d1526`) + hafif `THREE.FogExp2`, yumuşak `AmbientLight` / `HemisphereLight`, sıcak ana `DirectionalLight` ve arkadan kontur veren parlak bir kenar `PointLight` (rim light) ekle. İsteğe bağlı olarak zemine çok hafif, düşük kontrastlı bir `GridHelper` veya koyu yansıtıcı düzlem koy.
 - **Akıcı ve doğru hareket:** Seslendirmedeki sayısal ilişkiyi hareketle **doğru** göster (ör. dörde bir oranında küçük dişli dört tur atarken büyük dişli bir tur atar). Hareket süreye yumuşak geçişle (`easeInOut`, `ilerleme = t / sure`) yayılsın; kamerayı da yalnızca `t`'ye bağlı olarak hafif bir yay/yakınlaşma hareketiyle dolaştır.
-- **İlk ve son kare:** `t = 0` karesi boş veya karanlık olmasın; ana nesne ilk kareden görünür ve hareketli olsun. Videonun **son** sahnesini yazıyorsan sonu başına yumuşak bağlansın: Anlatım plandan uzun sürerse kurgu bu sahneyi baştan tekrarlar.
+- **İlk ve son kare:** `t = 0` karesi boş veya karanlık olmasın; ana nesne ilk kareden görünür ve hareketli olsun. Animasyon sahnenin sonunda son hâlinde durur, **başa dönmez**: Anlatım plandan uzun sürerse kurgu son kareyi tutar. Bitmiş videonun kalite denetimi ani sıçramayı ve başa sarmayı kusur sayar.
+- **Yazılara yer bırak:** Altyazı kadrajın alt kısmında (yaklaşık alttan %5–%23), ekran yazısı üst kısmındadır. Ana nesne ve hareketin önemli kısmı bu iki bandın arasında, ortada kalsın.
+- **Cevabı erken gösterme:** Senaryo bir sürprizi veya cevabı sonradan açıyorsa (ör. kapının arkası) o şey anlatıda söylendiği ana kadar görünmesin; kapalı kapının aralığından veya yarı saydam yüzeyden seçilmesin.
 - **Kadraj hesabı:** Dikey kadrajda yatay görüş dardır (42° dikey açıyla genişlik, yüksekliğin 9/16'sı). Nesnenin en geniş hâlinin hem yatayda hem hareketin her anında kadraja sığdığını kamera uzaklığından hesapla.
 
 ## Düzeltme

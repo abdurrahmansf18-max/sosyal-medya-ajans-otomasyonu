@@ -79,6 +79,9 @@ export interface CalistirmaDurumu {
 /** Claude kullanım sınırına takılıp biten çalıştırmanın hata kodu. */
 export const CLAUDE_SINIRI = "CLAUDE_SINIRI";
 
+/** Video kalite kontrolünden geçmedi ve onaya sunulmadı (sozlesme/README.md → "Kalite denetimi"). */
+export const KALITE_KONTROLU = "KALITE_KONTROLU";
+
 /** Kullanıcının durdurduğu veya sıradan çıkardığı çalıştırmanın hata kodu (bir arıza değildir). */
 export const KULLANICI_IPTAL = "KULLANICI_IPTAL";
 

@@ -63,6 +63,17 @@ describe("Onay ve ret (veri/onay-listesi.json)", () => {
       ["v-2026-11-27-1", false, "2026-11-27-1"],
     ]);
   });
+
+  it("görünüm: kalite kontrolünün özeti (otomatik denetim + şefin notu); raporu olmayan eski videoda yok", async () => {
+    const g = await onayListesiGorunumu();
+    expect(g[0].kalite).toMatchObject({ sonuc: "gecti", sef: { sonuc: "gecti" }, ses: { denetlendi: true, dogruluk: 0.971 } });
+    expect(g[0].kalite!.sef!.not).toContain("altyazı");
+    expect(g[0].kalite!.bulgular).toEqual([]);
+    expect(g.slice(1).every((v) => v.kalite === undefined)).toBe(true);
+    // Bozuk veya beklenmeyen biçimdeki rapor ekranı çökertmez: özet yok sayılır.
+    writeFileSync(join(o.dizin, "veri/calistirmalar/2026-12-04-1/kalite-raporu.json"), "{bozuk");
+    expect((await onayListesiGorunumu())[0].kalite).toBeUndefined();
+  });
 });
 
 describe("Kilit kuralı (veri/onay-listesi.kilit)", () => {

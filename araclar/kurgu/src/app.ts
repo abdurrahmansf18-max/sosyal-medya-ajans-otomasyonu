@@ -21,6 +21,17 @@ export function uygulama(){
             semalar.kontrol('son-video',value.result);
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi,{dosya:value.output});
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi.replace(/[^/]+$/,'kontrol-kareleri.jpg'),{dosya:value.kontrol});
+            if(value.kalite){
+              // Şefin sahne kareleri ve kalite raporu (sozlesme/README.md → "Kalite denetimi"); yollar çalıştırma klasörüne göreli.
+              const {rapor,sahneGorselleri}=value.kalite,klasor=r.cikti_dosyasi.replace(/[^/]*$/,'');
+              for(const g of sahneGorselleri){
+                const yol=klasor+'kontrol/'+g.ad.replace(/^kontrol-/,'');
+                await value.files.yaz(r.calistirma_klasoru,yol,{dosya:g.dosya});
+                rapor.kontrol_kareleri.push(yol);
+              }
+              semalar.kontrol('kalite-raporu',rapor);
+              await value.files.yaz(r.calistirma_klasoru,klasor+'kalite-raporu.json',JSON.stringify(rapor,null,2)+'\n');
+            }
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi.replace(/\.mp4$/,'.json'),
               JSON.stringify(value.result,null,2)+'\n');
 

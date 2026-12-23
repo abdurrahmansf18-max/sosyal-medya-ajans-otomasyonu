@@ -9,8 +9,10 @@ import { gunSaat } from "@/bilesenler/YayinTakvimi";
 import { KARAR_VERENLER, kararVerenAdi, type OnayKaydi } from "@/lib/tipler";
 import type { YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 import type { VideoKaynagi } from "@/lib/kaynaklar";
+import type { KaliteOzeti } from "@/lib/kalite";
+import { KaliteKontrolu } from "@/bilesenler/KaliteKontrolu";
 
-type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string; alan_adi?: string; paylasilabilir?: boolean; kaynaklar?: VideoKaynagi[] };
+type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string; alan_adi?: string; paylasilabilir?: boolean; kaynaklar?: VideoKaynagi[]; kalite?: KaliteOzeti };
 
 const KAYNAK_TURU: Record<VideoKaynagi["tur"], { simge: SimgeAdi; ad: string }> = {
   kullanici: { simge: "kisi", ad: "Sizin verdiğiniz kaynak" },
@@ -230,6 +232,8 @@ function VideoKarti({
         </div>
 
         {v.kaynaklar && v.kaynaklar.length > 0 && <Kaynaklar liste={v.kaynaklar} />}
+
+        <KaliteKontrolu kalite={v.kalite} eski={v.durum === "bekliyor"} />
 
         <div className="flex flex-wrap gap-1.5" data-testid="etiketler">
           {v.etiketler.map((e) => (

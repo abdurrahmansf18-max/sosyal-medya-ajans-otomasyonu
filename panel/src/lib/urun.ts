@@ -3,6 +3,7 @@ import { dosyaVarMi, jsonOku, klasorIcinde } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dosyaYaniti, medyaMi } from "./medya";
 import { onayListesiOku, videoYolu } from "./onay";
+import { kaliteOzeti, type KaliteOzeti } from "./kalite";
 
 export interface UrunSahnesi {
   no: number;
@@ -23,7 +24,12 @@ export interface UrunOzeti {
   sahneler: UrunSahnesi[];
   /** Kurgusu bitmiş videonun adresi. */
   video_url?: string;
+  /** Bitmiş videonun kalite kontrolü (`kalite-raporu.json`); kurgu bitmemişse yok. */
+  kalite?: KaliteOzeti;
 }
+
+/** Kurgunun çalıştırma klasörüne yazdığı video (sozlesme/README.md → "Veri klasörü"). */
+const SON_VIDEO = "son-video.mp4";
 
 const VIDEO = /\.(mp4|mov|webm)$/i;
 
@@ -74,13 +80,43 @@ export async function urunOzeti(id: string): Promise<UrunOzeti> {
       }),
   );
 
+  // Onaya gitmemiş video (ör. kalite kontrolünden geçmedi) onay listesinde yoktur; kendi klasöründen sunulur ki
+  // kullanıcı neden geçmediğini görebilsin.
+  const video_url =
+    kayit && video && (await dosyaVarMi(video))
+      ? `/api/video/${encodeURIComponent(kayit.video_id)}`
+      : !kayit && durum.durum === "hata" && (await calistirmaVideosu(id))
+        ? `/api/calistirmalar/${id}/video`
+        : undefined;
+  const kalite = durum.tur === "icerik" ? await kaliteOzeti(calistirmaKlasoru(id)) : undefined;
+
   return {
     baslik: konu?.baslik ?? senaryo?.baslik ?? kayit?.baslik,
     alan: konu?.alan,
     neden_secildi: konu?.neden_secildi,
     sahneler,
-    video_url: kayit && video && (await dosyaVarMi(video)) ? `/api/video/${encodeURIComponent(kayit.video_id)}` : undefined,
+    video_url,
+    ...(kalite ? { kalite } : {}),
   };
+}
+
+/** Çalıştırmanın kendi klasöründeki bitmiş video; yoksa null. */
+async function calistirmaVideosu(id: string): Promise<string | null> {
+  const klasor = calistirmaKlasoru(id);
+  const yol = klasor && klasorIcinde(klasor, SON_VIDEO);
+  return yol && (await dosyaVarMi(yol)) ? yol : null;
+}
+
+/**
+ * Onaya gitmeden yarıda kalan çalıştırmanın videosu (aralık destekli). Onay listesindeki video kendi ucundan
+ * (`/api/video/...`) sunulur; bu uç yalnızca hata ile bitmiş ve onay kaydı olmayan çalıştırmanın videosunu verir.
+ */
+export async function calistirmaVideoYaniti(id: string, range: string | null): Promise<Response> {
+  const durum = await durumDosyadan(id);
+  const kayitli = durum?.video_id && (await onayListesiOku().catch(() => ({ videolar: [] }))).videolar.some((v) => v.video_id === durum.video_id);
+  const yanit = durum?.durum === "hata" && !kayitli ? await dosyaYaniti(await calistirmaVideosu(id), range) : null;
+  if (!yanit) throw new PanelHatasi("VIDEO_DOSYASI_YOK", `${id} çalıştırmasının onaya gitmemiş bir videosu yok.`, 404);
+  return yanit;
 }
 
 export async function sahneYaniti(id: string, no: number, range: string | null): Promise<Response> {
