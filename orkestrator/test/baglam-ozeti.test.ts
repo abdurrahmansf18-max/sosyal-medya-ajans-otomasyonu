@@ -5,6 +5,7 @@ import {
   hafizaDegisiklikleri,
   hedefleriOku,
   islenmemisKararlar,
+  notsuzOnaylariAyir,
   tabloOku,
   tercihleriOku,
   videoGeciyor,
@@ -89,5 +90,21 @@ describe("hazır bağlam özeti", () => {
     expect(baslik).toBe(TERCIH_BASLIK);
     expect(kalan).toBe(["# Tercihler", "", "Açıklama.", "", TERCIH_BASLIK, "| 2026-08-01 | Eski aktif | d | aktif | x |", "| 2026-08-01 | Geç değişen | d | değiştirildi (2026-10-01: yeni) | x |", ""].join("\n"));
     expect(arsivlenecekler(md, "2026-01-01").tasinan).toEqual([]);
+  });
+
+  it("eski kurala göre aktif yazılmış notsuz onayları bilgi yapar; notlu onaya ve diğer satırlara dokunmaz", () => {
+    const md = [
+      "# Tercihler", "", TERCIH_BASLIK,
+      "| 2026-12-12 | Onaylanan konular ve anlatım: Uydular, Kâğıt | onay · v-2026-12-12-1, v-2026-12-12-2 |  aktif  | konu seçimi |",
+      "| 2026-12-13 | Kısa ve net anlatım | onay · v-2026-12-13-1 · \"kısa ve net\" | aktif | senaryo |",
+      "| 2026-12-14 | Onaylanan: LiDAR | onay · v-2026-12-14-1 | bilgi | konu seçimi |",
+      "| 2026-12-15 | Reddedilen: Pi | ret · v-2026-12-15-1 | doğrulanmamış | konu seçimi |",
+      "| 2026-12-16 | Açılış soruyla | konuşma · 2026-12-16 · \"soruyla başlasın\" | aktif | senaryo |",
+      "",
+    ].join("\n");
+    const { metin, degisen } = notsuzOnaylariAyir(md);
+    expect(degisen).toBe(1);
+    expect(metin).toBe(md.replace("|  aktif  | konu seçimi |", "|  bilgi  | konu seçimi |"));
+    expect(notsuzOnaylariAyir(metin)).toEqual({ metin, degisen: 0 });
   });
 });

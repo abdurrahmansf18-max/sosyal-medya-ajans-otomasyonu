@@ -5,6 +5,7 @@ import { Dogrulayici } from "./sema.js";
 import { Sohbetler } from "./sohbet.js";
 import { sunucuKur } from "./sunucu.js";
 import { yapilandirmaOku } from "./yapilandirma.js";
+import { araDosyalariTemizle, boyutMetni } from "./temizlik.js";
 
 const y = yapilandirmaOku();
 const dogrulayici = new Dogrulayici(join(y.sozlesmeKlasoru, "semalar"));
@@ -16,11 +17,19 @@ if (kapatilan.length > 0) console.warn(`Yarım kalan çalıştırmalar hata olar
 
 // Sohbet, içerik çalıştırmasından önce de açılabilir; hafıza dosyaları o ana kadar hazır olmalıdır.
 try {
-  const { tasinan, arsivlenen } = await calistirici.yardimci.hafizaHazirla();
+  const { tasinan, arsivlenen, bilgiyeCevrilen } = await calistirici.yardimci.hafizaHazirla();
+  if (bilgiyeCevrilen) console.log(`Notsuz onay satırları tercihten ayrıldı (bilgi): ${bilgiyeCevrilen}`);
   if (tasinan.length > 0) console.log(`Yaşayan hafıza taşındı: ${tasinan.join(", ")} (öncesinin kopyası veri/hafiza/eski/)`);
   if (arsivlenen.length > 0) console.log(`Kapanmış eski hafıza kayıtları arşive taşındı: ${arsivlenen.join(", ")} (veri/hafiza/arsiv/)`);
 } catch (hata) {
   console.warn(`Yaşayan hafıza hazırlanamadı: ${(hata as Error).message}`);
+}
+// Disk temizliği yalnızca kullanıcı panelde açtıysa çalışır (ayarlar.json → temizlik.ara_dosyalar).
+try {
+  const t = await araDosyalariTemizle(calistirici.yardimci.y);
+  if (t?.dosya) console.log(`Eski sahne klipleri silindi: ${t.video} video, ${t.dosya} dosya, ${boyutMetni(t.bayt)}`);
+} catch (hata) {
+  console.warn(`Eski sahne klipleri silinemedi: ${(hata as Error).message}`);
 }
 
 const sohbetler = new Sohbetler(y, dogrulayici);

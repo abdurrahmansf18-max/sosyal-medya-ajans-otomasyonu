@@ -1,16 +1,18 @@
 import { ajanMimarileri, ajanModelleri, ayarlariKaydet, ayarlariOku, ayarSecenekleri } from "@/lib/ayarlar";
 import { hataYaniti, PanelHatasi } from "@/lib/hata";
+import { temizlikOzeti } from "@/lib/temizlik";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const [ayarlar, mimariler] = await Promise.all([ayarlariOku(), ajanMimarileri()]);
+    const [ayarlar, mimariler, temizlik] = await Promise.all([ayarlariOku(), ajanMimarileri(), temizlikOzeti().catch(() => null)]);
     return Response.json({
       ayarlar,
       secenekler: ayarSecenekleri(),
       ajan_mimarileri: mimariler,
       ajan_modelleri: ajanModelleri(ayarlar, mimariler),
+      temizlik,
     });
   } catch (e) {
     return hataYaniti(e);
