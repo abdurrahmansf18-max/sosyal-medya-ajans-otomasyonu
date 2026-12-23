@@ -163,7 +163,7 @@ export default function AnalizSayfasi() {
       )}
 
       {veri && veri.gonderiler.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <IstatistikKarti ad="İzlenme" deger={sayi(veri.toplam.izlenme)} alt={`${veri.toplam.gonderi_sayisi} videoda toplam`} simge="goz" />
           <IstatistikKarti ad="Erişilen kişi" deger={sayi(veri.toplam.erisim)} simge="kisi" />
           <IstatistikKarti ad="Etkileşim" deger={sayi(veri.toplam.etkilesim)} alt={`Oranı ${oran(veri.toplam.etkilesim_orani)}`} simge="kalp" />

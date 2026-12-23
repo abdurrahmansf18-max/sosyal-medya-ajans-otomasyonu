@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, Baslik, Bilgi, BosKart, dugme, ikincilDugme, kart, KartBasligi, Uyari, zaman } from "@/bilesenler/ortak";
+import { AcilirKart, api, Baslik, Bilgi, BosKart, dugme, ikincilDugme, kart, KartBasligi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { HafizaGorunumu, HafizaKaydi, KayitTuru } from "@/lib/hafiza";
 
@@ -99,25 +99,6 @@ function Liste({ kayitlar, bos, ...ozellik }: { kayitlar: HafizaKaydi[]; bos: st
         <Kayit key={`${k.tur}-${k.tarih}-${k.metin}-${i}`} k={k} {...ozellik} />
       ))}
     </ul>
-  );
-}
-
-/** Kapalı gelen kart: başlığa dokununca açılır. */
-function Acilir({ simge, baslik, alt, testid, children }: { simge: SimgeAdi; baslik: string; alt: string; testid: string; children: React.ReactNode }) {
-  return (
-    <details className={`${kart} group`} data-testid={testid}>
-      <summary className="dokun flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
-          <Simge ad={simge} className="h-5 w-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-lg font-bold leading-tight text-metin">{baslik}</span>
-          <span className="mt-0.5 block text-sm text-metin-soluk">{alt}</span>
-        </span>
-        <Simge ad="asagi" className="h-5 w-5 shrink-0 text-metin-ikincil transition group-open:rotate-180" />
-      </summary>
-      {children}
-    </details>
   );
 }
 
@@ -266,24 +247,24 @@ export default function HafizaSayfasi() {
           </section>
 
           {veri.onaylar.length > 0 && (
-            <Acilir
+            <AcilirKart
               simge="tamam"
               baslik="Not yazmadan onayladıkların"
               alt={`Şef bunları tercih olarak uygulamaz, yalnızca kararı gördüğünü bilir. ${veri.onaylar.length} kayıt`}
               testid="onaylar"
             >
               <Liste kayitlar={veri.onaylar} bos="" durumGoster={false} />
-            </Acilir>
+            </AcilirKart>
           )}
 
-          <Acilir
+          <AcilirKart
             simge="gecmis"
             baslik="Geçmiş"
             alt={`Değiştirilen, kaldırılan ve süresi dolan kayıtlar; artık uygulanmaz. ${veri.gecmis.length} kayıt`}
             testid="gecmis"
           >
             <Liste kayitlar={veri.gecmis} bos="Geçmişte kayıt yok." turGoster />
-          </Acilir>
+          </AcilirKart>
         </>
       )}
     </div>

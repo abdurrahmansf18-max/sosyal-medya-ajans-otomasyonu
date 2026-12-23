@@ -80,15 +80,20 @@ export function ClaudeKullanimi({ className = "" }: { className?: string }) {
           Eski bilgi: o andan beri artmış olabilir. Claude çalışınca güncellenir.
         </p>
       )}
-      <ul className="mt-4 grid gap-4 @lg:grid-cols-2 @lg:gap-6">
-        {g.pencereler.map((p) => (
-          <Pencere key={p.ad} p={p} />
-        ))}
-      </ul>
-      <p className="mt-4 flex items-start gap-1.5 border-t border-cizgi pt-3 text-xs leading-snug text-metin-soluk">
-        <Simge ad="kisi" className="mt-px h-3.5 w-3.5 shrink-0" />
-        {g.bos ? "Kota hesabın tümüne aittir." : "Kota hesabın tümüne aittir: aynı hesaptaki başka Claude kullanımı da düşürür."}
-      </p>
+      {/* Hiç okunmadıysa iki boş "Bilinmiyor" çubuğu yerine yalnızca başlık ve açıklama görünür. */}
+      {!g.bos && (
+        <>
+          <ul className="mt-4 grid gap-4 @lg:grid-cols-2 @lg:gap-6">
+            {g.pencereler.map((p) => (
+              <Pencere key={p.ad} p={p} />
+            ))}
+          </ul>
+          <p className="mt-4 flex items-start gap-1.5 border-t border-cizgi pt-3 text-xs leading-snug text-metin-soluk">
+            <Simge ad="kisi" className="mt-px h-3.5 w-3.5 shrink-0" />
+            Kota hesabın tümüne aittir: aynı hesaptaki başka Claude kullanımı da düşürür.
+          </p>
+        </>
+      )}
     </section>
   );
 }

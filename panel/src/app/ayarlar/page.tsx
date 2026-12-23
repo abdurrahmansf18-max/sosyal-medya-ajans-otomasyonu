@@ -9,7 +9,7 @@ import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { IcerikAlanlari } from "@/bilesenler/IcerikAlanlari";
 import { SefOnerileri } from "@/bilesenler/SefOnerileri";
-import { api, Baslik, Bilgi, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "@/bilesenler/ortak";
+import { AcilirKart, api, Baslik, Bilgi, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { AjanMimarileri } from "@/lib/ajan-modelleri";
@@ -78,7 +78,8 @@ const secili = (ayarlar: any, bolum: string, alan: string): string =>
 
 /** [bölüm ("" kök demek), alan, ad, simge, seçenek listesi] */
 type Secim = [string, string, string, SimgeAdi, keyof Secenekler];
-const GRUPLAR: { ad: string; simge: SimgeAdi; alt: string; secimler: Secim[] }[] = [
+/** `katli`: az değişir, kapalı gelir. */
+const GRUPLAR: { ad: string; simge: SimgeAdi; alt: string; secimler: Secim[]; katli?: boolean }[] = [
   {
     ad: "Görüntü",
     simge: "video",
@@ -106,6 +107,7 @@ const GRUPLAR: { ad: string; simge: SimgeAdi; alt: string; secimler: Secim[] }[]
     simge: "dosya",
     alt: "Bitmiş videoların ara dosyaları. Son video, metin, ses ve kayıtlar hiçbir zaman silinmez. Bu seçim yalnızca buradan değişir.",
     secimler: [["temizlik", "ara_dosyalar", "Eski sahne klipleri", "makas", "temizlik_ara_dosyalar"]],
+    katli: true,
   },
 ];
 
@@ -172,6 +174,48 @@ export default function Ayarlar() {
     }
   }
 
+  const grupIcerigi = (g: (typeof GRUPLAR)[number]) =>
+    form &&
+    secenekler && (
+      <>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          {g.secimler.map(([bolum, alan, ad, simge, s]) => {
+            const deger = secili(form, bolum, alan);
+            return (
+              <div key={`${bolum}.${alan}`} className="flex flex-col">
+                <Bilgi simge={simge} className="mb-1.5 font-semibold !text-metin">
+                  {ad}
+                </Bilgi>
+                <Secici
+                  name={bolum ? `${bolum}.${alan}` : alan}
+                  deger={deger}
+                  degistir={(d) => ata(bolum, alan, d)}
+                  secenekler={secenekler[s].map((d) => {
+                    const [etiket, aciklama] = secenek(bolum, alan, d);
+                    return { deger: d, etiket, aciklama };
+                  })}
+                  vurgulu={deger !== secili(kayitli, bolum, alan)}
+                />
+                {!secenekler[s].includes(deger) && (
+                  <span className="mt-1.5 text-sm text-amber-700 dark:text-amber-300">Gerçek üretim yapılmıyor. Bir seçenek seçip kaydedin.</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {g.ad === "Disk temizliği" && temizlik && (
+          <p className="mt-4 text-sm text-metin-ikincil" data-testid="temizlik-ozeti">
+            {temizlik.video > 0
+              ? `Şu an silinebilecek: ${temizlik.video} video, ${boyut(temizlik.bayt)}. `
+              : `Şu an ${temizlik.gun} günü geçmiş, silinecek sahne klibi yok. `}
+            {form.temizlik?.ara_dosyalar === "sil"
+              ? "Silme her yeni video üretiminin başında yapılır; silinen dosya geri gelmez."
+              : "Sakla seçili olduğu sürece hiçbir dosya silinmez."}
+          </p>
+        )}
+      </>
+    );
+
   return (
     <div className="space-y-5">
       <Baslik simge="ayar" alt="Buradaki her seçimi Sohbet ekranında şefe söyleyerek de değiştirebilirsiniz.">
@@ -183,57 +227,21 @@ export default function Ayarlar() {
           setSurum((s) => s + 1);
         }}
       />
-      <IcerikAlanlari degisti={yukle} />
-      <GorunumSecimi />
-      <DisErisim />
+      {/* Sıra: en sık değişenler üstte (zamanlama, video, ses); az kullanılanlar (hesaplar, disk, dış erişim) kapalı gelir. */}
+      <UretimTakvimi surum={surum} />
+      <YayinTakvimi surum={surum} />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
 
       {form && secenekler && (
         <form onSubmit={kaydet} className="space-y-5">
-          {GRUPLAR.map((g) => (
+          {GRUPLAR.filter((g) => !g.katli).map((g) => (
             <section key={g.ad} className={kart}>
               <KartBasligi simge={g.simge} alt={g.alt}>
                 {g.ad}
               </KartBasligi>
-              <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                {g.secimler.map(([bolum, alan, ad, simge, s]) => {
-                  const deger = secili(form, bolum, alan);
-                  return (
-                    <div key={`${bolum}.${alan}`} className="flex flex-col">
-                      <Bilgi simge={simge} className="mb-1.5 font-semibold !text-metin">
-                        {ad}
-                      </Bilgi>
-                      <Secici
-                        name={bolum ? `${bolum}.${alan}` : alan}
-                        deger={deger}
-                        degistir={(d) => ata(bolum, alan, d)}
-                        secenekler={secenekler[s].map((d) => {
-                          const [etiket, aciklama] = secenek(bolum, alan, d);
-                          return { deger: d, etiket, aciklama };
-                        })}
-                        vurgulu={deger !== secili(kayitli, bolum, alan)}
-                      />
-                      {!secenekler[s].includes(deger) && (
-                        <span className="mt-1.5 text-sm text-amber-700 dark:text-amber-300">Gerçek üretim yapılmıyor. Bir seçenek seçip kaydedin.</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {g.ad === "Disk temizliği" && temizlik && (
-                <p className="mt-4 text-sm text-metin-ikincil" data-testid="temizlik-ozeti">
-                  {temizlik.video > 0
-                    ? `Şu an silinebilecek: ${temizlik.video} video, ${boyut(temizlik.bayt)}. `
-                    : `Şu an ${temizlik.gun} günü geçmiş, silinecek sahne klibi yok. `}
-                  {form.temizlik?.ara_dosyalar === "sil"
-                    ? "Silme her yeni video üretiminin başında yapılır; silinen dosya geri gelmez."
-                    : "Sakla seçili olduğu sürece hiçbir dosya silinmez."}
-                </p>
-              )}
+              {grupIcerigi(g)}
             </section>
           ))}
-
-          <HesapBaglantilari form={form} degistir={degistir} />
 
           {mimariler && (
             <AjanModelleri
@@ -243,6 +251,21 @@ export default function Ayarlar() {
               degistir={(d) => kokDegistir("ajan_modelleri", d)}
             />
           )}
+
+          <HesapBaglantilari form={form} degistir={degistir} />
+
+          {GRUPLAR.filter((g) => g.katli).map((g) => (
+            <AcilirKart
+              key={g.ad}
+              simge={g.simge}
+              baslik={g.ad}
+              alt={g.secimler.map(([bolum, alan, ad]) => `${ad}: ${secenek(bolum, alan, secili(form, bolum, alan))[0]}`).join(" · ")}
+              acik={g.secimler.some(([bolum, alan]) => secili(form, bolum, alan) !== secili(kayitli, bolum, alan)) || undefined}
+            >
+              <p className="mt-4 text-sm text-metin-soluk">{g.alt}</p>
+              {grupIcerigi(g)}
+            </AcilirKart>
+          ))}
 
           {/* Telefonda değişiklik varken Kaydet hep görünür: alt çubuğun üstünde durur. */}
           <div
@@ -273,8 +296,9 @@ export default function Ayarlar() {
         </form>
       )}
 
-      <UretimTakvimi surum={surum} />
-      <YayinTakvimi surum={surum} />
+      <IcerikAlanlari degisti={yukle} />
+      <GorunumSecimi />
+      <DisErisim />
     </div>
   );
 }
