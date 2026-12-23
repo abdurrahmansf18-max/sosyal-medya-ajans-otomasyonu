@@ -31,9 +31,19 @@ def dogrula(ad, veri):
     validator(ad).validate(veri)
 
 
-def ayar_oku():
+def ayar_dosyasi(calistirma_klasoru=None):
+    """Videoya özel ayar (<calistirma_klasoru>/ayarlar.json) varsa o, yoksa genel ayarlar (sözleşme → "Videoya özel ayar")."""
+    if calistirma_klasoru:
+        ozel = Path.cwd() / goreli(calistirma_klasoru) / "ayarlar.json"
+        if ozel.is_file():
+            return ozel
+    return Path(os.getenv("AYARLAR_DOSYASI", "/app/ayarlar.json"))
+
+
+def ayar_oku(calistirma_klasoru=None):
+    dosya = ayar_dosyasi(calistirma_klasoru)
     try:
-        ayarlar = json_yukle(Path(os.getenv("AYARLAR_DOSYASI", "/app/ayarlar.json")).read_text("utf-8-sig"))
+        ayarlar = json_yukle(dosya.read_text("utf-8-sig"))
         dogrula("ayarlar", ayarlar)
         return ayarlar["wan_uret"]
     except Exception:

@@ -61,7 +61,8 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 | Çalıştırmalar | `/calistirmalar` | Başlatma (Video üretimi / İzlenme analizi; video için isteğe bağlı not), süren iş kartı, gerektiğinde tür ve "Hatalı" süzgeci, günlere göre katlanan liste (ilk üç gün açık, eskileri **Daha eski günleri göster** ile). Her satırda simge, videonun başlığı, saat, süre ve durum. |
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Başlık videonun adıdır; durum, tarih, süre ve ilerleme; **Neler yapıldı?** (canlıdaki Son hareketler ile aynı), video ve metni. Adımlar, dosyalar ve ham olaylar kapalı **Teknik kayıt** bölümündedir; olaylar canlı akar (SSE) ve kaynağa ya da metne göre süzülür. |
 | n8n Akışları | `/akislar` | 3B akış haritası (Tetikleyici, n8n akışları, çıktı ve araçlar; telefonda kutular alt alta) ve altında akış listesi: simge, açık/kapalı, zamanlama, son çalışmanın sonucu ve n8n'de açma. 5 sn'de bir yenilenir. |
-| Sohbet | `/sohbet` | Şefle konuşma: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
+| Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). Şefin yaptığı iş (değişen ayar, başlatılan video, kaydedilen öneri) yeşil satırla gösterilir; bu satırı şef değil çalıştırıcı yazar. |
+| Şefin önerileri | `/ayarlar` (en üstte; bekleyen öneri varsa görünür) | Şefin kendi ayar önerileri: eski ve yeni değer, gerekçe, **Onayla** / **Reddet**. Onaylanan öneri hemen uygulanır. Bekleyen sayısı menüde Ayarlar'ın yanında görünür. |
 | Dışarıdan Erişim | `/ayarlar` (Görünüm'ün altındaki kart) | Dış linkin parolası, ne kadar açık kalacağı, linki açma/kapatma, link ve telefonla okutulan kare kodu. Dış linkten bağlanan kişi linki kapatabilir, ama parolayı değiştiremez ve link açamaz. |
 | Ayarlar | `/ayarlar` | **Görünüm** (tasarım, renk paleti, mod, ışıltı); **Görüntü** (video türü: `otomatik` ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`; video ve görsel modeli) ve **Ses** (seslendirme, anlatıcı, fon müziği, ses efektleri); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar). Docker servis adresleri ekranda gösterilmez, `ayarlar.json`'dadır. |
 
@@ -103,7 +104,7 @@ Bütün ekranlar 360 piksel genişlikten itibaren yana taşmadan çalışır. Me
 
 Olaylar ve adımlar `src/lib/canli.ts`'te karelere çevrilir; canlı izleme, geri sarma ve oynatma aynı kareleri kullanır.
 
-Görünüşleri: `panel/ekran/canli-koyu.png` (Gözlemevi), `canli-aydinlik.png` (Sahne), `canli-buyuk.png`, `telefon.png` (telefonda Özet, Canlı, Onay, Videolar, Ayarlar).
+Görünüşleri: `panel/ekran/canli-koyu.png` (Gözlemevi), `canli-aydinlik.png` (Sahne), `canli-buyuk.png`, `telefon.png` (telefonda Özet, Canlı, Onay, Videolar, Ayarlar), `sef-ayar-sohbet.png` (şefe söylenen ayar ve öneri), `sef-onerileri-telefon.png`.
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -122,7 +123,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 ## Panelin yazdığı dosyalar ve kurallar
 
 - **`veri/onay-listesi.json`** (şema `onay-listesi`): Karar yalnızca `bekliyor` durumundaki videoya verilir; verilmiş karar değiştirilemez (`KARAR_VERILMIS`). Sözleşmenin kilit kuralı: `veri/onay-listesi.kilit` klasörüyle kilit (varsa beklenir, 30 sn'den eskisi bayat sayılıp kaldırılır), dosya kilit altında **yeniden okunur**, yalnızca ilgili kaydın `durum` ve `karar` (`karar_veren`, `zaman` UTC ISO 8601, varsa `not`) alanları değişir, şemayla doğrulanır, **atomik** yazılır (geçici dosya + yeniden adlandırma), kilit silinir.
-- **`ayarlar.json`** (şema `ayarlar`): Tek dosya olarak bağlandığı için atomik yazılamaz; yeni içerik şemayla (biçim denetimli: servis adresi `uri`) doğrulandıktan sonra dosyanın üzerine **tek seferde** yazılır. Geçersiz içerik yazılmaz, ekranda nedeni gösterilir.
+- **`ayarlar.json`** (şema `ayarlar`): Tek dosya olarak bağlandığı için atomik yazılamaz; yeni içerik şemayla (biçim denetimli: servis adresi `uri`) doğrulandıktan sonra dosyanın üzerine **tek seferde** yazılır. Geçersiz içerik yazılmaz, ekranda nedeni gösterilir. Aynı dosyayı çalıştırıcı da yazar (kullanıcının şeften istediği değişiklik); ikisi `veri/ayarlar.kilit` kilidini alır ve panel yalnızca ekranda değiştirilen alanları yazar.
 - **`veri/yayin-takvimi.json`** (şema `yayin-takvimi`): Paylaşım gün ve saatleri; tek yazıcısı paneldir, atomik yazılır. Saatler sıralanır ve tekilleştirilir; saatsiz takvim açılamaz (`GECERSIZ_TAKVIM`). Kurallar: `sozlesme/README.md` → "Yayın takvimi".
 - **Paylaşım uyarısı:** Paylaşılamayan video ve çalışmayan zamanlayıcı her sayfanın üstünde gösterilir (30 sn'de bir yenilenir). Otomatik yeniden denenecekse zamanı, denenmeyecekse nedeni yazar; "Şimdi dene" yayını hemen başlatır. İzin verilirse masaüstü bildirimi de gönderilir (panel açıkken).
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
@@ -160,7 +161,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `POST /api/yayinla` | `{video_id}` → yalnızca `onaylandi`/`yayin_hatasi` için `POST /calistir {tur: "yayin", video_id}` |
 | `GET /api/onay-listesi` | Videolar + `video_var` |
 | `POST /api/onay` | `{video_id, karar, karar_veren, not?}` (`karar`: `onaylandi` veya `reddedildi`; `onaylandi` durumunda yayını otomatik başlatır) |
-| `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler + ajanların geçerli modeli ve effort'u (`ajan_modelleri`) / doğrulayıp kaydet |
+| `GET`/`PUT /api/ayarlar` | Ayarlar + şemadaki seçenekler + ajanların geçerli modeli ve effort'u (`ajan_modelleri`) / `{ayarlar, temel}`: `temel`e (ekranın yüklendiği andaki ayarlar) göre değişen alanları doğrulayıp kaydet |
+| `GET /api/oneriler`, `POST /api/oneriler/{id}` | Şefin karar bekleyen önerileri / `{karar: "onay" \| "ret"}` (çalıştırıcıya iletilir) |
 | `GET /api/baglantilar` | ElevenLabs ve Higgsfield bağlantı durumu (servislerin `GET /baglanti` yanıtı; servis kapalıysa `hata`) |
 | `PUT`/`DELETE /api/baglantilar/{elevenlabs\|higgsfield}` | Anahtarı kaydeder / kaldırır; yanıtta anahtar yoktur |
 | `POST /api/baglantilar/{…}/test` | Servisin `POST /baglanti/test` sonucu |

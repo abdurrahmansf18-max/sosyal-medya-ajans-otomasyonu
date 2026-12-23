@@ -47,7 +47,7 @@ AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up -d seslendir
 
 ## Sağlayıcılar
 
-Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte ve her `/saglik` isteğinde yeniden okunur**. Dosya okunamaz veya değer geçersizse **sahte** kullanılır.
+Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte ve her `/saglik` isteğinde yeniden okunur**. Çalıştırma klasöründe `ayarlar.json` varsa (videoya özel ayar) o iş için onun değerleri geçerlidir. Dosya okunamaz veya değer geçersizse **sahte** kullanılır.
 
 | `saglayici` | Davranış | `/saglik` → `mod` |
 |---|---|---|

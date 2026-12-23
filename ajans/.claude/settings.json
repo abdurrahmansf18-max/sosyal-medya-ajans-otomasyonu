@@ -18,6 +18,8 @@
       "Bash(ajans akis-bekle:*)",
       "Bash(ajans karar:*)",
       "Bash(ajans calistir:*)",
+      "Bash(ajans ayarlar)",
+      "Bash(ajans ayar-degistir:*)",
       "Bash(python3 sozlesme/dogrula.py:*)",
       "Bash(python3 /app/sozlesme/dogrula.py:*)",
       "Bash(node --check:*)",
@@ -49,7 +51,19 @@
     ],
     "deny": [
       "Bash(rm:*)",
-      "Bash(sudo:*)"
+      "Bash(sudo:*)",
+      "Write(//app/veri/onay-listesi.json)",
+      "Edit(//app/veri/onay-listesi.json)",
+      "Write(//app/veri/oneriler.json)",
+      "Edit(//app/veri/oneriler.json)",
+      "Write(//app/veri/yayin-takvimi*.json)",
+      "Edit(//app/veri/yayin-takvimi*.json)",
+      "Write(//app/veri/ayarlar*.json)",
+      "Edit(//app/veri/ayarlar*.json)",
+      "Write(//app/veri/calistirmalar/*/ayarlar.json)",
+      "Edit(//app/veri/calistirmalar/*/ayarlar.json)",
+      "Write(//app/veri/sohbetler/**)",
+      "Edit(//app/veri/sohbetler/**)"
     ]
   }
 }

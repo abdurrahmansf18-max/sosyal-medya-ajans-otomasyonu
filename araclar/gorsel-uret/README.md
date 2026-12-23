@@ -37,6 +37,7 @@ sonuç `sahne-3.png.json` olur. Betik aynı çıktı adını yeniden yazabilir; 
 ## Modlar, ayarlar ve mimari
 
 Her `/saglik` ve her iş kabulünde ayarlar diskten okunur ve `ayarlar` şemasıyla doğrulanır.
+Çalıştırma klasöründe `ayarlar.json` varsa (videoya özel ayar) o iş için onun değerleri geçerlidir.
 İstekte `mod` varsa ayarı geçersiz kılar; bu alan yalnızca araç testleri içindir.
 Kuyruğa alınan iş kabul anındaki modu korur. Eksik/bozuk ayarlarda sessiz mod değişimi yapılmaz:
 sağlık HTTP 503, iş `AYARLAR_GECERSIZ` ile biter; açık test modu verilmişse bu mod kullanılabilir.

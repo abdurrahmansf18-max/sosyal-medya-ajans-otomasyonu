@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 
 from app.core import AracHatasi
-from app.providers.yerel import uret
+from app.providers.yerel import istemi_hazirla, uret
 
 
 @pytest.fixture
@@ -83,3 +83,18 @@ def test_oom_kodu_ve_temizlik(istek, gpu_sahtesi):
         uret(istek, lambda x: None)
     assert e.value.kod == "BELLEK_YETERSIZ"
     assert gpu_sahtesi["temizlik"] == gpu_sahtesi["bosaltma"] == 1
+
+
+@pytest.mark.parametrize("istem, beklenen", [
+    ("dark lab, vertical 9:16, no white background, no text", "dark lab, vertical 9:16"),
+    ("No text. A woman, dark lab, and no white border, rich contrast", "A woman, dark lab, rich contrast"),
+    ("a nose, notebook on a desk, nobody around", "a nose, notebook on a desk, nobody around"),
+    ("no text", "no text"),
+])
+def test_olumsuz_ifadeler_modele_gitmez(istem, beklenen):
+    assert istemi_hazirla(istem) == beklenen + ", edge-to-edge composition filling the entire vertical frame"
+
+
+def test_yerel_istem_temizlenir(istek, gpu_sahtesi):
+    uret({**istek, "istem_en": "dark lab, no white background"}, lambda x: None)
+    assert "no " not in gpu_sahtesi["cagrilar"][0]["prompt"]
