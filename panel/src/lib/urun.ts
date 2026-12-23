@@ -8,6 +8,8 @@ export interface UrunSahnesi {
   no: number;
   sure?: number;
   arac?: string;
+  /** Sahneyi gerçekte üreten model (aracın sonuç dosyasından; ör. Higgsfield yerine yerel modele dönüldüyse). */
+  uretici?: string;
   metin?: string;
   /** Sahnenin görüntüsü hazırsa adresi ve türü. */
   medya?: { url: string; tur: "video" | "gorsel" };
@@ -59,10 +61,13 @@ export async function urunOzeti(id: string): Promise<UrunOzeti> {
       .filter((s) => Number.isInteger(s?.sahne_no))
       .map(async (s): Promise<UrunSahnesi> => {
         const yol = await sahneDosyasi(id, plan, s.sahne_no);
+        // Araç, sahnenin yanına sonucunu yazar (ör. sahneler/1.mp4.json → uretici).
+        const sonuc = yol ? await jsonOku(`${yol}.json`).catch(() => null) : null;
         return {
           no: s.sahne_no,
           sure: typeof s.sure === "number" ? s.sure : undefined,
           arac: typeof s.arac === "string" ? s.arac : undefined,
+          uretici: typeof sonuc?.uretici === "string" ? sonuc.uretici : undefined,
           metin: senaryo?.sahneler?.find((x: any) => x?.sahne_no === s.sahne_no)?.seslendirme_metni,
           medya: yol ? { url: `/api/calistirmalar/${id}/sahne/${s.sahne_no}`, tur: VIDEO.test(yol) ? "video" : "gorsel" } : undefined,
         };

@@ -156,3 +156,36 @@ export function arsivlenecekler(md: string, sinir: string): { kalan: string; tas
   }
   return { kalan: kalan.join("\n"), tasinan, ...(baslik ? { baslik } : {}) };
 }
+
+/** Not yazılmadan verilmiş onay: Dayanak yalnızca "onay" ve video kimlikleri (veya tarih) içerir. */
+export const NOTSUZ_ONAY = /^onay(?:\s*[·,;:]\s*(?:v-[\w-]+|\d{4}-\d{2}-\d{2}))+\s*$/i;
+
+/**
+ * Eski kurala göre `aktif` yazılmış notsuz onay satırlarını `bilgi` yapar (hafiza becerisi → "Notsuz
+ * kararlar"). Bu satırlar tercih değildir; ajanlara ve şefin hazır bağlamına tercih diye gitmesin.
+ * Satırın diğer hücrelerine dokunulmaz.
+ */
+export function notsuzOnaylariAyir(md: string): { metin: string; degisen: number } {
+  let basliklar: string[] | undefined;
+  let degisen = 0;
+  const satirlar = md.split("\n").map((satir) => {
+    const s = satir.trim();
+    if (!s.startsWith("|") || !s.endsWith("|")) {
+      basliklar = undefined;
+      return satir;
+    }
+    const h = s.slice(1, -1).split(/(?<!\\)\|/).map((x) => x.trim());
+    if (!basliklar) {
+      basliklar = h;
+      return satir;
+    }
+    const durum = basliklar.indexOf("Durum");
+    const dayanak = basliklar.indexOf("Dayanak");
+    if (durum < 0 || dayanak < 0 || h[durum]?.toLowerCase() !== "aktif" || !NOTSUZ_ONAY.test(h[dayanak] ?? "")) return satir;
+    const parcalar = satir.split(/(?<!\\)\|/);
+    parcalar[durum + 1] = parcalar[durum + 1].replace(/aktif/i, "bilgi");
+    degisen++;
+    return parcalar.join("|");
+  });
+  return { metin: satirlar.join("\n"), degisen };
+}

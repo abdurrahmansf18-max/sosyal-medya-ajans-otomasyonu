@@ -71,7 +71,7 @@ describe("ayar değişikliği", () => {
   it("servis adresi, yayın modu ve sahte değerler seçilemez; geçersiz istek hiçbir şeyi değiştirmez", async () => {
     const a = new AyarYonetimi(y, dogrulayici);
     const once = readFileSync(y.ayarlarDosyasi, "utf8");
-    for (const [anahtar, deger] of [["servisler.kurgu", "http://x"], ["instagram.yayin_modu", "sahte"], ["veri_klasoru", "x"]]) {
+    for (const [anahtar, deger] of [["servisler.kurgu", "http://x"], ["instagram.yayin_modu", "sahte"], ["veri_klasoru", "x"], ["temizlik.ara_dosyalar", "sil"]]) {
       await expect(a.degistir({ "seslendir.varsayilan_ses": "ava", [anahtar]: deger })).rejects.toMatchObject({ kod: "BILINMEYEN_AYAR" });
     }
     for (const [anahtar, deger] of [["wan_uret.mod", "sahte"], ["seslendir.saglayici", "cevrimdisi"], ["seslendir.varsayilan_ses", "zeynep"]]) {

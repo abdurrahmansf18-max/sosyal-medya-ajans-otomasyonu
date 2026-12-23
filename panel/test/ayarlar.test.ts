@@ -22,6 +22,7 @@ describe("Ayarlar", () => {
       seslendir_varsayilan_ses: ["emma", "ava", "emel", "ahmet"],
       kurgu_fon_muzigi: ["kapali", "az", "orta", "cok"],
       kurgu_ses_efektleri: ["acik", "kapali"],
+      temizlik_ara_dosyalar: ["sakla", "sil"],
       video_turu: ["otomatik", "gercek", "animasyon"],
       instagram_yayin_modu: ["gercek"],
     });

@@ -238,6 +238,19 @@ describe("yaşayan hafızanın hazırlanması", () => {
     expect(await yardimci.hafizaArsivle()).toEqual([]);
   });
 
+  it("hazırlıkta eski kurala göre aktif yazılmış notsuz onaylar bilgi olur (bir kez)", async () => {
+    const { veri, yardimci } = hazirla();
+    await yardimci.hafizaHazirla();
+    const tercihler = join(veri, "hafiza", "kullanici-tercihleri.md");
+    const sablon = readFileSync(tercihler, "utf8").trimEnd();
+    const NOTSUZ = "| 2026-12-20 | Onaylanan konular ve anlatım: Uydu | onay · v-2026-12-20-1 | aktif | konu seçimi |";
+    const NOTLU = "| 2026-12-21 | Kısa giriş | onay · v-2026-12-21-1 · \"giriş kısa olsun\" | aktif | senaryo |";
+    writeFileSync(tercihler, `${sablon}\n${NOTSUZ}\n${NOTLU}\n`);
+    expect(await yardimci.hafizaHazirla()).toEqual({ olusturulan: [], tasinan: [], arsivlenen: [], bilgiyeCevrilen: 1 });
+    expect(readFileSync(tercihler, "utf8")).toBe(`${sablon}\n${NOTSUZ.replace("| aktif |", "| bilgi |")}\n${NOTLU}\n`);
+    expect(await yardimci.hafizaHazirla()).toEqual({ olusturulan: [], tasinan: [], arsivlenen: [] });
+  });
+
   it("eski biçimdeki tercihleri kayıpsız tabloya taşır; kararların video_id'leri dayanağa eklenir; öncesinin kopyası saklanır", async () => {
     const { veri, yardimci } = hazirla();
     mkdirSync(join(veri, "hafiza"));

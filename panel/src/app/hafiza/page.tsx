@@ -75,7 +75,13 @@ function Kayit({ k, turGoster = false, durumGoster = true }: { k: HafizaKaydi; t
         {k.gecerlilik && <Bilgi simge="saat">Geçerlilik: {k.gecerlilik}</Bilgi>}
         {k.kaynak && (
           <Bilgi simge={k.kaynak.startsWith("Sohbet") ? "sohbet" : k.kaynak.startsWith("Video") ? "video" : "not"} className="max-w-full">
-            <span className="break-words">{k.kaynak}</span>
+            {k.sohbet_id ? (
+              <Link href={`/sohbet?id=${encodeURIComponent(k.sohbet_id)}`} className="dokun break-words underline decoration-cizgi underline-offset-2 hover:text-vurgu">
+                {k.kaynak}
+              </Link>
+            ) : (
+              <span className="break-words">{k.kaynak}</span>
+            )}
           </Bilgi>
         )}
         {k.alanlar && <Bilgi simge="etiket">{k.alanlar}</Bilgi>}
@@ -93,6 +99,25 @@ function Liste({ kayitlar, bos, ...ozellik }: { kayitlar: HafizaKaydi[]; bos: st
         <Kayit key={`${k.tur}-${k.tarih}-${k.metin}-${i}`} k={k} {...ozellik} />
       ))}
     </ul>
+  );
+}
+
+/** Kapalı gelen kart: başlığa dokununca açılır. */
+function Acilir({ simge, baslik, alt, testid, children }: { simge: SimgeAdi; baslik: string; alt: string; testid: string; children: React.ReactNode }) {
+  return (
+    <details className={`${kart} group`} data-testid={testid}>
+      <summary className="dokun flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
+          <Simge ad={simge} className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-bold leading-tight text-metin">{baslik}</span>
+          <span className="mt-0.5 block text-sm text-metin-soluk">{alt}</span>
+        </span>
+        <Simge ad="asagi" className="h-5 w-5 shrink-0 text-metin-ikincil transition group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
   );
 }
 
@@ -240,19 +265,25 @@ export default function HafizaSayfasi() {
             )}
           </section>
 
-          <details className={`${kart} group`} data-testid="gecmis">
-            <summary className="dokun flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
-                <Simge ad="gecmis" className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg font-bold leading-tight text-metin">Geçmiş</span>
-                <span className="mt-0.5 block text-sm text-metin-soluk">Değiştirilen, kaldırılan ve süresi dolan kayıtlar; artık uygulanmaz. {veri.gecmis.length} kayıt</span>
-              </span>
-              <Simge ad="asagi" className="h-5 w-5 shrink-0 text-metin-ikincil transition group-open:rotate-180" />
-            </summary>
+          {veri.onaylar.length > 0 && (
+            <Acilir
+              simge="tamam"
+              baslik="Not yazmadan onayladıkların"
+              alt={`Şef bunları tercih olarak uygulamaz, yalnızca kararı gördüğünü bilir. ${veri.onaylar.length} kayıt`}
+              testid="onaylar"
+            >
+              <Liste kayitlar={veri.onaylar} bos="" durumGoster={false} />
+            </Acilir>
+          )}
+
+          <Acilir
+            simge="gecmis"
+            baslik="Geçmiş"
+            alt={`Değiştirilen, kaldırılan ve süresi dolan kayıtlar; artık uygulanmaz. ${veri.gecmis.length} kayıt`}
+            testid="gecmis"
+          >
             <Liste kayitlar={veri.gecmis} bos="Geçmişte kayıt yok." turGoster />
-          </details>
+          </Acilir>
         </>
       )}
     </div>

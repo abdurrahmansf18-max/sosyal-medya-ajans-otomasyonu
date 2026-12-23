@@ -92,31 +92,92 @@ type HafizaAnligi = Record<string, string>;
 /** Karşılaştırma için sade metin: küçük harf, noktalama ve fazla boşluk yok. */
 const sade = (metin: string) => metin.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Şefin kullandığı aracı konuşmada tek satırla gösterir (ör. "Okunuyor: veri/onay-listesi.json"). */
+/** Şefin baktığı dosyanın kullanıcıya gösterilen adı; yol ve dosya adı gösterilmez. */
+const DOSYA_ADLARI: [RegExp, string][] = [
+  [/^veri\/hafiza\/arsiv\//, "hafıza arşivi"],
+  [/^veri\/hafiza\/hedefler\.md$/, "hafızadaki hedefler"],
+  [/^veri\/hafiza\/kullanici-tercihleri\.md$/, "hafızadaki tercihler"],
+  [/^veri\/hafiza\/ekip-talepleri\.md$/, "ekip talepleri"],
+  [/^veri\/hafiza\/konu-gecmisi\.json$/, "işlenen konular"],
+  [/^veri\/hafiza\/kaynaklar\//, "verilen kaynaklar"],
+  [/^veri\/hafiza(\/|$)/, "hafıza"],
+  [/^veri\/onay-listesi/, "onay listesi"],
+  [/^veri\/oneriler/, "şefin önerileri"],
+  [/^veri\/uretim-takvimi/, "üretim saatleri"],
+  [/^veri\/yayin-takvimi/, "paylaşım saatleri"],
+  [/(^|\/)ayarlar(\.test)?\.json$/, "ayarlar"],
+  [/^veri\/calistirmalar(\/|$)/, "çalıştırma kayıtları"],
+  [/^veri\/sohbetler(\/|$)/, "konuşma kayıtları"],
+  [/^veri\/istatistik(\/|$)/, "izlenme istatistikleri"],
+  [/^veri\/analiz(\/|$)/, "analiz raporları"],
+  [/^\.claude\/agents\//, "ajan talimatları"],
+  [/^\.claude\/skills\//, "beceri talimatı"],
+  [/^context\//, "ajansın bilgi dosyaları"],
+  [/^sozlesme\//, "veri biçimleri"],
+  [/(^|\/)CLAUDE\.md$/, "şefin talimatı"],
+];
+export function dosyaAdi(yol: unknown): string {
+  const y = String(yol ?? "").trim().replace(/^\/app\//, "").replace(/^\.\//, "");
+  return DOSYA_ADLARI.find(([k]) => k.test(y))?.[1] ?? "dosyalar";
+}
+
+const ALT_AJANLAR: Record<string, string> = {
+  konu: "Konu ajanı", senaryo: "Senaryo ajanı", dogrulama: "Doğrulama ajanı", "video-yonetmeni": "Video yönetmeni",
+  threejs: "Three.js ajanı", yayin: "Yayın ajanı", analiz: "Analiz ajanı",
+};
+const AJANS_KOMUTLARI: Record<string, string> = {
+  ayarlar: "Ayarlara bakılıyor", "ayar-degistir": "Ayar değişikliği isteniyor", calistir: "Çalıştırma isteniyor",
+  "hafiza-hazirla": "Hafıza hazırlanıyor", "hafiza-esitle": "Hafıza eşitleniyor", "konu-ekle": "İşlenen konulara ekleniyor",
+};
+/** Komutun geçtiği ilk proje dosyası (veri/, ajan talimatları, ajans bilgisi). */
+const KOMUTTAKI_YOL = /(?:\/app\/)?((?:veri|context|sozlesme|\.claude)\/[^\s"'|;&<>()]*|CLAUDE\.md|ayarlar\.json)/;
+const YAZAN_KOMUT = /(?:^|[^2&>])>{1,2}\s*\S|\btee\b|\bsed\s+-i|\b(?:mv|cp|rm|mkdir|touch)\s/;
+
+/**
+ * Şefin kullandığı aracı konuşmada tek satırla gösterir (ör. "Okunuyor: onay listesi"). Satır her zaman
+ * Türkçedir: şefin araca yazdığı açıklama (çoğu zaman İngilizce), komut, dosya yolu ve arama kalıbı gösterilmez.
+ */
 export function aracOzeti(ad: string, girdi: any): string {
-  const yol = (d: unknown) => String(d ?? "").replace(/^\/app\//, "");
   switch (ad) {
     case "Read":
-      return `Okunuyor: ${yol(girdi?.file_path)}`;
+    case "NotebookRead":
+      return `Okunuyor: ${dosyaAdi(girdi?.file_path ?? girdi?.notebook_path)}`;
     case "Write":
     case "Edit":
-      return `Yazılıyor: ${yol(girdi?.file_path)}`;
+    case "MultiEdit":
+    case "NotebookEdit":
+      return hafizayaYaziyor(ad, girdi) ? "Hafızaya yazılıyor" : `Yazılıyor: ${dosyaAdi(girdi?.file_path ?? girdi?.notebook_path)}`;
     case "Glob":
     case "Grep":
-      return `Aranıyor: ${kisalt(String(girdi?.pattern ?? ""), 120)}`;
+    case "LS":
+      return girdi?.path ? `Aranıyor: ${dosyaAdi(girdi.path)}` : "Dosyalarda aranıyor";
     case "Bash": {
       // Sonucu çalıştırıcının "islem" satırı gösterir; komutun kendisi kullanıcıya gösterilmez.
-      const ajans = /^ajans (ayarlar|ayar-degistir|calistir)\b/.exec(String(girdi?.command ?? ""))?.[1];
-      if (ajans) return { ayarlar: "Ayarlara bakılıyor", "ayar-degistir": "Ayar değişikliği isteniyor", calistir: "Çalıştırma isteniyor" }[ajans]!;
-      return kisalt(String(girdi?.description || girdi?.command || "komut"), 200);
+      const komut = String(girdi?.command ?? "");
+      const ajans = /^\s*ajans\s+([\w-]+)/.exec(komut)?.[1];
+      if (ajans) return AJANS_KOMUTLARI[ajans] ?? "Ajans komutu çalıştırılıyor";
+      if (hafizayaYaziyor(ad, girdi)) return "Hafızaya yazılıyor";
+      const yol = KOMUTTAKI_YOL.exec(komut)?.[1];
+      if (!yol) return "Komut çalıştırılıyor";
+      return `${YAZAN_KOMUT.test(komut) ? "Yazılıyor" : "Okunuyor"}: ${dosyaAdi(yol)}`;
     }
     case "Skill":
-      return `Beceri: ${girdi?.skill ?? girdi?.command ?? ""}`;
+      return (girdi?.skill ?? girdi?.command) === "hafiza" ? "Hafıza becerisi kullanılıyor" : "Beceri kullanılıyor";
     case "Agent":
-    case "Task":
-      return `${girdi?.subagent_type ?? "alt"} ajanı çağrıldı`;
+    case "Task": {
+      const ajan = ALT_AJANLAR[String(girdi?.subagent_type ?? "")];
+      return ajan ? `${ajan} çağrıldı` : "Alt ajan çağrıldı";
+    }
+    case "WebFetch": {
+      const site = /^https?:\/\/(?:www\.)?([^/:?#]+)/i.exec(String(girdi?.url ?? ""))?.[1];
+      return site ? `Web sayfası okunuyor: ${site}` : "Web sayfası okunuyor";
+    }
+    case "WebSearch":
+      return "Web'de aranıyor";
+    case "TodoWrite":
+      return "Yapılacaklar güncellendi";
     default:
-      return `${ad} çağrıldı`;
+      return "Araç kullanılıyor";
   }
 }
 
@@ -348,7 +409,7 @@ export class Sohbetler {
   istem(s: Sohbet, metin: string, baglam?: string): string {
     return [
       `Sohbet modu: sohbet_id=${s.sohbet_id}, konuşma klasörü=veri/sohbetler/${s.sohbet_id}. Ayarlar dosyası: ${this.y.ayarlarDosyasi.replace(/^\/app\//, "")}.`,
-      "Bu bir içerik çalıştırması değildir. CLAUDE.md → \"Konuşma\" bölümüne göre, Türkçe ve kısa yanıt ver.",
+      "Bu bir içerik çalıştırması değildir. CLAUDE.md → \"Konuşma\" bölümüne göre, Türkçe ve kısa yanıt ver. Yanıtına dosya yolu, dosya adı, kimlik (sohbet, çalıştırma, video) ve komut yazma; gündelik adlarını kullan.",
       ...(baglam ? [baglam] : []),
       `Mesaj: ${metin}`,
     ].join("\n");
@@ -425,7 +486,7 @@ export class Sohbetler {
     liste("Kullanıcıya sorulacaklar (doğrulanmamış veya çelişkili; uygun anda sor)", sorular);
     liste(
       "Son konuşmaların özeti",
-      digerleri.map((d) => `${d.sohbet_id} (${d.baslik ?? "başlıksız"}): ${d.ozet}`),
+      digerleri.map((d) => `«${d.baslik ?? "Başlıksız konuşma"}» (${(d.son_mesaj_zamani ?? d.olusturma_zamani).slice(0, 10)}): ${d.ozet}`),
     );
     if (!bolumler.length) return undefined;
     let govde = bolumler.join("\n");

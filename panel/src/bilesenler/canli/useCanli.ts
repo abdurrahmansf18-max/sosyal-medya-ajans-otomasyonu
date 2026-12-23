@@ -153,6 +153,8 @@ export function useCanli() {
     calistirma,
     ornek,
     urun,
+    /** O ana kadarki olaylar (geri sarınca o ana kadar). */
+    olaylar: olaylarSimdiye,
     kareler,
     i,
     kare,

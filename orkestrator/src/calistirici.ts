@@ -21,6 +21,7 @@ import { kisalt, OlayYazici, type OlayGirdisi } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
 import { claudeOrtam, type Yapilandirma } from "./yapilandirma.js";
 import { hafizaFarki, Yardimci } from "./yardimci.js";
+import { araDosyalariTemizle, boyutMetni } from "./temizlik.js";
 
 export class CalistirmaHatasi extends Error {
   constructor(readonly kod: string, mesaj: string, readonly http: number) {
@@ -544,16 +545,30 @@ export class Calistirici {
 
     try {
       const h = await this.yardimci.hafizaHazirla();
-      if (h.olusturulan.length || h.tasinan.length || h.arsivlenen.length) {
+      if (h.olusturulan.length || h.tasinan.length || h.arsivlenen.length || h.bilgiyeCevrilen) {
         const parcalar = [
           ...(h.olusturulan.length ? [`şablondan oluşturuldu: ${h.olusturulan.join(", ")}`] : []),
           ...(h.tasinan.length ? [`yeni biçime taşındı: ${h.tasinan.join(", ")} (öncesinin kopyası veri/hafiza/eski/)`] : []),
           ...(h.arsivlenen.length ? [`kapanmış eski kayıtlar arşive taşındı: ${h.arsivlenen.join(", ")}`] : []),
+          ...(h.bilgiyeCevrilen ? [`notsuz onay satırları tercihten ayrıldı (bilgi): ${h.bilgiyeCevrilen}`] : []),
         ];
         await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `Yaşayan hafıza hazırlandı; ${parcalar.join("; ")}.`, veri: { ...h } });
       }
     } catch (hata) {
       await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Yaşayan hafıza hazırlanamadı: ${(hata as Error).message}` });
+    }
+    try {
+      const t = await araDosyalariTemizle(this.yardimci.y);
+      if (t?.dosya) {
+        await is.olaylar.yaz({
+          tur: "ajan_mesaji",
+          ajan: "calistirici",
+          mesaj: `Eski sahne klipleri silindi: ${t.video} video, ${t.dosya} dosya, ${boyutMetni(t.bayt)} (Ayarlar → Disk temizliği).`,
+          veri: { ...t },
+        });
+      }
+    } catch (hata) {
+      await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Eski sahne klipleri silinemedi: ${(hata as Error).message}` });
     }
     try {
       const n = await this.yardimci.hafizaEsitle();

@@ -22,6 +22,8 @@ export interface HafizaKaydi {
   durumAyrinti?: string;
   /** Kaydın nereden geldiği (ör. "Sohbette söylendi · «müzik az olsun»"). */
   kaynak?: string;
+  /** Kayıt bir konuşmadan geldiyse o konuşma (ekranda kimlik yerine bağlantı olur). */
+  sohbet_id?: string;
   gecerlilik?: string;
   alanlar?: string;
   /** Ekip talebinde: neden şefte uygulanmadı. */
@@ -51,6 +53,8 @@ export interface HafizaGorunumu {
   sorulacaklar: HafizaKaydi[];
   ekip: HafizaKaydi[];
   gecmis: HafizaKaydi[];
+  /** Not yazılmadan onaylanan videoların kaydı: tercih değildir, ajanlara uygulanmaz. */
+  onaylar: HafizaKaydi[];
   konular: { toplam: number; alanlar: { alan: string; sayi: number }[]; son: KonuOzeti[] };
   sohbetler: SohbetOzeti[];
 }
@@ -116,6 +120,10 @@ const KAYNAK_ADI: Record<string, string> = {
   kaynak: "Verilen kaynak",
 };
 
+/** Video (v-…), konuşma (s-…) ve çalıştırma kimliği. */
+const KIMLIK = /(?<![\w-])(?:[vs]-)?\d{4}-\d{2}-\d{2}-\d+(?![\w-])(?:\s*,\s*)?/g;
+const SOHBET_KIMLIGI = /(?<![\w-])s-\d{4}-\d{2}-\d{2}-\d+(?![\w-])/;
+
 /** Dayanak / Kaynak sütunu → okunur metin ("konuşma · 2026-12-21 · "…"" → "Sohbette söylendi · «…»"). */
 export function kaynakMetni(ham: string): string | undefined {
   const s = ham.trim();
@@ -125,9 +133,15 @@ export function kaynakMetni(ham: string): string | undefined {
   const ad = KAYNAK_ADI[ilk];
   const kalan = (ad ? parcalar.slice(1) : parcalar)
     .filter((p) => !(ad === "Sohbette söylendi" && /^\d{4}-\d{2}-\d{2}$/.test(p))) // tarih zaten kayıtta
+    // Video, çalıştırma ve konuşma kimliği gösterilmez (konuşmaya ekranda bağlantı verilir).
+    .map((p) => (/^".*"$/.test(p) ? p : p.replace(KIMLIK, "").replace(/^[\s,;:]+|[\s,;:]+$/g, "")))
+    .filter(Boolean)
     .map((p) => p.replace(/^"(.*)"$/, "«$1»"));
   return tarihleriOkunur([ad, ...kalan].filter(Boolean).join(" · "));
 }
+
+/** Not yazılmadan verilmiş onay: Dayanak yalnızca "onay" ve video kimlikleri (veya tarih) içerir (orkestrator/src/baglam-ozeti.ts ile aynı). */
+const NOTSUZ_ONAY = /^onay(?:\s*[·,;:]\s*(?:v-[\w-]+|\d{4}-\d{2}-\d{2}))+\s*$/i;
 
 /** Tek bir hafıza dosyasının kayıtları. */
 export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (HafizaKaydi & { yer: string })[] {
@@ -135,8 +149,11 @@ export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (Hafi
   return tabloOku(md)
     .filter((s) => s[sutun] && s[sutun] !== "—" && !/^—\s*\(/.test(s[sutun]))
     .map((s) => {
-      const { ad, ayrinti, yer } = durumCoz(s.Durum ?? "", tur);
+      const { ad, ayrinti, yer: durumYeri } = durumCoz(s.Durum ?? "", tur);
       const kaynak = kaynakMetni(s.Dayanak ?? s.Kaynak ?? "");
+      // Notsuz onay satırı (eski kurala göre "aktif" yazılmış olsa da) tercih değildir; ayrı listede durur.
+      const onay = tur === "tercih" && (ad === "Bilgi" || (durumYeri === "gecerli" && NOTSUZ_ONAY.test((s.Dayanak ?? "").trim())));
+      const yer = onay ? "onaylar" : arsivde ? "gecmis" : durumYeri;
       return {
         tur,
         tarih: sonTarih(s.Tarih ?? ""),
@@ -144,11 +161,12 @@ export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (Hafi
         durum: ad,
         ...(ayrinti ? { durumAyrinti: ayrinti } : {}),
         ...(kaynak ? { kaynak } : {}),
+        ...(SOHBET_KIMLIGI.test(s.Dayanak ?? s.Kaynak ?? "") ? { sohbet_id: SOHBET_KIMLIGI.exec(s.Dayanak ?? s.Kaynak ?? "")![0] } : {}),
         ...(s["Geçerlilik"] ? { gecerlilik: tarihleriOkunur(s["Geçerlilik"]) } : {}),
         ...(s["Etkilediği alanlar"] && s["Etkilediği alanlar"] !== "—" ? { alanlar: s["Etkilediği alanlar"] } : {}),
         ...(s["Neden şefte uygulanmadı"] ? { neden: s["Neden şefte uygulanmadı"] } : {}),
         ...(arsivde ? { arsivde: true } : {}),
-        yer: arsivde ? "gecmis" : yer,
+        yer,
         bitis: sonTarih(s["Geçerlilik"] ?? ""),
       };
     });
@@ -186,6 +204,7 @@ export function hafizaGorunumu(
     sorulacaklar: yerde("sorulacak"),
     ekip: yerde("ekip").sort((a, b) => ekipSirasi(a) - ekipSirasi(b)),
     gecmis: yerde("gecmis"),
+    onaylar: yerde("onaylar"),
     konular: {
       toplam: konuListesi.length,
       alanlar: [...alanSayilari].map(([alan, sayi]) => ({ alan, sayi })).sort((a, b) => b.sayi - a.sayi),

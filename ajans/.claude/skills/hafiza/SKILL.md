@@ -50,7 +50,7 @@ Konuşmada kullanıcı hafızayı doğrudan yönetebilir. Kaydın hangi dosyaya 
 - Kullanıcının kastettiği kayıt birden fazla satıra uyuyorsa hangisi olduğunu sor; tahminle değiştirme. Hiçbirine uymuyorsa kayıt bulunmadığını söyle.
 - **"Ne hatırlıyorsun?", "hafızanda ne var?":** Geçerli hedefleri, tercihleri ve sana sorulacak (doğrulanmamış, çelişkili) kayıtları kısa liste olarak söyle; tamamının panelde **Hafıza** ekranında okunabildiğini belirt.
 - **Bu yolla değişmeyenler:** Video onayı ve yayın kuralı, içerik kuralları, şefin ve ajanların talimatları. Bunlar için ekip talebi yaz; bir içerik alanına özgü ajan talimatı ise alan kartı taslağıyla değişir. Panelin Ayarlar ekranındaki seçimler (ses, model, saatler) hafızaya değil `ajans ayar-degistir` ile değişir.
-- Yazdıktan sonra neyi nereye yazdığını tek cümleyle söyle. Çalıştırıcı değişikliği konuşmaya ayrıca "Hafızaya kaydedildi: …" satırıyla yazar; dosyaya yazmadığın bir şeyi "kaydettim" deme.
+- Yazdıktan sonra neyi kaydettiğini, değiştirdiğini ya da kaldırdığını tek cümleyle, gündelik dille söyle ("Tercihlerinden kaldırdım: fon müziği olmasın."); dosya adını, yolu ve Dayanak'taki kimliği kullanıcıya yazma. Çalıştırıcı değişikliği konuşmaya ayrıca "Hafızaya kaydedildi: …" satırıyla yazar; dosyaya yazmadığın bir şeyi "kaydettim" deme.
 
 ## Kayıt turu
 

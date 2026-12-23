@@ -58,7 +58,7 @@ describe("şefle konuşma (çalıştırıcı)", () => {
     await s.mesajGonder(id, "Onay bekleyen video var mı?");
     let m = await bitenYanit(s, id, 1);
     expect(m.map((x) => x.tur)).toEqual(["kullanici", "arac", "sef", "bitti"]);
-    expect(m[1].metin).toBe("Okunuyor: veri/onay-listesi.json");
+    expect(m[1].metin).toBe("Okunuyor: onay listesi");
     expect(m[2].metin).toContain("önceki mesaj sayısı: 0");
     const ilk = await s.oku(id);
     expect(ilk).toMatchObject({ baslik: "Onay bekleyen video var mı?", durum: "hazir", mesaj_sayisi: 4 });
@@ -157,11 +157,23 @@ describe("şefle konuşma (çalıştırıcı)", () => {
     expect(((await (await fetch(`${adres}/sohbetler`)).json()) as any[])[0].sohbet_id).toBe(id);
   });
 
-  it("araç özetleri kısa ve Türkçe", () => {
-    expect(aracOzeti("Read", { file_path: "/app/veri/hafiza/hedefler.md" })).toBe("Okunuyor: veri/hafiza/hedefler.md");
+  it("araç özetleri kısa ve Türkçe; yol, komut ve şefin İngilizce açıklaması gösterilmez", () => {
+    expect(aracOzeti("Read", { file_path: "/app/veri/hafiza/hedefler.md" })).toBe("Okunuyor: hafızadaki hedefler");
+    expect(aracOzeti("Read", { file_path: "/app/.claude/agents/konu.md" })).toBe("Okunuyor: ajan talimatları");
+    expect(aracOzeti("Read", { file_path: "/tmp/baska.txt" })).toBe("Okunuyor: dosyalar");
+    expect(aracOzeti("Edit", { file_path: "/app/veri/hafiza/kullanici-tercihleri.md" })).toBe("Hafızaya yazılıyor");
     expect(aracOzeti("Bash", { command: "ajans calistir icerik", description: "İçerik çalıştırması başlat" })).toBe("Çalıştırma isteniyor");
     expect(aracOzeti("Bash", { command: "ajans ayar-degistir seslendir.varsayilan_ses=ava --dayanak \"sesi Ava\"" })).toBe("Ayar değişikliği isteniyor");
-    expect(aracOzeti("Bash", { command: "jq . veri/onay-listesi.json", description: "Onay listesi" })).toBe("Onay listesi");
-    expect(aracOzeti("Skill", { skill: "hafiza" })).toBe("Beceri: hafiza");
+    expect(aracOzeti("Bash", { command: "jq . veri/onay-listesi.json", description: "Onay listesi" })).toBe("Okunuyor: onay listesi");
+    expect(aracOzeti("Bash", { command: "grep -rn alan /app/context/icerik-kurallari.md", description: "Search content rules for subject areas" })).toBe(
+      "Okunuyor: ajansın bilgi dosyaları",
+    );
+    expect(aracOzeti("Bash", { command: "date +%F", description: "Get today's date" })).toBe("Komut çalıştırılıyor");
+    expect(aracOzeti("Grep", { pattern: "subject area", path: "/app/veri/calistirmalar" })).toBe("Aranıyor: çalıştırma kayıtları");
+    expect(aracOzeti("Grep", { pattern: "subject area" })).toBe("Dosyalarda aranıyor");
+    expect(aracOzeti("Skill", { skill: "hafiza" })).toBe("Hafıza becerisi kullanılıyor");
+    expect(aracOzeti("Agent", { subagent_type: "konu", description: "Find a topic" })).toBe("Konu ajanı çağrıldı");
+    expect(aracOzeti("WebFetch", { url: "https://www.nasa.gov/x" })).toBe("Web sayfası okunuyor: nasa.gov");
+    expect(aracOzeti("ToolSearch", { query: "x" })).toBe("Araç kullanılıyor");
   });
 });

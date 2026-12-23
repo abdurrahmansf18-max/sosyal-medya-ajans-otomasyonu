@@ -118,7 +118,10 @@ describe("şefle konuşma ve hafıza", () => {
     expect(istem).toContain("--- Hazır bağlam (yeni konuşma;");
     expect(istem).toContain("Geçerli kullanıcı tercihleri:\n- Fon müziği az olsun");
     expect(istem).toContain("Kullanıcıya sorulacaklar (doğrulanmamış veya çelişkili; uygun anda sor):\n- Tercih: Sabah videoları kısa olsun (doğrulanmamış)");
-    expect(istem).toContain(`- ${eski} (Ses ve saatler): Ses Ava yapıldı; yarın 4 video istendi.`);
+    // Konuşma kimliği verilmez: şef yanıtında kullanıcıya yazmasın.
+    expect(istem).toMatch(/- «Ses ve saatler» \(\d{4}-\d{2}-\d{2}\): Ses Ava yapıldı; yarın 4 video istendi\./);
+    expect(istem).not.toContain(`${eski} (`);
+    expect(istem).toContain("Yanıtına dosya yolu, dosya adı, kimlik (sohbet, çalıştırma, video) ve komut yazma");
     expect(istem.endsWith("Mesaj: Merhaba")).toBe(true);
 
     await s.mesajGonder(id, "Devam");

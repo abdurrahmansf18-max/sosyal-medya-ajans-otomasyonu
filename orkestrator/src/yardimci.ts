@@ -5,7 +5,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { atomikYaz, jsonOku, jsonYaz, kilitle, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
-import { arsivlenecekler } from "./baglam-ozeti.js";
+import { arsivlenecekler, notsuzOnaylariAyir } from "./baglam-ozeti.js";
 import { AlanYonetimi, VARSAYILAN_ALAN } from "./alanlar.js";
 import { Dogrulayici } from "./sema.js";
 
@@ -127,6 +127,8 @@ export interface HafizaHazirligi {
   tasinan: string[];
   /** Kapanmış eski kayıtları veri/hafiza/arsiv/ altına taşınan dosyalar ve taşınan satır sayısı. */
   arsivlenen: string[];
+  /** Eski kurala göre `aktif` yazılmış notsuz onay satırlarından `bilgi` yapılanların sayısı (yalnızca varsa). */
+  bilgiyeCevrilen?: number;
 }
 
 /** Kapanmış kayıtlar (değiştirildi, süresi doldu, kaldırıldı...) bu kadar gün sonra arşive taşınır. */
@@ -617,6 +619,12 @@ export class Yardimci {
       sonuc.olusturulan.push(goreli);
     }
     await this.aciklamalariTamamla(sablon);
+    const tercihler = await this.hafizaMetni(TERCIH_DOSYASI);
+    const ayrilan = tercihler === undefined ? undefined : notsuzOnaylariAyir(tercihler);
+    if (ayrilan?.degisen) {
+      await atomikYaz(join(klasor, TERCIH_DOSYASI), ayrilan.metin);
+      sonuc.bilgiyeCevrilen = ayrilan.degisen;
+    }
     sonuc.arsivlenen = await this.hafizaArsivle();
     return sonuc;
   }

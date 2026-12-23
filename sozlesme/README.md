@@ -72,7 +72,7 @@ veri/
     ├── istekler/kurgu.json            kurgu-istegi
     ├── istekler/uretim-ozeti.json     (çalıştırıcı yazar: sahne isteklerinin özeti; değişmeyen sahne yeniden üretilmez)
     ├── sahneler/sahne-<n>.js          Three.js sahne kodu (threejs-sahne.md)
-    ├── sahneler/sahne-<n>.mp4|.png    araç çıktıları (+ aynı adla .json sonucu)
+    ├── sahneler/sahne-<n>.mp4|.png    araç çıktıları (+ aynı adla .json sonucu; kullanıcı açtıysa bitmiş videodan 30 gün sonra silinir, "Disk temizliği")
     ├── ses/anlatim.mp3 + anlatim.json ses-sonucu (kelime zamanlamaları)
     ├── son-video.mp4 + son-video.json son-video
     ├── kontrol-kareleri.jpg           videodan eşit aralıklı 12 kare (kurgu yazar; şef gözle denetler)
@@ -221,6 +221,7 @@ Kullanıcı (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: du
 Kurallar:
 
 - `mesajlar.jsonl` ve `sohbet.json`'un tek yazıcısı çalıştırıcıdır. Her yanıt ayrı bir `claude -p` sürecidir (aynı kilitli izin modu ve `ajans/CLAUDE.md` → "Konuşma"); ikinci mesajdan itibaren aynı Claude Code oturumu `--resume <oturum_id>` ile sürer. Oturum kayıtları `veri/sohbetler/.claude/` altındadır, konteyner yeniden başlasa da konuşma kaldığı yerden sürer. Yeniden başlatmada yarım kalan yanıt `uyari` + `bitti` ile kapatılır.
+- `tur: arac` satırı şefin kullandığı aracı tek Türkçe satırla gösterir (ör. "Okunuyor: onay listesi", "Konu ajanı çağrıldı"); dosya yolu, komut, arama kalıbı ve şefin araca yazdığı açıklama gösterilmez (`orkestrator/src/sohbet.ts` → `aracOzeti`). Şef de yanıtında dosya adı, kimlik ve komut yazmaz (`ajans/CLAUDE.md` → "Konuşma").
 - `tur: islem` satırını çalıştırıcı yazar: bu yanıt sırasında gerçekten yapılan iş (değişen ayar, kaydedilen öneri, başlatılan çalıştırma, hafızadaki değişiklik). Kullanıcı sonucu şefin sözünden değil bu satırdan görür.
 - **Hafıza değişikliği:** Çalıştırıcı her yanıttan önce ve sonra `hedefler.md`, `kullanici-tercihleri.md` ve `ekip-talepleri.md`'yi karşılaştırır. Şef bu yanıtta `veri/hafiza/` altına yazdıysa ve kayıt değiştiyse `islem` satırı yazılır: `Hafızaya kaydedildi: Tercih eklendi: «…»; Hedef kaldırıldı: «…»` (`veri.hafiza`: aynı cümleler). Kayıt, tarih ve kayıt metniyle tanınır. Şef hafızaya kaydettiğini söylediği hâlde dosyalar değişmediyse `uyari` yazılır.
 - **Yeni konuşmada bağlam:** Oturumu olmayan konuşmanın ilk istemine çalıştırıcı `--- Hazır bağlam ---` bloğu ekler (en çok 4000 karakter): geçerli hedefler ve tercihler, kullanıcıya sorulacaklar (`doğrulanmamış`, `çelişki`), son üç konuşmanın `ozet`i. Konuşma sürerken eklenmez; bağlam oturumdadır.
@@ -233,7 +234,7 @@ Kurallar:
 
 Kullanıcı panelin Ayarlar ekranındaki her seçimi, üretim ve paylaşım saatleri dahil, konuşmada şeften isteyebilir. Şef dosyaya yazmaz; `ajans` komutuyla çalıştırıcıdan ister, kurala uygun olup olmadığına çalıştırıcı karar verir.
 
-- **Biçim:** Düz bir nesne, ör. `{"seslendir.varsayilan_ses": "ava", "ajan_modelleri.mimari": "tam_opus"}`. Anahtar, `ayarlar` şemasındaki alanın noktalı yoludur. Bir ajanın elle ayarı `ajan_modelleri.elle.<ajan>.model|effort`; `miras` değeri elle ayarı kaldırır. Liste ve seçenekler: `ajans ayarlar`. Servis adresleri, `instagram.yayin_modu`, `veri_klasoru` ve `sahte` değerleri listede yoktur.
+- **Biçim:** Düz bir nesne, ör. `{"seslendir.varsayilan_ses": "ava", "ajan_modelleri.mimari": "tam_opus"}`. Anahtar, `ayarlar` şemasındaki alanın noktalı yoludur. Bir ajanın elle ayarı `ajan_modelleri.elle.<ajan>.model|effort`; `miras` değeri elle ayarı kaldırır. Liste ve seçenekler: `ajans ayarlar`. Servis adresleri, `instagram.yayin_modu`, `veri_klasoru`, `temizlik` (dosya siler; yalnızca panelden, "Disk temizliği") ve `sahte` değerleri listede yoktur.
 - **Takvim anahtarları:** `uretim.*` üretim takvimini, `yayin.*` paylaşım takvimini değiştirir; değerler düz metindir:
   - `uretim.otomatik=acik|kapali`, `uretim.her_gun=09:00,14:30,20:00|yok`, `uretim.analiz=09:30|yok`, `uretim.analiz_araligi=1–14`
   - `uretim.<gün>=10:00,13:00|yok|varsayilan` (`<gün>`: `bugun`, `yarin`, `YYYY-AA-GG` en çok 60 gün ileri, `pazartesi` … `pazar`; `varsayilan` özel listeyi kaldırır)
@@ -394,6 +395,10 @@ Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlard
 ### Fon müziği ve efektler
 
 `kurgu` (isteğe bağlı): `fon_muzigi` (`kapali`, `az`, `orta`, `cok`) ve `ses_efektleri` (`acik`, `kapali`). Bölüm yoksa müzik `orta`, efektler `acik` kabul edilir. Hangi parçanın çalacağını video yönetmeni `istekler/kurgu.json` → `fon_muzigi` ile seçer; açma ve seviye kararı istekte yer almaz.
+
+### Disk temizliği
+
+`temizlik.ara_dosyalar` (isteğe bağlı): `sakla` (varsayılan; bölüm yoksa da böyledir) veya `sil`. Yalnızca kullanıcı panelde (Ayarlar → Disk temizliği) değiştirir; şefin `ayar-degistir` komutu bu anahtarı kabul etmez, öneri olarak da sunamaz. `sil` seçiliyse çalıştırıcı açılışta ve her içerik çalıştırmasının başında (`orkestrator/src/temizlik.ts`) onay listesinde durumu `yayinlandi` veya `reddedildi` olan ve kararı (yayınlandıysa yayını) 30 günden eski videoların `sahneler/` klasöründeki video ve görselleri (`.mp4`, `.mov`, `.webm`, `.mkv`, `.png`, `.jpg`, `.webp`) siler; yaptığını çalıştırmanın olaylarına yazar. Kayıttaki `video_dosyasi` ve `kapak_dosyasi`, sahne kodu (`.js`) ve sonuç dosyaları (`.json`), `son-video.*`, metinler, ses ve kayıtlar kalır. Bekleyen, onaylanmış ama paylaşılmamış ve yayını hata almış videolara dokunulmaz. Panel, seçeneğin şu an kaç videonun ne kadar dosyasını sileceğini `GET /api/ayarlar` → `temizlik` ile gösterir; kural iki yerde aynıdır.
 
 ### Ajan modelleri
 

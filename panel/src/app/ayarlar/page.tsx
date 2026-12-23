@@ -37,6 +37,8 @@ const SECENEK: Record<string, [string, string?]> = {
   "fon_muzigi.cok": ["Çok", "Belirgin müzik"],
   "ses_efektleri.acik": ["Açık", "Sahne geçişinde ve ekran yazısında"],
   "ses_efektleri.kapali": ["Kapalı", "Efekt yok"],
+  "ara_dosyalar.sakla": ["Sakla", "Hiçbir dosya silinmez"],
+  "ara_dosyalar.sil": ["30 gün sonra sil", "Paylaşılan veya reddedilen videoların sahne klipleri"],
 };
 const secenek = (bolum: string, alan: string, d: string) => SECENEK[`${bolum}.${d}`] ?? SECENEK[`${alan}.${d}`] ?? SECENEK[d] ?? [d];
 
@@ -48,11 +50,27 @@ interface Secenekler {
   seslendir_varsayilan_ses: string[];
   kurgu_fon_muzigi: string[];
   kurgu_ses_efektleri: string[];
+  temizlik_ara_dosyalar: string[];
   video_turu: string[];
 }
 
+/** Disk temizliğinin şu an silebileceği (panel/src/lib/temizlik.ts). */
+interface TemizlikOzeti {
+  gun: number;
+  video: number;
+  bayt: number;
+}
+
+function boyut(bayt: number): string {
+  const birimler = ["bayt", "KB", "MB", "GB"];
+  let d = bayt;
+  let i = 0;
+  for (; d >= 1024 && i < birimler.length - 1; i++) d /= 1024;
+  return `${i === 0 ? d : d.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} ${birimler[i]}`;
+}
+
 /** Ayar dosyasında bölüm yoksa aracın kullandığı değer (şemadaki varsayılan). */
-const VARSAYILAN: Record<string, string> = { fon_muzigi: "orta", ses_efektleri: "acik", video_turu: "otomatik" };
+const VARSAYILAN: Record<string, string> = { fon_muzigi: "orta", ses_efektleri: "acik", video_turu: "otomatik", ara_dosyalar: "sakla" };
 const secili = (ayarlar: any, bolum: string, alan: string): string =>
   (bolum ? ayarlar[bolum]?.[alan] : ayarlar[alan]) ?? VARSAYILAN[alan] ?? "";
 
@@ -81,6 +99,12 @@ const GRUPLAR: { ad: string; simge: SimgeAdi; alt: string; secimler: Secim[] }[]
       ["kurgu", "ses_efektleri", "Ses efektleri", "kivilcim", "kurgu_ses_efektleri"],
     ],
   },
+  {
+    ad: "Disk temizliği",
+    simge: "dosya",
+    alt: "Bitmiş videoların ara dosyaları. Son video, metin, ses ve kayıtlar hiçbir zaman silinmez. Bu seçim yalnızca buradan değişir.",
+    secimler: [["temizlik", "ara_dosyalar", "Eski sahne klipleri", "makas", "temizlik_ara_dosyalar"]],
+  },
 ];
 
 export default function Ayarlar() {
@@ -88,6 +112,7 @@ export default function Ayarlar() {
   const [form, setForm] = useState<any>(null);
   const [secenekler, setSecenekler] = useState<Secenekler | null>(null);
   const [mimariler, setMimariler] = useState<AjanMimarileri | null>(null);
+  const [temizlik, setTemizlik] = useState<TemizlikOzeti | null>(null);
   const [durum, setDurum] = useState<{ tur: "basari" | "hata"; m: string } | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
   /** Onaylanan öneri takvimleri de değiştirmiş olabilir: kartlar yeniden okunur. */
@@ -100,7 +125,8 @@ export default function Ayarlar() {
   /** Ayar başka yerden de değişebilir (kullanıcı şefe söyler). Kaydedilmemiş seçimin üstüne yazmaz. */
   const yukle = useCallback(async () => {
     try {
-      const y = await api<{ ayarlar: any; secenekler: Secenekler; ajan_mimarileri: AjanMimarileri }>("/api/ayarlar");
+      const y = await api<{ ayarlar: any; secenekler: Secenekler; ajan_mimarileri: AjanMimarileri; temizlik: TemizlikOzeti | null }>("/api/ayarlar");
+      setTemizlik(y.temizlik);
       if (degistiRef.current) return;
       setKayitli(y.ayarlar);
       setForm(structuredClone(y.ayarlar));
@@ -191,6 +217,16 @@ export default function Ayarlar() {
                   );
                 })}
               </div>
+              {g.ad === "Disk temizliği" && temizlik && (
+                <p className="mt-4 text-sm text-metin-ikincil" data-testid="temizlik-ozeti">
+                  {temizlik.video > 0
+                    ? `Şu an silinebilecek: ${temizlik.video} video, ${boyut(temizlik.bayt)}. `
+                    : `Şu an ${temizlik.gun} günü geçmiş, silinecek sahne klibi yok. `}
+                  {form.temizlik?.ara_dosyalar === "sil"
+                    ? "Silme her yeni video üretiminin başında yapılır; silinen dosya geri gelmez."
+                    : "Sakla seçili olduğu sürece hiçbir dosya silinmez."}
+                </p>
+              )}
             </section>
           ))}
 
