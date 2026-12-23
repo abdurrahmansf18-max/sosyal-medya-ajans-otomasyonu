@@ -30,7 +30,7 @@ export function sefUclariniKur(app: FastifyInstance, c: Calistirici, sohbetler?:
 
   app.get("/sef/ayarlar", async (_istek, yanit) => {
     try {
-      return { ayarlar: await a.liste() };
+      return { ayarlar: await a.liste(), takvim: await a.takvim() };
     } catch (e) {
       return hataYaniti(yanit, e);
     }

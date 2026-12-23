@@ -52,9 +52,10 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 
 | Ekran | Yol | İçerik |
 |---|---|---|
-| Özet | `/` | Süren üretim (halka, adımlar, hazır olan son sahne), ortada videolar (önce onay bekleyenler; oklarla veya kapağa tıklayarak gezilir), analiz ajanının sıradaki konu önerisi ve **Bu konuyla üret**, bugünün üretimleri (başlayanlar ve n8n "Zamanlama" akışının sıradaki saatleri) ve kapalı duran servis durumu. Onay burada verilmez; **İncele ve onayla** Onay ekranını açar. |
+| Özet | `/` | Süren üretim (halka, adımlar, hazır olan son sahne), ortada videolar (önce onay bekleyenler; oklarla veya kapağa tıklayarak gezilir), analiz ajanının sıradaki konu önerisi ve **Bu konuyla üret**, bugünün üretimleri (başlayanlar, başlatılamayanlar ve üretim takviminin sıradaki saatleri; **Saatleri değiştir** Ayarlar'daki Üretim Zamanlaması kartını açar) ve kapalı duran servis durumu. Onay burada verilmez; **İncele ve onayla** Onay ekranını açar. |
 | Canlı Akış | `/canli` | Ajanlar ve araçlar Şef'in çevresinde bir yörüngede durur; işi veren düğümden çalışan düğüme hareketli ışın gider. Ayrıntısı aşağıda. |
 | Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`kullanici`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
+| Üretim Zamanlaması | `/ayarlar` (Paylaşım Zamanlaması'nın üstündeki kart) | Otomatik üretimi açma/kapama, her günün video saatleri, bir güne (bugün, yarın, tarih, haftanın günü) özel saatler, otomatik analizin sıklığı ve saati; bugünün videoları (başlatılan, başlatılamayan, sırada) ve sıradaki saat. Şefe söylenen saate özel ses veya model saatin yanında yazar. Ayarlar formundan ayrı kaydedilir. |
 | Paylaşım Zamanlaması | `/ayarlar` (en alttaki kart) | Otomatik paylaşımı açma/kapama, haftanın günleri ve saatleri, sıradaki paylaşımlar. Ayarlar formundan ayrı kaydedilir. |
 | Videolar (Geçmiş) | `/gecmis` | 2 sütunlu kompakt kart ızgarası, dönem (`Tüm zamanlar` / `Bugün` / `Son 7 gün`) ve durum süzgeci, arama, sayfalama (`12`/sayfa) ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
 | Analiz | `/analiz` | Paylaşılan Instagram Reels performans verileri (izlenme, erişim, etkileşim, alan karşılaştırması), analiz ajanının özeti, öne çıkan gönderiler, sonraki video önerileri ve tek tıkla canlı **Analizi Güncelle** düğmesi. Ajanların okuduğu `veri/analiz/` ve `veri/istatistik/` dosyalarıyla birebir senkronizedir. |
@@ -91,7 +92,7 @@ Bütün ekranlar 360 piksel genişlikten itibaren yana taşmadan çalışır. Me
 
 Olaylar ve adımlar `src/lib/canli.ts`'te karelere çevrilir; canlı izleme, geri sarma ve oynatma aynı kareleri kullanır.
 
-Görünüşleri: `panel/ekran/ozet-koyu.png`, `ozet-aydinlik.png`, `canli-koyu.png`, `canli-aydinlik.png`, `canli-buyuk.png`, `ayarlar-gorunum.png`, `telefon.png`, `sef-ayar-sohbet.png` (şefe söylenen ayar ve öneri), `sef-onerileri-telefon.png`.
+Görünüşleri: `panel/ekran/ozet-koyu.png`, `ozet-aydinlik.png`, `canli-koyu.png`, `canli-aydinlik.png`, `canli-buyuk.png`, `ayarlar-gorunum.png`, `telefon.png`, `sef-ayar-sohbet.png` (şefe söylenen ayar ve öneri), `sef-onerileri-telefon.png`, `sef-takvim-sohbet.png` (şefe söylenen üretim ve paylaşım saatleri), `uretim-zamanlamasi.png`.
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -111,7 +112,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 
 - **`veri/onay-listesi.json`** (şema `onay-listesi`): Karar yalnızca `bekliyor` durumundaki videoya verilir; verilmiş karar değiştirilemez (`KARAR_VERILMIS`). Sözleşmenin kilit kuralı: `veri/onay-listesi.kilit` klasörüyle kilit (varsa beklenir, 30 sn'den eskisi bayat sayılıp kaldırılır), dosya kilit altında **yeniden okunur**, yalnızca ilgili kaydın `durum` ve `karar` (`karar_veren`, `zaman` UTC ISO 8601, varsa `not`) alanları değişir, şemayla doğrulanır, **atomik** yazılır (geçici dosya + yeniden adlandırma), kilit silinir.
 - **`ayarlar.json`** (şema `ayarlar`): Tek dosya olarak bağlandığı için atomik yazılamaz; yeni içerik şemayla (biçim denetimli: servis adresi `uri`) doğrulandıktan sonra dosyanın üzerine **tek seferde** yazılır. Geçersiz içerik yazılmaz, ekranda nedeni gösterilir. Aynı dosyayı çalıştırıcı da yazar (kullanıcının şeften istediği değişiklik); ikisi `veri/ayarlar.kilit` kilidini alır ve panel yalnızca ekranda değiştirilen alanları yazar.
-- **`veri/yayin-takvimi.json`** (şema `yayin-takvimi`): Paylaşım gün ve saatleri; tek yazıcısı paneldir, atomik yazılır. Saatler sıralanır ve tekilleştirilir; saatsiz takvim açılamaz (`GECERSIZ_TAKVIM`). Kurallar: `sozlesme/README.md` → "Yayın takvimi".
+- **`veri/uretim-takvimi.json`** (şema `uretim-takvimi`): Üretim ve analiz saatleri. Panel ve çalıştırıcı (şefe söylenen değişiklik) `veri/uretim-takvimi.kilit` kilidiyle atomik yazar; panel ekranın yüklendiği andaki takvimi (`temel`) gönderir, o sırada şefin değiştirdiği kısımlar korunur. Geçmiş tarihler kayıtta atılır. Kurallar: `sozlesme/README.md` → "Üretim takvimi".
+- **`veri/yayin-takvimi.json`** (şema `yayin-takvimi`): Paylaşım gün ve saatleri; panel ve çalıştırıcı `veri/yayin-takvimi.kilit` kilidiyle atomik yazar (`temel` ile şefin değişikliği korunur). Saatler sıralanır ve tekilleştirilir; saatsiz takvim açılamaz (`GECERSIZ_TAKVIM`). Kurallar: `sozlesme/README.md` → "Yayın takvimi".
 - **Paylaşım uyarısı:** Paylaşılamayan video ve çalışmayan zamanlayıcı her sayfanın üstünde gösterilir (30 sn'de bir yenilenir). Otomatik yeniden denenecekse zamanı, denenmeyecekse nedeni yazar; "Şimdi dene" yayını hemen başlatır. İzin verilirse masaüstü bildirimi de gönderilir (panel açıkken).
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
 - **`gizli/.env`** (`gizli/README.md`): "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları ve "Dışarıdan Erişim" parolasının özeti; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
@@ -144,6 +146,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/calistirmalar/{id}/sahne/{no}` | Sahne planındaki sahnenin görüntüsü (Range destekli). Yalnızca çalıştırma klasöründeki görüntü ve video dosyaları sunulur; yoksa `SAHNE_BULUNAMADI` (404) |
 | `POST /api/calistir` | `{tur, not?}` (`tur`: `icerik` veya `analiz`) → çalıştırıcı `POST /calistir` |
 | `POST /api/calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı durdurur (`POST /calistirmalar/{id}/iptal`) |
+| `GET`/`PUT /api/uretim-takvimi` | `{takvim, plan, plan_hatasi?}` (plan: çalıştırıcının `GET /uretim-plani` yanıtı) / takvimi `{takvim: {etkin, gunluk, gunler, analiz?}, temel}` ile kaydeder |
 | `GET`/`PUT /api/yayin-takvimi` | `{takvim, plan, plan_hatasi?}` (plan: çalıştırıcının `GET /yayin-plani` yanıtı) / takvimi `{etkin, gunler}` ile kaydeder. Takvim açıkken `POST /api/onay` yayın başlatmaz, `takvimde: {zaman?}` döner |
 | `POST /api/yayinla` | `{video_id}` → yalnızca `onaylandi`/`yayin_hatasi` için `POST /calistir {tur: "yayin", video_id}` |
 | `GET /api/onay-listesi` | Videolar + `video_var` |

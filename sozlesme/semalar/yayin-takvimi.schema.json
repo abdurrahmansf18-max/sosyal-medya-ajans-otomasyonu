@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Yayın takvimi",
-  "description": "veri/yayin-takvimi.json: otomatik paylaşımın haftalık gün ve saatleri. Tek yazıcısı paneldir (atomik); çalıştırıcı okur. Dosya yoksa otomatik paylaşım kapalıdır. Yalnızca onaylanmış videolar paylaşılır; her saatte bir video.",
+  "description": "veri/yayin-takvimi.json: otomatik paylaşımın haftalık gün ve saatleri. İki yazıcısı vardır: panel ve çalıştırıcı (şefin `ajans ayar-degistir` isteği); ikisi de veri/yayin-takvimi.kilit kilidiyle atomik yazar. Dosya yoksa otomatik paylaşım kapalıdır. Yalnızca onaylanmış videolar paylaşılır; her saatte bir video.",
   "type": "object",
   "properties": {
     "etkin": {
