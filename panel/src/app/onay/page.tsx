@@ -101,7 +101,7 @@ function VideoKarti({
 
   return (
     <article
-      className="yuzey grid gap-6 rounded-2xl border p-4 sm:p-5 shadow-xs lg:grid-cols-[290px_1fr] lg:gap-8"
+      className="kart grid gap-6 p-4 sm:p-5 lg:grid-cols-[290px_1fr] lg:gap-8"
       data-testid={`onay-${v.video_id}`}
     >
       <div className="flex flex-col items-center gap-2">
@@ -252,7 +252,7 @@ export default function Onay() {
 
   return (
     <div className="space-y-5">
-      <Baslik>Onay</Baslik>
+      <Baslik simge="onay">Onay</Baslik>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       {mesaj && <Uyari tur={mesaj.tur}>{mesaj.icerik}</Uyari>}
 

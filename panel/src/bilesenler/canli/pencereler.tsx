@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ADIM_ADI, api, DurumRozeti, ikincilDugme, sure, sureSn, TUR_ADI } from "@/bilesenler/ortak";
-import { Simge } from "@/bilesenler/simgeler";
+import { useEffect, useState } from "react";
+import { DurumRozeti, ikincilDugme, KartBasligi, sure, TUR_ADI } from "@/bilesenler/ortak";
+import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import { DUGUM, ORNEK_KIMLIK } from "@/lib/canli";
-import { hareketleriKur, type Hareket } from "@/lib/hareketler";
-import type { SistemOzeti } from "@/lib/sistem";
+import type { Hareket } from "@/lib/hareketler";
 import { gorunurCalistirmaDurumu } from "@/lib/tipler";
 import type { CanliDurum } from "./useCanli";
 
@@ -29,7 +28,7 @@ const HAREKET_RENGI: Record<Hareket["hal"], string> = {
   suruyor: "bg-canli text-canli-metin",
   tamam: "bg-tamam text-tamam-metin",
   karar: "bg-one-cikan text-one-cikan-metin",
-  uyari: "bg-amber text-slate-950",
+  uyari: "bg-ana text-ana-metin",
   hata: "bg-rose-500 text-white",
 };
 const ILK_HAREKET = 6;
@@ -37,11 +36,7 @@ const kisaSaat = (iso: string) => saat(iso).slice(0, 5);
 
 function Hareketler({ c }: { c: CanliDurum }) {
   const [hepsi, setHepsi] = useState(false);
-  const { calistirma, adimlar, olaylar, urun, hazirSahne } = c;
-  const liste = useMemo(
-    () => (calistirma ? hareketleriKur({ calistirma, adimlar, olaylar, urun, hazirSahne }) : []),
-    [calistirma, adimlar, olaylar, urun, hazirSahne],
-  );
+  const liste = c.hareketler;
   if (liste.length === 0) return <Bos>Henüz hareket yok.</Bos>;
   const gorunen = hepsi ? liste : liste.slice(0, ILK_HAREKET);
   return (
@@ -76,30 +71,6 @@ function Hareketler({ c }: { c: CanliDurum }) {
   );
 }
 
-function Sureler({ c }: { c: CanliDurum }) {
-  const satirlar = c.adimlar.map((a) => ({ a, sn: sureSn(a.baslangic, a.bitis) }));
-  const enUzun = Math.max(1, ...satirlar.map((s) => s.sn ?? 0));
-  return (
-    <ul className="space-y-2.5">
-      {satirlar.map(({ a, sn }) => (
-        <li key={a.ad} className="text-sm">
-          <div className="flex justify-between gap-3">
-            <span>{ADIM_ADI[a.ad] ?? a.ad}</span>
-            <span className="tabular-nums text-metin-ikincil">
-              {a.durum === "calisiyor" ? "Sürüyor" : a.durum === "atlandi" ? "Atlandı" : a.durum === "bekliyor" ? "Sırada" : sure(a.baslangic, a.bitis)}
-            </span>
-          </div>
-          {sn !== null && (
-            <div className="mt-1 h-1.5 rounded-full bg-sirada">
-              <div className={`h-full rounded-full ${a.durum === "hata" ? "bg-rose-500" : "bg-tamam"}`} style={{ width: `${Math.max(2, (sn / enUzun) * 100)}%` }} />
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function Metin({ c }: { c: CanliDurum }) {
   const cumleler = c.urun?.sahneler.filter((s) => s.metin) ?? [];
   if (!c.urun?.neden_secildi && cumleler.length === 0) return <Bos>Metin henüz yazılmadı.</Bos>;
@@ -109,41 +80,22 @@ function Metin({ c }: { c: CanliDurum }) {
         <ol className="space-y-2">
           {cumleler.map((s) => (
             <li key={s.no} className="flex gap-2.5">
-              <b className="tabular-nums text-metin-soluk">{s.no}</b>
-              <span>{s.metin}</span>
+              <b className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-vurgu/15 text-xs tabular-nums text-vurgu">{s.no}</b>
+              <span className="pt-0.5">{s.metin}</span>
             </li>
           ))}
         </ol>
       )}
       {c.urun?.neden_secildi && (
         <p className="border-t border-cizgi pt-3 text-metin-ikincil">
-          <b className="block text-metin">Bu konu neden seçildi?</b>
+          <b className="mb-1 flex items-center gap-2 text-metin">
+            <Simge ad="ampul" className="h-4 w-4 text-vurgu" />
+            Bu konu neden seçildi?
+          </b>
           {c.urun.neden_secildi}
         </p>
       )}
     </div>
-  );
-}
-
-function Servisler() {
-  const [ozet, setOzet] = useState<SistemOzeti | null>(null);
-  useEffect(() => {
-    const yukle = () => api<SistemOzeti>("/api/sistem").then(setOzet).catch(() => {});
-    yukle();
-    const t = setInterval(yukle, 12_000);
-    return () => clearInterval(t);
-  }, []);
-  if (!ozet) return <Bos>Servisler yoklanıyor…</Bos>;
-  return (
-    <ul className="space-y-2 text-sm">
-      {ozet.servisler.map((s) => (
-        <li key={s.anahtar} className="flex items-center gap-2.5">
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${s.durum === "ok" ? "bg-tamam" : "bg-rose-500"}`} />
-          <span>{s.ad}</span>
-          <span className="ml-auto text-metin-ikincil">{s.durum === "ok" ? "Çalışıyor" : s.hata}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -184,17 +136,16 @@ function Kayitlar({ c }: { c: CanliDurum }) {
 }
 
 /** Canlı gösterime eklenebilen pencereler. Yeni pencere için bu listeye bir satır eklemek yeterlidir. */
-export const PENCERELER: { id: string; ad: string; baslik: string; Icerik: (p: { c: CanliDurum }) => React.ReactNode }[] = [
-  { id: "hareketler", ad: "Hareketler", baslik: "Son hareketler", Icerik: Hareketler },
-  { id: "sureler", ad: "Süreler", baslik: "Adım süreleri", Icerik: Sureler },
-  { id: "metin", ad: "Metin", baslik: "Videonun metni", Icerik: Metin },
-  { id: "servisler", ad: "Servisler", baslik: "Servisler", Icerik: Servisler },
-  { id: "kayitlar", ad: "Kayıtlar", baslik: "Önceki çalıştırmalar", Icerik: Kayitlar },
+export const PENCERELER: { id: string; ad: string; baslik: string; simge: SimgeAdi; Icerik: (p: { c: CanliDurum }) => React.ReactNode }[] = [
+  { id: "hareketler", ad: "Hareketler", baslik: "Son hareketler", simge: "kivilcim", Icerik: Hareketler },
+  { id: "metin", ad: "Metin", baslik: "Videonun metni", simge: "kalem", Icerik: Metin },
+  { id: "kayitlar", ad: "Kayıtlar", baslik: "Önceki üretimler", simge: "gecmis", Icerik: Kayitlar },
 ];
 const VARSAYILAN = ["hareketler", "kayitlar"];
 const KAYIT_ADI = "bilim-ajansi-canli-pencereler";
 
-export function Pencereler({ c }: { c: CanliDurum }) {
+/** `yanYana`: pencereler geniş alanda iki sütuna dizilir. */
+export function Pencereler({ c, yanYana }: { c: CanliDurum; yanYana: boolean }) {
   const [acik, setAcik] = useState<string[]>(VARSAYILAN);
 
   useEffect(() => {
@@ -224,24 +175,26 @@ export function Pencereler({ c }: { c: CanliDurum }) {
               aria-pressed={a}
               onClick={() => degistir(p.id)}
               data-testid={`pencere-${p.id}`}
-              className={`h-10 rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-one-cikan ${
+              className={`flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-one-cikan ${
                 a ? "border-transparent bg-one-cikan text-one-cikan-metin" : "border-cizgi-koyu text-metin hover:bg-yuzey-uzeri"
               }`}
             >
+              <Simge ad={p.simge} className="h-4 w-4" />
               {p.ad}
             </button>
           );
         })}
       </div>
-      {acik.map((id) => {
-        const p = PENCERELER.find((x) => x.id === id)!;
-        return (
-          <section key={id} className="rounded-2xl bg-yuzey p-5 text-metin">
-            <h2 className="mb-3 font-baslik text-lg font-bold">{p.baslik}</h2>
+      <div className={yanYana ? "grid items-start gap-3 lg:grid-cols-2" : "flex flex-col gap-3"}>
+        {PENCERELER.filter((p) => acik.includes(p.id)).map((p) => (
+          <section key={p.id} className="kart min-w-0 p-5">
+            <div className="mb-4">
+              <KartBasligi simge={p.simge}>{p.baslik}</KartBasligi>
+            </div>
             <p.Icerik c={c} />
           </section>
-        );
-      })}
+        ))}
+      </div>
     </aside>
   );
 }

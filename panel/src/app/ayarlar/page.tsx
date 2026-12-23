@@ -119,7 +119,7 @@ export default function Ayarlar() {
 
   return (
     <div className="space-y-5">
-      <Baslik>Ayarlar</Baslik>
+      <Baslik simge="ayar">Ayarlar</Baslik>
       <GorunumSecimi />
       <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
@@ -178,7 +178,7 @@ export default function Ayarlar() {
           )}
 
           {/* Gelişmiş Docker adresleri — yalnızca teknik kullanıcı açar */}
-          <details className="yuzey rounded-2xl border px-5 py-3.5 text-sm">
+          <details className="kart px-5 py-3.5 text-sm">
             <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-slate-600">
               <span>Gelişmiş: Servis Adresleri</span>
               <span className="text-xs text-slate-400">Aç / Kapat</span>

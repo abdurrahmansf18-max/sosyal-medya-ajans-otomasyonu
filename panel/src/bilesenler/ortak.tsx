@@ -116,15 +116,49 @@ export function Uyari({ tur = "uyari", children }: { tur?: "uyari" | "hata" | "b
   );
 }
 
-export function Baslik({ children, alt, sag }: { children: React.ReactNode; alt?: React.ReactNode; sag?: React.ReactNode }) {
+/** Sayfa başlığı. `simge` menüdeki simgeyle aynıdır. */
+export function Baslik({ simge, children, alt, sag }: { simge: SimgeAdi; children: React.ReactNode; alt?: React.ReactNode; sag?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{children}</h1>
-        {alt && <p className="mt-1 max-w-3xl text-sm text-slate-500">{alt}</p>}
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <span className="parlak grid h-12 w-12 shrink-0 place-items-center rounded-2xl">
+          <Simge ad={simge} className="h-6 w-6" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-metin text-balance sm:text-3xl">{children}</h1>
+          {alt && <div className="mt-1 text-sm text-metin-ikincil">{alt}</div>}
+        </div>
       </div>
       {sag && <div className="flex flex-wrap items-center gap-2">{sag}</div>}
     </div>
+  );
+}
+
+/** Kart içi bölüm başlığı: renkli kutuda simge, yanında ad. */
+export function KartBasligi({ simge, children, alt, sag, id }: { simge: SimgeAdi; children: React.ReactNode; alt?: React.ReactNode; sag?: React.ReactNode; id?: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
+        <Simge ad={simge} className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id={id} className="text-lg font-bold leading-tight text-metin">
+          {children}
+        </h2>
+        {alt && <p className="mt-0.5 text-sm text-metin-soluk">{alt}</p>}
+      </div>
+      {sag}
+    </div>
+  );
+}
+
+/** Simgeli kısa bilgi (saat, süre, karar veren…). */
+export function Bilgi({ simge, children, className = "" }: { simge: SimgeAdi; children: React.ReactNode; className?: string }) {
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-1.5 text-sm text-metin-ikincil ${className}`}>
+      <Simge ad={simge} className="h-4 w-4 shrink-0 text-vurgu" />
+      <span className="min-w-0">{children}</span>
+    </span>
   );
 }
 
@@ -142,7 +176,7 @@ export function IstatistikKarti({
   renk: string;
 }) {
   return (
-    <div className="yuzey flex items-center gap-3.5 rounded-2xl border p-4 shadow-xs transition hover:shadow-sm">
+    <div className="kart flex items-center gap-3.5 p-4 transition hover:shadow-sm">
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${renk}`}>
         <Simge ad={simge} className="h-5 w-5" />
       </span>
@@ -155,11 +189,11 @@ export function IstatistikKarti({
   );
 }
 
-export const kart = "yuzey rounded-2xl border p-4 shadow-xs sm:p-5";
+export const kart = "kart p-4 sm:p-5";
 const dugmeTemeli =
   "inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition max-lg:min-h-11 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan disabled:cursor-not-allowed disabled:opacity-50";
-export const dugme = `${dugmeTemeli} bg-ana px-4 py-2.5 text-ana-metin hover:bg-ana-uzeri`;
-export const basariDugme = `${dugmeTemeli} bg-onay px-5 py-2.5 text-onay-metin hover:bg-onay-uzeri`;
+export const dugme = `${dugmeTemeli} parlak px-4 py-2.5`;
+export const basariDugme = `${dugmeTemeli} parlak px-5 py-2.5`;
 export const tehlikeDugme = `${dugmeTemeli} border border-rose-400 px-5 py-2.5 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300`;
 export const ikincilDugme = `${dugmeTemeli} border border-cizgi-koyu bg-yuzey px-4 py-2.5 text-metin hover:bg-yuzey-uzeri`;
 export const girdi =

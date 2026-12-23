@@ -116,7 +116,7 @@ export default function Gecmis() {
 
   return (
     <div className="space-y-5">
-      <Baslik
+      <Baslik simge="video"
         alt="Üretilen tüm videolar; dönem, durum ve sayfalamayla kalabalıklaşmadan takip edilir."
         sag={
           videolar && (
@@ -200,7 +200,7 @@ export default function Gecmis() {
             return (
               <article
                 key={v.video_id}
-                className={`yuzey flex flex-col gap-3 rounded-2xl border p-4 shadow-xs transition hover:shadow-sm ${
+                className={`kart flex flex-col gap-3 p-4 transition hover:shadow-sm ${
                   vurgu === v.video_id ? "ring-2 ring-amber" : ""
                 }`}
                 data-testid={`gecmis-${v.video_id}`}

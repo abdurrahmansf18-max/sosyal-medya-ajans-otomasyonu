@@ -135,7 +135,7 @@ export default function Calistirmalar() {
 
   return (
     <div className="space-y-5">
-      <Baslik
+      <Baslik simge="calistir"
         alt="Yeni içerik veya analiz başlat; geçmiş çalıştırmalar günlere göre katlanarak düzenli tutulur."
         sag={
           veri && (
@@ -322,7 +322,7 @@ export default function Calistirmalar() {
             const gizliOgeSayisi = grup.ogeler.length - gosterilenOgeler.length;
 
             return (
-              <section key={grup.gun} className="yuzey overflow-hidden rounded-2xl border shadow-xs" data-testid={`gun-${grup.gun}`}>
+              <section key={grup.gun} className="kart overflow-hidden" data-testid={`gun-${grup.gun}`}>
                 <button
                   type="button"
                   onClick={() => gunDegistir(grup.gun, acik)}

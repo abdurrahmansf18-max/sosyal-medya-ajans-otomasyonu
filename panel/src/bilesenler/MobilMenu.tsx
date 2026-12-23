@@ -25,13 +25,15 @@ export function MobilMenu({ ozet, etkinMi }: { ozet: SistemOzeti | null; etkinMi
   }, []);
 
   const oge = (etkin: boolean) =>
-    `relative flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-semibold ${etkin ? "text-vurgu" : "text-metin-ikincil"}`;
+    `relative flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-semibold rounded-2xl ${
+      etkin ? "text-vurgu sahne:bg-vurgu/15" : "text-metin-ikincil"
+    }`;
 
   return (
     <>
       <nav
         aria-label="Mobil menü"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 bg-yuzey pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-[0_-1px_0_var(--border-subtle)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 bg-yuzey pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-[0_-1px_0_var(--border-subtle)] sahne:inset-x-3 sahne:bottom-[max(0.75rem,env(safe-area-inset-bottom))] sahne:mx-auto sahne:max-w-lg sahne:rounded-3xl sahne:border sahne:border-(--kart-kenar) sahne:p-1 sahne:shadow-[0_18px_40px_-14px_var(--golge)] lg:hidden"
       >
         {ALT_CUBUK.map((b) => {
           const etkin = etkinMi(b);
@@ -84,6 +86,7 @@ export function MobilMenu({ ozet, etkinMi }: { ozet: SistemOzeti | null; etkinMi
             {tema === "dark" ? "Aydınlık moda geç" : "Koyu moda geç"}
           </button>
           <Link href="/calistirmalar" onClick={kapat} className={`${dugme} mt-3 min-h-12 w-full text-base`}>
+            <Simge ad="arti" className="h-5 w-5" />
             Yeni video
           </Link>
         </div>

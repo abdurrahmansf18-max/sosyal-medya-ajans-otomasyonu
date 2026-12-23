@@ -162,7 +162,7 @@ export default function CalistirmaAyrintisi() {
   if (durumHata && !durum) {
     return (
       <div>
-        <Baslik>Çalıştırma {id}</Baslik>
+        <Baslik simge="klaket">Çalıştırma {id}</Baslik>
         <Uyari tur="hata">{durumHata}</Uyari>
         <Link className="dokun text-lacivert underline" href="/calistirmalar">
           ← Çalıştırmalar
@@ -179,7 +179,7 @@ export default function CalistirmaAyrintisi() {
           Çalıştırmalar
         </Link>
         <div className="mt-2">
-          <Baslik
+          <Baslik simge="klaket"
             alt={durum ? `${TUR_ADI[durum.tur] ?? durum.tur} çalıştırması · son güncelleme ${sonGuncelleme}` : "Yükleniyor…"}
             sag={
               <div className="flex flex-wrap items-center gap-2">
@@ -335,7 +335,7 @@ export default function CalistirmaAyrintisi() {
           )}
 
           {/* Adım Ayrıntıları + Süre Şelalesi (Waterfall) */}
-          <div className="yuzey overflow-hidden rounded-2xl border shadow-xs">
+          <div className="kart overflow-hidden">
             <div className="flex items-center justify-between border-b px-5 py-3.5">
               <h2 className="font-bold text-slate-900">Adım Ayrıntıları ve Süre Dağılımı</h2>
               <span className="text-xs text-slate-500">{durum.adimlar.length} adım</span>

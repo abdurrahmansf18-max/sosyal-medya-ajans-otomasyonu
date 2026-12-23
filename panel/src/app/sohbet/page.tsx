@@ -136,7 +136,7 @@ export default function SohbetSayfasi() {
 
   return (
     <div className="space-y-4">
-      <Baslik
+      <Baslik simge="sohbet"
         sag={
           <button className={ikincilDugme} onClick={yeni} data-testid="yeni-sohbet">
             Yeni konuşma

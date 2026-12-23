@@ -119,7 +119,7 @@ export default function Akislar() {
 
   return (
     <div className="space-y-5">
-      <Baslik
+      <Baslik simge="akis"
         sag={
           veri && (
             <a className={ikincilDugme} href={veri.n8n.editor} target="_blank" rel="noreferrer">
@@ -200,7 +200,7 @@ export default function Akislar() {
 
       {/* Sade kompakt akış listesi */}
       {akislar.length > 0 && (
-        <div className="yuzey divide-y divide-slate-100 overflow-hidden rounded-2xl border shadow-xs">
+        <div className="kart divide-y divide-slate-100 overflow-hidden">
           {akislar.map((a) => (
             <section
               key={a.id}

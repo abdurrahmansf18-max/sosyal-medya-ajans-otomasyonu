@@ -105,7 +105,7 @@ export default function AnalizSayfasi() {
 
   return (
     <div className="space-y-6">
-      <Baslik
+      <Baslik simge="grafik"
         alt="Paylaşılan Instagram Reels performans verileri ve analiz ajanının sonraki video için ürettiği öneriler. Ajanlar her içerik üretiminde bu raporu otomatik okur."
         sag={
           <>
@@ -374,7 +374,7 @@ export default function AnalizSayfasi() {
 
       {/* Teknik kaynak ve geçmiş raporlar (kapalı) */}
       {veri && (
-        <details className="yuzey rounded-2xl border px-5 py-3.5 text-sm">
+        <details className="kart px-5 py-3.5 text-sm">
           <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-slate-600">
             <span>
               Paylaşımlı ajan verisi ve geçmiş raporlar ({veri.raporlar.length} rapor)

@@ -72,6 +72,28 @@ export const DUGUMLER: Dugum[] = [
 
 export const DUGUM = Object.fromEntries(DUGUMLER.map((d) => [d.id, d])) as Record<DugumId, Dugum>;
 
+/** Sahnenin yüzdesi olarak konum. */
+export interface Konum {
+  x: number;
+  y: number;
+}
+const sutun = (x: number, yler: [DugumId, number][]) => yler.map(([id, y]): [DugumId, Konum] => [id, { x, y }]);
+
+/** Sahne tasarımının dizilişi: iş soldan sağa akar (sıra, şef, ajanlar, n8n, araçlar). */
+export const AKIS_YATAY = Object.fromEntries([
+  ...sutun(7, [["orkestrator", 46]]),
+  ...sutun(25, [["analiz", 84], ["sef", 46]]),
+  ...sutun(47, [["konu", 7], ["senaryo", 21], ["dogrulama", 35], ["video-yonetmeni", 57], ["threejs", 71], ["yayin", 85]]),
+  ...sutun(68, [["n8n", 46]]),
+  ...sutun(90, [["seslendir", 9], ["medya", 27], ["kurgu", 46], ["panel", 65], ["instagram", 83]]),
+]) as Record<DugumId, Konum>;
+/** Aynı akışın dar ve uzun ekrandaki hali: yukarıdan aşağı. */
+export const AKIS_DIKEY = Object.fromEntries([
+  ...sutun(17, [["orkestrator", 5], ["konu", 22], ["dogrulama", 36], ["threejs", 50], ["seslendir", 71], ["panel", 87]]),
+  ...sutun(50, [["sef", 10], ["n8n", 61], ["medya", 79]]),
+  ...sutun(83, [["analiz", 5], ["senaryo", 22], ["video-yonetmeni", 36], ["yayin", 50], ["kurgu", 71], ["instagram", 87]]),
+]) as Record<DugumId, Konum>;
+
 const ARAC_DUGUMU: Record<string, DugumId> = {
   seslendir: "seslendir",
   "wan-uret": "medya",
@@ -96,6 +118,8 @@ export const ADIM_DUGUMU: Record<string, DugumId> = {
   yayin: "instagram",
   analiz: "analiz",
 };
+
+export const adimSimgesi = (adim: string): SimgeAdi => DUGUM[ADIM_DUGUMU[adim] ?? "sef"].simge;
 
 /** Olayın sahnede hangi düğümü canlandırdığı. */
 export function olayDugumu(o: Olay): DugumId {
