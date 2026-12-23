@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, Baslik, dugme, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { DikteDurumSatiri, MikrofonDugmesi } from "@/bilesenler/dikte/Mikrofon";
+import { useDikte } from "@/bilesenler/dikte/useDikte";
 import { type Akis, akisAc } from "@/lib/akis";
+import { yerlestir } from "@/lib/ses";
 import type { Sohbet, SohbetMesaji } from "@/lib/sohbet";
 
 const ORNEKLER = [
@@ -81,6 +84,35 @@ export default function SohbetSayfasi() {
   const [hata, setHata] = useState<string | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const kutu = useRef<HTMLDivElement>(null);
+  const yaziKutusu = useRef<HTMLTextAreaElement>(null);
+  /** Mikrofon açıldığında kutuda olan yazı, imlecin öncesi ve sonrası. */
+  const [cevre, setCevre] = useState({ once: "", sonra: "" });
+
+  const dikte = useDikte((yazi) => {
+    const { metin: yeni, imlec } = yerlestir(cevre.once, yazi, cevre.sonra);
+    setMetin(yeni);
+    // Telefonda klavye kendiliğinden açılıp yazının üstünü kapatmasın.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      requestAnimationFrame(() => {
+        yaziKutusu.current?.focus();
+        yaziKutusu.current?.setSelectionRange(imlec, imlec);
+      });
+    }
+  });
+  const konusuyor = dikte.asama !== "kapali";
+  const gorunen = konusuyor ? yerlestir(cevre.once, dikte.yazi, cevre.sonra).metin : metin;
+
+  function mikrofon() {
+    if (dikte.asama === "dinliyor") return void dikte.bitir();
+    const { selectionStart: bas, selectionEnd: son } = yaziKutusu.current!;
+    setCevre({ once: metin.slice(0, bas), sonra: metin.slice(son) });
+    void dikte.baslat();
+  }
+
+  // Konuşurken yazının sonu görünsün.
+  useEffect(() => {
+    if (konusuyor) yaziKutusu.current?.scrollTo({ top: yaziKutusu.current.scrollHeight });
+  }, [gorunen, konusuyor]);
 
   const listeyiYukle = useCallback(async () => {
     try {
@@ -235,26 +267,34 @@ export default function SohbetSayfasi() {
               e.preventDefault();
               mesajGonder(metin);
             }}
-            className="flex gap-2 border-t p-3"
+            className="border-t p-3"
           >
-            <textarea
-              value={metin}
-              onChange={(e) => setMetin(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  mesajGonder(metin);
-                }
-              }}
-              rows={2}
-              maxLength={4000}
-              placeholder={yaziyor ? "Yanıt bekleniyor…" : "Mesaj yazın…"}
-              className="flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-lacivert dark:bg-slate-900"
-              data-testid="mesaj-kutusu"
-            />
-            <button type="submit" className={dugme} disabled={!metin.trim() || yaziyor || gonderiliyor} data-testid="gonder">
-              Gönder
-            </button>
+            <DikteDurumSatiri dikte={dikte} />
+            <div className="flex items-end gap-2">
+              <textarea
+                ref={yaziKutusu}
+                value={gorunen}
+                readOnly={konusuyor}
+                onChange={(e) => setMetin(e.target.value)}
+                onKeyDown={(e) => {
+                  if (konusuyor && e.key === "Escape") dikte.vazgec();
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (dikte.asama === "dinliyor") void dikte.bitir();
+                    else if (!konusuyor) mesajGonder(metin);
+                  }
+                }}
+                rows={Math.min(7, Math.max(2, gorunen.split("\n").length, Math.ceil(gorunen.length / 45)))}
+                maxLength={4000}
+                placeholder={konusuyor ? "Konuşun, yazı burada belirecek…" : yaziyor ? "Yanıt bekleniyor…" : "Mesaj yazın veya mikrofona basıp konuşun…"}
+                className="min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-lacivert dark:bg-slate-900"
+                data-testid="mesaj-kutusu"
+              />
+              <MikrofonDugmesi dikte={dikte} onClick={mikrofon} />
+              <button type="submit" className={dugme} disabled={!metin.trim() || konusuyor || yaziyor || gonderiliyor} data-testid="gonder">
+                Gönder
+              </button>
+            </div>
           </form>
         </section>
       </div>
