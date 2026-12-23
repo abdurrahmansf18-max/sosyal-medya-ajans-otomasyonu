@@ -105,6 +105,6 @@ Kurulum betiği sırasıyla şunları kendisi yapar:
 - **Panelden:** "Çalıştır" düğmesi.
 - **Terminalden tek komutla:** `docker compose exec orkestrator baslat icerik`. Komut çalıştırmayı başlatır ve olayları ekranda gösterir; sonrasında müdahale gerekmez. Yayın: `baslat yayin --video-id <video_id>`. Analiz: `baslat analiz`.
 - **Şefle konuşarak:** Panelde "Sohbet" ekranı ya da terminalden `docker compose exec -it orkestrator sohbet`. Durum sorulur, içerik istekleri söylenir (şef hafızaya işler), "şimdi bir video üret" denebilir. Onay ve yayın panelde kalır.
-- **Zamanlamayla:** n8n editöründe "Zamanlama" akışı (varsayılan kapalı): saatleri kutularda değiştirilir, akış yayınlanınca (Publish) çalıştırmalar kendiliğinden başlar. Ayrıntılar: `n8n/README.md`.
+- **Zamanlamayla:** Panelde Ayarlar → Üretim Zamanlaması: her günün video saatleri, bir güne özel saatler ve otomatik analiz; aynısı şefe söylenerek de yapılır ("yarın 4 video olsun: 10, 13, 16, 20"). Saatleri n8n "Zamanlama" akışı her dakika denetler; akış yayınlı (Publish) olmalıdır. Ayrıntılar: `sozlesme/README.md` → "Üretim takvimi".
 
 Orkestratör varsayılan olarak **kilitli izin moduyla** çalışır: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçları kullanabilir ve yalnızca `veri/` klasörüne yazabilir. İzinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir (`CLAUDE_IZIN_MODU=bypassPermissions`). Ayrıntılar: `orkestrator/README.md`.

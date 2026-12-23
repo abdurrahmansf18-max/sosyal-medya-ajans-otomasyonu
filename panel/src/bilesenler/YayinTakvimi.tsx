@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Gun, GunSaatleri, YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
@@ -36,8 +36,12 @@ interface Taslak {
   gunler: GunSaatleri;
 }
 
-/** Otomatik paylaşımın gün ve saatleri (Ayarlar sayfasında; ayarlar.json'dan bağımsız kaydedilir). */
-export function YayinTakvimi() {
+/**
+ * Otomatik paylaşımın gün ve saatleri (Ayarlar sayfasında; ayarlar.json'dan bağımsız kaydedilir).
+ * Kullanıcı şefe söyleyerek de değiştirebilir: pencereye dönünce ve `surum` değişince yeniden okunur
+ * (kaydedilmemiş seçimin üstüne yazılmaz).
+ */
+export function YayinTakvimi({ surum = 0 }: { surum?: number }) {
   const [yanit, setYanit] = useState<YayinTakvimiYaniti | null>(null);
   const [taslak, setTaslak] = useState<Taslak | null>(null);
   const [saat, setSaat] = useState("18:30");
@@ -45,14 +49,28 @@ export function YayinTakvimi() {
   const [durum, setDurum] = useState<{ tur: "basari" | "hata"; m: string } | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
 
+  const kirli = useRef(false);
+
   const yerlestir = useCallback((y: YayinTakvimiYaniti) => {
     setYanit(y);
     setTaslak({ etkin: y.takvim.etkin, gunler: structuredClone(y.takvim.gunler) });
   }, []);
 
   useEffect(() => {
-    api<YayinTakvimiYaniti>("/api/yayin-takvimi").then(yerlestir).catch((e: any) => setDurum({ tur: "hata", m: e.message }));
-  }, [yerlestir]);
+    const yukle = () => {
+      if (kirli.current) return;
+      api<YayinTakvimiYaniti>("/api/yayin-takvimi")
+        .then((y) => !kirli.current && yerlestir(y))
+        .catch((e: any) => setDurum({ tur: "hata", m: e.message }));
+    };
+    yukle();
+    window.addEventListener("focus", yukle);
+    return () => window.removeEventListener("focus", yukle);
+  }, [yerlestir, surum]);
+
+  useEffect(() => {
+    kirli.current = Boolean(yanit && taslak && JSON.stringify(taslak) !== JSON.stringify({ etkin: yanit.takvim.etkin, gunler: yanit.takvim.gunler }));
+  }, [yanit, taslak]);
 
   if (!yanit || !taslak) return durum ? <Uyari tur="hata">{durum.m}</Uyari> : null;
 
@@ -71,7 +89,9 @@ export function YayinTakvimi() {
     setKaydediliyor(true);
     setDurum(null);
     try {
-      yerlestir(await api<YayinTakvimiYaniti>("/api/yayin-takvimi", { method: "PUT", body: JSON.stringify(taslak) }));
+      const temel = { etkin: yanit.takvim.etkin, gunler: yanit.takvim.gunler };
+      kirli.current = false;
+      yerlestir(await api<YayinTakvimiYaniti>("/api/yayin-takvimi", { method: "PUT", body: JSON.stringify({ ...taslak, temel }) }));
       setDurum({ tur: "basari", m: "Paylaşım zamanlaması kaydedildi." });
     } catch (e: any) {
       setDurum({ tur: "hata", m: e.message });

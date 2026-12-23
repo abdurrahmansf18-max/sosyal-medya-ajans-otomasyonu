@@ -6,6 +6,7 @@ import { n8nUclariniKur } from "./n8n-uclari.js";
 import { sefUclariniKur } from "./sef-uclari.js";
 import type { Dogrulayici } from "./sema.js";
 import { SohbetHatasi, type Sohbetler } from "./sohbet.js";
+import { UretimTakvimcisi } from "./uretim-takvimi.js";
 import { YayinTakvimcisi } from "./yayin-takvimi.js";
 
 const SURUM = "1.0.0";
@@ -71,6 +72,11 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
   const takvim = new YayinTakvimcisi(c, dirname(c.calistirmalarKlasoru), dogrulayici, saat);
   n8nUclariniKur(app, c, dogrulayici, takvim);
   app.get("/yayin-plani", async () => takvim.plan());
+
+  // Üretim takvimi: n8n "Zamanlama" akışı her dakika tetikler; hangi saatte ne üretileceğine burası karar verir.
+  const uretim = new UretimTakvimcisi(c, dirname(c.calistirmalarKlasoru), dogrulayici, saat);
+  app.post("/n8n/uretim-takvimi/tetikle", async () => ({ tamam: true, baslatilan: await uretim.tetikle() }));
+  app.get("/uretim-plani", async () => uretim.plan());
 
   app.get<{ Params: { id: string } }>("/calistirmalar/:id", async (istek, yanit) => {
     const durum = await c.durumOku(istek.params.id);

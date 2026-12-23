@@ -1,12 +1,12 @@
 {
   "id": "Zamanlama",
   "name": "Zamanlama",
-  "description": "Günde 3 içerik (09:00, 14:30, 20:00) ve 2 günde bir analiz (09:30) çalıştırmalarını başlatır; aynı tür sürüyorsa başlatmaz.",
+  "description": "Panelde ya da şefe söylenerek seçilen saatlerde video üretimini ve analizi başlatır; aynı saat iki kez başlatılmaz.",
   "active": true,
   "nodes": [
     {
       "parameters": {
-        "content": "## Zamanlama\nGünde 3 içerik (09:00, 14:30, 20:00) ve 2 günde bir analiz (09:30) çalıştırmalarını başlatır; aynı tür sürüyorsa başlatmaz.\n\nİçerik ve analiz çalıştırmalarını **kendiliğinden** başlatır (5 saatlik Claude kota pencerelerine yayılmıştır). Aynı türden bir çalıştırma sürüyor veya sıradaysa yenisi başlatılmaz.\n\n**Günlük 3 içerik:** 3 farklı alan (robotik, matematik, bilim) ve varsayılan otomatik dağılım (2 insanlı gerçek + 1 animasyon) ajanlar ve çalıştırıcı tarafından kendiliğinden seçilir.\n\n**Açma / kapama:** sağ üstteki **Publish** (açar) / **Unpublish** (kapatır).\n\n**Değiştirilebilir:**\n- Saat kutularında gün ve saatler\n- \"Ayarlar\" kutusunda `not` (çalıştırmanın notu)\n\n**Dokunmayın:** \"Ayarlar\" → `orkestrator` adresi.",
+        "content": "## Zamanlama\nPanelde ya da şefe söylenerek seçilen saatlerde video üretimini ve analizi başlatır; aynı saat iki kez başlatılmaz.\n\nHer dakika çalıştırıcıya \"vakti gelen üretim var mı?\" diye sorar. Hangi saatte kaç video üretileceğine ve hangi ayarla üretileceğine çalıştırıcı karar verir: her saat bir video. Analiz, aynısı sürüyorsa başlatılmaz.\n\n**Saatler burada değil, panelde seçilir:** Ayarlar → Üretim Zamanlaması. Kullanıcı şefe söyleyerek de değiştirebilir (ör. \"bugün 4 video olsun: 10:00, 13:00, 16:00, 20:00\").\n\n**Kapatırsanız (Unpublish):** otomatik üretim ve analiz durur; panel bunu bildirir. Geçici olarak durdurmak için paneldeki \"Otomatik üretim\" anahtarını kullanın.\n\nBaşarılı çalışmalar kaydedilmez (günde 1440 kayıt geçmişi doldurmasın).\n\n**Dokunmayın:** \"Her dakika\" kutusu ve \"Ayarlar\" → `orkestrator` adresi.",
         "height": 420,
         "width": 640
       },
@@ -16,7 +16,7 @@
       "typeVersion": 1,
       "position": [
         -40,
-        -520
+        -480
       ]
     },
     {
@@ -24,84 +24,19 @@
         "rule": {
           "interval": [
             {
-              "field": "days",
-              "triggerAtHour": 9,
-              "triggerAtMinute": 0
+              "field": "minutes",
+              "minutesInterval": 1
             }
           ]
         }
       },
       "id": "fa360c6f-a231-5039-855b-0e70598c70a2",
-      "name": "Her gün 09:00 içerik",
+      "name": "Her dakika",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
-        -120
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "days",
-              "triggerAtHour": 14,
-              "triggerAtMinute": 30
-            }
-          ]
-        }
-      },
-      "id": "f4c09a1e-8c42-4c09-a6d2-1e3c47b609a1",
-      "name": "Her gün 14:30 içerik",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        40
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "days",
-              "triggerAtHour": 20,
-              "triggerAtMinute": 0
-            }
-          ]
-        }
-      },
-      "id": "a7b8d210-3351-4e67-9c1a-4b92ef0874c2",
-      "name": "Her gün 20:00 içerik",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        200
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "days",
-              "daysInterval": 2,
-              "triggerAtHour": 9,
-              "triggerAtMinute": 30
-            }
-          ]
-        }
-      },
-      "id": "125c5168-c0e6-54aa-aba2-f8b875034425",
-      "name": "2 günde bir 09:30 analiz",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        0,
-        380
+        0
       ]
     },
     {
@@ -109,81 +44,28 @@
         "assignments": {
           "assignments": [
             {
-              "id": "75858dc5-0285-5c4d-bbc7-9d8de34c9b22",
-              "name": "tur",
-              "value": "icerik",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "38fdeeda-2241-507c-8ded-06c1ac397f18",
-      "name": "İçerik",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        240,
-        40
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e743d47a-14ae-5e3f-af8a-b5ef622c489c",
-              "name": "tur",
-              "value": "analiz",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "0accf1c2-fe5c-58fe-bc81-d622d82d657f",
-      "name": "Analiz",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        240,
-        380
-      ]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "8611e7fd-1471-58eb-8c14-3dd7c50c3819",
+              "id": "5b0e7a51-7c1f-5d0e-9a43-2f1d6c8b9e10",
               "name": "orkestrator",
               "value": "http://orkestrator:8000",
               "type": "string"
-            },
-            {
-              "id": "42b36412-6a23-50de-b8b3-1860e65b225a",
-              "name": "not",
-              "value": "n8n Zamanlama akışı başlattı.",
-              "type": "string"
             }
           ]
         },
-        "options": {},
-        "includeOtherFields": true
+        "options": {}
       },
       "id": "9da52420-02b2-505b-a1fd-17632a22c5c5",
       "name": "Ayarlar",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        460,
-        180
+        220,
+        0
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $json.orkestrator }}/n8n/hazirla/zamanlama",
+        "url": "={{ $json.orkestrator }}/n8n/uretim-takvimi/tetikle",
         "options": {
           "timeout": 30000,
           "response": {
@@ -194,152 +76,21 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tur: $json.tur }) }}"
-      },
-      "id": "ed181741-095c-5b0c-860a-578bff3c51b5",
-      "name": "Aynı tür sürüyor mu?",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        680,
-        180
-      ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "9bacb85d-0d92-5428-be96-441f458c6c6f",
-              "leftValue": "={{ $json.calisan_veya_sirada }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "false",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "looseTypeValidation": true,
-        "options": {}
-      },
-      "id": "0006081c-9355-5f34-81e5-f9413c7609ed",
-      "name": "Başlatılsın mı?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        900,
-        180
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $('Ayarlar').first().json.orkestrator }}/calistir",
-        "options": {
-          "timeout": 30000,
-          "response": {
-            "response": {
-              "responseFormat": "json"
-            }
-          }
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tur: $('Ayarlar').first().json.tur, not: $('Ayarlar').first().json.not }) }}"
+        "jsonBody": "{}"
       },
       "id": "69f4a028-4793-56b7-aae2-df29388ab0fc",
-      "name": "Çalıştırmayı başlat",
+      "name": "Vakti gelen üretimi başlat",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
-        80
+        440,
+        0
       ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 3000
-    },
-    {
-      "parameters": {},
-      "id": "8870db7c-e5dd-5d05-b24e-0b62d7e40609",
-      "name": "Atlandı (aynı tür sürüyor)",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "position": [
-        1120,
-        300
-      ]
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
-    "Her gün 09:00 içerik": {
-      "main": [
-        [
-          {
-            "node": "İçerik",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Her gün 14:30 içerik": {
-      "main": [
-        [
-          {
-            "node": "İçerik",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Her gün 20:00 içerik": {
-      "main": [
-        [
-          {
-            "node": "İçerik",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "2 günde bir 09:30 analiz": {
-      "main": [
-        [
-          {
-            "node": "Analiz",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "İçerik": {
-      "main": [
-        [
-          {
-            "node": "Ayarlar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Analiz": {
+    "Her dakika": {
       "main": [
         [
           {
@@ -354,36 +105,7 @@
       "main": [
         [
           {
-            "node": "Aynı tür sürüyor mu?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Aynı tür sürüyor mu?": {
-      "main": [
-        [
-          {
-            "node": "Başlatılsın mı?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Başlatılsın mı?": {
-      "main": [
-        [
-          {
-            "node": "Çalıştırmayı başlat",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Atlandı (aynı tür sürüyor)",
+            "node": "Vakti gelen üretimi başlat",
             "type": "main",
             "index": 0
           }
@@ -395,7 +117,7 @@
     "executionOrder": "v1",
     "timezone": "Europe/Istanbul",
     "callerPolicy": "workflowsFromSameOwner",
-    "executionTimeout": 300,
-    "errorWorkflow": "AkisHatasi"
+    "executionTimeout": 60,
+    "saveDataSuccessExecution": "none"
   }
 }

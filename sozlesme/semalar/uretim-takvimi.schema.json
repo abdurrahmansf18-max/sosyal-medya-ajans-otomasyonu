@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Üretim takvimi",
+  "description": "veri/uretim-takvimi.json: otomatik video üretiminin ve analizin saatleri. İki yazıcısı vardır: panel ve çalıştırıcı (şefin `ajans ayar-degistir` isteği); ikisi de veri/uretim-takvimi.kilit kilidiyle atomik yazar. Dosya yoksa varsayılan takvim geçerlidir (her gün 09:00, 14:30, 20:00; analiz 09:30, iki günde bir). Her saat bir videodur.",
+  "type": "object",
+  "properties": {
+    "etkin": {
+      "type": "boolean",
+      "description": "false: otomatik üretim ve analiz yapılmaz; elle başlatma etkilenmez"
+    },
+    "gunluk": {
+      "$ref": "#/$defs/saatler",
+      "description": "Her günün üretim saatleri (yerel saat)"
+    },
+    "gunler": {
+      "type": "object",
+      "description": "Özel günler: tarih (YYYY-AA-GG) veya haftanın günü → o günün saatleri; boş liste: o gün üretim yok. Öncelik: tarih > haftanın günü > gunluk. Geçmiş tarihler yazarken silinir.",
+      "propertyNames": {
+        "pattern": "^(\\d{4}-\\d{2}-\\d{2}|pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar)$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/saatler"
+      }
+    },
+    "analiz": {
+      "type": "object",
+      "description": "Yoksa otomatik analiz yapılmaz",
+      "properties": {
+        "saat": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "gun_araligi": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14,
+          "description": "Son analizden bu yana en az bu kadar gün geçince"
+        }
+      },
+      "required": [
+        "saat",
+        "gun_araligi"
+      ],
+      "additionalProperties": false
+    },
+    "guncelleme_zamani": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Son kayıt zamanı; bundan önceki saatler için geriye dönük üretim yapılmaz"
+    }
+  },
+  "required": [
+    "etkin",
+    "gunluk",
+    "gunler",
+    "guncelleme_zamani"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "saatler": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/saat"
+      },
+      "maxItems": 10
+    },
+    "saat": {
+      "type": "object",
+      "properties": {
+        "saat": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "ayarlar": {
+          "type": "object",
+          "description": "Yalnızca bu saatte üretilen videoya özel seçimler (calistir-istegi.schema.json → ayarlar ile aynı biçim).",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "minProperties": 1
+        },
+        "not": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Şefe bu videonun notu (ör. konu isteği)"
+        }
+      },
+      "required": [
+        "saat"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -9,10 +9,10 @@ import { SahneOzet } from "@/bilesenler/ozet/SahneOzet";
 import { usePanel } from "@/bilesenler/TemaSaglayici";
 import { VideoPenceresi } from "@/bilesenler/VideoPenceresi";
 import type { AnalizVerisi } from "@/lib/analiz";
-import type { AkislarYaniti } from "@/lib/n8n";
 import { gununPlani } from "@/lib/ozet";
 import type { SistemOzeti } from "@/lib/sistem";
 import type { CalistirmaDurumu } from "@/lib/tipler";
+import type { UretimTakvimiYaniti } from "@/lib/uretim-takvimi";
 import type { UrunOzeti } from "@/lib/urun";
 
 const KAPAK_SAYISI = 12;
@@ -23,7 +23,7 @@ export default function OzetSayfasi() {
   const [ozet, setOzet] = useState<SistemOzeti | null>(null);
   const [videolar, setVideolar] = useState<VideoGorunum[] | null>(null);
   const [calistirmalar, setCalistirmalar] = useState<CalistirmaDurumu[]>([]);
-  const [akislar, setAkislar] = useState<AkislarYaniti | null>(null);
+  const [uretimPlani, setUretimPlani] = useState<UretimTakvimiYaniti | null>(null);
   const [analiz, setAnaliz] = useState<AnalizVerisi | null>(null);
   const [urun, setUrun] = useState<UrunOzeti | null>(null);
   const [onizleme, setOnizleme] = useState<VideoGorunum | null>(null);
@@ -33,8 +33,8 @@ export default function OzetSayfasi() {
   const onizlemeKapat = useCallback(() => setOnizleme(null), []);
 
   const yukle = useCallback(async () => {
-    // Yardımcı bilgiler (n8n, analiz) gelmezse ekranın geri kalanı etkilenmez.
-    api<AkislarYaniti>("/api/akislar").then(setAkislar).catch(() => {});
+    // Yardımcı bilgiler (üretim planı, analiz) gelmezse ekranın geri kalanı etkilenmez.
+    api<UretimTakvimiYaniti>("/api/uretim-takvimi").then(setUretimPlani).catch(() => {});
     api<AnalizVerisi>("/api/analiz").then(setAnaliz).catch(() => {});
     api<SistemOzeti>("/api/sistem").then(setOzet).catch(() => {});
     try {
@@ -75,7 +75,7 @@ export default function OzetSayfasi() {
 
   const aktif = calistirmalar.find((c) => c.durum === "calisiyor" && c.tur === "icerik") ?? null;
   const oneri = analiz?.son_rapor?.konu_onerileri[0];
-  const plan = useMemo(() => gununPlani(calistirmalar, akislar?.akislar ?? []), [calistirmalar, akislar]);
+  const plan = useMemo(() => gununPlani(calistirmalar, uretimPlani?.plan), [calistirmalar, uretimPlani]);
 
   const Ozet = secim.gorunum === "sahne" ? SahneOzet : GozlemeviOzet;
   const kapaliServisler = ozet?.servisler.filter((s) => s.durum !== "ok") ?? [];
@@ -89,7 +89,7 @@ export default function OzetSayfasi() {
           <b>{kapaliServisler.length > 3 ? `${kapaliServisler.length} servis çalışmıyor.` : `${kapaliServisler.map((s) => s.ad).join(", ")} çalışmıyor.`}</b> Yeni üretim hata verebilir.
         </Uyari>
       )}
-      <Ozet {...{ videolar, aktif, urun, oneri, plan, akislar, mesgul, uret }} izle={setOnizleme} />
+      <Ozet {...{ videolar, aktif, urun, oneri, plan, uretimPlani, mesgul, uret }} izle={setOnizleme} />
       {onizleme && <VideoPenceresi v={onizleme} kapat={onizlemeKapat} />}
     </div>
   );

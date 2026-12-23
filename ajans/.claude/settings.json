@@ -58,6 +58,8 @@
       "Edit(//app/veri/oneriler.json)",
       "Write(//app/veri/yayin-takvimi*.json)",
       "Edit(//app/veri/yayin-takvimi*.json)",
+      "Write(//app/veri/uretim-takvimi*.json)",
+      "Edit(//app/veri/uretim-takvimi*.json)",
       "Write(//app/veri/ayarlar*.json)",
       "Edit(//app/veri/ayarlar*.json)",
       "Write(//app/veri/calistirmalar/*/ayarlar.json)",

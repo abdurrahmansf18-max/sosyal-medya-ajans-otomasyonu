@@ -3,6 +3,10 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { jsonOku, jsonYaz, kilitle, simdi, yerelTarih } from "./dosya.js";
 import type { Dogrulayici } from "./sema.js";
+import {
+  bosYayinTakvimi, takvimAnahtariMi, takvimNormalize, TakvimHatasi, takvimOzeti, uretimUygula, yayinUygula, type YayinTakvimi,
+} from "./takvim-ayarlari.js";
+import { uretimTakviminiOku, type UretimTakvimi } from "./uretim-takvimi.js";
 import type { Yapilandirma } from "./yapilandirma.js";
 
 /**
@@ -20,6 +24,8 @@ export interface AyarFarki {
   /** Ekranda ve sohbette gösterilen değerler (ör. "Emma" → "Ava"). */
   eski: string;
   yeni: string;
+  /** Yapıldı, ama kullanıcının bilmesi gereken bir durum var (ör. saat bugün için geçti). */
+  uyari?: string;
 }
 
 export interface Oneri {
@@ -200,19 +206,97 @@ export class AyarYonetimi {
     return { ayar: yeni, fark };
   }
 
-  /** Genel ayarı değiştirir. Panel de aynı dosyayı yazar; ikisi de veri/ayarlar.kilit kilidini kullanır. */
-  async degistir(secimler: AyarSecimleri): Promise<AyarFarki[]> {
-    return kilitle(this.y.veriKlasoru, "ayarlar", "Ayarlar", async () => {
-      const { ayar, fark } = this.uygula(await this.oku(), secimler);
-      if (!fark.length) return fark;
-      try {
-        // Tek dosya olarak bağlandığı için yeniden adlandırılamaz (sözleşme → "Ortak kurallar").
-        await writeFile(this.y.ayarlarDosyasi, JSON.stringify(ayar, null, 2) + "\n", "utf8");
-      } catch (hata) {
-        throw new AyarHatasi("AYARLAR_YAZILAMADI", `Ayarlar dosyası yazılamadı: ${(hata as NodeJS.ErrnoException).code ?? hata}`, 500);
-      }
-      return fark;
+  private readonly adlar = {
+    ayar: (anahtar: string) => this.tanimlar.get(anahtar)?.ad ?? anahtar,
+    deger: (_anahtar: string, d: string) => degerAdi(d),
+  };
+
+  /** Takvim anahtarlarında bugün/yarın tarihe, saatler SS:DD'ye çevrilir. */
+  normalize(secimler: AyarSecimleri, an = new Date()): AyarSecimleri {
+    return Object.fromEntries(Object.entries(secimler).map(([k, d]) => (takvimAnahtariMi(k) ? takvimNormalize(k, d, an) : [k, d])));
+  }
+
+  private async yayinTakvimi(): Promise<YayinTakvimi> {
+    try {
+      return await jsonOku<YayinTakvimi>(join(this.y.veriKlasoru, "yayin-takvimi.json"));
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code === "ENOENT") return bosYayinTakvimi();
+      throw new AyarHatasi("AYARLAR_OKUNAMADI", `Paylaşım takvimi okunamadı: ${(hata as Error).message}`, 500);
+    }
+  }
+
+  private async uretimTakvimi(): Promise<UretimTakvimi> {
+    return uretimTakviminiOku(join(this.y.veriKlasoru, "uretim-takvimi.json"), this.dogrulayici).catch((hata) => {
+      throw new AyarHatasi("AYARLAR_OKUNAMADI", (hata as Error).message, 500);
     });
+  }
+
+  /** Değişikliği dosyalara yazmadan hesaplar: genel ayar, üretim ve paylaşım takvimi. */
+  private async hesapla(secimler: AyarSecimleri, an: Date): Promise<{ ayar?: any; uretim?: UretimTakvimi; yayin?: YayinTakvimi; fark: AyarFarki[] }> {
+    const ciftler = Object.entries(secimler);
+    if (!ciftler.length) throw new AyarHatasi("GECERSIZ_ISTEK", "Değiştirilecek ayar yazılmadı.");
+    const ayarlar = ciftler.filter(([k]) => !takvimAnahtariMi(k));
+    const uretim = ciftler.filter(([k]) => k.startsWith("uretim."));
+    const yayin = ciftler.filter(([k]) => k.startsWith("yayin."));
+    const guncel = await this.oku();
+    const guncelUretim = uretim.length ? await this.uretimTakvimi() : undefined;
+    const guncelYayin = yayin.length ? await this.yayinTakvimi() : undefined;
+    const sonuc: { ayar?: any; uretim?: UretimTakvimi; yayin?: YayinTakvimi; fark: AyarFarki[] } = { fark: [] };
+    const takvimde = <T>(is: () => T): T => {
+      try {
+        return is();
+      } catch (hata) {
+        if (hata instanceof TakvimHatasi) throw new AyarHatasi("GECERSIZ_DEGER", hata.message);
+        throw hata;
+      }
+    };
+    if (ayarlar.length) {
+      const { ayar, fark } = this.uygula(guncel, Object.fromEntries(ayarlar));
+      Object.assign(sonuc, { ayar, fark: [...sonuc.fark, ...fark] });
+    }
+    if (uretim.length) {
+      const r = takvimde(() => uretimUygula(guncelUretim!, uretim, an, this.adlar, (s) => void this.uygula(guncel, s)));
+      const hata = this.dogrulayici.dogrula("uretim-takvimi", { ...r.takvim, guncelleme_zamani: simdi(an) });
+      if (hata) throw new AyarHatasi("GECERSIZ_DEGER", `Üretim takvimi geçersiz: ${hata}`);
+      Object.assign(sonuc, { uretim: r.takvim, fark: [...sonuc.fark, ...r.fark] });
+    }
+    if (yayin.length) {
+      const r = takvimde(() => yayinUygula(guncelYayin!, yayin));
+      const hata = this.dogrulayici.dogrula("yayin-takvimi", { ...r.takvim, guncelleme_zamani: simdi(an) });
+      if (hata) throw new AyarHatasi("GECERSIZ_DEGER", `Paylaşım takvimi geçersiz: ${hata}`);
+      Object.assign(sonuc, { yayin: r.takvim, fark: [...sonuc.fark, ...r.fark] });
+    }
+    return sonuc;
+  }
+
+  /**
+   * Değiştirir. Genel ayarı panel de yazar (veri/ayarlar.kilit), takvimleri de panel yazar
+   * (veri/uretim-takvimi.kilit, veri/yayin-takvimi.kilit); kilitler her zaman bu sırayla alınır.
+   */
+  async degistir(girdi: AyarSecimleri, an = new Date()): Promise<AyarFarki[]> {
+    const secimler = this.normalize(girdi, an);
+    const k = this.y.veriKlasoru;
+    return kilitle(k, "ayarlar", "Ayarlar", () => kilitle(k, "uretim-takvimi", "Üretim takvimi", () => kilitle(k, "yayin-takvimi", "Paylaşım takvimi", async () => {
+      const r = await this.hesapla(secimler, an);
+      if (!r.fark.length) return r.fark;
+      const neyde = (on: string) => r.fark.some((f) => (on ? f.anahtar.startsWith(on) : !takvimAnahtariMi(f.anahtar)));
+      if (r.ayar && neyde("")) {
+        try {
+          // Tek dosya olarak bağlandığı için yeniden adlandırılamaz (sözleşme → "Ortak kurallar").
+          await writeFile(this.y.ayarlarDosyasi, JSON.stringify(r.ayar, null, 2) + "\n", "utf8");
+        } catch (hata) {
+          throw new AyarHatasi("AYARLAR_YAZILAMADI", `Ayarlar dosyası yazılamadı: ${(hata as NodeJS.ErrnoException).code ?? hata}`, 500);
+        }
+      }
+      if (r.uretim && neyde("uretim.")) await jsonYaz(join(k, "uretim-takvimi.json"), { ...r.uretim, guncelleme_zamani: simdi(an) });
+      if (r.yayin && neyde("yayin.")) await jsonYaz(join(k, "yayin-takvimi.json"), { ...r.yayin, guncelleme_zamani: simdi(an) });
+      return r.fark;
+    })));
+  }
+
+  /** `ajans ayarlar`: takvimlerin okunur hâli ve takvim anahtarları. */
+  async takvim(an = new Date()) {
+    return takvimOzeti(await this.uretimTakvimi(), await this.yayinTakvimi(), an);
   }
 
   /** Videoya özel seçimleri denetler; gösterim için adlarını döner (geçerli genel ayarla aynı olanlar dahil). */
@@ -256,8 +340,9 @@ export class AyarYonetimi {
     if (!gerekce.trim()) throw new AyarHatasi("GECERSIZ_ISTEK", "Önerinin gerekçesi yazılmadı.");
     const ucretli = Object.values(secimler).find((d) => UCRETLI.includes(d));
     if (ucretli) throw new AyarHatasi("ONERILEMEZ", `${degerAdi(ucretli)} ücretli hesap kullanır; yalnızca kullanıcı isterse seçilir, önerilemez.`);
+    secimler = this.normalize(secimler, an);
     return this.oneriSirala(async () => {
-      const { fark } = this.uygula(await this.oku(), secimler);
+      const fark = (await this.hesapla(secimler, an)).fark.map(({ uyari: _, ...f }) => f);
       if (!fark.length) throw new AyarHatasi("DEGISIKLIK_YOK", "Ayarlar zaten böyle; öneri oluşturulmadı.");
       const liste = await this.oneriler();
       const ayni = (o: Oneri) => JSON.stringify(Object.entries(o.degisiklikler).sort()) === JSON.stringify(Object.entries(secimler).sort());
@@ -276,15 +361,15 @@ export class AyarYonetimi {
   }
 
   /** Kullanıcının paneldeki kararı. Onaylanan öneri o anki ayarlara uygulanır. */
-  async oneriKarari(id: string, karar: "onay" | "ret"): Promise<Oneri> {
+  async oneriKarari(id: string, karar: "onay" | "ret", an = new Date()): Promise<Oneri> {
     return this.oneriSirala(async () => {
       const liste = await this.oneriler();
       const oneri = liste.find((o) => o.oneri_id === id);
       if (!oneri) throw new AyarHatasi("ONERI_BULUNAMADI", `Öneri bulunamadı: ${id}`, 404);
       if (oneri.durum !== "bekliyor") throw new AyarHatasi("ONERI_KARARLI", "Bu öneri için karar zaten verilmiş.", 409);
-      if (karar === "onay") await this.degistir(oneri.degisiklikler);
+      if (karar === "onay") await this.degistir(oneri.degisiklikler, an);
       oneri.durum = karar === "onay" ? "onaylandi" : "reddedildi";
-      oneri.karar_zamani = simdi();
+      oneri.karar_zamani = simdi(an);
       await this.onerileriYaz(liste);
       return oneri;
     });
@@ -292,5 +377,5 @@ export class AyarYonetimi {
 }
 
 /** Sohbette ve olay akışında tek satır: "Ses: Emma → Ava · Fon müziği: Orta → Az". */
-export const farkMetni = (fark: AyarFarki[]) => fark.map((f) => `${f.ad}: ${f.eski} → ${f.yeni}`).join(" · ");
+export const farkMetni = (fark: AyarFarki[]) => fark.map((f) => `${f.ad}: ${f.eski} → ${f.yeni}${f.uyari ? ` (${f.uyari})` : ""}`).join(" · ");
 export const secimMetni = (secimler: { ad: string; deger: string }[]) => secimler.map((s) => `${s.ad}: ${s.deger}`).join(" · ");

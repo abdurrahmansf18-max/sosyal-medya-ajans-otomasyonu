@@ -14,6 +14,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür |
 | `/sef/...`, `POST /oneriler/{id}/karar` | Şefin `ajans ayarlar`, `ajans ayar-degistir` ve `ajans calistir` komutları; kullanıcının şefin önerisine kararı (`sozlesme/README.md` → "Şefin ayar değiştirmesi"; `src/ayar-yonetimi.ts`, `src/sef-uclari.ts`) |
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar (`sozlesme/README.md` → "Yayın takvimi"; `src/yayin-takvimi.ts`) |
+| `GET /uretim-plani` | Bugünün üretim saatleri, başlatılanlar ve sıradaki saat (`sozlesme/README.md` → "Üretim takvimi"; `src/uretim-takvimi.ts`). n8n "Zamanlama" akışı her dakika `POST /n8n/uretim-takvimi/tetikle` çağırır |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
 | `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları, yayın takviminin dakikalık tetiklemesi (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
 

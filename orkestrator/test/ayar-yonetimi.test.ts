@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AyarYonetimi, farkMetni } from "../src/ayar-yonetimi.js";
 import { Calistirici } from "../src/calistirici.js";
+import { yerelTarih } from "../src/dosya.js";
 import { Dogrulayici } from "../src/sema.js";
 import { Sohbetler } from "../src/sohbet.js";
 import { sunucuKur } from "../src/sunucu.js";
@@ -165,6 +166,27 @@ describe("şef: kullanıcının sözüyle doğrudan, kendi fikriyle öneri", () 
     expect(oku(y.ayarlarDosyasi).kurgu).toBeUndefined();
     const c = await gonder("/sef/calistir", { tur: "icerik", dayanak: "video üret" });
     expect([c.statusCode, c.json().kod]).toEqual([403, "YALNIZCA_SOHBET"]);
+  });
+
+  it("\"yarın 4 video olsun, hafta sonu 12'de paylaş\": üretim ve paylaşım takvimi sohbetten değişir, plan gösterir", async () => {
+    const { s, app, soyle } = await kur();
+    const { sohbet_id: id } = await s.yeni();
+    const istek = "Yarın 4 video olsun: 10, 13, 16 ve 20'de. Hafta sonu da 12'de paylaşılsın.";
+    const r = await soyle(id, istek, "ayar-degistir", "uretim.yarin=10:00,13:00,16:00,20:00", "yayin.hafta_sonu=12:00", "--dayanak", "Yarın 4 video olsun");
+    expect(r.komut).toMatchObject({ tamam: true, uygulandi: true });
+    expect(r.mesajlar.find((m) => m.tur === "islem")!.metin).toMatch(/^Üretim saatleri \(.+\): her zamanki \(09:00, 14:30, 20:00\) → 10:00, 13:00, 16:00, 20:00 · Paylaşım saatleri \(hafta sonu\): yok → 12:00$/);
+    const yarin = new Date();
+    yarin.setDate(yarin.getDate() + 1);
+    expect(Object.keys(oku(join(y.veriKlasoru, "uretim-takvimi.json")).gunler)).toEqual([yerelTarih(yarin)]);
+    semayaUygun("uretim-takvimi", join(y.veriKlasoru, "uretim-takvimi.json"));
+    semayaUygun("yayin-takvimi", join(y.veriKlasoru, "yayin-takvimi.json"));
+
+    const ayarlar = (await app.inject({ method: "GET", url: "/sef/ayarlar" })).json();
+    expect(ayarlar.takvim.uretim.ozel_gunler).toEqual({ [yerelTarih(yarin)]: ["10:00", "13:00", "16:00", "20:00"] });
+    expect(ayarlar.takvim.anahtarlar.length).toBeGreaterThan(5);
+    const plan = await app.inject({ method: "GET", url: "/uretim-plani" });
+    expect(dogrulayici.dogrula("uretim-plani", plan.json())).toBeNull();
+    expect((await app.inject({ method: "POST", url: "/n8n/uretim-takvimi/tetikle", payload: {} })).json()).toEqual({ tamam: true, baslatilan: [] });
   });
 
   it("tek videoya özel ayar: genel ayar değişmez, çalıştırmanın kendi ayar dosyası kullanılır", async () => {

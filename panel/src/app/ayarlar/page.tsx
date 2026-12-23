@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { UretimTakvimi } from "@/bilesenler/UretimTakvimi";
 import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { DisErisim } from "@/bilesenler/DisErisim";
@@ -89,6 +90,8 @@ export default function Ayarlar() {
   const [mimariler, setMimariler] = useState<AjanMimarileri | null>(null);
   const [durum, setDurum] = useState<{ tur: "basari" | "hata"; m: string } | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
+  /** Onaylanan öneri takvimleri de değiştirmiş olabilir: kartlar yeniden okunur. */
+  const [surum, setSurum] = useState(0);
 
   const degisti = form && kayitli && JSON.stringify(form) !== JSON.stringify(kayitli);
   const degistiRef = useRef(false);
@@ -146,7 +149,12 @@ export default function Ayarlar() {
       <Baslik simge="ayar" alt="Buradaki her seçimi Sohbet ekranında şefe söyleyerek de değiştirebilirsiniz.">
         Ayarlar
       </Baslik>
-      <SefOnerileri uygulandi={yukle} />
+      <SefOnerileri
+        uygulandi={() => {
+          yukle();
+          setSurum((s) => s + 1);
+        }}
+      />
       <GorunumSecimi />
       <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
@@ -226,7 +234,8 @@ export default function Ayarlar() {
         </form>
       )}
 
-      <YayinTakvimi />
+      <UretimTakvimi surum={surum} />
+      <YayinTakvimi surum={surum} />
     </div>
   );
 }
