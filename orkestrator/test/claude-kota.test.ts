@@ -107,3 +107,46 @@ describe("Claude kotası: kayıt", () => {
     semayaUygun(join(veri, "claude-kota.json"));
   });
 });
+
+describe("Claude kotası: hesap değişimi", () => {
+  it("hesap değişince eski kullanım silinir; değişimden önce başlamış sürecin satırı yazılmaz, sonrakininki yazılır", async () => {
+    const veri = mkdtempSync(join(tmpdir(), "kota-hesap-"));
+    // Geçmiş akışta eski hesabın kullanımı var; değişimden sonra ona da bakılmamalı.
+    const eskiAkis = join(veri, "calistirmalar", "2026-12-23-4");
+    mkdirSync(eskiAkis, { recursive: true });
+    writeFileSync(join(eskiAkis, "claude-akisi.jsonl"), `${SURERKEN}\n`);
+    const k = new ClaudeKotasi(veri, sessiz);
+    await k.gozle(JSON.parse(SURERKEN), AN, new Date(AN.getTime() - 60_000));
+
+    const degisim = new Date(AN.getTime() + 60_000);
+    const yeniHesap = { bes_saat: { kullanim_yuzde: 3, yenilenme: "2026-12-23T18:00:00Z", durum: "normal" as const, okunma: "2026-12-23T12:41:50Z" } };
+    await k.hesapDegisti(degisim, yeniHesap);
+    let kayit = await k.oku();
+    expect(kayit).toEqual({ pencereler: yeniHesap, son_okuma: "2026-12-23T12:41:50Z", hesap_degisimi: degisim.toISOString() });
+    semayaUygun(join(veri, "claude-kota.json"));
+
+    // Değişimden önce başlamış (eski hesapla süren) üretimin satırı.
+    await k.gozle(JSON.parse(SURERKEN), new Date(AN.getTime() + 120_000), new Date(AN.getTime() - 30_000));
+    expect((await k.oku()).pencereler.bes_saat?.kullanim_yuzde).toBe(3);
+    // Değişimden sonra başlamış sürecin satırı yazılır; değişim anı korunur.
+    await k.gozle(DOLU, new Date(AN.getTime() + 180_000), new Date(AN.getTime() + 90_000));
+    kayit = await k.oku();
+    expect(kayit.pencereler.bes_saat).toMatchObject({ kullanim_yuzde: 100, durum: "dolu" });
+    expect(kayit.hesap_degisimi).toBe(degisim.toISOString());
+    semayaUygun(join(veri, "claude-kota.json"));
+
+    // Kaydı olmayan yeni kayıtçı da geçmiş akışlara bakmaz: dosya var.
+    expect((await new ClaudeKotasi(veri, sessiz).oku()).pencereler.haftalik?.kullanim_yuzde).toBe(21);
+  });
+
+  it("hiç okunmadan hesap değişirse kayıt boş kalır ve geçmiş akışlardan doldurulmaz", async () => {
+    const veri = mkdtempSync(join(tmpdir(), "kota-hesap-bos-"));
+    const eskiAkis = join(veri, "calistirmalar", "2026-12-23-4");
+    mkdirSync(eskiAkis, { recursive: true });
+    writeFileSync(join(eskiAkis, "claude-akisi.jsonl"), `${SURERKEN}\n`);
+    const k = new ClaudeKotasi(veri, sessiz);
+    await k.hesapDegisti(AN);
+    expect(await k.oku()).toEqual({ pencereler: {}, hesap_degisimi: AN.toISOString() });
+    semayaUygun(join(veri, "claude-kota.json"));
+  });
+});

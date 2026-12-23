@@ -12,6 +12,9 @@
  *   GET  /kaynaklar[?alan=]             kullanıcının kaynakları (salt okunur): varsa veri/hafiza/kaynaklar/kaynaklar.json
  *   GET  /claude-kota                   Claude kullanım kotası: varsa veri/claude-kota.json, yoksa boş (gerçek çalıştırıcı bunu
  *                                       Claude'un akışından yazar; burada elle konur)
+ *   GET  /claude-hesap                  Claude hesabının kaynağı (bellekte; başta "kurulum")
+ *   PUT  /claude-hesap                  anahtarı "dener" (SAHTE_HESAP_DENEME_MS, varsayılan 1500): "gecersiz" içeren anahtar
+ *                                       422 ANAHTAR_CALISMADI, diğerleri kaydedilmiş sayılır. Anahtar hiçbir yere yazılmaz.
  *
  * Aldığı her POST /calistir gövdesini ISTEK_KAYDI dosyasına (JSON satırları) yazar. Yeni çalıştırma için
  * klasör açar ve adımları SAHTE_OLAY_SN aralıklarla ilerletip olay yazar (Claude Code çağrılmaz). Gerçek
@@ -418,6 +421,30 @@ async function kaynaklar(alan: string | null) {
   };
 }
 
+// Gerçek çalıştırıcının /claude-hesap uçlarının biçimi; Claude çağrılmaz, anahtar saklanmaz.
+let claudeHesap: { kimlik_modu: "abonelik"; kaynak: "panel" | "kurulum"; degistirilme?: string } = { kimlik_modu: "abonelik", kaynak: "kurulum" };
+let hesapDeneniyor = false;
+async function claudeHesapDegistir(ham: string): Promise<{ kod: number; govde: unknown }> {
+  let anahtar = "";
+  try {
+    anahtar = String(JSON.parse(ham)?.anahtar ?? "").replace(/\s+/g, "");
+  } catch {
+    /* boş */
+  }
+  if (anahtar.length < 20) return { kod: 422, govde: { kod: "GECERSIZ_ANAHTAR", mesaj: "Anahtar eksik veya biçimi geçersiz." } };
+  if (hesapDeneniyor) return { kod: 409, govde: { kod: "DENEME_SURUYOR", mesaj: "Bir anahtar zaten deneniyor; bitmesini bekleyin." } };
+  hesapDeneniyor = true;
+  await new Promise((r) => setTimeout(r, Number(process.env.SAHTE_HESAP_DENEME_MS ?? 1500)));
+  hesapDeneniyor = false;
+  if (anahtar.includes("gecersiz")) {
+    return { kod: 422, govde: { kod: "ANAHTAR_CALISMADI", mesaj: "Anahtar geçersiz, süresi dolmuş veya iptal edilmiş. claude setup-token komutuyla yeni bir anahtar alıp yeniden deneyin." } };
+  }
+  claudeHesap = { kimlik_modu: "abonelik", kaynak: "panel", degistirilme: simdi() };
+  const suren = yuruyen.has("uretim");
+  const mesaj = `Yeni Claude hesabı kaydedildi. Bundan sonraki işler bu hesapla yapılır.${suren ? " Şu an süren üretim eski hesapla bitecek." : ""}`;
+  return { kod: 200, govde: { ...claudeHesap, deneniyor: false, mesaj } };
+}
+
 const sunucu = createServer(async (i, y) => {
   try {
     const url = new URL(i.url ?? "/", "http://x");
@@ -448,6 +475,11 @@ const sunucu = createServer(async (i, y) => {
     if (i.method === "GET" && url.pathname === "/claude-kota") {
       const kota = await readFile(join(VERI, "claude-kota.json"), "utf8").then(JSON.parse, () => ({ pencereler: {} }));
       return json(y, 200, kota);
+    }
+    if (i.method === "GET" && url.pathname === "/claude-hesap") return json(y, 200, { ...claudeHesap, deneniyor: hesapDeneniyor });
+    if (i.method === "PUT" && url.pathname === "/claude-hesap") {
+      const sonuc = await claudeHesapDegistir(await govdeOku(i));
+      return json(y, sonuc.kod, sonuc.govde);
     }
     if (i.method === "GET" && url.pathname === "/kaynaklar") return json(y, 200, await kaynaklar(url.searchParams.get("alan")));
     if (i.method === "GET" && p[0] === "calistirmalar") {

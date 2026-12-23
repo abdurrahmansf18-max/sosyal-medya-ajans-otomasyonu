@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { CalistirmaHatasi, type CalistirIstegi, type Calistirici } from "./calistirici.js";
 import { alanUclariniKur } from "./alan-uclari.js";
 import { claudeKotasi } from "./claude-kota.js";
+import { HesapHatasi } from "./claude-hesabi.js";
 import { kaynakUclariniKur } from "./kaynak-uclari.js";
 import { n8nUclariniKur } from "./n8n-uclari.js";
 import { sefUclariniKur } from "./sef-uclari.js";
@@ -68,6 +69,19 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
 
   /** Claude aboneliğinin son okunan 5 saatlik ve haftalık kullanımı (şema `claude-kota`). */
   app.get("/claude-kota", async () => claudeKotasi(dirname(c.calistirmalarKlasoru)).oku());
+
+  /** Ajanların kullandığı Claude aboneliği (şema `claude-hesap`); anahtar hiçbir yanıtta yer almaz. */
+  app.get("/claude-hesap", async () => c.claudeHesabi.durum());
+
+  /** Yeni hesabın anahtarı: önce denenir, çalışırsa kaydedilir; sonraki Claude süreçleri onu kullanır. */
+  app.put("/claude-hesap", async (istek, yanit) => {
+    try {
+      return await c.claudeHesabi.degistir((istek.body as { anahtar?: unknown } | null)?.anahtar);
+    } catch (e) {
+      if (e instanceof HesapHatasi) return yanit.code(e.http).send({ kod: e.kod, mesaj: e.message });
+      throw e;
+    }
+  });
 
   app.post<{ Params: { id: string } }>("/calistirmalar/:id/iptal", async (istek, yanit) => {
     try {

@@ -14,3 +14,5 @@ Panelde **Ayarlar → Hesap Bağlantıları** ekranından girilen anahtarlar ve 
 | `PANEL_PAROLA_OZETI` | `dis-erisim`: dış linkin parolasının özeti (parolanın kendisi hiçbir yerde saklanmaz). Dosyayı okumaz; özeti link açılırken panel verir |
 
 Bağlantıyı kaldırmak için paneldeki "Bağlantıyı kaldır" düğmesi kullanılır ya da `gizli/.env` silinir.
+
+**Claude hesabı** ayrı bir alt klasördedir: `gizli/claude/hesap.json` (`gizli/claude/README.md`). Onu orkestratör yazar ve yalnızca orkestratöre bağlanır; `gizli/.env`'deki anahtarlar orkestratöre girmez.

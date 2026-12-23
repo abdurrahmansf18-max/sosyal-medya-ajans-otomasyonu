@@ -508,6 +508,7 @@ export class Sohbetler {
     yaz?: (m: Omit<SohbetMesaji, "zaman">) => unknown,
   ): Promise<SurecSonucu> {
     const r: SurecSonucu = { kod: null, basladi: false, hataMetni: "", hafizayaYazdi: false, sefMetinleri: [] };
+    const baslangic = new Date();
     const surec = spawn(this.y.claudeKomutu, arg, { cwd: this.y.ajansKlasoru, env, stdio: ["ignore", "pipe", "pipe"] });
     const durdur = () => surec.kill("SIGTERM");
     const zamanAsimi = setTimeout(durdur, EN_UZUN_YANIT_MS);
@@ -523,7 +524,7 @@ export class Sohbetler {
       } catch {
         return;
       }
-      void kota.gozle(o);
+      void kota.gozle(o, new Date(), baslangic);
       if (o.type === "system" && o.subtype === "init") {
         r.basladi = true;
         if (o.session_id) r.oturum = o.session_id;

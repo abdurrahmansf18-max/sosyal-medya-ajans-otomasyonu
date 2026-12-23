@@ -77,6 +77,7 @@ if ($Gpu) {
 
 Bilgi "2/7 — Klasörler, .env ve ayarlar.json hazırlanıyor"
 New-Item -ItemType Directory -Force -Path "veri" | Out-Null
+New-Item -ItemType Directory -Force -Path "gizli/claude" | Out-Null
 if (-not (Test-Path ".env")) {
   Copy-Item ".env.example" ".env"
   Write-Host ".env dosyası .env.example üzerinden oluşturuldu."

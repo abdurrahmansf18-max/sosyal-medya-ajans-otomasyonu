@@ -28,7 +28,7 @@ ESLESME = {
     "yayin-plani.json": "yayin-plani", "n8n/yayin-tetikleme-yaniti.json": "yayin-tetikleme-yaniti",
     "uretim-takvimi.json": "uretim-takvimi", "uretim-takvimi-durumu.json": "uretim-takvimi-durumu",
     "uretim-plani.json": "uretim-plani", "kuyruk.json": "kuyruk", "kuyruk-claude-siniri.json": "kuyruk",
-    "claude-kota.json": "claude-kota",
+    "claude-kota.json": "claude-kota", "claude-hesap.json": "claude-hesap",
     CAL + "konu.json": "konu", CAL + "senaryo.json": "senaryo", CAL + "dogrulama-1.json": "dogrulama",
     CAL + "sahne-plani.json": "sahne-plani", CAL + "istekler/sahne-1.json": "wan-uret-istegi",
     CAL + "istekler/sahne-2.json": "threejs-render-istegi", CAL + "istekler/sahne-3.json": "gorsel-uret-istegi",

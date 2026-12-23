@@ -85,6 +85,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 - İzinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir: `.env` içine `CLAUDE_IZIN_MODU=bypassPermissions`. Konteynerde Claude anahtarı bulunduğu için varsayılan değildir.
 - Alt ajanlar sırayla, ön planda çalışır (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`). Claude Code'un kendi otomatik hafızası kapalıdır (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); ajans hafızası `veri/hafiza/` altındadır. Bash komutlarının zaman aşımı varsayılan 5 dk, en fazla 10 dk; uzun akışlar (Wan ~25 dk) `ajans akis` / `ajans akis-bekle` ile parça parça beklenir.
 - Konteynere `.env`'den yalnızca `CLAUDE_CODE_OAUTH_TOKEN` verilir; diğer araçların anahtarları bu konteynere girmez. `ANTHROPIC_API_KEY` tanımlanmaz.
+- **Claude hesabını panelden değiştirme** (`GET`/`PUT /claude-hesap`, sözleşme → "Claude hesabı"): Panelden girilen abonelik anahtarı önce küçük bir istekle denenir (Haiku, araçsız, tek tur, boş klasörde, oturum saklanmadan; en çok 90 sn). Çalışırsa `gizli/claude/hesap.json`'a (konteynerde `/var/lib/claude-hesap`, 0600) yazılır ve `.env`'dekinin yerine geçer; her Claude süreci başlarken dosyayı yeniden okur, yeniden başlatma gerekmez. Süren süreç eski anahtarla biter. Çalışmayan anahtar kaydedilmez. Ajanların `Read` izni `/app/**` ile sınırlı olduğu için dosyayı okuyamazlar. Kurulumdaki anahtara dönmek için `gizli/claude/hesap.json` silinir.
 
 ## Ortam değişkenleri (`compose.yml`)
 
@@ -93,6 +94,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_CODE_OAUTH_TOKEN` | — | `claude setup-token` ile alınan abonelik anahtarı (`CLAUDE_KIMLIK_MODU=abonelik`) |
 | `ANTHROPIC_API_KEY` | — | Kalıcı kullanımda API anahtarı (`CLAUDE_KIMLIK_MODU=api`) |
 | `CLAUDE_KIMLIK_MODU` | `abonelik` | `abonelik` (OAuth) veya `api` (`ANTHROPIC_API_KEY`) |
+| `CLAUDE_HESAP_KLASORU` | `/var/lib/claude-hesap` | Panelden girilen abonelik anahtarının klasörü (`gizli/claude/` bağlanır); `hesap.json` varsa `CLAUDE_CODE_OAUTH_TOKEN` yerine kullanılır |
 | `CLAUDE_MODELI` | `opus` | Şefin modeli; yalnızca `ayarlar.json`'da `ajan_modelleri` yoksa kullanılır |
 | `CLAUDE_IZIN_MODU` | `dontAsk` | `dontAsk` veya `bypassPermissions` |
 | `CALISTIRMA_EN_UZUN_DK` | `180` | Bu süreyi aşan çalıştırma (ve n8n akışı) durdurulur ve `hata` olur |

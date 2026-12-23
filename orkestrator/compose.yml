@@ -16,6 +16,8 @@ services:
       # Yalnızca orkestratörün anahtarı verilir (kökteki .env'den); diğer araçların anahtarları bu konteynere girmez.
       CLAUDE_KIMLIK_MODU: ${CLAUDE_KIMLIK_MODU:-abonelik}
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # Panelden girilen abonelik anahtarı (Ayarlar → Hesap Bağlantıları → Claude); varsa yukarıdakinin yerine geçer.
+      CLAUDE_HESAP_KLASORU: /var/lib/claude-hesap
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODELI: opus
       # Aboneliği kullanmadan deneme: CLAUDE_KOMUTU=/opt/calistirici/sahte/sahte-claude.mjs
@@ -38,3 +40,5 @@ services:
       # Yazılabilir: kullanıcının sohbette istediği ayarı çalıştırıcı yazar (şefin kendisi yazamaz: ajans/.claude/settings.json).
       - ../ayarlar.json:/app/ayarlar.json
       - ../sozlesme:/app/sozlesme:ro
+      # Yalnızca Claude anahtarı (gizli/claude/hesap.json); gizli/.env'deki diğer hesapların anahtarları bu konteynere girmez.
+      - ../gizli/claude:/var/lib/claude-hesap
