@@ -29,7 +29,7 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q 'jsons
 - Alan adları Türkçe ve ASCII'dir (ör. `seslendirme_metni`). Metin içerikleri Türkçedir; görsel ve video modelleri için istemler İngilizcedir (`istem_en`).
 - Gizli bilgiler hiçbir JSON'da bulunmaz; yalnızca `.env` içindedir. Panelden bağlanan hesapların anahtarları `gizli/.env` dosyasındadır (`gizli/README.md`).
 - JSON dosyaları atomik yazılır: önce aynı klasörde geçici dosyaya yazılır, sonra yeniden adlandırılır. Böylece panel yarım yazılmış dosya okumaz.
-- **İstisna, `ayarlar.json`:** Tek dosya olarak bağlandığı için yeniden adlandırma ile yazılamaz. Tek yazıcısı paneldir; yeni içerik şemaya göre doğrulandıktan sonra dosyanın üzerine tek seferde yazılır.
+- **İstisna, `ayarlar.json`:** Tek dosya olarak bağlandığı için yeniden adlandırma ile yazılamaz. İki yazıcısı vardır: panel (Ayarlar ekranı) ve çalıştırıcı (kullanıcının konuşmada istediği veya panelde onayladığı değişiklik). İkisi de `veri/ayarlar.kilit` kilidini alır, dosyayı yeniden okur, yeni içeriği şemaya göre doğrular ve üzerine tek seferde yazar. Panel yalnızca ekranda değiştirilen alanları yazar; ekran açıkken başka yerden değişen alanlar korunur.
 - **Birden çok yazıcısı olan dosya, `veri/onay-listesi.json`:** Orkestratör, panel ve `instagram-yayinla` yazar. Yazmadan önce `veri/onay-listesi.kilit` klasörü oluşturularak kilit alınır (klasör oluşturma atomiktir; varsa kısa aralıklarla yeniden denenir, 30 sn'den eski kilit bayat sayılıp kaldırılır). Kilit alınınca dosya **yeniden okunur**, yalnızca ilgili kaydın kendi alanları değiştirilir, atomik yazılır ve kilit klasörü silinir.
 
 ## Veri klasörü
@@ -39,9 +39,13 @@ Bütün servisler depo kökündeki aynı `veri/` klasörünü paylaşır (doğru
 ```text
 veri/
 ├── onay-listesi.json                  onay-listesi
-├── yayin-takvimi.json                 yayin-takvimi (otomatik paylaşımın gün ve saatleri; tek yazıcısı panel; dosya yoksa kapalı)
+├── yayin-takvimi.json                 yayin-takvimi (otomatik paylaşımın gün ve saatleri; panel ve çalıştırıcı kilitle yazar; dosya yoksa kapalı)
 ├── yayin-takvimi-durumu.json          yayin-takvimi-durumu (en son işlenen paylaşım saati; tek yazıcısı çalıştırıcı)
+├── uretim-takvimi.json                uretim-takvimi (otomatik üretim ve analiz saatleri; panel ve çalıştırıcı kilitle yazar; dosya yoksa varsayılan)
+├── uretim-takvimi-durumu.json         uretim-takvimi-durumu (en son işlenen üretim ve analiz saati; tek yazıcısı çalıştırıcı)
+├── oneriler.json                      oneriler (şefin ayar önerileri ve kullanıcının kararı; tek yazıcısı çalıştırıcı)
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
+├── hafiza/arsiv/                      kapanmış ve 90 günden eski hafıza kayıtları (çalıştırıcı taşır; dosya adları aynı)
 │   ├── README.md                      yaşayan hafızanın haritası
 │   ├── konu-gecmisi.json              konu-gecmisi (çalıştırıcı ve n8n akışları `ajans` uçlarıyla yazar; her içerik çalıştırmasının başında onay-listesi'ndeki durumlarla eşitlenir)
 │   ├── kullanici-tercihleri.md        Markdown tablo: Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar (şef yazar; konu, senaryo, video yönetmeni ve yayın ajanları okur)
@@ -51,9 +55,10 @@ veri/
 │   └── eski/                          biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
-├── sohbetler/<sohbet_id>/             şefle konuşma (ör. s-2026-12-05-1): sohbet.json (sohbet), mesajlar.jsonl (sohbet-mesaji), claude-akisi.jsonl
-├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için)
+├── sohbetler/<sohbet_id>/             şefle konuşma (ör. s-2026-12-05-1): sohbet.json (sohbet), mesajlar.jsonl (sohbet-mesaji), claude-akisi.jsonl, kayit-turu-akisi.jsonl
+├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için; kullanılmayan 90 gün saklanır, settings.json)
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
+    ├── ayarlar.json                   ayarlar (yalnızca bu videoya özel ayar seçildiyse; genel ayarın yerine geçer; çalıştırıcı yazar)
     ├── durum.json                     calistirma-durumu   (çalıştırıcı oluşturur, orkestratör günceller, panel okur)
     ├── olaylar.jsonl                  olay (satır başına bir olay; panel canlı gösterir)
     ├── konu.json                      konu                (konu ajanı)
@@ -65,7 +70,7 @@ veri/
     ├── istekler/kurgu.json            kurgu-istegi
     ├── istekler/uretim-ozeti.json     (çalıştırıcı yazar: sahne isteklerinin özeti; değişmeyen sahne yeniden üretilmez)
     ├── sahneler/sahne-<n>.js          Three.js sahne kodu (threejs-sahne.md)
-    ├── sahneler/sahne-<n>.mp4|.png    araç çıktıları (+ aynı adla .json sonucu)
+    ├── sahneler/sahne-<n>.mp4|.png    araç çıktıları (+ aynı adla .json sonucu; kullanıcı açtıysa bitmiş videodan 30 gün sonra silinir, "Disk temizliği")
     ├── ses/anlatim.mp3 + anlatim.json ses-sonucu (kelime zamanlamaları)
     ├── son-video.mp4 + son-video.json son-video
     ├── kontrol-kareleri.jpg           videodan eşit aralıklı 12 kare (kurgu yazar; şef gözle denetler)
@@ -150,7 +155,9 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `GET /calistirmalar` | Çalıştırmaların listesi | `calistirma-durumu` dizisi |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
+| `POST /oneriler/{oneri_id}/karar` | Kullanıcının şefin ayar önerisine kararı: `{"karar": "onay"}` uygular, `"ret"` uygulamaz ("Şefin ayar değiştirmesi"); öneri kaydı döner | — |
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar ("Yayın takvimi") | `yayin-plani` |
+| `GET /uretim-plani` | Bugünün üretim saatleri ve başlatılanlar, sıradaki saat ("Üretim takvimi") | `uretim-plani` |
 
 - **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
 - **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
@@ -158,6 +165,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 - **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani` (Three.js sahne kodu dahil), `seslendirme`, `uretim`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
 - **Tek giriş noktası:** Panel, n8n "Zamanlama" ve "Yayın takvimi" akışları ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
 - **Sıra:** `icerik` ve `analiz` çalıştırmaları birbirini bekler (abonelik limiti ve tek ekran kartı). `yayin` çalıştırmaları yalnızca birbirini bekler; süren bir üretimi beklemez, çünkü ikisini de kullanmaz ve paylaşım saatinde yapılmalıdır.
+- **Videoya özel ayar:** `POST /calistir` isteğindeki `ayarlar` (yalnızca `icerik`), genel ayarı değiştirmeden yalnızca o çalıştırmaya uygulanır ("Videoya özel ayar").
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
 - **Şefin kararları:** Şef beklenmedik durumlardaki her kararını (`yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`) `ajans karar` ile yazar; çalıştırıcı bunu `tur: ajan_mesaji`, `ajan: orkestrator`, `veri.karar` (tür) ve talep kararlarında `veri.kimden` / `veri.kime` ile olay akışına ekler. Alt ajanların talep biçimi: `ajans/context/gorev-haritasi.md` → "Talepler".
 - **Çökme:** Çalıştırma (Claude Code süreci veya n8n akışı) nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
@@ -169,7 +177,7 @@ Onay ve ret kararlarını panel doğrudan `veri/onay-listesi.json`'a yazar. Onay
 
 ### Yayın takvimi
 
-Kullanıcı otomatik paylaşımın gün ve saatlerini panelde seçer (Ayarlar → Paylaşım Zamanlaması). Panel `veri/yayin-takvimi.json`'u yazar; n8n "Yayın takvimi" akışı her dakika çalıştırıcıyı tetikler; neyin paylaşılacağına çalıştırıcı karar verir ve `yayin` çalıştırması başlatır.
+Kullanıcı otomatik paylaşımın gün ve saatlerini panelde seçer (Ayarlar → Paylaşım Zamanlaması) veya şefe söyler ("Şefin ayar değiştirmesi"). Panel ve çalıştırıcı `veri/yayin-takvimi.json`'u `veri/yayin-takvimi.kilit` kilidiyle yazar; n8n "Yayın takvimi" akışı her dakika çalıştırıcıyı tetikler; neyin paylaşılacağına çalıştırıcı karar verir ve `yayin` çalıştırması başlatır.
 
 - **Kapalıyken** (varsayılan; dosya yok veya `etkin: false`) onaylanan video panelde hemen yayınlanır. **Açıkken** onay yayını başlatmaz, video sıraya girer.
 - **Sıra:** Yalnızca durumu `onaylandi` olan ve henüz hiç `yayin` çalıştırması olmayan videolar; önce onaylanan önce. Her paylaşım saatinde bir video. Saat geldikten sonra onaylanan video bir sonraki saate kalır.
@@ -178,6 +186,18 @@ Kullanıcı otomatik paylaşımın gün ve saatlerini panelde seçer (Ayarlar �
 - **Yeniden deneme** (takvim kapalıyken de): Geçici hatayla biten yayın 5, 20 ve 60 dk sonra kendiliğinden yeniden denenir (toplam 4 deneme; `PAYLASIM_SINIRI` en az 3 saat bekler). Anahtar, yetki veya eksik dosya gibi kendiliğinden düzelmeyecek hatalar ve 24 saatten eski hatalar otomatik denenmez. Kullanıcının durdurduğu yayın (`KULLANICI_IPTAL`) yeniden denenmez.
 - **Bildirim:** `GET /yayin-plani` → `sorunlar` paylaşılamayan videoları, son hatayı ve varsa `sonraki_deneme` zamanını verir; panel her sayfada gösterir. `zamanlayici_calisiyor: false`, n8n akışının 5 dakikadır tetiklemediği anlamına gelir.
 - **Çift paylaşım koruması** araçtadır: `instagram-yayinla` yayın isteğini göndermeden önce `yayin-denemesi.json`'a yazar; yeniden denemede önce gönderinin hesapta olup olmadığına bakar (`araclar/instagram-yayinla/README.md`).
+
+### Üretim takvimi
+
+Otomatik video üretiminin ve analizin saatleri `veri/uretim-takvimi.json`'dadır. Kullanıcı panelde (Ayarlar → Üretim Zamanlaması) veya şefe söyleyerek ("bugün 4 video olsun: 10, 13, 16, 20") değiştirir; panel ve çalıştırıcı dosyayı `veri/uretim-takvimi.kilit` kilidiyle yazar. n8n "Zamanlama" akışı her dakika `POST /n8n/uretim-takvimi/tetikle` ile çalıştırıcıyı tetikler; hangi saatte ne üretileceğine çalıştırıcı karar verir ve `icerik` / `analiz` çalıştırması başlatır.
+
+- **Her saat bir videodur.** Bir günün saatleri: o tarihe özel liste (`gunler["2026-12-24"]`) > haftanın o gününe özel liste (`gunler["pazar"]`) > her günün listesi (`gunluk`). Boş liste o gün üretim yok demektir. Geçmiş tarihler yazılırken silinir.
+- **Saate özel ayar ve not:** Bir saatin `ayarlar`ı yalnızca o videoya uygulanır ("Videoya özel ayar" ile aynı biçim ve denetim); `not` çalıştırmanın notuna eklenir (şef görür).
+- **Dosya yoksa** varsayılan takvim geçerlidir: her gün 09:00, 14:30, 20:00; analiz 09:30, iki günde bir (eski Zamanlama akışının saatleri). `etkin: false` otomatik üretimi ve analizi durdurur; elle başlatma etkilenmez.
+- **Kaçan saat:** Bilgisayar kapalıyken kaçan saat 3 saat içinde açılırsa üretilir; birden çok kaçtıysa yalnızca sonuncusu. Takvimin kaydedilmesinden önceki saatler işlenmez. İlk tetiklemede (durum dosyası yokken) geriye dönük üretim yapılmaz.
+- **Aynı saat iki kez işlenmez:** Çalıştırıcı saati, çalıştırmayı başlatmadan önce `uretim-takvimi-durumu.json`'a yazar. Başlatılamayan saat (ör. saate özel ayar artık geçersiz) yeniden denenmez; `GET /uretim-plani` hatasıyla gösterir.
+- **Analiz:** Son analizden bu yana `gun_araligi` gün geçtiyse `analiz.saat`te; analiz sürüyor veya sıradaysa ikincisi başlatılmaz.
+- **Bildirim:** `GET /uretim-plani` → `zamanlayici_calisiyor: false`, n8n akışının 5 dakikadır tetiklemediği anlamına gelir.
 
 Panel testinde kullanılan sahte çalıştırıcının servis adı `orkestrator` olamaz (ör. `sahte-calistirici`); test ayar kopyasında `servisler.orkestrator` bu servise yönlendirilir.
 
@@ -196,8 +216,55 @@ Kullanıcı (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: du
 Kurallar:
 
 - `mesajlar.jsonl` ve `sohbet.json`'un tek yazıcısı çalıştırıcıdır. Her yanıt ayrı bir `claude -p` sürecidir (aynı kilitli izin modu ve `ajans/CLAUDE.md` → "Konuşma"); ikinci mesajdan itibaren aynı Claude Code oturumu `--resume <oturum_id>` ile sürer. Oturum kayıtları `veri/sohbetler/.claude/` altındadır, konteyner yeniden başlasa da konuşma kaldığı yerden sürer. Yeniden başlatmada yarım kalan yanıt `uyari` + `bitti` ile kapatılır.
+- `tur: arac` satırı şefin kullandığı aracı tek Türkçe satırla gösterir (ör. "Okunuyor: onay listesi", "Konu ajanı çağrıldı"); dosya yolu, komut, arama kalıbı ve şefin araca yazdığı açıklama gösterilmez (`orkestrator/src/sohbet.ts` → `aracOzeti`). Şef de yanıtında dosya adı, kimlik ve komut yazmaz (`ajans/CLAUDE.md` → "Konuşma").
+- `tur: islem` satırını çalıştırıcı yazar: bu yanıt sırasında gerçekten yapılan iş (değişen ayar, kaydedilen öneri, başlatılan çalıştırma, hafızadaki değişiklik). Kullanıcı sonucu şefin sözünden değil bu satırdan görür.
+- **Hafıza değişikliği:** Çalıştırıcı her yanıttan önce ve sonra `hedefler.md`, `kullanici-tercihleri.md` ve `ekip-talepleri.md`'yi karşılaştırır. Şef bu yanıtta `veri/hafiza/` altına yazdıysa ve kayıt değiştiyse `islem` satırı yazılır: `Hafızaya kaydedildi: Tercih eklendi: «…»; Hedef kaldırıldı: «…»` (`veri.hafiza`: aynı cümleler). Kayıt, tarih ve kayıt metniyle tanınır. Şef hafızaya kaydettiğini söylediği hâlde dosyalar değişmediyse `uyari` yazılır.
+- **Yeni konuşmada bağlam:** Oturumu olmayan konuşmanın ilk istemine çalıştırıcı `--- Hazır bağlam ---` bloğu ekler (en çok 4000 karakter): geçerli hedefler ve tercihler, kullanıcıya sorulacaklar (`doğrulanmamış`, `çelişki`), son üç konuşmanın `ozet`i. Konuşma sürerken eklenmez; bağlam oturumdadır.
+- **Oturum kaydı bulunamazsa** (`--resume` süreci oturum açamadan biter; ör. silinmiş kayıt): çalıştırıcı `islem` satırı yazar ve yanıtı yeni oturumda yeniden başlatır; hazır bağlama bu konuşmanın `ozet`i ve son 10 mesajı da eklenir. Yeni oturum konuşmanın `oturum_id`'si olur. Oturum kayıtları 90 gün saklanır (`cleanupPeriodDays`); uzun konuşmada Claude Code 150.000 tokende eski mesajları özetler (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
+- **Kayıt turu:** n8n "Zamanlama" akışı her dakika `POST /n8n/sohbet-kaydi/tetikle` çağırır; uç hemen döner (`{"tamam": true, "baslatilan"?: <sohbet_id>, "suren"?: <sohbet_id>}`). Aday: `hazir`, `oturum_id`'si olan, en az 30 dakika sessiz, son mesajı 7 günden yeni ve `ozet_zamani` son mesajdan eski konuşma (en eskisi önce). Aynı anda en çok bir tur yürür. Şef konuşmanın kopyasında (`--resume <oturum_id> --fork-session`, en çok 15 tur, yetkisiz: ayar değiştiremez) istenip hafızaya işlenmemiş kalanları `hafiza` becerisiyle işler ve son yanıt olarak konuşmanın özetini yazar; çalıştırıcı bunu `ozet` / `ozet_zamani` olarak saklar. Hafıza değiştiyse konuşmaya `Kayıt turu: Hafızaya kaydedildi: …` satırı eklenir. Tur sürerken gelen mesajın yanıtı turun bitmesini bekler. Başarısız tur aynı son mesaj için en çok 3 kez, arası açılarak denenir.
 - Bir konuşmada aynı anda tek yanıt yazılır; konuşmalar birbirinden ayrıdır. Konuşma, çalıştırmalarla aynı anda sürebilir; konuşmada başlatılan çalıştırma (`ajans calistir`) çalıştırıcıda sıraya girer (tek giriş noktası ve sıralı çalıştırma kuralı).
 - Terminalden: `docker compose exec -it orkestrator sohbet` (yeni), `sohbet --devam <sohbet_id>`, `sohbet --liste`. Panelden: "Sohbet" ekranı.
+
+### Şefin ayar değiştirmesi
+
+Kullanıcı panelin Ayarlar ekranındaki her seçimi, üretim ve paylaşım saatleri dahil, konuşmada şeften isteyebilir. Şef dosyaya yazmaz; `ajans` komutuyla çalıştırıcıdan ister, kurala uygun olup olmadığına çalıştırıcı karar verir.
+
+- **Biçim:** Düz bir nesne, ör. `{"seslendir.varsayilan_ses": "ava", "ajan_modelleri.mimari": "tam_opus"}`. Anahtar, `ayarlar` şemasındaki alanın noktalı yoludur. Bir ajanın elle ayarı `ajan_modelleri.elle.<ajan>.model|effort`; `miras` değeri elle ayarı kaldırır. Liste ve seçenekler: `ajans ayarlar`. Servis adresleri, `instagram.yayin_modu`, `veri_klasoru`, `temizlik` (dosya siler; yalnızca panelden, "Disk temizliği") ve `sahte` değerleri listede yoktur.
+- **Takvim anahtarları:** `uretim.*` üretim takvimini, `yayin.*` paylaşım takvimini değiştirir; değerler düz metindir:
+  - `uretim.otomatik=acik|kapali`, `uretim.her_gun=09:00,14:30,20:00|yok`, `uretim.analiz=09:30|yok`, `uretim.analiz_araligi=1–14`
+  - `uretim.<gün>=10:00,13:00|yok|varsayilan` (`<gün>`: `bugun`, `yarin`, `YYYY-AA-GG` en çok 60 gün ileri, `pazartesi` … `pazar`; `varsayilan` özel listeyi kaldırır)
+  - `uretim.<gün>.<SS:DD>.<ayar>=<değer>|varsayilan` (o saatteki videoya özel ayar), `uretim.<gün>.<SS:DD>.not=<metin>|yok`
+  - `yayin.otomatik=acik|kapali`, `yayin.<her_gun|hafta_ici|hafta_sonu|pazartesi … pazar>=18:30,21:00|yok`
+  Günde en çok 10 saat. `bugun` / `yarin` istek anında tarihe çevrilir (öneri de tarihle saklanır). Yanıttaki farkın `uyari` alanı kullanıcıya söylenecek durumu verir (ör. yazılan saat bugün için geçti, otomatik üretim kapalı). Değişiklikte kilitler hep aynı sırayla alınır: `ayarlar` → `uretim-takvimi` → `yayin-takvimi`.
+- **Kullanıcı istediyse hemen uygulanır.** İki koşul birlikte aranır: istek, kullanıcının mesajına yazılmakta olan yanıttan gelir (çalıştırıcı her yanıtın sürecine tek kullanımlık bir yetki verir, yanıt bitince geçersizleşir) ve `dayanak` kullanıcının o konuşmadaki bir mesajında aynen geçer.
+- **Geri kalan her şey öneridir.** Üretimdeki şefin ya da konuşmada `--oneri` diyen şefin değişikliği `veri/oneriler.json`'a `bekliyor` durumuyla yazılır; kullanıcı panelde (Ayarlar → Şefin önerileri) onaylarsa o anki ayara uygulanır. Bekleyen aynı öneri ikinci kez yazılmaz, reddedilen öneri 30 gün yeniden sunulmaz. Ücretli hesap kullanan seçenekler (`higgsfield`, `elevenlabs`) önerilemez, yalnızca kullanıcı isterse seçilir.
+
+| Uç nokta (şefin `ajans` komutları) | Gövde / yanıt |
+|---|---|
+| `GET /sef/ayarlar` | `{ayarlar: [{anahtar, ad, deger, secenekler}], takvim: {uretim, yayin, anahtarlar}}` (takvimin okunur hâli) |
+| `POST /sef/ayar-degistir` | `{sohbet_id, yetki, degisiklikler, dayanak}` → `{uygulandi: true, degisiklikler}`; yetki yoksa veya `oneri` doluysa HTTP 202 `{uygulandi: false, oneri_id}` |
+| `POST /sef/calistir` | `{sohbet_id, yetki, tur, dayanak, not, ayarlar}` → HTTP 202 `calistir-yaniti`; yetki yoksa HTTP 403 `YALNIZCA_SOHBET` |
+
+Hata kodları: `BILINMEYEN_AYAR`, `GECERSIZ_DEGER`, `DAYANAK_YOK`, `ONERILEMEZ`, `DEGISIKLIK_YOK`, `ONERI_REDDEDILMIS` (422), `ONERI_BULUNAMADI` (404), `ONERI_KARARLI` (409).
+
+### Videoya özel ayar
+
+"Bu video şu sesle olsun" gibi istekler genel ayarı değiştirmez. `POST /calistir` (`tur: icerik`) isteğindeki `ayarlar` aynı düz biçimdedir. Çalıştırıcı seçimi sıraya alırken denetler, çalıştırma başlayınca genel ayarla birleştirip `<K>/ayarlar.json` olarak yazar. Bu dosya varsa o çalıştırmada **genel ayarın yerine geçer**: şefin ve alt ajanların modeli, `ajans` komutları, üretim uçları ve araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `kurgu`; istekteki `calistirma_klasoru` ile bulurlar) onu okur. `instagram-yayinla` ve `istatistik-al` her zaman genel ayarı kullanır.
+
+## Panel ↔ mikrofonla yazma
+
+`yaziya-dok` servisi, panelin Sohbet ekranındaki mikrofonun Türkçe konuşmasını yazıya döker. Uçlarını yalnızca panel kullanır (Docker ağında `http://yaziya-dok:8000`; adres `ayarlar.json`'da değildir, panelde `YAZIYA_DOK_ADRESI`). İstek kısa sürdüğü ve kullanıcı yanıtı beklediği için "iş başlat, durumunu sor" düzeni kullanılmaz; yanıt doğrudan döner.
+
+| Uç nokta | Gövde / yanıt |
+|---|---|
+| `GET /saglik` | `saglik` |
+| `GET /durum` | `{"model": "hazir" \| "indiriliyor" \| "yok", "ilerleme"?, "mesaj"?}` |
+| `POST /hazirla` | Modeli belleğe alır, inmemişse indirmeyi başlatır → `/durum` yanıtı |
+| `POST /cozumle` | Çok parçalı form: `ses` (16 kHz, tek kanal, 16 bit WAV, en çok 120 sn), `asama` (`taslak` \| `kesin`), `onceki` (isteğe bağlı, en çok 400 karakter) → `yazi-sonucu` |
+
+- `taslak` hızlıdır ve konuşma sürerken canlı yazı için istenir; `kesin` daha yavaş ve dikkatlidir, gösterilecek son metin budur. Taslak yanıtındaki `kesme_sn`, konuşmacının durakladığı yerdir; panel o noktaya kadarki sesi `kesin` ile yazıya döker ve sonrasıyla devam eder (`onceki`: önceki parçanın metni).
+- Hata kodları: `SES_OKUNAMADI`, `SES_UZUN`, `GECERSIZ_ISTEK` (422), `MESGUL` (409, yalnızca taslak), `MODEL_HAZIR_DEGIL` (503). Ayrıntı: `araclar/yaziya-dok/README.md`.
+- Ses dosyaya yazılmaz ve `veri/` altına hiçbir şey kaydedilmez; servis `veri/` ve `ayarlar.json` bağlamaz.
 
 ## Panel ↔ dış erişim
 
@@ -222,7 +289,7 @@ Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayı
 | Onaya sunma | `onaya-sunma` | şef: `ajans akis onaya-sunma <id>` (paylaşım metninden sonra) | Onay listesine `bekliyor` kaydı (kilit kuralıyla), konu geçmişine ekleme, hafıza eşitleme | `{"video_id": "v-<id>"}` |
 | Yayın | `yayin` | çalıştırıcı (`yayin` çalıştırması; **Claude başlatılmaz**) | Onay kontrolü, `istekler/instagram-yayinla.json`, `instagram-yayinla` işi, `yayin` adımı, hafıza eşitleme | `{"medya_id": "...", "yayin_modu": "..."}` |
 | İstatistik | `istatistik` | çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) | Yayınlanmış kimlikler, `istekler/istatistik-al.json`, `istatistik-al` işi; uygun kayıt yoksa `analiz` adımı `atlandi` | `{"istatistik_dosyasi": "veri/istatistik/<tarih>.json"}` ya da `{"atlandi": true}` |
-| Zamanlama | — (n8n zamanlayıcısı) | n8n | İçerik ve analiz çalıştırmalarını zamanı gelince `POST /calistir` ile başlatır (tek giriş noktası çalıştırıcıdır); aynı türden çalıştırma sürüyor veya sıradaysa başlatmaz. Varsayılan kapalıdır | — |
+| Zamanlama | — (n8n zamanlayıcısı, her dakika) | n8n | `POST /n8n/uretim-takvimi/tetikle`: vakti gelen içerik ve analiz çalıştırmasını çalıştırıcı başlatır ("Üretim takvimi"); `POST /n8n/sohbet-kaydi/tetikle`: sessiz konuşmanın kayıt turu ("Şefle konuşma") | — |
 | Yayın takvimi | — (n8n zamanlayıcısı, her dakika) | n8n | `POST /n8n/yayin-takvimi/tetikle`: vakti gelen paylaşımı ve yeniden denemeleri çalıştırıcı başlatır ("Yayın takvimi") | — |
 
 Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, bitene kadar sorar, hata olursa bir kez yeniden dener; diğer akışlar çağırır) ve **Akış hatası** (n8n hata akışı; bir akış kutusu çökerse çalıştırıcıya `yurutme_id` ile `durum: hata` bildirir). Çalıştırıcının kendi zamanlayıcısı yoktur; zamanlama yalnızca n8n'dedir.
@@ -252,7 +319,8 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 | `POST /n8n/hazirla/is` | `calistirma_id`, `arac`, `istek_dosyasi` | Var olan istek dosyasından `arac-isi` (ör. altyazı aktarımından sonra kurgu) | — |
 | `POST /n8n/hazirla/yayin` | `calistirma_id`, `video_id` | `{"video_id", "kayit_durumu", "uygun"}`; `uygun` yalnızca `onaylandi` ve `yayin_hatasi` için `true` | — |
 | `POST /n8n/hazirla/istatistik` | `calistirma_id` | `{"medya_idleri", "uygun_sayisi", "cikti_dosyasi"}` (gerçek modda `sahte-` kimlikler hariç) | — |
-| `POST /n8n/hazirla/zamanlama` | `tur` | `{"tur", "calisan_veya_sirada"}`: aynı türden çalıştırma sürüyor veya sırada mı (Zamanlama akışı çift tetiklemeyi önler) | — |
+| `POST /n8n/hazirla/zamanlama` | `tur` | `{"tur", "calisan_veya_sirada"}`: aynı türden çalıştırma sürüyor veya sırada mı. Yalnızca eski (sabit saatli) Zamanlama akışı içindir; yeni akış kullanmaz | — |
+| `POST /n8n/uretim-takvimi/tetikle` | — | Vakti gelen içerik ve analiz çalıştırmasını başlatır: `{"tamam": true, "baslatilan": [{"tur", "saat", "calistirma_id" \| "hata"}]}` | — |
 | `POST /n8n/yayin-takvimi/tetikle` | — | Vakti gelen paylaşımı ve yeniden denemeleri başlatır; `yayin-tetikleme-yaniti` döner | — |
 | `POST /n8n/olay` | `akis-bildirimi` | Olay akışına yazar | — |
 | `POST /n8n/akis-sonucu` | `akis-sonucu` | Akış işini bitirir | — |
@@ -270,7 +338,7 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 - **Compose düzeni:** Her bileşenin kendi `compose.yml` dosyası vardır (`orkestrator/`, `panel/`, `araclar/<arac>/`). Kökteki `docker-compose.yml` bunları `include` eder. Herkes yalnızca kendi bileşeninin `compose.yml` dosyasını değiştirir; kökteki dosya değiştirilmez.
 - **Servis adı:** Bileşenin klasör adıdır (ör. `wan-uret`); konteyner içi port **8000** (panel: 3000). Adresler `ayarlar.json` → `servisler` içindedir.
 - **Veri klasörü:** Depo kökündeki `veri/` klasörü her konteynerde **`/app/veri`** olarak bağlanır ve çalışma dizini **`/app`**'tir. Böylece `veri/calistirmalar/...` yolları doğrudan çözülür.
-- **Ayarlar:** Depo kökündeki `ayarlar.json` (şema: `ayarlar`) her konteynerde **`/app/ayarlar.json`** olarak bağlanır; yolu `AYARLAR_DOSYASI` ortam değişkeniyle de verilir (varsayılan `/app/ayarlar.json`). Araçlar salt okunur bağlar; panel ayarlar ekranı için yazılabilir bağlar.
+- **Ayarlar:** Depo kökündeki `ayarlar.json` (şema: `ayarlar`) her konteynerde **`/app/ayarlar.json`** olarak bağlanır; yolu `AYARLAR_DOSYASI` ortam değişkeniyle de verilir (varsayılan `/app/ayarlar.json`). Araçlar salt okunur bağlar; panel (Ayarlar ekranı) ve orkestratör (konuşmada istenen değişiklik) yazılabilir bağlar. Çalıştırma klasöründe `ayarlar.json` varsa o çalıştırmada onun değerleri geçerlidir ("Videoya özel ayar").
 - **Örnekler:** Testlerde `sozlesme/ornekler/` salt okunur kullanılır; örnek çalıştırma klasörü test için `veri/calistirmalar/` altına kopyalanır. Sahte modu olan araçlar depodaki `sozlesme/` klasörünü konteynerde **`/app/sozlesme`** olarak salt okunur bağlar ve sahte çıktıları oradan kopyalar.
 - **Test ayarları:** Testlerde mod değiştirmek için kökteki `ayarlar.json` değiştirilmez; test kopyası `veri/ayarlar.test.json` olarak konur (`veri/` zaten bağlı ve depoya girmez) ve `AYARLAR_DOSYASI=/app/veri/ayarlar.test.json` ile verilir. Ayrı bir bağlama tanımlanmaz. Bunun çalışması için her bileşenin `compose.yml` dosyası `environment` altında `AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}` satırını içerir; değişken sabit bir değerle yazılmaz. Böylece test kopyası komut satırından (`AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up <servis>`) veya kökteki `.env` dosyasından geçirilir; verilmezse `/app/ayarlar.json` kullanılır.
 - **Ayarların okunması:** Araçlar ve orkestratör `ayarlar.json`'u önbelleğe almaz; her işte ve `/saglik` isteğinde yeniden okur. Böylece panelden yapılan değişiklik yeniden başlatma gerektirmez.
@@ -279,7 +347,7 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 - **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır. Yeni bir ad gerekiyorsa yalnızca kendi aracının başlık yorumunun altına eklenir (paralel PR'larda çakışmayı önler).
 - **Bileşene özel ayarlar:** `ayarlar.json` şeması yalnızca ortak seçimleri tutar. Bileşene özel, gizli olmayan ayarlar (ör. Hugging Face Space adı, uzak görsel sağlayıcısının seçimi) bileşenin kendi `compose.yml` dosyasında ortam değişkeni olarak verilir. `ayarlar` şemasının değişmesi gerekirse issue üzerinden ekip liderine sorulur.
 - **Kullanıcı kimliği:** Bütün konteynerler ana bilgisayardaki kullanıcıyla aynı UID/GID ile çalışır (`user: "${UID:-1000}:${GID:-1000}"`), böylece `veri/` altındaki dosyaları hem araçlar hem panel yazabilir. `UID` ve `GID` kökteki `.env` dosyasında tanımlanır (`id -u`, `id -g` değerleri); bash bu değişkenleri dışa aktarmadığı için `.env` gereklidir. `veri/` klasörü kurulumda (README) kullanıcı tarafından oluşturulur.
-- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki (`wan-uret` için ayrıca yerel modele dönebilen `higgsfield` modundaki) `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur.
+- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki (`wan-uret` için ayrıca yerel modele dönebilen `higgsfield` modundaki) `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur. `yaziya-dok` (mikrofonla yazma) ekran kartını hiç kullanmaz, işlemcide çalışır; video ve görsel üretimiyle aynı anda çalışabilir.
 
 ## Ortak HTTP hata kuralları
 
@@ -300,6 +368,10 @@ Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlard
 ### Fon müziği ve efektler
 
 `kurgu` (isteğe bağlı): `fon_muzigi` (`kapali`, `az`, `orta`, `cok`) ve `ses_efektleri` (`acik`, `kapali`). Bölüm yoksa müzik `orta`, efektler `acik` kabul edilir. Hangi parçanın çalacağını video yönetmeni `istekler/kurgu.json` → `fon_muzigi` ile seçer; açma ve seviye kararı istekte yer almaz.
+
+### Disk temizliği
+
+`temizlik.ara_dosyalar` (isteğe bağlı): `sakla` (varsayılan; bölüm yoksa da böyledir) veya `sil`. Yalnızca kullanıcı panelde (Ayarlar → Disk temizliği) değiştirir; şefin `ayar-degistir` komutu bu anahtarı kabul etmez, öneri olarak da sunamaz. `sil` seçiliyse çalıştırıcı açılışta ve her içerik çalıştırmasının başında (`orkestrator/src/temizlik.ts`) onay listesinde durumu `yayinlandi` veya `reddedildi` olan ve kararı (yayınlandıysa yayını) 30 günden eski videoların `sahneler/` klasöründeki video ve görselleri (`.mp4`, `.mov`, `.webm`, `.mkv`, `.png`, `.jpg`, `.webp`) siler; yaptığını çalıştırmanın olaylarına yazar. Kayıttaki `video_dosyasi` ve `kapak_dosyasi`, sahne kodu (`.js`) ve sonuç dosyaları (`.json`), `son-video.*`, metinler, ses ve kayıtlar kalır. Bekleyen, onaylanmış ama paylaşılmamış ve yayını hata almış videolara dokunulmaz. Panel, seçeneğin şu an kaç videonun ne kadar dosyasını sileceğini `GET /api/ayarlar` → `temizlik` ile gösterir; kural iki yerde aynıdır.
 
 ### Ajan modelleri
 

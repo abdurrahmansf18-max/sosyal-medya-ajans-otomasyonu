@@ -9,6 +9,7 @@ include:
   - araclar/wan-uret/compose.yml
   - araclar/gorsel-uret/compose.yml
   - araclar/seslendir/compose.yml
+  - araclar/yaziya-dok/compose.yml
   - araclar/kurgu/compose.yml
   - araclar/instagram-yayinla/compose.yml
   - araclar/istatistik-al/compose.yml

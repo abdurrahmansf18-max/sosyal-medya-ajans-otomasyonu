@@ -1,15 +1,19 @@
 @import "tailwindcss";
+@import "./paletler.css";
 @custom-variant dark (&:where(.dark, .dark *));
 /* Yan çevrilmiş telefon: yükseklik az, büyütülen gösterim sıkışır. */
 @custom-variant kisa (@media (max-height: 500px));
+/* Tasarıma özel küçük farklar (büyük farklar ayrı bileşenlerdedir). */
+@custom-variant sahne (&:where(.sahne, .sahne *));
 
 @theme {
-  --font-sans: "Noto Sans", ui-sans-serif, system-ui, sans-serif;
-  --color-lacivert: #16306e;
-  --color-amber: #f5b428;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Eski ekranlardaki bg-lacivert, text-amber gibi sınıflar; değerleri .palet içinde paletten gelir. */
+  --color-lacivert: var(--vurgu);
+  --color-amber: var(--ana);
 }
 
-/* Anlamlı renk adları (ör. bg-ana, text-vurgu). Değerleri görünüme ve temaya göre aşağıda belirlenir. */
+/* Anlamlı renk adları (ör. bg-ana, text-vurgu). Değerleri seçilen palete göre aşağıda hesaplanır. */
 @theme inline {
   --font-baslik: var(--yazi-baslik);
   --color-zemin: var(--bg-app);
@@ -23,228 +27,242 @@
   --color-metin-soluk: var(--text-muted);
   --color-vurgu: var(--vurgu);
   --color-ana: var(--ana);
-  --color-ana-uzeri: var(--ana-uzeri);
-  --color-ana-metin: var(--ana-metin);
-  --color-onay: var(--onay);
-  --color-onay-uzeri: var(--onay-uzeri);
-  --color-onay-metin: var(--onay-metin);
-  --color-one-cikan: var(--one-cikan);
-  --color-one-cikan-metin: var(--one-cikan-metin);
+  --color-ana-metin: var(--murekkep);
+  --color-one-cikan: var(--ikinci);
+  --color-one-cikan-metin: var(--murekkep);
   --color-canli: var(--canli);
-  --color-canli-metin: var(--canli-metin);
+  --color-canli-metin: var(--murekkep);
   --color-canli-yazi: var(--canli-yazi);
   --color-tamam: var(--tamam);
-  --color-tamam-metin: var(--tamam-metin);
+  --color-tamam-metin: var(--murekkep);
   --color-sirada: var(--sirada);
-  --color-sirada-metin: var(--sirada-metin);
+  --color-sirada-metin: var(--text-primary);
 }
 
 /*
- * Görünüm = <html class="gozlemevi | klasik">, tema = varsa "dark" sınıfı. İkisi de çerezden okunup
- * sunucuda basılır (layout.tsx). Yeni bir ekran yalnızca yukarıdaki renk adlarını kullanırsa dört
- * görünümde de doğru çıkar.
+ * <html class="palet gozlemevi|sahne p-<palet> isilti-<düzey> [dark]">. Seçim çerezden okunup sunucuda
+ * basılır (layout.tsx, lib/gorunum.ts). paletler.css her palette yalnızca on üç ana rengi verir;
+ * yüzey, çizgi ve yazı tonları burada onlardan hesaplanır. Yeni bir ekran yukarıdaki renk adlarını
+ * kullanırsa bütün paletlerde ve iki modda da doğru çıkar. Ayarlar'daki önizlemeler de aynı sınıfları
+ * taşır, bu yüzden kurallar html'e değil .palet'e bağlıdır.
  */
-
-/* Klasik · aydınlık */
-:root {
-  --yazi-baslik: var(--font-sans);
-  --bg-app: #f4f6fa;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-hover: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --kart-kenar: var(--border-subtle);
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --sidebar-bg: #0b1426;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --topbar-bg: rgba(255, 255, 255, 0.85);
-  --vurgu: #16306e;
-  --vurgu-zemin: color-mix(in oklab, #16306e 10%, transparent);
-  --ana: #16306e;
-  --ana-uzeri: #1d4a8a;
-  --ana-metin: #ffffff;
-  --onay: #059669;
-  --onay-uzeri: #047857;
-  --onay-metin: #ffffff;
-  --one-cikan: #16306e;
-  --one-cikan-metin: #ffffff;
-  --canli: #f5b428;
-  --canli-metin: #241a02;
-  --canli-yazi: #92560a;
-  --tamam: #6ee7b7;
-  --tamam-metin: #064e3b;
-  --sirada: #dbe3ee;
-  --sirada-metin: #334155;
-  --halka-dis: #eaeff7;
-  --halka-ic: #dde5f1;
-  --halka-cizgi: #b4c2d6;
-  --sahne-zemin: #060b18;
-}
-
-/* Klasik · koyu */
-html.dark {
-  color-scheme: dark;
-  --bg-app: #090d16;
-  --bg-surface: #111827;
-  --bg-subtle: #161f32;
-  --bg-hover: #1e293b;
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --sidebar-bg: #070b13;
-  --sidebar-border: rgba(148, 163, 184, 0.12);
-  --topbar-bg: rgba(11, 17, 30, 0.84);
-  --vurgu: #7dd3fc;
-  --vurgu-zemin: rgba(56, 189, 248, 0.14);
-  --canli-yazi: #f5b428;
-  --sirada: #26344c;
-  --sirada-metin: #e2e8f0;
-  --halka-dis: #0e1524;
-  --halka-ic: #162036;
-  --halka-cizgi: #3a4b68;
-}
-
-/* Gözlemevi · aydınlık */
-html.gozlemevi {
-  --font-sans: "Inter Variable", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
-  --yazi-baslik: "Space Grotesk Variable", "Inter Variable", "Noto Sans", sans-serif;
+.palet {
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
 
-  --bg-app: #f4edf9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f8f3fb;
-  --bg-hover: #ede2f5;
-  --border-subtle: #e3d6ec;
-  --border-strong: #a287b7;
+  --bg-app: var(--z);
+  --bg-surface: var(--y);
+  --bg-subtle: color-mix(in oklab, var(--y) 55%, var(--z));
+  --bg-hover: color-mix(in oklab, var(--z) 90%, var(--m));
+  --border-subtle: color-mix(in oklab, var(--y) 86%, var(--m));
+  --border-strong: color-mix(in oklab, var(--y) 55%, var(--m));
+  --text-primary: var(--m);
+  --text-secondary: color-mix(in oklab, var(--m) 80%, var(--y));
+  --text-muted: color-mix(in oklab, var(--m) 69%, var(--y));
+  --vurgu-zemin: color-mix(in oklab, var(--vurgu) 11%, transparent);
+  --canli-yazi: color-mix(in oklab, var(--canli) 42%, var(--m));
+  --sirada: color-mix(in oklab, var(--z) 90%, var(--m));
+  --halka-dis: color-mix(in oklab, var(--z) 82%, var(--ikinci));
+  --halka-ic: color-mix(in oklab, var(--z) 64%, var(--ikinci));
+  --halka-cizgi: color-mix(in oklab, var(--ikinci) 72%, var(--m));
+  --golge: color-mix(in oklab, var(--vurgu) 26%, transparent);
+  --guc-1: 48%;
+  --guc-2: 30%;
+  --guc-3: 36%;
   --kart-kenar: transparent;
-  --text-primary: #241331;
-  --text-secondary: #544063;
-  --text-muted: #6f5a80;
-  --vurgu: #6b2fa0;
-  --vurgu-zemin: color-mix(in oklab, #6b2fa0 11%, transparent);
-  --menu-zemin: #ffffff;
-  --menu-secili: #3b2050;
-  --menu-secili-metin: #ffffff;
-  --ana: #ff9f6e;
-  --ana-uzeri: #ff8c54;
-  --ana-metin: #241331;
-  --onay: var(--ana);
-  --onay-uzeri: var(--ana-uzeri);
-  --onay-metin: var(--ana-metin);
-  --one-cikan: #c8b2ff;
-  --one-cikan-metin: #241331;
-  --canli: #ff6f91;
-  --canli-metin: #241331;
-  --canli-yazi: #b3214b;
-  --tamam: #86d9b8;
-  --tamam-metin: #12382b;
-  --sirada: #e3d6ec;
-  --sirada-metin: #544063;
-  --halka-dis: #ebdff5;
-  --halka-ic: #decdee;
-  --halka-cizgi: #b79ccc;
-  --sahne-zemin: #22142d;
 
-  /* Mevcut ekranların kullandığı Tailwind renkleri bu görünümde mor tonlara döner. */
-  --color-lacivert: #5a2d82;
-  --color-amber: #f08a54;
-  --color-slate-50: #f8f3fb;
-  --color-slate-100: #f0e7f5;
-  --color-slate-200: #e2d5eb;
-  --color-slate-300: #cbb8d8;
-  --color-slate-400: #7c6790;
-  --color-slate-500: #6f5a80;
-  --color-slate-600: #574466;
-  --color-slate-700: #433052;
-  --color-slate-800: #33213f;
-  --color-slate-900: #241331;
-  --color-slate-950: #180c20;
+  /* Eski ekranların kullandığı Tailwind renkleri de paletin tonlarına döner. */
+  --acik-uc: var(--z);
+  --koyu-uc: var(--m);
+  --color-lacivert: var(--vurgu);
+  --color-amber: var(--ana);
+  --color-slate-50: color-mix(in oklab, var(--acik-uc) 60%, var(--y));
+  --color-slate-100: color-mix(in oklab, var(--acik-uc) 95%, var(--koyu-uc));
+  --color-slate-200: color-mix(in oklab, var(--acik-uc) 88%, var(--koyu-uc));
+  --color-slate-300: color-mix(in oklab, var(--acik-uc) 74%, var(--koyu-uc));
+  --color-slate-400: color-mix(in oklab, var(--acik-uc) 34%, var(--koyu-uc));
+  --color-slate-500: color-mix(in oklab, var(--acik-uc) 29%, var(--koyu-uc));
+  --color-slate-600: color-mix(in oklab, var(--acik-uc) 20%, var(--koyu-uc));
+  --color-slate-700: color-mix(in oklab, var(--acik-uc) 13%, var(--koyu-uc));
+  --color-slate-800: color-mix(in oklab, var(--acik-uc) 6%, var(--koyu-uc));
+  --color-slate-900: var(--koyu-uc);
+  --color-slate-950: color-mix(in oklab, var(--koyu-uc) 80%, black);
 }
 
-/* Gözlemevi · koyu */
-html.gozlemevi.dark {
-  --bg-app: #1c1124;
-  --bg-surface: #2a1b35;
-  --bg-subtle: #352342;
-  --bg-hover: #3f2b4f;
-  --border-subtle: #46325a;
-  --border-strong: #7d6494;
-  --text-primary: #f8f0f8;
-  --text-secondary: #d3c3dd;
-  --text-muted: #b5a1c4;
-  --vurgu: #ffb48a;
-  --vurgu-zemin: color-mix(in oklab, #c8b2ff 16%, transparent);
-  --menu-zemin: #2a1b35;
-  --menu-secili: #f8f0f8;
-  --menu-secili-metin: #1c1124;
-  --ana: #ffb48a;
-  --ana-uzeri: #ffc7a6;
-  --ana-metin: #1c1124;
-  --one-cikan-metin: #1c1124;
-  --canli-metin: #1c1124;
-  --canli-yazi: #ff9db4;
-  --tamam: #8fe0c0;
-  --tamam-metin: #1c1124;
-  --sirada: #46325a;
-  --sirada-metin: #f8f0f8;
-  --halka-dis: #231630;
-  --halka-ic: #2e1d3c;
-  --halka-cizgi: #6b5085;
-  --sahne-zemin: #160c1d;
+.palet.dark {
+  color-scheme: dark;
+  --bg-subtle: color-mix(in oklab, var(--y) 94%, var(--m));
+  --bg-hover: color-mix(in oklab, var(--y) 88%, var(--m));
+  --border-strong: color-mix(in oklab, var(--y) 62%, var(--m));
+  --vurgu-zemin: color-mix(in oklab, var(--ikinci) 16%, transparent);
+  --canli-yazi: color-mix(in oklab, var(--canli) 72%, var(--m));
+  --sirada: color-mix(in oklab, var(--y) 85%, var(--m));
+  --halka-dis: color-mix(in oklab, var(--z) 95%, var(--ikinci));
+  --halka-ic: color-mix(in oklab, var(--z) 88%, var(--ikinci));
+  --halka-cizgi: color-mix(in oklab, var(--z) 55%, var(--ikinci));
+  --golge: rgb(0 0 0 / 0.35);
+  --guc-1: 26%;
+  --guc-2: 15%;
+  --guc-3: 14%;
 
-  --color-lacivert: #c8b2ff;
-  --color-amber: #ffb48a;
-  --color-slate-50: #f8f0f8;
-  --color-slate-100: #ede2f1;
-  --color-slate-200: #e3d5ea;
-  --color-slate-300: #d3c3dd;
-  --color-slate-400: #b5a1c4;
-  --color-slate-500: #8a7399;
-  --color-slate-600: #6b5381;
-  --color-slate-700: #523c66;
-  --color-slate-800: #3f2b4f;
-  --color-slate-900: #241630;
-  --color-slate-950: #160c1d;
+  --acik-uc: var(--m);
+  --koyu-uc: var(--z);
+  --color-lacivert: var(--ikinci);
+  --color-slate-50: var(--acik-uc);
+  --color-slate-400: color-mix(in oklab, var(--acik-uc) 68%, var(--koyu-uc));
+  --color-slate-500: color-mix(in oklab, var(--acik-uc) 48%, var(--koyu-uc));
+  --color-slate-600: color-mix(in oklab, var(--acik-uc) 34%, var(--koyu-uc));
+  --color-slate-700: color-mix(in oklab, var(--acik-uc) 24%, var(--koyu-uc));
+  --color-slate-800: color-mix(in oklab, var(--acik-uc) 15%, var(--koyu-uc));
+  --color-slate-900: color-mix(in oklab, var(--acik-uc) 4%, var(--koyu-uc));
+  --color-slate-950: color-mix(in oklab, var(--koyu-uc) 80%, black);
+}
+
+.gozlemevi {
+  --yazi-baslik: "Space Grotesk Variable", "Inter Variable", sans-serif;
+  --kart-zemin: var(--y);
+  --kart-golge: 0 18px 44px -28px var(--golge);
+  --parlak-zemin: var(--ana);
+  --parlak-golge: 0 6px calc(var(--isilti) * 26px) -6px color-mix(in oklab, var(--ana) calc(var(--isilti) * 75%), transparent);
+}
+
+/* Sahne: ışığın üstünde duran yarı saydam kartlar, kenarında ince parlak çizgi. */
+.sahne {
+  --yazi-baslik: "Sora Variable", "Inter Variable", sans-serif;
+  --kart-zemin: linear-gradient(170deg, color-mix(in oklab, var(--y) 94%, transparent), color-mix(in oklab, var(--y) 66%, transparent));
+  --kart-kenar: color-mix(in oklab, var(--y) 70%, var(--ikinci));
+  --kart-golge: inset 0 1px 0 color-mix(in oklab, white 14%, transparent), 0 24px 60px -34px var(--golge);
+  --parlak-zemin: linear-gradient(105deg, var(--ana), var(--ana-2));
+  --parlak-golge:
+    inset 0 1px 0 color-mix(in oklab, white 45%, transparent),
+    0 8px calc(var(--isilti) * 32px) -8px color-mix(in oklab, var(--ana-2) calc(var(--isilti) * 85%), transparent);
+}
+.sahne.dark {
+  --kart-zemin: linear-gradient(170deg, color-mix(in oklab, var(--y) 90%, var(--m) 4%), color-mix(in oklab, var(--y) 72%, transparent));
+  --kart-kenar: color-mix(in oklab, var(--m) 13%, transparent);
+}
+
+/* Işıltı düzeyi: parlamaların ve arka plan ışığının gücü (Ayarlar → Görünüm). */
+.isilti-kapali {
+  --isilti: 0;
+}
+.isilti-hafif {
+  --isilti: 0.5;
+}
+.isilti-guclu {
+  --isilti: 1;
+}
+
+html {
+  background-color: var(--bg-app);
 }
 
 body {
-  background-color: var(--bg-app);
   color: var(--text-primary);
   /* Yan çevrilmiş telefonda çentik içeriği kapatmasın (layout.tsx: viewport-fit=cover). */
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   @apply antialiased;
 }
 
-html.klasik body {
+/*
+ * Arka plan ışığı: paletin üç ışık rengi. Bulanıklık süzgeci yerine geçişli renk kullanılır; telefonu
+ * yormaz. Aynı ışık Ayarlar'daki önizlemelerde de görünsün diye ayrı bir sınıftır.
+ */
+.isik {
   background-image:
-    radial-gradient(circle at 95% 0%, rgba(245, 180, 40, 0.06), transparent 36%),
-    radial-gradient(circle at 12% 100%, rgba(22, 48, 110, 0.07), transparent 42%);
+    radial-gradient(55% 60% at 88% -8%, color-mix(in oklab, var(--isik-1) calc(var(--isilti) * var(--guc-1)), transparent), transparent 72%),
+    radial-gradient(48% 55% at 4% 12%, color-mix(in oklab, var(--isik-2) calc(var(--isilti) * var(--guc-2)), transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 112%, color-mix(in oklab, var(--isik-3) calc(var(--isilti) * var(--guc-3)), transparent), transparent 72%);
+}
+.arka-isik {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Gözlemevi'nin gece göğü: seyrek yıldızlar. */
+.gozlemevi.dark .arka-isik::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--isilti) * 0.55);
+  background-image:
+    radial-gradient(1.4px 1.4px at 30px 40px, var(--m), transparent), radial-gradient(1px 1px at 170px 120px, var(--m), transparent),
+    radial-gradient(1.8px 1.8px at 260px 230px, var(--ikinci), transparent), radial-gradient(1px 1px at 90px 270px, var(--m), transparent),
+    radial-gradient(1.3px 1.3px at 340px 60px, var(--ana), transparent);
+  background-size: 390px 310px;
+  mask-image: linear-gradient(#000, transparent 85%);
+}
+/* Sahne'nin spot ışıkları: yukarıdan inen iki huzme. */
+.sahne .arka-isik::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--isilti) * 0.5);
+  background-image:
+    conic-gradient(from 158deg at 22% -12%, transparent, color-mix(in oklab, var(--isik-1) 34%, transparent) 9deg, transparent 20deg),
+    conic-gradient(from 188deg at 84% -14%, transparent, color-mix(in oklab, var(--isik-2) 32%, transparent) 10deg, transparent 22deg);
+  mask-image: linear-gradient(#000, transparent 78%);
 }
 
-html.klasik.dark body {
-  background-image:
-    radial-gradient(circle at 90% 0%, rgba(245, 180, 40, 0.07), transparent 34%),
-    radial-gradient(circle at 10% 100%, rgba(56, 189, 248, 0.06), transparent 40%);
-}
-
-html.gozlemevi :is(h1, h2, h3) {
+:is(h1, h2, h3) {
   font-family: var(--yazi-baslik);
 }
 
-/* Sabit piksel yazılmış küçük etiketler bu görünümde okunur boyda kalsın. */
-html.gozlemevi .text-\[11px\] {
+@layer components {
+  /* İçerik kartı; köşe ve iç boşluk sınıfla değiştirilebilir. */
+  .kart {
+    background: var(--kart-zemin);
+    border: 1px solid var(--kart-kenar);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--kart-golge);
+    color: var(--text-primary);
+  }
+  /* Ana düğme ve seçili öğe: ışıltı düzeyi kadar parlar. Sahne'de iki renk arasında geçişlidir. */
+  .parlak {
+    background: var(--parlak-zemin);
+    color: var(--murekkep);
+    box-shadow: var(--parlak-golge);
+  }
+  :is(a, button).parlak:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+  /* Renkli ışık halesi: çalışan ajan, seçili kapak. Rengi --hale ile verilir. */
+  .hale {
+    box-shadow:
+      0 0 calc(var(--isilti) * 16px) color-mix(in oklab, var(--hale, var(--ana)) calc(var(--isilti) * 55%), transparent),
+      0 0 calc(var(--isilti) * 56px) color-mix(in oklab, var(--hale, var(--ana)) calc(var(--isilti) * 45%), transparent);
+  }
+  /* Kaydırılan şeritteki öğeler için kısa hale: geniş ışık şeridin kenarında kesilirdi. */
+  .hale-kisa {
+    box-shadow: 0 0 calc(var(--isilti) * 14px) color-mix(in oklab, var(--hale, var(--ana)) calc(var(--isilti) * 70%), transparent);
+  }
+  /* Öneri gibi tek bir şeyi öne çıkaran renkli kart. */
+  .renkli-kart {
+    background: linear-gradient(150deg, color-mix(in oklab, var(--ikinci) 92%, white), color-mix(in oklab, var(--ikinci) 78%, var(--ana-2)));
+    border-radius: var(--radius-2xl);
+    color: var(--murekkep);
+    box-shadow: 0 22px 50px -26px color-mix(in oklab, var(--ikinci) calc(var(--isilti) * 80%), transparent);
+  }
+}
+
+/* Sahne: kapağı olmayan video, yüzey renginde bir kart ve köşesinde paletin ışığı. */
+.sahne .kapaksiz {
+  background:
+    radial-gradient(140% 75% at 0% 0%, color-mix(in oklab, var(--ana) 62%, transparent), transparent 72%),
+    radial-gradient(120% 60% at 100% 100%, color-mix(in oklab, var(--ana-2) 30%, transparent), transparent 70%),
+    var(--y);
+  color: var(--m);
+}
+
+/* Sabit piksel yazılmış küçük etiketler okunur boyda kalsın. */
+.text-\[11px\] {
   font-size: 0.8125rem;
 }
-html.gozlemevi .text-\[10px\] {
+.text-\[10px\] {
   font-size: 0.75rem;
 }
 
@@ -253,7 +271,7 @@ html.gozlemevi .text-\[10px\] {
  * daha küçük alana dokununca sayfayı yakınlaştırır. Bağlantılar için aynı boyu "dokun" sınıfı verir.
  */
 @media (max-width: 1023px), (pointer: coarse) {
-  button:not([role="switch"], .kutu3d),
+  button:not([role="switch"]),
   summary,
   select:not(.sr-only),
   input:not([type="checkbox"], [type="radio"], [type="range"], .sr-only),
@@ -300,9 +318,9 @@ html.gozlemevi .text-\[10px\] {
   }
 }
 
-/* Koyu temada seçili öğe açık lila olduğu için üzerindeki yazı koyu olmalı. */
-html.gozlemevi.dark .bg-lacivert {
-  color: var(--ana-metin);
+/* Koyu temada seçili öğe açık renkli olduğu için üzerindeki yazı koyu olmalı. */
+html.dark .bg-lacivert {
+  color: var(--murekkep);
 }
 
 /* Tailwind 4'te varsayılan kenarlık rengi currentColor'dır; belirgin ama nazik yüzey çizgileri. */
@@ -315,7 +333,7 @@ html.gozlemevi.dark .bg-lacivert {
 /* Yüzey yardımcıları — açık ve koyu temada tek kaynaktan dengeli kontrast. */
 .yuzey {
   background-color: var(--bg-surface);
-  border-color: var(--kart-kenar);
+  border-color: var(--border-subtle);
 }
 
 .yuzey-alt {
@@ -398,66 +416,6 @@ html.dark .ring-lacivert\/20 {
   background: rgba(148, 163, 184, 0.55);
 }
 
-/* 3B Canlı Akış & n8n İzometrik Sahne */
-.sahne3d-dunya {
-  transform-style: preserve-3d;
-  transition: transform 180ms ease-out;
-}
-
-.sahne3d-dunya.surukleniyor {
-  transition: none;
-}
-
-.kutu3d {
-  position: absolute;
-  transform-style: preserve-3d;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease;
-}
-
-.kutu3d-yuz {
-  position: absolute;
-  backface-visibility: visible;
-}
-
-@keyframes akis-hizli {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: 32px;
-  }
-}
-
-@keyframes akis-yavas {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: 24px;
-  }
-}
-
-.hat3d {
-  position: absolute;
-  transform-origin: 0 50%;
-  border-radius: 9999px;
-}
-
-.hat3d-akan {
-  background: repeating-linear-gradient(90deg, var(--hat-renk) 0 12px, transparent 12px 24px);
-  animation: akis-yavas 1.3s linear infinite;
-}
-
-.hat3d-canli {
-  background: repeating-linear-gradient(90deg, #ffffff 0 8px, var(--hat-renk) 8px 20px, transparent 20px 32px);
-  animation: akis-hizli 0.55s linear infinite;
-  box-shadow: 0 0 14px var(--hat-renk);
-}
-
-.hat3d-durgun {
-  background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.38) 0 6px, transparent 6px 14px);
-}
-
 /* Canlı gösterim (yörünge) ve canlı durum noktaları */
 @keyframes nabiz {
   50% {
@@ -469,9 +427,10 @@ html.dark .ring-lacivert\/20 {
   animation: nabiz 1.4s ease-in-out infinite;
 }
 
+/* --isin-boy: kesik çizginin bir turu; n8n görünümünde yakınlığa göre küçülür (bilesenler/canli/harita.tsx). */
 @keyframes isin {
   to {
-    stroke-dashoffset: -30;
+    stroke-dashoffset: var(--isin-boy, -30);
   }
 }
 
@@ -481,9 +440,7 @@ html.dark .ring-lacivert\/20 {
 
 @media (prefers-reduced-motion: reduce) {
   .nabiz,
-  .isin,
-  .hat3d-akan,
-  .hat3d-canli {
+  .isin {
     animation: none;
   }
 }

@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Şefin önerileri",
+  "description": "veri/oneriler.json: şefin kendi fikri olan ayar değişiklikleri. Yalnızca kullanıcı panelde onaylarsa uygulanır. Tek yazıcısı çalıştırıcıdır.",
+  "type": "object",
+  "properties": {
+    "oneriler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "oneri_id": {
+            "type": "string",
+            "pattern": "^o-\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+          },
+          "zaman": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kaynak": {
+            "type": "string",
+            "enum": [
+              "calistirma",
+              "sohbet"
+            ],
+            "description": "Şefin öneriyi yaptığı yer."
+          },
+          "gerekce": {
+            "type": "string",
+            "minLength": 1
+          },
+          "degisiklikler": {
+            "type": "object",
+            "description": "Ayar anahtarı → değer, ör. {\"kurgu.fon_muzigi\": \"az\"}.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1
+          },
+          "ozet": {
+            "type": "array",
+            "description": "Öneri anındaki fark, ekranda gösterilecek adlarla.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "anahtar": {
+                  "type": "string"
+                },
+                "ad": {
+                  "type": "string"
+                },
+                "eski": {
+                  "type": "string"
+                },
+                "yeni": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "anahtar",
+                "ad",
+                "eski",
+                "yeni"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "durum": {
+            "type": "string",
+            "enum": [
+              "bekliyor",
+              "onaylandi",
+              "reddedildi"
+            ]
+          },
+          "karar_zamani": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "oneri_id",
+          "zaman",
+          "kaynak",
+          "gerekce",
+          "degisiklikler",
+          "ozet",
+          "durum"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "oneriler"
+  ],
+  "additionalProperties": false
+}

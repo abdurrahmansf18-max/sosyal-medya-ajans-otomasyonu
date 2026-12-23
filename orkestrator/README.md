@@ -11,8 +11,11 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu; bilinmeyen kimlik: HTTP 404 `CALISTIRMA_BULUNAMADI` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (SSE): her mesaj `data: <olay JSON'u>`; önce geçmiş olaylar, sonra yenileri; `bitis` olayından sonra akış kapanır |
 | `POST /calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı `KULLANICI_IPTAL` koduyla durdurur; olay akışı `bitis` ile kapanır |
-| `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür |
+| `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür. Yeni konuşmaya hafıza özeti verilir, oturum kaydı kaybolursa konuşma özetinden sürer, hafızadaki değişiklik konuşmaya `islem` satırıyla yazılır (`src/sohbet.ts`) |
+| `POST /n8n/sohbet-kaydi/tetikle` | Kayıt turu: 30 dakikadır sessiz konuşmada şef atlanan istekleri hafızaya işler ve konuşmanın özetini yazar; n8n "Zamanlama" her dakika çağırır, uç hemen döner |
+| `/sef/...`, `POST /oneriler/{id}/karar` | Şefin `ajans ayarlar`, `ajans ayar-degistir` ve `ajans calistir` komutları; kullanıcının şefin önerisine kararı (`sozlesme/README.md` → "Şefin ayar değiştirmesi"; `src/ayar-yonetimi.ts`, `src/sef-uclari.ts`) |
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar (`sozlesme/README.md` → "Yayın takvimi"; `src/yayin-takvimi.ts`) |
+| `GET /uretim-plani` | Bugünün üretim saatleri, başlatılanlar ve sıradaki saat (`sozlesme/README.md` → "Üretim takvimi"; `src/uretim-takvimi.ts`). n8n "Zamanlama" akışı her dakika `POST /n8n/uretim-takvimi/tetikle` çağırır |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
 | `/n8n/...` | n8n köprüsü: akış başlatma ve bekleme (`ajans akis`), n8n'in ilerleme bildirimi, akış sonucu, defter ve hazırlık uçları, yayın takviminin dakikalık tetiklemesi (`sozlesme/README.md` → "Orkestratör ↔ n8n") |
 
@@ -43,7 +46,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Şefin kararını denetler (çalıştırma var mı, tür geçerli mi: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`). Dosyaya yazmaz; çalıştırıcı komutu olay akışına `ajan_mesaji` + `veri.karar` olarak yazar |
 | `ajans calistir <icerik\|analiz> [--not <metin>]` | Yalnızca konuşmada (şef, kullanıcının isteğiyle): çalıştırıcıya `POST /calistir`; çalıştırma sıraya girer |
-| `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki tercihleri kayıpsız tabloya, 2026-12-23 öncesinin `hoca-tercihleri.md` dosyasını kayıtlarıyla `kullanici-tercihleri.md`'ye taşır (öncesinin kopyası `veri/hafiza/eski/`); var olan kayıtlara dokunmaz. Çalıştırıcı bunu açılışta da yapar |
+| `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki tercihleri kayıpsız tabloya, 2026-12-23 öncesinin `hoca-tercihleri.md` dosyasını kayıtlarıyla `kullanici-tercihleri.md`'ye taşır (öncesinin kopyası `veri/hafiza/eski/`); şablona sonradan eklenen açıklama satırlarını ekler; eski kurala göre `aktif` yazılmış notsuz onay satırlarını (Dayanak yalnızca `onay · <video_id>`) `bilgi` yapar; kapanmış (değiştirildi, kaldırıldı, süresi doldu, bilgi, ekip talebi, uygulandı, reddedildi) ve 90 günden eski kayıtları `veri/hafiza/arsiv/`'e taşır. Açık kayıtlara dokunmaz. Çalıştırıcı bunu açılışta ve her içerik çalıştırmasının başında da yapar |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
 | `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
 
@@ -62,7 +65,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 
 ## Ajan modelleri ve effort
 
-Şefin ve alt ajanların modeli ile effort'u `ayarlar.json` → `ajan_modelleri`'nden gelir (panelin Ayarlar ekranı; kurallar: `sozlesme/README.md` → "Ajan modelleri"). Her içerik/analiz çalıştırması ve her sohbet yanıtı başlarken yeniden okunur; sürmekte olanı değiştirmez.
+Şefin ve alt ajanların modeli ile effort'u `ayarlar.json` → `ajan_modelleri`'nden gelir (panelin Ayarlar ekranı veya konuşmada şefe söyleyerek; kurallar: `sozlesme/README.md` → "Ajan modelleri"). Tek bir videoya özel seçim varsa o çalıştırmada `<K>/ayarlar.json` geçerlidir. Her içerik/analiz çalıştırması ve her sohbet yanıtı başlarken yeniden okunur; sürmekte olanı değiştirmez.
 
 - Alt ajan tanımları `.claude/agents/*.md`'den okunur, seçilen `model` ve `effort` eklenip `--agents` ile verilir. Claude Code'da `--agents` tanımı aynı adlı proje dosyasının yerine geçer; dosyadaki `model` satırı yalnızca ayarda karşılığı olmayan ajan için geçerlidir (2.1.314'te denendi).
 - Geçerli seçim çalıştırmanın başında olay akışına yazılır: `Ajan modelleri (Karma): sef opus/high, konu sonnet/medium, ...`. `ayarlar.json` okunamaz veya şemaya uymazsa uyarı yazılır ve varsayılan kullanılır.

@@ -47,7 +47,7 @@ AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up -d seslendir
 
 ## Sağlayıcılar
 
-Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte ve her `/saglik` isteğinde yeniden okunur**. Dosya okunamaz veya değer geçersizse **sahte** kullanılır.
+Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte ve her `/saglik` isteğinde yeniden okunur**. Çalıştırma klasöründe `ayarlar.json` varsa (videoya özel ayar) o iş için onun değerleri geçerlidir. Dosya okunamaz veya değer geçersizse **sahte** kullanılır.
 
 | `saglayici` | Davranış | `/saglik` → `mod` |
 |---|---|---|
@@ -81,7 +81,7 @@ Seçim ve ölçümler: `docs/arastirma/seslendir.md` → "Aksan şikâyeti ve ye
 
 ### ElevenLabs (isteğe bağlı)
 
-Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden biri kadın sesleri (`emma`, `ava`, `emel`), biri `ahmet` (erkek) yerine kullanılmak üzere seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
+Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden biri kadın sesleri (`yazgi`, `emma`, `ava`, `emel`), biri `ahmet` (erkek) yerine kullanılmak üzere seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
 
 - Uç nokta: `POST /v1/text-to-speech/{ses}/with-timestamps`. Harf zamanlarından kelime sınırları çıkarılır ve aşağıdaki eşleştirme aynen uygulanır.
 - Varsayılan model `eleven_multilingual_v2` (Türkçe). `hiz` bu modelde 0,7–1,2 aralığına sınırlanır; `eleven_v3` / `eleven_v4` hız ayarını desteklemez, gönderilmez.

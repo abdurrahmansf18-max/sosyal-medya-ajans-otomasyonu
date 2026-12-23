@@ -3,15 +3,23 @@
 // davranışını (olay akışı, durum.json, çökme, zorla durdurma) sınamaya yarar.
 // SAHTE_SENARYO: basarili (varsayılan) | hata | cokme | asili | rapor-yok (analiz ajanı raporu yazmaz)
 // SAHTE_ARG_DOSYASI: verilirse aldığı argümanları bu dosyaya JSON olarak yazar.
+// SAHTE_KOMUT: verilirse (JSON dizi: ["<ajans-cli.js>", "ayar-degistir", ...]) şefin Bash'te çalıştıracağı `ajans`
+// komutu gibi, bu sürecin ortamıyla çalıştırılır; çıktısı metin olarak yazılır.
 // --agent verilirse (analiz çalıştırması) yalnızca o ajan gibi davranır: örnek analiz raporunu
 // istemdeki "Çıktı yolu"na yazar, durum.json'a dokunmaz.
 // İstem "Sohbet modu:" ile başlarsa şefle konuşma gibi davranır: oturumu CLAUDE_CONFIG_DIR altında
-// tutar (--resume ile sürer) ve önceki mesajları sayarak bağlamın korunduğunu gösterir.
+// tutar (--resume ile sürer) ve önceki mesajları sayarak bağlamın korunduğunu gösterir. Bilinmeyen
+// oturum --resume edilirse gerçek Claude Code gibi stderr'e yazıp 1 ile çıkar.
+// SAHTE_HAFIZA: verilirse (JSON: {"yol": "<dosya>", "ek": "<satır>"}) şef bu satırı Edit aracıyla
+// dosyanın sonuna ekler (hafızaya kayıt). SAHTE_SEF_METNI: şefin yanıtı yerine yazılacak metin.
+// İstem "Kayıt turu:" ile başlarsa sessiz konuşmanın kayıt turudur: --resume ve --fork-session
+// ister, SAHTE_HAFIZA'yı uygular ve son yanıt olarak konuşmanın özetini döndürür.
+import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const argv = process.argv.slice(2);
-const deger = (ad) => argv[argv.indexOf(ad) + 1];
+const deger = (ad) => (argv.includes(ad) ? argv[argv.indexOf(ad) + 1] : undefined);
 const istem = deger("-p") ?? "";
 const klasor = /çalıştırma klasörü=([^\s,]+?)\.?(\s|$)/.exec(istem)?.[1];
 const id = /calistirma_id=([^,\s]+)/.exec(istem)?.[1];
@@ -30,14 +38,58 @@ const durumYaz = (d) => {
 };
 const modeller = { opus: "claude-opus-5-5", sonnet: "claude-sonnet-5-5", haiku: "claude-haiku-5-5" };
 
+/** SAHTE_KOMUT'u çalıştırır ve çıktısını şefin sözü olarak yazar. */
+const komutCalistir = () => {
+  if (!process.env.SAHTE_KOMUT) return;
+  const s = spawnSync(process.execPath, JSON.parse(process.env.SAHTE_KOMUT), { env: process.env, encoding: "utf8" });
+  yaz({ type: "assistant", message: { content: [{ type: "text", text: `KOMUT ${(s.stdout || s.stderr).trim()}` }] } });
+};
+
+/** SAHTE_HAFIZA'daki satırı hafıza dosyasına "Edit" ile ekler. */
+const hafizayaYaz = () => {
+  if (!process.env.SAHTE_HAFIZA) return;
+  const { yol, ek } = JSON.parse(process.env.SAHTE_HAFIZA);
+  yaz({ type: "assistant", message: { content: [{ type: "tool_use", id: "t-hafiza", name: "Edit", input: { file_path: yol, old_string: "", new_string: ek } }] } });
+  writeFileSync(yol, `${readFileSync(yol, "utf8").trimEnd()}\n${ek}\n`);
+  yaz({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t-hafiza", content: "ok" }] } });
+};
+
+/** --resume ile verilen oturumun geçmişi; oturum yoksa gerçek Claude Code gibi hata verip çıkar. */
+const oturumGecmisi = (oturum, dosya) => {
+  try {
+    return JSON.parse(readFileSync(dosya, "utf8"));
+  } catch {
+    if (!deger("--resume")) return [];
+    process.stderr.write(`No conversation found with session ID: ${oturum}\n`);
+    process.exit(1);
+  }
+};
+
+if (istem.startsWith("Kayıt turu:")) {
+  const { randomUUID } = await import("node:crypto");
+  const kaynak = deger("--resume");
+  const oturumlar = join(process.env.CLAUDE_CONFIG_DIR ?? "/tmp", "sahte-oturumlar");
+  const gecmis = oturumGecmisi(kaynak, join(oturumlar, `${kaynak}.json`));
+  if (!argv.includes("--fork-session")) {
+    process.stderr.write("kayıt turu --fork-session olmadan çalışmamalı\n");
+    process.exit(2);
+  }
+  const yeni = randomUUID();
+  yaz({ type: "system", subtype: "init", session_id: yeni, model: modeller[deger("--model")] ?? deger("--model"), permissionMode: deger("--permission-mode"), claude_code_version: "sahte" });
+  await uyu(bekleme);
+  hafizayaYaz();
+  writeFileSync(join(oturumlar, `${yeni}.json`), JSON.stringify([...gecmis, "(kayıt turu)"]));
+  yaz({ type: "assistant", message: { content: [{ type: "text", text: "Özet hazır." }] } });
+  const ozet = senaryo === "kayit-hata" ? undefined : `Sahte özet: ${gecmis.length} mesaj konuşuldu; ilk: "${gecmis[0] ?? ""}".`;
+  yaz({ type: "result", subtype: ozet ? "success" : "error_during_execution", is_error: !ozet, result: ozet ?? "Sahte hata.", num_turns: 3, duration_ms: 500, permission_denials: [] });
+  process.exit(ozet ? 0 : 1);
+}
+
 if (istem.startsWith("Sohbet modu:")) {
   const { randomUUID } = await import("node:crypto");
   const oturum = deger("--resume") ?? randomUUID();
   const dosya = join(process.env.CLAUDE_CONFIG_DIR ?? "/tmp", "sahte-oturumlar", `${oturum}.json`);
-  let gecmis = [];
-  try {
-    gecmis = JSON.parse(readFileSync(dosya, "utf8"));
-  } catch {}
+  const gecmis = oturumGecmisi(oturum, dosya);
   const mesaj = /Mesaj: ([\s\S]*)$/.exec(istem)?.[1] ?? "";
   yaz({ type: "system", subtype: "init", session_id: oturum, model: modeller[deger("--model")] ?? deger("--model"), permissionMode: deger("--permission-mode"), claude_code_version: "sahte" });
   await uyu(bekleme);
@@ -47,7 +99,10 @@ if (istem.startsWith("Sohbet modu:")) {
     yaz({ type: "result", subtype: "error_during_execution", is_error: true, result: "Sahte hata.", num_turns: 1, duration_ms: 100, permission_denials: [] });
     process.exit(1);
   }
-  yaz({ type: "assistant", message: { content: [{ type: "text", text: `Sahte şef: "${mesaj}" aldım. Bu oturumda önceki mesaj sayısı: ${gecmis.length}${gecmis.length ? ` (ilk: "${gecmis[0]}")` : ""}.` }] } });
+  komutCalistir();
+  hafizayaYaz();
+  const varsayilan = `Sahte şef: "${mesaj}" aldım. Bu oturumda önceki mesaj sayısı: ${gecmis.length}${gecmis.length ? ` (ilk: "${gecmis[0]}")` : ""}.${istem.includes("--- Hazır bağlam") ? " Hazır bağlam geldi." : ""}`;
+  yaz({ type: "assistant", message: { content: [{ type: "text", text: process.env.SAHTE_SEF_METNI ?? varsayilan }] } });
   mkdirSync(dirname(dosya), { recursive: true });
   writeFileSync(dosya, JSON.stringify([...gecmis, mesaj]));
   yaz({ type: "result", subtype: "success", is_error: false, result: "tamam", num_turns: 2, duration_ms: 1200, permission_denials: [] });
@@ -79,6 +134,7 @@ yaz({
   claude_code_version: "sahte",
 });
 
+komutCalistir();
 let d = durumOku();
 d.adimlar[0].durum = "calisiyor";
 d.adimlar[0].baslangic = zaman();

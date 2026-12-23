@@ -22,9 +22,9 @@ describe("Ayarlar", () => {
       seslendir_varsayilan_ses: ["yazgi", "emma", "ava", "emel", "ahmet"],
       kurgu_fon_muzigi: ["kapali", "az", "orta", "cok"],
       kurgu_ses_efektleri: ["acik", "kapali"],
+      temizlik_ara_dosyalar: ["sakla", "sil"],
       video_turu: ["otomatik", "gercek", "animasyon"],
       instagram_yayin_modu: ["gercek"],
-      servisler: ["orkestrator", "threejs_render", "wan_uret", "gorsel_uret", "seslendir", "kurgu", "instagram_yayinla", "istatistik_al"],
     });
   });
 
@@ -61,6 +61,19 @@ describe("Ayarlar", () => {
     await ayarlariKaydet(a);
     await ayarlariKaydet({ ...(await ayarlariOku()), video_turu: "animasyon" });
     expect(JSON.parse(readFileSync(o.ayarYolu, "utf8"))).toEqual({ ...a, video_turu: "animasyon" });
+  });
+
+  it("ekran açıkken başka yerden (şef) değişen ayar, ekrandaki kayıtla geri alınmaz", async () => {
+    const temel = await ayarlariOku();
+    temel.ajan_modelleri = { mimari: "karma", opus_effort: "high", sonnet_effort: "medium", elle: { konu: { model: "opus" } } };
+    await ayarlariKaydet(temel);
+    // Şef bu arada sesi değiştirdi.
+    await ayarlariKaydet({ ...temel, seslendir: { ...temel.seslendir, varsayilan_ses: "ava" } });
+    const { elle: _elle, ...hazir } = temel.ajan_modelleri;
+    const form = { ...temel, video_turu: "animasyon", kurgu: { fon_muzigi: "az" }, ajan_modelleri: { ...hazir, mimari: "tam_opus" } };
+    const sonra = await ayarlariKaydet(form, temel);
+    expect(sonra).toEqual({ ...form, seslendir: { ...temel.seslendir, varsayilan_ses: "ava" } });
+    expect(JSON.parse(readFileSync(o.ayarYolu, "utf8"))).toEqual(sonra);
   });
 
   it("şemaya uymayan değer kaydedilmez (geçersiz servis adresi, izinsiz seçenek, eksik alan); dosya değişmez", async () => {

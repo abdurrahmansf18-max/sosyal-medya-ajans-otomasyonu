@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rename, rmdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
-import { atomikYaz, jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
+import { atomikYaz, jsonOku, jsonYaz, kilitle, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
+import { arsivlenecekler, notsuzOnaylariAyir } from "./baglam-ozeti.js";
 import { Dogrulayici } from "./sema.js";
 
 /**
@@ -123,7 +124,14 @@ export interface HafizaHazirligi {
   olusturulan: string[];
   /** Eski biçimden taşınan dosyalar; taşıma öncesi kopyaları veri/hafiza/eski/ altında. */
   tasinan: string[];
+  /** Kapanmış eski kayıtları veri/hafiza/arsiv/ altına taşınan dosyalar ve taşınan satır sayısı. */
+  arsivlenen: string[];
+  /** Eski kurala göre `aktif` yazılmış notsuz onay satırlarından `bilgi` yapılanların sayısı (yalnızca varsa). */
+  bilgiyeCevrilen?: number;
 }
+
+/** Kapanmış kayıtlar (değiştirildi, süresi doldu, kaldırıldı...) bu kadar gün sonra arşive taşınır. */
+export const ARSIV_GUN = 90;
 
 export const ARAC_ISTEK_SEMALARI: Record<string, string> = {
   "threejs-render": "threejs-render-istegi",
@@ -239,8 +247,15 @@ export class Yardimci {
     return durum;
   }
 
-  private async ayarlar(): Promise<any> {
-    return JSON.parse(await readFile(this.y.ayarlar, "utf8"));
+  /** Geçerli ayar dosyası: çalıştırmanın videoya özel ayarı varsa <K>/ayarlar.json, yoksa genel ayarlar. */
+  async ayarDosyasi(id?: string): Promise<string> {
+    if (!id) return this.y.ayarlar;
+    const ozel = join(this.klasor(id), "ayarlar.json");
+    return stat(ozel).then(() => ozel, () => this.y.ayarlar);
+  }
+
+  private async ayarlar(id?: string): Promise<any> {
+    return jsonOku(await this.ayarDosyasi(id));
   }
 
   async servisAdresi(ad: string): Promise<string> {
@@ -284,7 +299,7 @@ export class Yardimci {
     const klasor = this.klasor(id);
     const plan = await jsonOku<any>(join(klasor, "sahne-plani.json"));
     this.dogrulaVeyaHata("sahne-plani", plan, "sahne-plani.json");
-    const ayarlar = await this.ayarlar();
+    const ayarlar = await this.ayarlar(id);
     const ozetYolu = join(klasor, "istekler", "uretim-ozeti.json");
     const eski = await jsonOku<UretimOzeti>(ozetYolu, 1).catch((): UretimOzeti => ({}));
     const yeni: UretimOzeti = {};
@@ -407,36 +422,10 @@ export class Yardimci {
     return kurgu.altyazi.kelimeler.length;
   }
 
-  /** Sözleşmedeki kilit kuralı: veri/<ad>.kilit klasörünü oluşturabilen yazar (süreçler arası). */
-  private async kilitle<T>(ad: string, neyin: string, is: () => Promise<T>): Promise<T> {
-    const kilit = join(this.y.veri, `${ad}.kilit`);
-    const sinir = Date.now() + 60_000;
-    for (;;) {
-      try {
-        await mkdir(kilit);
-        break;
-      } catch (hata) {
-        if ((hata as NodeJS.ErrnoException).code !== "EEXIST") throw hata;
-        const bilgi = await stat(kilit).catch(() => undefined);
-        if (bilgi && Date.now() - bilgi.mtimeMs > 30_000) {
-          await rmdir(kilit).catch(() => undefined); // bayat kilit
-          continue;
-        }
-        if (Date.now() > sinir) throw new YardimciHatasi(`${neyin} kilidi 60 sn içinde alınamadı.`);
-        await new Promise((r) => setTimeout(r, 200));
-      }
-    }
-    try {
-      return await is();
-    } finally {
-      await rmdir(kilit).catch(() => undefined);
-    }
-  }
-
   /** veri/onay-listesi.json'u sözleşmedeki kilit kuralıyla değiştirir. */
   async onayListesiniDegistir<T>(degistir: (liste: { videolar: any[] }) => T): Promise<T> {
     const dosya = join(this.y.veri, "onay-listesi.json");
-    return this.kilitle("onay-listesi", "Onay listesi", async () => {
+    return kilitle(this.y.veri, "onay-listesi", "Onay listesi", async () => {
       let liste: { videolar: any[] };
       try {
         liste = await jsonOku(dosya); // kilit alındıktan sonra yeniden okunur
@@ -581,7 +570,7 @@ export class Yardimci {
   async hafizaHazirla(): Promise<HafizaHazirligi> {
     const sablon = join(this.y.kok, "hafiza-sablonu");
     const klasor = join(this.y.veri, "hafiza");
-    const sonuc: HafizaHazirligi = { olusturulan: [], tasinan: [] };
+    const sonuc: HafizaHazirligi = { olusturulan: [], tasinan: [], arsivlenen: [] };
     await mkdir(klasor, { recursive: true });
 
     for (const ad of [ESKI_TERCIH_DOSYASI, TERCIH_DOSYASI]) {
@@ -608,7 +597,65 @@ export class Yardimci {
       await copyFile(kaynak, hedef, constants.COPYFILE_EXCL);
       sonuc.olusturulan.push(goreli);
     }
+    await this.aciklamalariTamamla(sablon);
+    const tercihler = await this.hafizaMetni(TERCIH_DOSYASI);
+    const ayrilan = tercihler === undefined ? undefined : notsuzOnaylariAyir(tercihler);
+    if (ayrilan?.degisen) {
+      await atomikYaz(join(klasor, TERCIH_DOSYASI), ayrilan.metin);
+      sonuc.bilgiyeCevrilen = ayrilan.degisen;
+    }
+    sonuc.arsivlenen = await this.hafizaArsivle();
     return sonuc;
+  }
+
+  /**
+   * Şablona sonradan eklenen açıklama satırlarını (yeni durum değerleri, arşiv klasörü) önceden
+   * oluşturulmuş dosyalara ekler. Yalnızca satır ekler; kayıtlara ve diğer satırlara dokunmaz.
+   */
+  private async aciklamalariTamamla(sablon: string): Promise<void> {
+    const EKLER: { dosya: string; sonrasina: string; satirlar: string[] }[] = [
+      { dosya: TERCIH_DOSYASI, sonrasina: "- `doğrulanmamış`", satirlar: ["- `kaldırıldı", "- `bilgi`", "- `ekip talebi`"] },
+      { dosya: "README.md", sonrasina: "- `veri/hafiza/kaynaklar/kaynak-indeksi.md`", satirlar: ["- `veri/hafiza/arsiv/`", "- `veri/sohbetler/<sohbet_id>/sohbet.json`"] },
+      { dosya: "README.md", sonrasina: "| `eski/` |", satirlar: ["| `arsiv/` |"] },
+    ];
+    for (const { dosya, sonrasina, satirlar } of EKLER) {
+      const metin = await this.hafizaMetni(dosya);
+      const ornek = await readFile(join(sablon, dosya), "utf8").catch(() => "");
+      if (metin === undefined || !ornek) continue;
+      const satir = metin.split("\n");
+      const yer = satir.findIndex((s) => s.startsWith(sonrasina));
+      const eksik = satirlar
+        .filter((b) => !satir.some((s) => s.startsWith(b)))
+        .map((b) => ornek.split("\n").find((s) => s.startsWith(b)))
+        .filter((s): s is string => Boolean(s));
+      if (yer < 0 || !eksik.length) continue;
+      satir.splice(yer + 1, 0, ...eksik);
+      await atomikYaz(join(this.y.veri, "hafiza", dosya), satir.join("\n"));
+    }
+  }
+
+  /**
+   * Kapanmış ve ARSIV_GUN günden eski kayıtları veri/hafiza/arsiv/<dosya> altına taşır; böylece şefe ve
+   * ajanlara verilen dosyalar zamanla şişmez. Önce arşiv yazılır: yarıda kalırsa kayıt kaybolmaz, en
+   * kötü ihtimalle iki yerde görünür.
+   */
+  async hafizaArsivle(an = new Date()): Promise<string[]> {
+    const sinir = yerelTarih(new Date(an.getTime() - ARSIV_GUN * 24 * 3600_000));
+    const klasor = join(this.y.veri, "hafiza");
+    const arsivlenen: string[] = [];
+    for (const ad of ["hedefler.md", TERCIH_DOSYASI, "ekip-talepleri.md"]) {
+      const metin = await this.hafizaMetni(ad);
+      if (metin === undefined) continue;
+      const { kalan, tasinan, baslik } = arsivlenecekler(metin, sinir);
+      if (!tasinan.length) continue;
+      const eski = await this.hafizaMetni(join("arsiv", ad));
+      const giris = `# Arşiv: ${ad}\n\nKapanmış ve ${ARSIV_GUN} günden eski kayıtlar (çalıştırıcı taşır). Ajanlar okumaz; panelin Hafıza ekranında "Geçmiş" altında görünür.\n\n${baslik ?? ""}\n`;
+      await mkdir(join(klasor, "arsiv"), { recursive: true });
+      await atomikYaz(join(klasor, "arsiv", ad), `${(eski ?? giris).trimEnd()}\n${tasinan.join("\n")}\n`);
+      await atomikYaz(join(klasor, ad), kalan);
+      arsivlenen.push(`${ad} (${tasinan.length} kayıt)`);
+    }
+    return arsivlenen;
   }
 
   /** veri/hafiza/ dosyalarının özeti (eski/ hariç); şef oturumundan önce ve sonra alınıp karşılaştırılır. */
@@ -644,7 +691,7 @@ export class Yardimci {
 
   /** Konu geçmişini kilitle değiştirir: yayın, üretimle aynı anda yürüyebilir ve ikisi de bu dosyayı yazar. */
   private konuGecmisiKilidi<T>(is: () => Promise<T>): Promise<T> {
-    return this.kilitle("konu-gecmisi", "Konu geçmişi", is);
+    return kilitle(this.y.veri, "konu-gecmisi", "Konu geçmişi", is);
   }
 
   /** Konu geçmişindeki onay durumlarını onay listesiyle eşitler (her çalıştırmanın başında). */

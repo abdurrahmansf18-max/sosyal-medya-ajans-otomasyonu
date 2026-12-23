@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Üretim takvimi durumu",
+  "description": "veri/uretim-takvimi-durumu.json: en son işlenen üretim ve analiz saati ile son başlatılanlar. Tek yazıcısı çalıştırıcıdır; çalıştırmayı başlatmadan önce yazar, böylece aynı saat iki kez işlenmez.",
+  "type": "object",
+  "properties": {
+    "icerik": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "analiz": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "baslatilanlar": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "properties": {
+          "zaman": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Takvimdeki saat"
+          },
+          "tur": {
+            "type": "string",
+            "enum": [
+              "icerik",
+              "analiz"
+            ]
+          },
+          "calistirma_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hata": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Başlatılamadıysa nedeni"
+          }
+        },
+        "required": [
+          "zaman",
+          "tur"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "baslatilanlar"
+  ],
+  "additionalProperties": false
+}

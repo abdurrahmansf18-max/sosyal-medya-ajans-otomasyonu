@@ -1,7 +1,12 @@
 {"zaman": "2026-12-05T09:00:00Z", "tur": "kullanici", "metin": "Onay bekleyen video var mı?"}
-{"zaman": "2026-12-05T09:00:06Z", "tur": "arac", "metin": "Okunuyor: veri/onay-listesi.json", "veri": {"arac": "Read"}}
+{"zaman": "2026-12-05T09:00:06Z", "tur": "arac", "metin": "Okunuyor: onay listesi", "veri": {"arac": "Read"}}
 {"zaman": "2026-12-05T09:00:09Z", "tur": "sef", "metin": "Evet, bir video onay bekliyor: \"Robot kollar dişlileri nasıl bu kadar hassas yerleştirir?\" (v-2026-12-04-1). Panelin Onay ekranından izleyip karar verebilirsiniz."}
 {"zaman": "2026-12-05T09:00:09Z", "tur": "bitti", "metin": "Yanıt tamamlandı.", "veri": {"tur_sayisi": 3, "sure_sn": 9}}
 {"zaman": "2026-12-05T09:01:00Z", "tur": "kullanici", "metin": "Bu hafta robotik ağırlıklı olsun."}
 {"zaman": "2026-12-05T09:01:08Z", "tur": "sef", "metin": "Not ettim: Bu hafta (7 Aralık'a kadar) konular robotik ağırlıklı seçilecek. Hedeflere geçerlilik süresiyle yazdım."}
+{"zaman": "2026-12-05T09:01:10Z", "tur": "islem", "metin": "Hafızaya kaydedildi: Hedef eklendi: «Bu hafta konular robotik ağırlıklı olsun»", "veri": {"hafiza": ["Hedef eklendi: «Bu hafta konular robotik ağırlıklı olsun»"]}}
 {"zaman": "2026-12-05T09:01:10Z", "tur": "bitti", "metin": "Yanıt tamamlandı.", "veri": {"tur_sayisi": 5, "sure_sn": 10}}
+{"zaman": "2026-12-05T09:02:00Z", "tur": "kullanici", "metin": "Videoların sesi Ava olsun."}
+{"zaman": "2026-12-05T09:02:06Z", "tur": "islem", "metin": "Ses: Emma → Ava", "veri": {"degisiklikler": [{"anahtar": "seslendir.varsayilan_ses", "ad": "Ses", "eski": "Emma", "yeni": "Ava"}]}}
+{"zaman": "2026-12-05T09:02:08Z", "tur": "sef", "metin": "Tamam, bundan sonraki videolar Ava'nın sesiyle hazırlanacak."}
+{"zaman": "2026-12-05T09:02:08Z", "tur": "bitti", "metin": "Yanıt tamamlandı.", "veri": {"tur_sayisi": 2, "sure_sn": 8}}

@@ -20,14 +20,16 @@ export const BAGLANTILAR: Baglanti[] = [
   { yol: "/calistirmalar", ad: "Çalıştırmalar", kisaAd: "Çalıştır", simge: "calistir" },
   { yol: "/akislar", ad: "n8n Akışları", kisaAd: "n8n", simge: "akis" },
   { yol: "/sohbet", ad: "Sohbet", kisaAd: "Sohbet", simge: "sohbet" },
+  { yol: "/hafiza", ad: "Hafıza", kisaAd: "Hafıza", simge: "beyin" },
   { yol: "/ayarlar", ad: "Ayarlar", kisaAd: "Ayarlar", simge: "ayar" },
 ];
 export const ALT_CUBUK = BAGLANTILAR.slice(0, 4);
 export const DIGER_EKRANLAR = BAGLANTILAR.slice(4);
 
-/** Menüdeki sayı: canlı çalıştırma ve onay bekleyen video. */
+/** Menüdeki sayı: canlı çalıştırma, onay bekleyen video ve karar bekleyen öneri. */
 export function menuSayisi(yol: string, ozet: SistemOzeti | null): number {
   if (yol === "/canli") return ozet?.sayilar.aktif_calistirma ?? 0;
   if (yol === "/onay") return ozet?.sayilar.onay_bekleyen ?? 0;
+  if (yol === "/ayarlar") return ozet?.sayilar.oneri_bekleyen ?? 0;
   return 0;
 }

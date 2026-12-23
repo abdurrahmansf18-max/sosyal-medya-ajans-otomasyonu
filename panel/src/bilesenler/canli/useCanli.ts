@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/bilesenler/ortak";
 import { akisAc } from "@/lib/akis";
 import { adimlarAni, dugumDurumlari, etkinDugum, kareleriKur, kareSuresiMs, ORNEK_CALISTIRMA, ORNEK_KIMLIK, ORNEK_OLAYLAR } from "@/lib/canli";
-import { hazirSahneSayisi } from "@/lib/hareketler";
+import { hareketleriKur, hazirSahneSayisi } from "@/lib/hareketler";
 import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
 
 /** Bir çalıştırmanın olaylarını canlı dinler; bitmiş çalıştırmada bütün geçmiş gelir ve akış kapanır. */
-function useOlaylar(id: string | null): Olay[] {
+export function useOlaylar(id: string | null): Olay[] {
   const [olaylar, setOlaylar] = useState<Olay[]>([]);
   useEffect(() => {
     setOlaylar([]);
@@ -42,7 +42,7 @@ function useOlaylar(id: string | null): Olay[] {
   return olaylar;
 }
 
-function useUrun(id: string | null, calisiyor: boolean): UrunOzeti | null {
+export function useUrun(id: string | null, calisiyor: boolean): UrunOzeti | null {
   const [urun, setUrun] = useState<UrunOzeti | null>(null);
   useEffect(() => {
     setUrun(null);
@@ -137,6 +137,11 @@ export function useCanli() {
     () => (sonda || !kare ? olaylar : olaylar.filter((o) => Date.parse(o.zaman) <= Date.parse(kare.zaman))),
     [olaylar, sonda, kare],
   );
+  const hazirSahne = hazirSahneSayisi(urun, adimlar, olaylarSimdiye, sonda);
+  const hareketler = useMemo(
+    () => (calistirma ? hareketleriKur({ calistirma, adimlar, olaylar: olaylarSimdiye, urun, hazirSahne }) : []),
+    [calistirma, adimlar, olaylarSimdiye, urun, hazirSahne],
+  );
 
   return {
     liste: liste ?? [],
@@ -148,14 +153,16 @@ export function useCanli() {
     calistirma,
     ornek,
     urun,
+    /** O ana kadarki olaylar (geri sarınca o ana kadar). */
+    olaylar: olaylarSimdiye,
     kareler,
     i,
     kare,
     etkin: etkinDugum(kareler, i, adimlar),
     adimlar,
     dugumler,
-    olaylar: olaylarSimdiye,
-    hazirSahne: hazirSahneSayisi(urun, adimlar, olaylarSimdiye, sonda),
+    hareketler,
+    hazirSahne,
     canli: calisiyor && konum === null,
     bitti,
     sonda,

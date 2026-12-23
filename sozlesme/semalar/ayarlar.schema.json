@@ -196,6 +196,22 @@
       },
       "additionalProperties": false
     },
+    "temizlik": {
+      "type": "object",
+      "description": "Disk temizliği. Yoksa hiçbir dosya silinmez. Yalnızca kullanıcı panelden açar; şef değiştiremez.",
+      "properties": {
+        "ara_dosyalar": {
+          "type": "string",
+          "enum": [
+            "sakla",
+            "sil"
+          ],
+          "default": "sakla",
+          "description": "sil: paylaşılan veya reddedilen videoların sahne klipleri (sahneler/ altındaki video ve görseller) karardan 30 gün sonra silinir; son video, metin, ses ve kayıtlar kalır. Çalıştırıcı her içerik çalıştırmasının başında siler."
+        }
+      },
+      "additionalProperties": false
+    },
     "instagram": {
       "type": "object",
       "properties": {

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rmdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 /** ISO 8601, UTC, saniye hassasiyetinde (ör. 2026-12-04T07:00:00Z). */
@@ -34,5 +34,31 @@ export async function jsonOku<T>(dosya: string, deneme = 5): Promise<T> {
       if (i >= deneme || (hata as NodeJS.ErrnoException).code === "ENOENT") throw hata;
       await new Promise((r) => setTimeout(r, 100));
     }
+  }
+}
+
+/** Sözleşmedeki kilit kuralı: <veri>/<ad>.kilit klasörünü oluşturabilen yazar (süreçler ve servisler arası). */
+export async function kilitle<T>(veriKlasoru: string, ad: string, neyin: string, is: () => Promise<T>): Promise<T> {
+  const kilit = join(veriKlasoru, `${ad}.kilit`);
+  const sinir = Date.now() + 60_000;
+  for (;;) {
+    try {
+      await mkdir(kilit);
+      break;
+    } catch (hata) {
+      if ((hata as NodeJS.ErrnoException).code !== "EEXIST") throw hata;
+      const bilgi = await stat(kilit).catch(() => undefined);
+      if (bilgi && Date.now() - bilgi.mtimeMs > 30_000) {
+        await rmdir(kilit).catch(() => undefined); // bayat kilit
+        continue;
+      }
+      if (Date.now() > sinir) throw new Error(`${neyin} kilidi 60 sn içinde alınamadı.`);
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  try {
+    return await is();
+  } finally {
+    await rmdir(kilit).catch(() => undefined);
   }
 }

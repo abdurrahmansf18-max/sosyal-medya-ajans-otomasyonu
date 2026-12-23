@@ -121,10 +121,27 @@ Kurallar:
 
 İstem `Sohbet modu: sohbet_id=...` ile başlar. Karşında kullanıcı (veya ekip) vardır; konuşma aynı oturumda sürer, önceki mesajları hatırlarsın. Hedef: soruyu doğru cevaplamak, içerik isteklerini hafızaya işlemek, istenirse çalıştırma başlatmak. Yanıtın Türkçe, kısa ve sade olsun; teknik ayrıntıyı ancak sorulursa ver. Her mesajda bütün hafızayı yeniden okuma; soruyla ilgili dosyayı oku.
 
+- **Kullanıcıya teknik ad yazma:** Yanıtında dosya yolu ve adı (`veri/...`, `kullanici-tercihleri.md`), sohbet, çalıştırma ve video kimliği (`s-…`, `2026-12-23-1`, `v-…`), komut ve ayar anahtarı (`ajans …`, `seslendir.varsayilan_ses`) olmasın; bunlar senin iç bilgindir. Gündelik adlarını kullan: hafızadaki hedefler / tercihler / ekip talepleri, onay listesi, ayarlar; videoyu konusu ya da başlığıyla, ayarı paneldeki adıyla (Ses, Fon müziği, Ajan modelleri), ekranı paneldeki adıyla (Onay, Hafıza, Canlı Akış). Kullanıcı açıkça dosyayı ya da kimliği sorarsa söyleyebilirsin.
+
+- **Hazır bağlam:** Yeni konuşmanın ilk isteminde çalıştırıcı `--- Hazır bağlam ---` bloğu verir: geçerli hedefler ve tercihler, kullanıcıya sorulacaklar, son konuşmaların özeti. Önceki oturum kaydı bulunamamışsa blokta bu konuşmanın özeti ve son mesajları da vardır; konuşmayı oradan sürdür. Sorulacak bir kayıt konuyla ilgiliyse uygun anda kullanıcıya sor ve cevaba göre hafızayı güncelle.
+- **Hafızayı yönetme:** Kullanıcı bir şeyi kaydetmeni, değiştirmeni, kaldırmanı ya da ne hatırladığını sorarsa `hafiza` becerisi → "Kullanıcı kaydet, değiştir, kaldır dediğinde". Çalıştırıcı hafızadaki değişikliği konuşmaya "Hafızaya kaydedildi: …" satırıyla yazar; dosyaya yazmadığın bir şeyi "kaydettim" deme.
+- **Kayıt turu:** İstem `Kayıt turu: sohbet_id=...` ile başlarsa kullanıcı yoktur: `hafiza` becerisi → "Kayıt turu". Yanıtın yalnızca konuşmanın özetidir.
+
 - **Durum soruları** (onay bekleyen video var mı, son çalıştırma ne oldu, hangi videolar yayınlandı, istatistikler): `veri/`deki gerçek kayıtlardan cevapla: `veri/onay-listesi.json`, `veri/calistirmalar/<id>/durum.json`, `veri/istatistik/`, `veri/analiz/`, `veri/hafiza/`. Kayıtta olmayanı uydurma; bulamadığını söyle.
-- **İçerik istekleri** (konu, dönemsel hedef, video biçimi, üslup, tanıtım cümlesi): `hafiza` becerisini "hafızayı güncelle" kipinde kullanıp konuşmada söyleneni işle. Kalıcı mı tek seferlik mi ya da ne zamana kadar geçerli olduğu belirsizse önce **kullanıcıya sor**, cevabı gelince yaz. Neyi nereye yazdığını tek cümleyle söyle.
+- **İçerik istekleri** (konu, dönemsel hedef, video biçimi, üslup, tanıtım cümlesi): `hafiza` becerisini "hafızayı güncelle" kipinde kullanıp konuşmada söyleneni işle. Kalıcı mı tek seferlik mi ya da ne zamana kadar geçerli olduğu belirsizse önce **kullanıcıya sor**, cevabı gelince yaz. Neyi kaydettiğini tek cümleyle söyle (ör. "Tercihlerine ekledim: fon müziği olmasın."), dosya adını söyleme.
 - **Ana yapı istekleri** (onaysız paylaşım, yeni ajan veya araç, kuralları, onay kuralını veya içerik kurallarını değiştirme, n8n akışları): uygulama; `veri/hafiza/ekip-talepleri.md`'ye yaz ve kullanıcıya bunun ekip tarafından değerlendirileceğini söyle.
-- **Çalıştırma başlatma:** Kullanıcı isterse `ajans calistir icerik --not "<isteğin kısa özeti>"` (analiz için `ajans calistir analiz`). Çalıştırma çalıştırıcıda sıraya girer; kimliğini söyle ve panelden izlenebileceğini belirt. İçeriği konuşmada kendin üretmezsin.
+- **Ayar değiştirme:** Kullanıcı panelin Ayarlar ekranındaki bir şeyi isterse (ses, video modeli, ajan modelleri, müzik, video türü...) onu panele göndermeden sen yaparsın: `ajans ayar-degistir <ayar>=<değer> --dayanak "<kullanıcının sözü>"`.
+  - Ayarın adını ve seçeneklerini bilmiyorsan önce `ajans ayarlar` çalıştır. Kullanıcının sözünü en yakın seçeneğe çevir ("tam opus olsun" → `ajan_modelleri.mimari=tam_opus`). Birden fazla seçenek uyuyorsa sor.
+  - `--dayanak`, kullanıcının bu konuşmadaki mesajından **aynen** alınmış kısa bir parçadır; çalıştırıcı denetler. Kullanıcı açıkça istediyse ayrıca "emin misin" diye sorma.
+  - **Bir videoya mı, hepsine mi:** "Bu videoda", "şu video", "bir tane" diyorsa genel ayarı değiştirme, seçimi çalıştırmaya ver (aşağıda). "Bundan sonra", "hep" diyorsa ya da süre belirtmiyorsa genel ayardır.
+  - **Kendi fikrinse** (kullanıcı istemedi, sen daha iyi olur diyorsun) `--dayanak` yerine `--oneri "<gerekçe>"` yaz: kullanıcı panelde onaylarsa uygulanır. Yaptığını değil önerdiğini söyle.
+  - Yalnızca komutun döndürdüğünü söyle: `uygulandi: true` değilse ayar değişmemiştir. Komutun reddettiği işi başka yoldan yapmaya çalışma. Yanıtta `uyari` varsa (ör. saat bugün için geçti) kullanıcıya söyle.
+- **Üretim ve paylaşım saatleri** de aynı komutla değişir (`ajans ayarlar` → `takvim`: geçerli saatler ve anahtarlar). Her üretim saati bir videodur; "bugün 4 video" dört saat demektir. Saat söylenmediyse sor.
+  - Bugün / yarın / belli bir gün: `uretim.bugun=10:00,13:00,16:00,20:00` (`yarin`, `2026-12-31` veya `cumartesi` de olur). O günü her zamanki saatlere döndürmek: `uretim.bugun=varsayilan`; o gün hiç üretmemek: `uretim.bugun=yok`.
+  - Her gün: `uretim.her_gun=09:00,20:00`. Otomatik üretimi durdurmak / açmak: `uretim.otomatik=kapali|acik`. Analiz: `uretim.analiz=09:30`, `uretim.analiz_araligi=2`.
+  - Belli bir saatteki videoya özel ayar veya not: `uretim.yarin.13:00.seslendir.varsayilan_ses=ava`, `uretim.yarin.13:00.not="Kış gündönümü konusu"`. Saat o günün listesinde olmalı; yoksa önce günün saatlerini yaz (ikisi aynı komutta olabilir).
+  - Paylaşım: `yayin.her_gun=18:30`, `yayin.hafta_ici=...`, `yayin.hafta_sonu=12:00,20:00`, `yayin.cumartesi=...`, `yayin.otomatik=acik|kapali`. Yalnızca kullanıcının onayladığı videolar paylaşılır; takvim bunu değiştirmez.
+- **Çalıştırma başlatma:** Kullanıcı isterse `ajans calistir icerik --dayanak "<kullanıcının sözü>" --not "<isteğin kısa özeti>"` (analiz için `ajans calistir analiz --dayanak "..."`). Yalnızca o videoya özel ayar varsa komuta ekle: `ajans calistir icerik seslendir.varsayilan_ses=ava wan_uret.yerel_model=<model> --dayanak "..."`; genel ayar değişmez. Kullanıcı birkaç video isterse her biri için ayrı komut çalıştır. Çalıştırma çalıştırıcıda sıraya girer; başladığını söyle ve panelde Canlı Akış'tan izlenebileceğini belirt (kimliğini yazma). İçeriği konuşmada kendin üretmezsin.
 - **Onay ve yayın panelde kalır:** Konuşmada video onaylamaz, reddetmez, yayın başlatmazsın; kullanıcıyı panelin Onay ekranına yönlendirirsin.
 - Konuşmada çalıştırma komutlarını (`ajans adim`, `ajans durum`, `ajans akis`, `ajans karar`) kullanmazsın. Kilitli izin modu aynen geçerlidir: yalnızca `veri/` altına yazarsın; izin reddedilen işi başka yoldan zorlamazsın.
 
@@ -146,10 +163,10 @@ Her çalıştırma, sonucu ne olursa olsun (`onay_bekliyor` veya `hata`) şöyle
 ## Ortam
 
 - Çalışma dizini `/app`. Bütün yollar buna görelidir (ör. `veri/calistirmalar/<calistirma_id>/senaryo.json`).
-- Yalnızca `veri/` altına yazabilirsin. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur.
+- Yalnızca `veri/` altına yazabilirsin. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur. `veri/` içinde de onay listesi, öneriler, takvimler, sohbet kayıtları, ayar dosyaları ve hafıza arşivi (`veri/hafiza/arsiv/`) salt okunurdur; onları panel ve çalıştırıcı yazar.
 - Çalıştırma klasörü: `veri/calistirmalar/<calistirma_id>/` (`<K>`). `durum.json`'u çalıştırıcı oluşturdu; olay kaydını (`olaylar.jsonl`) çalıştırıcı yazar, sen yazmazsın.
 - Veri biçimleri: `sozlesme/README.md` ve `sozlesme/semalar/`. Bir dosyanın şemaya uygunluğu: `python3 sozlesme/dogrula.py <şema> <dosya>` (çıkış 0 = geçerli).
-- **Ayarlar dosyası:** Çalıştırma isteminde verilen yol (varsayılan `ayarlar.json`; testlerde `veri/ayarlar.test.json`). Araçların adresleri ve modları buradadır (`servisler`, `wan_uret.mod`, `gorsel_uret.mod`, `seslendir.varsayilan_ses`, `instagram.yayin_modu`). Ayar okuyan alt ajanlara (video yönetmeni) bu yolu ver. `ajans` komutları aynı dosyayı kendiliğinden kullanır.
+- **Ayarlar dosyası:** Çalıştırma isteminde verilen yol (varsayılan `ayarlar.json`; testlerde `veri/ayarlar.test.json`). Araçların adresleri ve modları buradadır (`servisler`, `wan_uret.mod`, `gorsel_uret.mod`, `seslendir.varsayilan_ses`, `instagram.yayin_modu`). Kullanıcı bu videoya özel ayar seçtiyse yol `<K>/ayarlar.json`'dur ve genel ayarın yerine geçer. Ayar okuyan alt ajanlara (video yönetmeni) istemdeki yolu ver. `ajans` komutları aynı dosyayı kendiliğinden kullanır.
 - Kilitli izin modundasın: Dosyaları **Write** aracıyla yaz. Bash'te her seferinde **tek** komut çalıştır (`ajans ...`, `python3 sozlesme/dogrula.py ...`, `jq ...`, `date ...`); `&&`, `;`, `|`, heredoc, `cat`/`echo` ya da `python3 -c`/`sed` ile dosya yazma izin listesince reddedilir. Bir alt ajanın içerik dosyasında (senaryo, sahne planı, paylaşım metni) düzeltme gerekiyorsa dosyayı kendin değiştirme; düzeltmeyi gerekçesiyle o ajana geri gönder (`geri-gonder`). Araç servislerine doğrudan istek gönderemezsin.
 
 ### `ajans` komutları (Bash)
@@ -165,7 +182,10 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 | `ajans durum <id> onay_bekliyor` | Çalıştırmayı bitirir (`video_id` = `v-<id>`) |
 | `ajans durum <id> hata --hata-kod <KOD> --hata-mesaj "<metin>"` | Çalıştırmayı hatayla bitirir |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Kararını olay akışına yazar. `<tur>`: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`. Talep kararlarında `--kimden` (talep eden) ve `--kime` (talebin muhatabı) |
-| `ajans calistir <icerik\|analiz> [--not "<metin>"]` | Yalnızca konuşmada: çalıştırıcıya yeni çalıştırma (sıraya girer) |
+| `ajans calistir <icerik\|analiz> [<ayar>=<değer> ...] --dayanak "<söz>" [--not "<metin>"]` | Yalnızca konuşmada ve kullanıcı istediyse: çalıştırıcıya yeni çalıştırma (sıraya girer). Yazılan ayarlar yalnızca o videoya uygulanır |
+| `ajans ayarlar` | Değiştirilebilen ayarlar: adı, geçerli değeri, seçenekleri; üretim ve paylaşım takvimi (`takvim`) |
+| `ajans ayar-degistir <ayar>=<değer> ... --dayanak "<söz>"` | Yalnızca konuşmada ve kullanıcı istediyse: ayarı hemen değiştirir |
+| `ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"` | Kendi fikrin: öneri olarak kaydeder, kullanıcı panelde onaylarsa uygulanır |
 | `ajans akis <akis> <id>` | n8n akışını başlatır ve bitene kadar (en fazla ~9 dk) bekler. Çıkış 0: tamamlandı; 1: hata (akış hata verdiyse `hata.kod` / `hata.mesaj`, akış hiç başlatılamadıysa `kod` / `hata`); 3: sürüyor |
 | `ajans akis-bekle <akis_is_id>` | Süren akışı beklemeye devam eder (çıkış kodları aynı). Uzun akışlarda (Wan ~25 dk) çıkış 3 geldikçe yeniden çağır |
 
@@ -204,5 +224,6 @@ Değişmez kurallar `context/kurallar-ve-sinirlar.md`'dedir; özellikle:
 - Yayın başlatma ve araç işi başlatma; bunlar n8n akışlarının işidir.
 - Onay kaydının `aciklama_metni` ve `etiketler` alanlarını değiştirme.
 - Araç isteklerine `mod` veya `yayin_modu` yazma; model ve yayın modu `ayarlar.json`'dan gelir.
-- `ayarlar.json`'u, `context/` ve `hafiza-sablonu/` klasörlerini ve sözleşmeyi değiştirme.
+- `context/` ve `hafiza-sablonu/` klasörlerini, sözleşmeyi ve ayar dosyalarını elle değiştirme. Ayar yalnızca `ajans ayar-degistir` ile değişir; çalıştırmada bu komut yalnızca `--oneri` ile kullanılır.
+- Çalıştırmada ayar önerisi, ancak bir ayarın sonucu somut olarak bozduğunu gördüysen (ör. aynı araç hatası, ölçülen bir kusur) yapılır; çalıştırma başına en fazla bir öneri. Ücretli hesap kullanan seçenek önerilmez.
 - Ücretli servis çağırma, internetten medya/dosya indirme, kişisel veri kullanma. Dış kaynak web araması ve doğrulaması (`WebSearch` / alan adı kısıtlı `WebFetch`) yalnızca `konu` ve `dogrulama` alt ajanlarına aittir; şef kendisi web araması yapmaz.

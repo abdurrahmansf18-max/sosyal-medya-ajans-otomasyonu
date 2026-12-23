@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, girdi, ikincilDugme, kart, Uyari } from "./ortak";
+import { api, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
+import { Simge } from "./simgeler";
 import { Secici, type Secenek } from "./Secici";
 
 type SaglayiciAdi = "elevenlabs" | "higgsfield";
@@ -190,8 +191,11 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
     <section className={`${kart} flex flex-col gap-4`} data-testid={`hesap-${saglayici}`}>
       <div>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-bold text-slate-900">
-            {h.ad} <span className="font-medium text-slate-500">· {h.alt}</span>
+          <h3 className="flex items-center gap-2.5 font-bold">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
+              <Simge ad={saglayici === "elevenlabs" ? "ses" : "video"} className="h-5 w-5" />
+            </span>
+            {h.ad} <span className="font-medium text-metin-soluk">· {h.alt}</span>
           </h3>
           <Rozet durum={durum} test={test} />
         </div>
@@ -302,8 +306,11 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
 export function HesapBaglantilari({ form, degistir }: Props) {
   return (
     <div>
-      <h2 className="text-base font-bold text-slate-900">Hesap Bağlantıları</h2>
-      <p className="mb-3 mt-1 text-sm text-slate-500">İsteğe bağlı ücretli hesaplar. Bağlamazsanız sistem ücretsiz seçeneklerle çalışır.</p>
+      <div className="mb-4 px-1">
+        <KartBasligi simge="baglanti" alt="İsteğe bağlı ücretli hesaplar. Bağlamazsanız sistem ücretsiz seçeneklerle çalışır.">
+          Hesap Bağlantıları
+        </KartBasligi>
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Hesap saglayici="elevenlabs" form={form} degistir={degistir} />
         <Hesap saglayici="higgsfield" form={form} degistir={degistir} />

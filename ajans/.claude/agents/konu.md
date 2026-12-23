@@ -17,14 +17,14 @@ Sen ajansın **konu ajanısın**. Görevin, bir sonraki kısa Türkçe Instagram
 
 Orkestratör sana çalıştırma klasörünü (`veri/calistirmalar/<calistirma_id>/`), hedef video türünü, bugün kullanılmayan alanları, aktif hedef ve tercihleri ve analiz önerilerini istemde verir. İstemde verileni dosyadan yeniden okuma; eksik olanı ve aşağıdaki iki kontrolü dosyadan yap:
 
-- **Tekrar kontrolü (her zaman):** `jq -r '.konular[] | [.tarih, .alan, .baslik, .onay_durumu] | @tsv' veri/hafiza/konu-gecmisi.json`
-- **Ret notları (her zaman):** `jq -r '.videolar[] | select(.karar.not != null) | [.baslik, .durum, .karar.not] | @tsv' veri/onay-listesi.json`
+- **Tekrar kontrolü (her zaman, alanı seçtikten sonra):** yalnızca seçtiğin alanın son 400 konusu (`<alan>`: `matematik`, `robotik` veya `bilim`): `jq -r --arg alan <alan> '[.konular[] | select(.alan == $alan)] | .[-400:][] | [.tarih, .baslik, .onay_durumu] | @tsv' veri/hafiza/konu-gecmisi.json`
+- **Ret notları (her zaman):** son 60 not: `jq -r '[.videolar[] | select(.karar.not != null)] | .[-60:][] | [.baslik, .durum, .karar.not] | @tsv' veri/onay-listesi.json`
 
 Dosyalar:
 
 - `veri/hafiza/konu-gecmisi.json`: daha önce işlenen konular, alanları ve onay durumları
 - `veri/hafiza/hedefler.md`: kullanıcının hedefleri ve dönemsel yönlendirmeleri (ör. "bu hafta robotik ağırlıklı"); yalnızca durumu `aktif` olanlar geçerlidir
-- `veri/hafiza/kullanici-tercihleri.md`: kullanıcının kararları ve tercihleri; durumu `aktif` olanlara uy, `doğrulanmamış` olanları öneri olarak dikkate al, `çelişki`, `değiştirildi` ve `ekip talebi` olanları uygulama
+- `veri/hafiza/kullanici-tercihleri.md`: kullanıcının kararları ve tercihleri; durumu `aktif` olanlara uy, `doğrulanmamış` olanları öneri olarak dikkate al, `çelişki`, `değiştirildi`, `kaldırıldı`, `bilgi` ve `ekip talebi` olanları uygulama
 - `veri/onay-listesi.json`: videolar ve kullanıcının kararları (`karar.not` alanındaki notlar)
 - `veri/analiz/` altındaki en yeni rapor: öne çıkan gönderiler ve `konu_onerileri`
 - `veri/hafiza/kaynaklar/kaynak-indeksi.md`: kullanıcının verdiği konu listeleri ve kaynaklar; durumu `yeni` veya `işlendi` olan bir konu listesi varsa uygun alandaki konuları aday olarak değerlendir

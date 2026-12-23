@@ -1,6 +1,6 @@
 ---
 name: hafiza
-description: Ajansın yaşayan hafızasını (veri/hafiza/) güncellemek veya denetlemek için. Çalıştırmada işlenmemiş karar, süresi dolan hedef, çelişki veya ekip talebi varsa "hafızayı güncelle" kipinde kullan; kullanıcı veya ekip "hafızayı denetle" ya da "kaynakları denetle" dediğinde ilgili kipi kullan.
+description: Ajansın yaşayan hafızasını (veri/hafiza/) güncellemek veya denetlemek için. Çalıştırmada işlenmemiş karar, süresi dolan hedef, çelişki veya ekip talebi varsa; konuşmada kullanıcı bir şeyi kaydetmeni, değiştirmeni, kaldırmanı istediğinde ya da kayıt turunda "hafızayı güncelle" kipinde kullan; kullanıcı veya ekip "hafızayı denetle" ya da "kaynakları denetle" dediğinde ilgili kipi kullan.
 ---
 
 # Hafıza becerisi
@@ -14,7 +14,7 @@ Bu beceri şefin yaşayan hafızayı (`veri/hafiza/`) güvenli biçimde güncell
 - Önce `veri/hafiza/README.md` haritasını oku. Temel hafıza (`context/`) salt okunurdur; ona yazmaya çalışma.
 - Dosyaları **Write** veya **Edit** aracıyla yaz; Bash ile dosya yazma.
 - Yalnızca kesinleşmiş ve gelecekte yeniden kullanılacak bilgiyi işle. Çalıştırma ayrıntılarını, geçici bilgileri, reddedilmiş seçenekleri ve konuşmanın tamamını kopyalama.
-- **Satır silme.** Değişen kaydın yalnızca `Durum` sütununu güncelle (ör. `değiştirildi (<tarih>: ...)`, `süresi doldu`).
+- **Satır silme.** Değişen kaydın yalnızca `Durum` sütununu güncelle (ör. `değiştirildi (<tarih>: ...)`, `süresi doldu`, `kaldırıldı (<tarih>)`). Kapanmış ve 90 günden eski kayıtları çalıştırıcı `veri/hafiza/arsiv/`'e taşır; arşive sen yazma, eski bir karar sorulursa orada da ara.
 - **Kalıcı mı geçici mi belirsizse:** Çalıştırmada soru sormazsın; kaydı `doğrulanmamış` durumuyla yaz. Kullanıcıyla konuşmada ise kullanıcıya sor ve cevaba göre yaz.
 - **Çelişki fark edersen sessizce seçme:** Yeni kaydı ekle; yeni ve eski kaydın durumunu `çelişki (<tarih>: <diğer kayıt> ile; kullanıcıya sorulacak)` yap. Çelişkiyi tek satırla bildir: `Hafızada çelişki: <eski> ↔ <yeni>.`
 - **Ana yapıyla ilgili istekler** (onaysız paylaşım, ajan ekleme, kuralları, onay kuralını veya içerik kurallarını değiştirme, yeni araç, n8n akışları): Tercihlere veya hedeflere işleme; `veri/hafiza/ekip-talepleri.md`'ye `yeni` durumuyla yaz.
@@ -27,16 +27,33 @@ Bu beceri şefin yaşayan hafızayı (`veri/hafiza/`) güvenli biçimde güncell
 Çalıştırmada işlenecek bir şey olduğunda ve kullanıcı istediğinde uygulanır.
 
 1. `veri/onay-listesi.json`'u ve `veri/hafiza/kullanici-tercihleri.md`'yi oku.
-2. Onay listesinde `karar` alanı olan ve `video_id`'si tercihler dosyasının `Dayanak` sütununda henüz geçmeyen her karar için:
+2. Onay listesinde `karar` alanı olan ve `video_id`'si tercihler dosyasının `Dayanak` sütununda henüz geçmeyen her karar için (arşive taşınmış satırlar, `veri/hafiza/arsiv/kullanici-tercihleri.md`, de işlenmiş sayılır):
    - **Notlu karar:** Nottan kalıcı ve somut bir tercih çıkar (ilk sahne, konu seçimi, anlatım, süre, video biçimi, ekran yazısı, paylaşım metni). Tabloya bir satır ekle:
      `| <karar tarihi> | <somut tercih> | <onay|ret> · <video_id> · "<not>" | <durum> | <etkilediği alanlar> |`
      Durum: Tercih açıksa `aktif`; yalnızca o videoya özgü mü kalıcı mı belirsizse `doğrulanmamış`.
-   - **Notsuz kararlar:** Tercih üretmez. Bu güncellemedeki notsuz onayları tek bir satırda topla: `| <tarih> | Onaylanan konular ve anlatım: <kısa özet> | onay · <video_id'ler> | aktif | konu seçimi |`. Notsuz ret için ayrı satır ekle: `| <tarih> | Reddedilen konu veya anlatım: <kısa özet> (neden belirtilmedi) | ret · <video_id> | doğrulanmamış | konu seçimi |`.
+   - **Notsuz kararlar:** Tercih üretmez. Bu güncellemedeki notsuz onayları tek bir satırda topla: `| <tarih> | Onaylanan konular ve anlatım: <kısa özet> | onay · <video_id'ler> | bilgi | konu seçimi |`. `bilgi` satırı ajanlara tercih olarak verilmez; yalnızca kararın işlendiğini gösterir. Notsuz ret için ayrı satır ekle: `| <tarih> | Reddedilen konu veya anlatım: <kısa özet> (neden belirtilmedi) | ret · <video_id> | doğrulanmamış | konu seçimi |`.
    - **Not ana yapıyla ilgiliyse** (ör. "bundan sonra onaysız paylaş"): tercih yazma; ekip taleplerine yaz. Dayanak sütununa yine `video_id` geçsin diye tercihler dosyasına `| <tarih> | — (ana yapı isteği; ekip taleplerine yazıldı) | <karar> · <video_id> · "<not>" | ekip talebi | — |` satırı ekle.
 3. Her yeni satırı `aktif` kayıtlarla karşılaştır. Aynı alanda ters yönde bir tercih varsa (ör. eski: "ilk sahne gerçek görüntü olsun", yeni: "ilk sahnede gerçek görüntü istemiyorum") **çelişki** kuralını uygula: Eskiyi silme ve üzerine yazma.
 4. `veri/hafiza/hedefler.md`: `Geçerlilik` tarihi bugünden önce olan `aktif` hedeflerin durumunu `süresi doldu` yap.
-5. Kullanıcıyla konuşmada (yalnızca konuşmada) söylenen içerik isteklerini ilgili dosyaya işle: dönemsel yönlendirme → `hedefler.md` (geçerlilik süresiyle), kalıcı biçim/üslup tercihi → `kullanici-tercihleri.md` (Dayanak: `konuşma · <tarih>`), kaynak → `kaynaklar/` ve indeksi, ana yapı isteği → `ekip-talepleri.md`.
-6. Sonucu tek satırla bildir: `Hafıza güncellendi: <ne değişti: eklenen tercih, çelişki, süresi dolan hedef, ekip talebi; değişiklik yoksa "değişiklik yok">.`
+5. Kullanıcıyla konuşmada (yalnızca konuşmada) söylenen içerik isteklerini ilgili dosyaya işle: dönemsel yönlendirme → `hedefler.md` (geçerlilik süresiyle), kalıcı biçim/üslup tercihi → `kullanici-tercihleri.md` (Dayanak: `konuşma · <tarih> · "<kullanıcının sözü, kısa>"`), kaynak → `kaynaklar/` ve indeksi, ana yapı isteği → `ekip-talepleri.md`. Kullanıcının "kaydet", "değiştir", "kaldır" istekleri için aşağıdaki bölüme bak.
+6. Çalıştırmanın kullanıcı notu (istemde `Kullanıcı notu:`) bu videodan öteye geçen kalıcı bir istek içeriyorsa (ör. "bundan sonra hep kısa giriş") `kullanici-tercihleri.md`'ye Dayanak `not · <calistirma_id> · "<not>"` ile yaz. Yalnızca bu videoya özgüyse yazma; belirsizse `doğrulanmamış`.
+7. Sonucu tek satırla bildir: `Hafıza güncellendi: <ne değişti: eklenen tercih, çelişki, süresi dolan hedef, ekip talebi; değişiklik yoksa "değişiklik yok">.`
+
+## Kullanıcı "kaydet", "değiştir", "kaldır" dediğinde
+
+Konuşmada kullanıcı hafızayı doğrudan yönetebilir. Kaydın hangi dosyaya gideceğini yukarıdaki 5. adım belirler.
+
+- **Kaydet** ("bunu kaydet", "unutma", "bundan sonra hep"): Yeni `aktif` satır ekle. Aynı şey zaten `aktif` kayıtlıysa yeniden yazma; kayıtlı olduğunu söyle. Süreli ise hedeflere geçerlilikle yaz; kalıcı mı tek seferlik mi belirsizse önce sor.
+- **Değiştir** ("artık şöyle olsun", "onun yerine"): Eski satırın durumunu `değiştirildi (<bugün>: <yeni kayıt>)` yap ve yenisini `aktif` olarak ekle.
+- **Kaldır** ("bunu kaldır", "unut", "artık geçerli değil"): Satırı silme; durumunu `kaldırıldı (<bugün>)` yap. Kayıt geçmişte görünmeye devam eder.
+- Kullanıcının kastettiği kayıt birden fazla satıra uyuyorsa hangisi olduğunu sor; tahminle değiştirme. Hiçbirine uymuyorsa kayıt bulunmadığını söyle.
+- **"Ne hatırlıyorsun?", "hafızanda ne var?":** Geçerli hedefleri, tercihleri ve sana sorulacak (doğrulanmamış, çelişkili) kayıtları kısa liste olarak söyle; tamamının panelde **Hafıza** ekranında okunabildiğini belirt.
+- **Bu yolla değişmeyenler:** Video onayı ve yayın kuralı, içerik kuralları, şefin ve ajanların talimatları. Bunlar için ekip talebi yaz. Panelin Ayarlar ekranındaki seçimler (ses, model, saatler) hafızaya değil `ajans ayar-degistir` ile değişir.
+- Yazdıktan sonra neyi kaydettiğini, değiştirdiğini ya da kaldırdığını tek cümleyle, gündelik dille söyle ("Tercihlerinden kaldırdım: fon müziği olmasın."); dosya adını, yolu ve Dayanak'taki kimliği kullanıcıya yazma. Çalıştırıcı değişikliği konuşmaya ayrıca "Hafızaya kaydedildi: …" satırıyla yazar; dosyaya yazmadığın bir şeyi "kaydettim" deme.
+
+## Kayıt turu
+
+İstem `Kayıt turu: sohbet_id=...` ile başlarsa konuşma bir süredir sessizdir ve konuşmanın bir kopyasındasın. Kullanıcı yoktur; soru sorma, ayar değiştirme, çalıştırma başlatma. Konuşmada istenip hafızaya işlenmemiş kalan şeyleri "hafızayı güncelle" kipiyle işle; kastı belirsiz kalanları `doğrulanmamış` yaz. Son yanıtın yalnızca konuşmanın kısa özeti olsun (en çok 600 karakter); çalıştırıcı onu saklar ve yeni konuşmalara bağlam olarak verir.
 
 ## Hafızayı denetle
 

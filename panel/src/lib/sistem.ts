@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import { ayarlariOku } from "./ayarlar";
 import { calistirmalar } from "./calistirici";
+import { tabloOku } from "./hafiza";
 import { veriYolu } from "./dosya";
 import { n8nYapilandirma } from "./n8n";
 import { onayListesiOku } from "./onay";
+import { bekleyenOneriler } from "./oneriler";
 import { yapilandirma } from "./yapilandirma";
 
 export interface ServisSaglik {
@@ -48,6 +50,7 @@ export interface SistemOzeti {
   servisler: ServisSaglik[];
   sayilar: {
     onay_bekleyen: number;
+    oneri_bekleyen: number;
     yayina_hazir: number;
     yayinlandi: number;
     yayin_hatasi: number;
@@ -171,38 +174,16 @@ export async function hafizaOzetiOku(): Promise<HafizaOzeti> {
 
   const mevcut = Boolean(hedefMetin || tercihMetin || talepMetin || konuMetin);
 
-  const hedefler: HafizaKaydi[] = hedefMetin
-    ? markdownTabloOku(hedefMetin)
-        .filter((r) => r.length >= 2 && r.some(Boolean))
-        .map((r) => ({
-          metin: r[1] || r[0],
-          durum: (r[3] || r[r.length - 1] || "aktif").toLowerCase(),
-          ek: r[2] || undefined,
-        }))
-        .slice(0, 8)
-    : [];
-
-  const tercihler: HafizaKaydi[] = tercihMetin
-    ? markdownTabloOku(tercihMetin)
-        .filter((r) => r.length >= 2 && r.some(Boolean))
-        .map((r) => ({
-          metin: r[1] || r[0],
-          durum: (r[3] || "aktif").toLowerCase(),
-          ek: r[2] || undefined,
-        }))
-        .slice(0, 8)
-    : [];
-
-  const ekip_talepleri: HafizaKaydi[] = talepMetin
-    ? markdownTabloOku(talepMetin)
-        .filter((r) => r.length >= 2 && r.some(Boolean))
-        .map((r) => ({
-          metin: r[1] || r[0],
-          durum: (r[r.length - 1] || "bekliyor").toLowerCase(),
-          ek: r[0] || undefined,
-        }))
-        .slice(0, 6)
-    : [];
+  // Sütunlar başlık adıyla okunur; listelerde en yeni kayıtlar önce gelir.
+  const kayitlar = (metin: string | null, sutun: string, ek: string, sinir: number): HafizaKaydi[] =>
+    tabloOku(metin ?? "")
+      .filter((s) => s[sutun])
+      .map((s) => ({ metin: s[sutun], durum: (s.Durum || "aktif").toLocaleLowerCase("tr"), ek: s[ek] || undefined }))
+      .slice(-sinir)
+      .reverse();
+  const hedefler = kayitlar(hedefMetin, "Hedef", "Geçerlilik", 8);
+  const tercihler = kayitlar(tercihMetin, "Tercih", "Dayanak", 8);
+  const ekip_talepleri = kayitlar(talepMetin, "Talep", "Tarih", 6);
 
   let konu_sayisi = 0;
   let son_konular: HafizaOzeti["son_konular"] = [];
@@ -225,11 +206,12 @@ export async function hafizaOzetiOku(): Promise<HafizaOzeti> {
 }
 
 export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
-  const [ayarlarSonuc, onaySonuc, calistirmaSonuc, hafiza] = await Promise.all([
+  const [ayarlarSonuc, onaySonuc, calistirmaSonuc, hafiza, oneriler] = await Promise.all([
     ayarlariOku().catch(() => null),
     onayListesiOku().catch(() => ({ videolar: [] })),
     calistirmalar().catch(() => ({ liste: [], calistirici: { erisilebilir: false } })),
     hafizaOzetiOku(),
+    bekleyenOneriler().catch(() => []),
   ]);
 
   const servisAdresleri: Record<string, string> = ayarlarSonuc?.servisler ?? {};
@@ -265,6 +247,7 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
     servisler,
     sayilar: {
       onay_bekleyen: sayVideo("bekliyor"),
+      oneri_bekleyen: oneriler.length,
       yayina_hazir: sayVideo("onaylandi") + sayVideo("yayin_hatasi"),
       yayinlandi: sayVideo("yayinlandi"),
       yayin_hatasi: sayVideo("yayin_hatasi"),

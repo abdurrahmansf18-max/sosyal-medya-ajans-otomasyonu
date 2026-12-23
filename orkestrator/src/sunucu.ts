@@ -3,8 +3,10 @@ import { open } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { CalistirmaHatasi, type CalistirIstegi, type Calistirici } from "./calistirici.js";
 import { n8nUclariniKur } from "./n8n-uclari.js";
+import { sefUclariniKur } from "./sef-uclari.js";
 import type { Dogrulayici } from "./sema.js";
 import { SohbetHatasi, type Sohbetler } from "./sohbet.js";
+import { UretimTakvimcisi } from "./uretim-takvimi.js";
 import { YayinTakvimcisi } from "./yayin-takvimi.js";
 
 const SURUM = "1.0.0";
@@ -71,6 +73,11 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
   n8nUclariniKur(app, c, dogrulayici, takvim);
   app.get("/yayin-plani", async () => takvim.plan());
 
+  // Üretim takvimi: n8n "Zamanlama" akışı her dakika tetikler; hangi saatte ne üretileceğine burası karar verir.
+  const uretim = new UretimTakvimcisi(c, dirname(c.calistirmalarKlasoru), dogrulayici, saat);
+  app.post("/n8n/uretim-takvimi/tetikle", async () => ({ tamam: true, baslatilan: await uretim.tetikle() }));
+  app.get("/uretim-plani", async () => uretim.plan());
+
   app.get<{ Params: { id: string } }>("/calistirmalar/:id", async (istek, yanit) => {
     const durum = await c.durumOku(istek.params.id);
     if (!durum) return yanit.code(404).send(bulunamadi(istek.params.id));
@@ -131,6 +138,7 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
     ham.end();
   });
 
+  sefUclariniKur(app, c, sohbetler);
   if (sohbetler) sohbetUclariniKur(app, sohbetler);
   return app;
 }
@@ -141,6 +149,8 @@ function sohbetUclariniKur(app: FastifyInstance, s: Sohbetler): void {
     if (e instanceof SohbetHatasi) return yanit.code(e.http).send({ kod: e.kod, mesaj: e.message });
     throw e;
   };
+  /** Sessiz konuşmaların kayıt turu (n8n "Zamanlama" her dakika çağırır); hemen döner, tur arka planda sürer. */
+  app.post("/n8n/sohbet-kaydi/tetikle", async () => ({ tamam: true, ...(await s.kayitTuruTetikle()) }));
   app.post("/sohbetler", async (_istek, yanit) => yanit.code(201).send(await s.yeni()));
   app.get("/sohbetler", async () => s.liste());
   app.get<{ Params: { id: string } }>("/sohbetler/:id", async (istek, yanit) => {

@@ -13,11 +13,14 @@ export interface Sohbet {
   durum: "hazir" | "yanit_yaziliyor";
   son_mesaj_zamani?: string;
   mesaj_sayisi: number;
+  /** Konuşma sessiz kalınca şefin yazdığı kısa özet (kayıt turu). */
+  ozet?: string;
+  ozet_zamani?: string;
 }
 
 export interface SohbetMesaji {
   zaman: string;
-  tur: "kullanici" | "sef" | "arac" | "uyari" | "bitti";
+  tur: "kullanici" | "sef" | "arac" | "islem" | "uyari" | "bitti";
   metin: string;
   veri?: Record<string, unknown>;
 }

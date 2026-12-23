@@ -4,7 +4,7 @@ import { ayarlariOku } from "./ayarlar";
 import { jsonOku, veriYolu } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
-import type { CalistirmaDurumu, Olay, VideoDurumu } from "./tipler";
+import type { CalistirmaDurumu, Olay } from "./tipler";
 import { onayListesiOku } from "./onay";
 import { CALISTIRMALAR, KIMLIK_DESENI, yapilandirma } from "./yapilandirma";
 
@@ -83,22 +83,25 @@ export async function calistirmalar(): Promise<{ liste: CalistirmaDurumu[]; cali
 
 export { gorunurCalistirmaDurumu } from "./tipler";
 
-/** Çalıştırma listesine onay listesindeki güncel `video_durumu` bilgisini ekler. */
-export async function videoDurumlariEkle(liste: CalistirmaDurumu[]): Promise<CalistirmaDurumu[]> {
-  if (!liste.some((c) => c.video_id)) return liste;
-  const onay = await onayListesiOku().catch(() => ({ videolar: [] }));
-  const harita = new Map<string, VideoDurumu>(onay.videolar.map((v) => [v.video_id, v.durum]));
-  return liste.map((c) => {
-    const vd = c.video_id ? harita.get(c.video_id) : undefined;
-    return vd ? { ...c, video_durumu: vd } : c;
-  });
+/** Videosu henüz onaya çıkmamış üretimin başlığı, seçilen konudan okunur. */
+async function konuBasligi(id: string): Promise<string | undefined> {
+  const k = calistirmaKlasoru(id);
+  const konu = k && (await jsonOku<{ baslik?: unknown }>(join(k, "konu.json")).catch(() => null));
+  return konu && typeof konu.baslik === "string" ? konu.baslik : undefined;
 }
 
-/** Tek bir çalıştırmaya onay listesindeki güncel `video_durumu` bilgisini ekler. */
-export async function videoDurumuEkle(durum: CalistirmaDurumu): Promise<CalistirmaDurumu> {
-  if (!durum.video_id) return durum;
-  const [guncel] = await videoDurumlariEkle([durum]);
-  return guncel;
+/** Çalıştırmalara videonun başlığını ve onay listesindeki güncel durumunu ekler. */
+export async function videoBilgileriEkle(liste: CalistirmaDurumu[]): Promise<CalistirmaDurumu[]> {
+  const onay = await onayListesiOku().catch(() => ({ videolar: [] }));
+  const videolar = new Map(onay.videolar.map((v) => [v.video_id, v]));
+  return Promise.all(
+    liste.map(async (c) => {
+      const v = c.video_id ? videolar.get(c.video_id) : undefined;
+      if (v) return { ...c, video_durumu: v.durum, video_basligi: v.baslik };
+      const baslik = c.tur === "icerik" ? await konuBasligi(c.calistirma_id) : undefined;
+      return baslik ? { ...c, video_basligi: baslik } : c;
+    }),
+  );
 }
 
 /** POST /calistir: gövde önce calistir-istegi şemasıyla doğrulanır; yanıt calistir-yaniti. */
