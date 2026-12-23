@@ -97,7 +97,8 @@ videolar istenen kareye kesilir. Döngü sayısı, nominal kare süresi/kaynak s
 üzerinden sonlu hesaplanır. **Solma için yeni bir döngü başlatılmaz**: kalan
 kaynak kareleri sırayla kullanılır; kaynak bu ek payda biterse yalnız son karesi
 `tpad=stop_mode=clone` ile geçişin sonuna kadar tutulur. Böylece solmada klip
-başına dönülmez. Nominal parça içinde gereken normal döngü davranışı korunur.
+başına dönülmez. Son parça anlatım sonuna kadar uzadığında da yeni döngü açılmaz, son kare tutulur.
+Nominal parça içinde gereken normal döngü davranışı korunur.
 Statik görsel image2 üzerinden döngülenir.
 
 Kaynak SAR önce kare piksele çevrilir; sonra oranı koruyan scale/crop ile çerçeve
