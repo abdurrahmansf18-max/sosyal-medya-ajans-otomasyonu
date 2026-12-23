@@ -14,6 +14,7 @@ import { adimKaresi, adimSimgesi, DUGUM, type DugumId } from "@/lib/canli";
 import type { Hareket } from "@/lib/hareketler";
 import { gorunurCalistirmaDurumu, type Adim } from "@/lib/tipler";
 
+const DURDUR: Record<string, string> = { icerik: "Üretimi durdur", analiz: "Analizi durdur", yayin: "Paylaşımı durdur" };
 const BITIS_CUMLESI: Record<string, string> = {
   onay_bekliyor: "Video kullanıcı onayını bekliyor",
   onaylandi: "Video onaylandı, paylaşılmaya hazır",
@@ -256,7 +257,7 @@ export default function CanliAkisSayfasi() {
       ? (BITIS_CUMLESI[gorunurCalistirmaDurumu(c.calistirma)] ?? "Çalıştırma tamamlandı")
       : c.kare.hata
         ? "Bir hata oluştu"
-        : DUGUM[simdiki].cumle;
+        : (c.kare.dugum === simdiki && c.kare.cumle) || DUGUM[simdiki].cumle;
   const baslik = c.urun?.baslik ?? (c.ornek ? "Bir video nasıl hazırlanıyor?" : TUR_ADI[c.calistirma?.tur ?? "icerik"]);
 
   async function yap(istek: () => Promise<unknown>) {
@@ -329,7 +330,7 @@ export default function CanliAkisSayfasi() {
             (c.calisan ? (
               <button type="button" onClick={durdur} disabled={mesgul} className={`${ikincilDugme} h-11 text-rose-700 max-sm:flex-1 dark:text-rose-300`}>
                 <Simge ad="dur" className="h-4 w-4" />
-                {mesgul ? "Durduruluyor…" : "Üretimi durdur"}
+                {mesgul ? "Durduruluyor…" : DURDUR[c.calisan.tur] ?? "Durdur"}
               </button>
             ) : (
               <button type="button" onClick={baslat} disabled={mesgul || !c.yuklendi} className={`${dugme} h-11 max-sm:flex-1`}>

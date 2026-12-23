@@ -48,7 +48,7 @@ const DIS_HALKA: Tanim[] = [
   arac("kurgu", "Kurgu", "Araç", "makas", "Görüntüyü, sesi ve altyazıyı birleştirir.", "Görüntü, ses ve altyazı birleşiyor", "n8n"),
   arac("medya", "Sahne üretimi", "Araç", "video", "Video, görsel ve animasyon sahnelerini üretir.", "Sahneler üretiliyor", "n8n"),
   arac("panel", "Kullanıcı onayı", "Panel", "kisi", "Videonun paylaşılıp paylaşılmayacağına kullanıcı karar verir.", "Video kullanıcı onayına sunuluyor", "n8n"),
-  arac("instagram", "Instagram", "Yayın", "telefon", "Yalnızca onaylanan videoyu paylaşır.", "Onaylanan video Instagram'da paylaşılıyor", "n8n"),
+  arac("instagram", "Instagram", "Yayın", "telefon", "Yalnızca onaylanan videoyu paylaşır; paylaşılanların izlenmelerini getirir.", "Onaylanan video Instagram'da paylaşılıyor", "n8n"),
   arac("orkestrator", "Orkestratör", "Kuyruk", "kenar", "Çalıştırmaları başlatır ve kaydeder.", "Orkestratör çalıştırmayı hazırlıyor", null),
 ];
 
@@ -139,6 +139,19 @@ export interface Kare {
   adim?: string;
   mesaj: string;
   hata: boolean;
+  /** Düğümün o anki işi, düğümün genel cümlesinden farklıysa (ör. Instagram: paylaşım değil izlenme okuma). */
+  cumle?: string;
+}
+
+/** İzlenme analizinde n8n "İstatistik" akışının olayı: Instagram'dan sayılar okunur, paylaşım yapılmaz. */
+export const istatistikOlayiMi = (o: Olay): boolean => o.veri?.akis === "istatistik" || o.veri?.arac === "istatistik-al";
+
+export const ISTATISTIK_CUMLESI = "Paylaşılan videoların izlenmeleri Instagram'dan alınıyor";
+
+/** Düğümün genel cümlesi bu olayda yanlış olacaksa doğrusu. */
+export function olayCumlesi(o: Olay, dugum: DugumId): string | undefined {
+  if (dugum === "instagram" && istatistikOlayiMi(o)) return ISTATISTIK_CUMLESI;
+  return undefined;
 }
 
 /**
@@ -159,7 +172,8 @@ export function kareleriKur(olaylar: Olay[], c: Pick<CalistirmaDurumu, "adimlar"
   const kareler: Kare[] = [];
   for (const o of sirali) {
     const dugum = o.tur === "bitis" && c.durum === "onay_bekliyor" ? "panel" : olayDugumu(o);
-    const kare: Kare = { zaman: o.zaman, dugum, adim: o.adim, mesaj: o.mesaj, hata: o.tur === "hata" };
+    const cumle = olayCumlesi(o, dugum);
+    const kare: Kare = { zaman: o.zaman, dugum, adim: o.adim, mesaj: o.mesaj, hata: o.tur === "hata", ...(cumle ? { cumle } : {}) };
     const son = kareler[kareler.length - 1];
     if (son && son.dugum === dugum && son.hata === kare.hata) kareler[kareler.length - 1] = { ...kare, adim: kare.adim ?? son.adim };
     else kareler.push(kare);

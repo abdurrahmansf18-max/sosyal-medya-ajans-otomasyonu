@@ -13,6 +13,7 @@ import {
   ORNEK_CALISTIRMA,
   ORNEK_OLAYLAR,
 } from "../src/lib/canli";
+import { hareketleriKur } from "../src/lib/hareketler";
 import { dogrula } from "../src/lib/sema";
 import type { CalistirmaDurumu, Olay } from "../src/lib/tipler";
 import { ornek, PANEL, SOZLESME } from "./yardimci";
@@ -106,5 +107,36 @@ describe("Canlı gösterim: kareler", () => {
     for (const o of ORNEK_OLAYLAR) expect(dogrula("olay", o)).toBeNull();
     const adimlar = new Set(kareleriKur(ORNEK_OLAYLAR, ORNEK_CALISTIRMA).map((k) => k.adim));
     for (const a of ORNEK_CALISTIRMA.adimlar) expect(adimlar).toContain(a.ad);
+  });
+});
+
+describe("Canlı gösterim: izlenme analizi paylaşım gibi anlatılmaz", () => {
+  const z = (sn: number) => `2026-12-23T06:30:${String(sn).padStart(2, "0")}Z`;
+  const istatistik: Olay[] = [
+    { zaman: z(1), tur: "arac_sonucu", ajan: "n8n", adim: "analiz", mesaj: "Yayınlananlar toplandı.", veri: { arac: "defter", akis: "istatistik" } },
+    { zaman: z(2), tur: "arac_cagrisi", ajan: "n8n", adim: "analiz", mesaj: "İstatistik (2 gönderi): istatistik-al işi başladı.", veri: { arac: "istatistik-al", akis: "istatistik" } },
+  ];
+  const adimlar: CalistirmaDurumu["adimlar"] = [{ ad: "analiz", durum: "calisiyor", baslangic: z(0) }];
+
+  it("İstatistik akışında Instagram düğümü izlenmeleri okuyor görünür, paylaşıyor değil", () => {
+    const kareler = kareleriKur(istatistik, { adimlar, durum: "calisiyor" });
+    const son = kareler[kareler.length - 1];
+    expect(son.dugum).toBe("instagram");
+    expect(son.cumle).toMatch(/izlenme/i);
+    expect(son.cumle).not.toMatch(/paylaşılıyor/);
+  });
+
+  it("Yayın akışında Instagram düğümünün kendi cümlesi kalır", () => {
+    const yayin: Olay = { zaman: z(3), tur: "arac_cagrisi", ajan: "n8n", adim: "yayin", mesaj: "Yayın başladı.", veri: { arac: "instagram-yayinla", akis: "yayin" } };
+    const [k] = kareleriKur([yayin], { adimlar: [{ ad: "yayin", durum: "calisiyor", baslangic: z(3) }], durum: "calisiyor" });
+    expect(k.dugum).toBe("instagram");
+    expect(k.cumle).toBeUndefined();
+  });
+
+  it("Son hareketler: önce izlenme sayıları alınıyor, ajan başlayınca izlenmeler yorumlanıyor", () => {
+    const kur = (olaylar: Olay[]) => hareketleriKur({ calistirma: {}, adimlar, olaylar, urun: null, hazirSahne: 0 })[0];
+    expect(kur(istatistik)).toMatchObject({ hal: "suruyor", dugum: "instagram", baslik: "İzlenme sayıları Instagram'dan alınıyor" });
+    const yorum: Olay = { zaman: z(9), tur: "ajan_mesaji", ajan: "calistirici", mesaj: "İstatistik hazır; yorum için yalnızca analiz ajanı başlatılıyor." };
+    expect(kur([...istatistik, yorum])).toMatchObject({ hal: "suruyor", dugum: "analiz", baslik: "İzlenmeler yorumlanıyor" });
   });
 });
