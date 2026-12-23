@@ -199,7 +199,7 @@ export function Yorunge({
               aria-label={`${d.ad}, ${DURUM_ADI[durum]}`}
               data-testid={`dugum-${d.id}`}
               data-durum={durum}
-              className="group absolute flex flex-col items-center gap-1 focus-visible:outline-none"
+              className="group absolute flex min-w-11 flex-col items-center gap-1 focus-visible:outline-none"
               style={{
                 left: `${k.x}%`,
                 top: `${k.y}%`,

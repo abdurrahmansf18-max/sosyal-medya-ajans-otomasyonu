@@ -103,9 +103,12 @@ export function YayinTakvimi() {
           aria-checked={taslak.etkin}
           aria-label="Zamanlanmış paylaşım"
           onClick={() => degistir({ ...taslak, etkin: !taslak.etkin })}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${taslak.etkin ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-600"}`}
+          className="group grid h-11 w-14 shrink-0 place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan"
         >
-          <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform ${taslak.etkin ? "translate-x-5" : ""}`} />
+          {/* Görünen anahtar küçük; dokunulan alan 44 px. */}
+          <span className={`relative h-7 w-12 rounded-full transition ${taslak.etkin ? "bg-tamam" : "bg-cizgi-koyu"}`}>
+            <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform ${taslak.etkin ? "translate-x-5" : ""}`} />
+          </span>
         </button>
       </div>
 
