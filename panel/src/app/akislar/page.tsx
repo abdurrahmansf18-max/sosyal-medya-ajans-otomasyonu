@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, Baslik, Bilgi, ikincilDugme, Uyari, zaman } from "@/bilesenler/ortak";
 import { Sahne3D, type Bolge3D, type Dugum3D, type Hat3D } from "@/bilesenler/Sahne3D";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
@@ -210,39 +210,48 @@ export default function Akislar() {
             const son = a.son_calismalar[0];
             const [simge, renk, cumle] = son ? CALISMA[son.durum] : [];
             return (
-              <li key={a.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5 ${secili === a.id ? "bg-vurgu/10" : ""}`} data-testid="akis">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${a.etkin ? "bg-vurgu/15 text-vurgu" : "bg-sirada text-metin-soluk"}`}>
+              <li key={a.id} className={`flex items-center gap-3 px-3 py-3.5 sm:gap-4 sm:px-5 ${secili === a.id ? "bg-vurgu/10" : ""}`} data-testid="akis">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11 ${a.etkin ? "bg-vurgu/15 text-vurgu" : "bg-sirada text-metin-soluk"}`}>
                   <Simge ad={AKIS_SIMGESI[a.id] ?? "akis"} className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-bold leading-snug">{a.ad}</h2>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h2 className="font-bold leading-snug">{a.ad}</h2>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${a.etkin ? "bg-tamam text-tamam-metin" : "bg-sirada text-metin-ikincil"}`}
+                      data-testid="akis-etkin"
+                    >
+                      {a.etkin ? "Açık" : "Kapalı"}
+                    </span>
+                  </div>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                     {a.zamanlama.length > 0 && (
                       <Bilgi simge="saat">
-                        <span data-testid="akis-zamanlama">{a.zamanlama.join(" · ")}</span>
+                        <span data-testid="akis-zamanlama">
+                          {a.zamanlama.map((z, i) => (
+                            <Fragment key={i}>
+                              {i > 0 && " · "}
+                              <span className="whitespace-nowrap">{z}</span>
+                            </Fragment>
+                          ))}
+                        </span>
                       </Bilgi>
                     )}
                     {son && simge && (
-                      <a href={son.baglanti} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm text-metin-ikincil hover:underline" data-testid="akis-calismasi">
+                      <a href={son.baglanti} target="_blank" rel="noreferrer" className="dokun inline-flex items-center gap-1.5 text-sm text-metin-ikincil hover:underline" data-testid="akis-calismasi">
                         <Simge ad={simge} className={`h-4 w-4 shrink-0 ${renk}`} />
                         {zaman(son.baslangic)} {cumle}
                       </a>
                     )}
                   </div>
                 </div>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${a.etkin ? "bg-tamam text-tamam-metin" : "bg-sirada text-metin-ikincil"}`}
-                  data-testid="akis-etkin"
-                >
-                  {a.etkin ? "Açık" : "Kapalı"}
-                </span>
                 <a
                   href={a.baglanti}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`${a.ad} akışını n8n'de aç`}
                   title="n8n'de aç"
-                  className="grid h-11 w-11 place-items-center rounded-xl text-vurgu hover:bg-yuzey-uzeri"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-vurgu hover:bg-yuzey-uzeri"
                   data-testid="akis-baglanti"
                 >
                   <Simge ad="disari" className="h-5 w-5" />

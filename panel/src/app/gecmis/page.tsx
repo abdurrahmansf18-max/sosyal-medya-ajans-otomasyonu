@@ -169,7 +169,7 @@ export default function Gecmis() {
               {v.hata && (
                 <p className="flex items-start gap-2 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-800 dark:text-rose-200" data-testid="yayin-hatasi">
                   <Simge ad="uyari" className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span className="min-w-0 break-words">{v.hata.mesaj}</span>
+                  <span className="min-w-0 break-words">{v.hata.mesaj.replace(/\s*\([a-z_]+:[^)]*\)/gi, "")}</span>
                 </p>
               )}
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">

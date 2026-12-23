@@ -25,7 +25,7 @@ export function Kapak({ v, yazisiz = false }: { v: VideoGorunum; yazisiz?: boole
     );
   }
   return (
-    <span className="flex h-full w-full flex-col justify-between bg-linear-to-br from-one-cikan to-[color-mix(in_oklab,var(--ikinci)_60%,var(--ana-2))] p-[13%] text-left text-one-cikan-metin [container-type:inline-size]">
+    <span className="kapaksiz flex h-full w-full flex-col justify-between bg-linear-to-br from-one-cikan to-[color-mix(in_oklab,var(--ikinci)_60%,var(--ana-2))] p-[13%] text-left text-one-cikan-metin [container-type:inline-size]">
       {!yazisiz && (
         <>
           <Simge ad="video" className="h-7 w-7" />

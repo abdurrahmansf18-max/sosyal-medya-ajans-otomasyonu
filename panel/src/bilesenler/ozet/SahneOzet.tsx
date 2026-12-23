@@ -71,7 +71,7 @@ function Gosteri({ videolar, izle }: { videolar: VideoGorunum[]; izle: OzetVeris
                 aria-current={i === s}
                 onClick={() => setSeciliId(k.video_id)}
                 className={`relative block aspect-[9/14] w-24 overflow-hidden rounded-xl border-2 transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan sm:w-28 ${
-                  i === s ? "hale-kisa border-ana" : "border-transparent opacity-70 hover:opacity-100"
+                  i === s ? "hale-kisa border-ana" : "border-cizgi hover:-translate-y-1 hover:border-cizgi-koyu"
                 }`}
               >
                 <Kapak v={k} />

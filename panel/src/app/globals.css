@@ -252,6 +252,15 @@ body {
   }
 }
 
+/* Sahne: kapağı olmayan video, yüzey renginde bir kart ve köşesinde paletin ışığı. */
+.sahne .kapaksiz {
+  background:
+    radial-gradient(140% 75% at 0% 0%, color-mix(in oklab, var(--ana) 62%, transparent), transparent 72%),
+    radial-gradient(120% 60% at 100% 100%, color-mix(in oklab, var(--ana-2) 30%, transparent), transparent 70%),
+    var(--y);
+  color: var(--m);
+}
+
 /* Sabit piksel yazılmış küçük etiketler okunur boyda kalsın. */
 .text-\[11px\] {
   font-size: 0.8125rem;
