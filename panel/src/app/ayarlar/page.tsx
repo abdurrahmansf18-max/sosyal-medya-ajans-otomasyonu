@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
+import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
@@ -120,6 +121,7 @@ export default function Ayarlar() {
     <div className="space-y-5">
       <Baslik>Ayarlar</Baslik>
       <GorunumSecimi />
+      <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
 
       {form && secenekler && (
