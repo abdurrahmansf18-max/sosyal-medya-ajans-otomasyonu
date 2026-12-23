@@ -430,13 +430,13 @@
             {
               "id": "321502be-0286-5b9a-a602-5b0dccd457eb",
               "name": "kod",
-              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
               "type": "string"
             },
             {
               "id": "adbd1bf3-e90f-544b-9ad4-1340776adc07",
               "name": "mesaj",
-              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
               "type": "string"
             }
           ]

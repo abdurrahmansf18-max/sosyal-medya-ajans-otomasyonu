@@ -33,10 +33,20 @@ function imports(node:any):boolean {
    ((node.type==='ExportNamedDeclaration'||node.type==='ExportAllDeclaration')&&node.source))return true;
  return Object.values(node).some(v=>Array.isArray(v)?v.some(imports):imports(v));
 }
+/**
+ * Sahne kodunun hatası: ilk satır ve koddaki satır numarası. Three.js ajanı hatayı bununla düzeltir.
+ * Ham yığın izi ve tarayıcı çıktısı taşınmaz; metin tek satır ve en çok 200 karakterdir.
+ */
+function sahneHatasi(e:any){
+ const ham=String(e?.message??'');
+ const metin=ham.split('\n')[0].replace(/^page\.evaluate: /,'').replace(/(blob:|https?:)\S+/g,'').replace(/[\x00-\x1f\x7f]+/g,' ').trim().slice(0,200);
+ const satir=/blob:https:\/\/render\.invalid\/[\w-]+:(\d+):\d+/.exec(ham)?.[1];
+ return (metin||'bilinmeyen hata')+(satir?' (kod satırı '+satir+')':'');
+}
 try{
  const frames=kareSayisi(r.sure,r.fps);
  let ast:any;
- try{ast=parse(kod,{ecmaVersion:'latest',sourceType:'module'});}catch{throw new AracHatasi('SAHNE_SOZDIZIMI','Sahne JavaScript sözdizimi geçersiz.');}
+ try{ast=parse(kod,{ecmaVersion:'latest',sourceType:'module'});}catch(e:any){throw new AracHatasi('SAHNE_SOZDIZIMI','Sahne JavaScript sözdizimi geçersiz: '+sahneHatasi(e));}
  if(imports(ast))throw new AracHatasi('SAHNE_IMPORT_YASAK','Sahne import yapamaz; THREE parametresi kullanılmalı.');
  if(!ast.body.some((n:any)=>n.type==='ExportDefaultDeclaration'))
   throw new AracHatasi('SAHNE_EXPORT_YOK','Sahnede varsayılan dışa aktarım yok.');
@@ -120,7 +130,7 @@ try{
  },{kod,r}).catch((e:any)=>{
   if(e.message.includes('RENDERAT_YOK'))throw new AracHatasi('RENDERAT_YOK','Sahne renderAt(t) döndürmüyor.');
   if(e.message.includes('SAHNE_EXPORT_YOK'))throw new AracHatasi('SAHNE_EXPORT_YOK','Varsayılan dışa aktarım fonksiyon değil.');
-  throw new AracHatasi('SAHNE_CALISMA_HATASI','Sahne başlatılırken hata oluştu.');
+  throw new AracHatasi('SAHNE_CALISMA_HATASI','Sahne başlatılırken hata oluştu: '+sahneHatasi(e));
  });
  const path=join(dir,'video.mp4');
  encoder=spawn(process.env.FFMPEG_BIN??'ffmpeg',['-v','error','-f','image2pipe','-framerate',String(r.fps),
@@ -135,7 +145,7 @@ try{
   const png=await page.evaluate((t:number)=>{
    const w=window as any;w.__b2time=t;w.__b2render(t);
    return (document.getElementById('c') as HTMLCanvasElement).toDataURL('image/png').split(',')[1];
-  },i/r.fps).catch(()=>{throw new AracHatasi('SAHNE_CALISMA_HATASI','renderAt(t) sırasında hata oluştu.');});
+  },i/r.fps).catch((e:any)=>{throw new AracHatasi('SAHNE_CALISMA_HATASI','renderAt('+(i/r.fps).toFixed(2)+') sırasında hata oluştu: '+sahneHatasi(e));});
   if(encoderFailed)throw new AracHatasi('FFMPEG_HATASI','FFmpeg başlatılamadı veya kare akışı kesildi.');
   if(!encoder.stdin.write(Buffer.from(png,'base64')))await Promise.race([once(encoder.stdin,'drain'),finished.then(()=>{throw new AracHatasi('FFMPEG_HATASI','FFmpeg kare akışını kapattı.');})]);
   send({type:'progress',value:0.1+0.8*(i+1)/frames});

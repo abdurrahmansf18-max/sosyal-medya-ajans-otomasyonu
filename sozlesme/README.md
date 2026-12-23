@@ -63,10 +63,12 @@ veri/
     ├── istekler/sahne-<n>.json        threejs-render / wan-uret / gorsel-uret isteği
     ├── istekler/seslendirme.json      seslendir-istegi
     ├── istekler/kurgu.json            kurgu-istegi
+    ├── istekler/uretim-ozeti.json     (çalıştırıcı yazar: sahne isteklerinin özeti; değişmeyen sahne yeniden üretilmez)
     ├── sahneler/sahne-<n>.js          Three.js sahne kodu (threejs-sahne.md)
     ├── sahneler/sahne-<n>.mp4|.png    araç çıktıları (+ aynı adla .json sonucu)
     ├── ses/anlatim.mp3 + anlatim.json ses-sonucu (kelime zamanlamaları)
     ├── son-video.mp4 + son-video.json son-video
+    ├── kontrol-kareleri.jpg           videodan eşit aralıklı 12 kare (kurgu yazar; şef gözle denetler)
     ├── paylasim-metni.json            paylasim-metni (yayın ajanı; onaya sunmadan önce)
     ├── istekler/instagram-yayinla.json instagram-yayinla-istegi (yalnızca `yayin` çalıştırmalarında; n8n Yayın akışı yazar)
     ├── istekler/istatistik-al.json    istatistik-al-istegi (yalnızca `analiz` çalıştırmalarında; n8n İstatistik akışı yazar)
@@ -85,9 +87,9 @@ veri/
 | Doğrulama | doğrulama ajanı | `senaryo.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
 | Sahne planı | video yönetmeni | `senaryo.json`, `hafiza/hoca-tercihleri.md` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
 | Three.js kodu | Three.js ajanı | sahne bilgisi | `sahneler/sahne-<n>.js` |
-| Üretim | n8n "Üretim ve kurgu" akışı → threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
 | Seslendirme | n8n "Üretim ve kurgu" akışı → seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
-| Altyazı aktarımı | n8n "Üretim ve kurgu" akışı (çalıştırıcının defter ucuyla) | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (seslendirme bitince, kurgudan önce) |
+| Üretim | n8n "Üretim ve kurgu" akışı → threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
+| Altyazı aktarımı | n8n "Üretim ve kurgu" akışı (çalıştırıcının defter ucuyla) | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (sahneler bitince, kurgudan önce) |
 | Kurgu | n8n "Üretim ve kurgu" akışı → kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
 | Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json`, `hafiza/hoca-tercihleri.md` | `paylasim-metni.json` (onaya sunmadan önce) |
 | Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
@@ -153,7 +155,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 - **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
 - **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
 - **Her çalıştırma kendi klasörünü açar:** `icerik`, `yayin` ve `analiz` çalıştırmalarının her biri `veri/calistirmalar/<calistirma_id>/` altında kendi `durum.json` ve `olaylar.jsonl` dosyalarına sahiptir. Yayın çalıştırmasının `durum.json`'u ilgili `video_id`'yi taşır.
-- **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani`, `uretim` (Three.js sahne kodu dahil), `seslendirme`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
+- **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani` (Three.js sahne kodu dahil), `seslendirme`, `uretim`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
 - **Tek giriş noktası:** Panel, n8n "Zamanlama" ve "Yayın takvimi" akışları ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
 - **Sıra:** `icerik` ve `analiz` çalıştırmaları birbirini bekler (abonelik limiti ve tek ekran kartı). `yayin` çalıştırmaları yalnızca birbirini bekler; süren bir üretimi beklemez, çünkü ikisini de kullanmaz ve paylaşım saatinde yapılmalıdır.
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
@@ -203,7 +205,7 @@ Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayı
 
 | Akış | Webhook (`POST http://n8n:5678/webhook/…`) | Kim başlatır | Ne yapar | `sonuc` |
 |---|---|---|---|---|
-| Üretim ve kurgu | `uretim-ve-kurgu` | şef: `ajans akis uretim-ve-kurgu <id>` (Three.js kodları yazıldıktan sonra) | Sahne planındaki sahneleri sırayla üretir, seslendirir, altyazıyı aktarır, kurgular; `uretim`, `seslendirme`, `kurgu` adımlarını yazar | `{"son_video": "son-video.json"}` |
+| Üretim ve kurgu | `uretim-ve-kurgu` | şef: `ajans akis uretim-ve-kurgu <id>` (Three.js kodları yazıldıktan sonra) | Seslendirir ve süreyi denetler, sahne planındaki sahneleri sırayla üretir, altyazıyı aktarır, kurgular; `seslendirme`, `uretim`, `kurgu` adımlarını yazar | `{"son_video": "son-video.json"}` |
 | Onaya sunma | `onaya-sunma` | şef: `ajans akis onaya-sunma <id>` (paylaşım metninden sonra) | Onay listesine `bekliyor` kaydı (kilit kuralıyla), konu geçmişine ekleme, hafıza eşitleme | `{"video_id": "v-<id>"}` |
 | Yayın | `yayin` | çalıştırıcı (`yayin` çalıştırması; **Claude başlatılmaz**) | Onay kontrolü, `istekler/instagram-yayinla.json`, `instagram-yayinla` işi, `yayin` adımı, hafıza eşitleme | `{"medya_id": "...", "yayin_modu": "..."}` |
 | İstatistik | `istatistik` | çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) | Yayınlanmış kimlikler, `istekler/istatistik-al.json`, `istatistik-al` işi; uygun kayıt yoksa `analiz` adımı `atlandi` | `{"istatistik_dosyasi": "veri/istatistik/<tarih>.json"}` ya da `{"atlandi": true}` |
@@ -232,7 +234,8 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 | `POST /n8n/defter/hafiza-esitle` | — | Konu geçmişini onay listesiyle eşitler | `ajans hafiza-esitle` |
 | `POST /n8n/defter/konu-ekle` | `calistirma_id` (+ `video_id`) | Konuyu konu geçmişine ekler | `ajans konu-ekle` |
 | `POST /n8n/defter/istek-yaz` | `calistirma_id`, `arac`, `istek` | İsteği aracın şemasıyla doğrular (`mod`/`yayin_modu` varsa reddeder), `<K>/istekler/<arac>.json` yazar; `arac-isi` döner | — |
-| `POST /n8n/hazirla/uretim` | `calistirma_id` | Sahne planındaki her sahne için sahne sırasıyla `arac-isi` (Three.js kodu yazılmamışsa `SAHNE_KODU_YOK`), seslendirme işi, kurgu istek dosyası: `{"isler": [...], "seslendirme": {...}, "kurgu_istek_dosyasi": "...", "gpu_sirali": true}` | — |
+| `POST /n8n/hazirla/uretim` | `calistirma_id` | Sahne planındaki her sahne için sahne sırasıyla `arac-isi` (Three.js kodu yazılmamışsa `SAHNE_KODU_YOK`), seslendirme işi, kurgu istek dosyası. Aynı istek, kod ve model ayarıyla zaten üretilmiş sahnede `hazir: true`; akış onu yeniden üretmez: `{"isler": [...], "seslendirme": {...}, "kurgu_istek_dosyasi": "...", "gpu_sirali": true}` | — |
+| `POST /n8n/hazirla/anlatim` | `calistirma_id` | Seslendirmenin süresini sahne planına göre denetler: `{"sure", "plan_suresi", "kelime_sayisi", "denetlendi"}`. Planı 4 sn'den fazla aşan veya senaryo şemasındaki üst sınırı geçen anlatımda `ANLATIM_UZUN` (mesajda izin verilen kelime sayısı). Sahte seslendirme denetlenmez | — |
 | `POST /n8n/hazirla/is` | `calistirma_id`, `arac`, `istek_dosyasi` | Var olan istek dosyasından `arac-isi` (ör. altyazı aktarımından sonra kurgu) | — |
 | `POST /n8n/hazirla/yayin` | `calistirma_id`, `video_id` | `{"video_id", "kayit_durumu", "uygun"}`; `uygun` yalnızca `onaylandi` ve `yayin_hatasi` için `true` | — |
 | `POST /n8n/hazirla/istatistik` | `calistirma_id` | `{"medya_idleri", "uygun_sayisi", "cikti_dosyasi"}` (gerçek modda `sahte-` kimlikler hariç) | — |

@@ -47,7 +47,7 @@ Orkestratör çalıştırma klasörünü ve girdileri verir:
 
 ## Düzeltme
 
-Doğrulama raporu verilirse her gerekçeyi (`sahne_no`, `sorun`, `oneri`) tek tek gider. Sorunsuz kısımları gereksiz yere değiştirme. Aynı yanlış bilgi başka bir alanda da geçiyorsa (`gorsel_tarif`, `gorsel_istem_en`, `ekran_yazisi`, `aciklama_metni`) orada da düzelt. Orkestratör anlatımın uzun olduğunu bildirirse yalnızca `seslendirme_metni` alanlarını kısalt; sahneleri, süreleri ve görsel istemleri değiştirme. Düzeltilmiş senaryoyu aynı dosyanın üzerine yaz.
+Doğrulama raporu verilirse her gerekçeyi (`sahne_no`, `sorun`, `oneri`) tek tek gider. Sorunsuz kısımları gereksiz yere değiştirme. Aynı yanlış bilgi başka bir alanda da geçiyorsa (`gorsel_tarif`, `gorsel_istem_en`, `ekran_yazisi`, `aciklama_metni`) orada da düzelt. Orkestratör anlatımın uzun olduğunu bildirirse (`ANLATIM_UZUN`) yalnızca `seslendirme_metni` alanlarını verilen kelime sayısına kısalt; sahneleri, süreleri ve görsel istemleri değiştirme. Düzeltilmiş senaryoyu aynı dosyanın üzerine yaz.
 
 ## Çıktı: `<klasör>/senaryo.json` (şema: `senaryo`)
 

@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -76,7 +76,7 @@ const AKISLAR: Record<string, Davranis> = {
   async "uretim-ve-kurgu"(g) {
     const b = { calistirma_id: g.calistirma_id, akis: "uretim-ve-kurgu" };
     const o = g.orkestrator;
-    for (const adim of ["uretim", "seslendirme", "kurgu"]) {
+    for (const adim of ["seslendirme", "uretim", "kurgu"]) {
       await post(o, "/n8n/defter/adim", { ...b, adim, durum: "calisiyor" });
       await new Promise((r) => setTimeout(r, 1200)); // izleyici her değişikliği görsün
       await post(o, "/n8n/defter/adim", { ...b, adim, durum: "tamamlandi" });
@@ -633,7 +633,7 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
     semayaUygun("akis-durumu", yanitDosyasi);
     await new Promise((r) => setTimeout(r, 1500));
     const o = olaylar(kok, id);
-    for (const adim of ["uretim", "seslendirme", "kurgu"]) {
+    for (const adim of ["seslendirme", "uretim", "kurgu"]) {
       expect(o).toContainEqual(expect.objectContaining({ tur: "adim", adim, ajan: "n8n", veri: { durum: "tamamlandi", akis: "uretim-ve-kurgu" } }));
     }
     expect(o).toContainEqual(expect.objectContaining({ tur: "adim", adim: "konu", ajan: "orkestrator" }));
@@ -718,7 +718,24 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
       semayaUygun("arac-isi", dosya);
     }
 
+    // Akış yeniden başlatılınca yalnızca isteği, kodu veya model ayarı değişen sahne yeniden üretilir.
+    const hazirlar = async () => (await post(adres, "/n8n/hazirla/uretim", { calistirma_id: "2026-12-05-1" })).govde.isler.map((i: any) => i.hazir);
+    const uret = (ad: string) => { for (const e of ["", ".json"]) writeFileSync(join(k, "sahneler", ad + e), "yeni çıktı"); };
+    expect(await hazirlar()).toEqual([false, false, false]); // örnekteki çıktılar bu istekten önce yazılmış sayılır
+    uret("sahne-1.mp4");
+    uret("sahne-3.png");
+    expect(await hazirlar()).toEqual([true, false, true]);
+    uret("sahne-2.mp4");
+    const istekYolu = join(k, "istekler", "sahne-3.json");
+    writeFileSync(istekYolu, JSON.stringify({ ...oku(istekYolu), tohum: 99 }));
+    expect(await hazirlar()).toEqual([true, true, false]);
+    expect(await hazirlar()).toEqual([true, true, false]); // yeni istekle üretilene kadar eski çıktı kullanılmaz
     const kod = join(k, "sahneler", "sahne-2.js");
+    appendFileSync(kod, "\n// düzeltme\n");
+    const ayar = oku(ayarDosyasi);
+    writeFileSync(ayarDosyasi, JSON.stringify({ ...ayar, wan_uret: { ...ayar.wan_uret, mod: "uzak" } }));
+    expect(await hazirlar()).toEqual([false, false, false]);
+
     rmSync(kod);
     const eksik = await post(adres, "/n8n/hazirla/uretim", { calistirma_id: "2026-12-05-1" });
     expect(eksik.kod).toBe(422);
@@ -729,6 +746,27 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
     const bozuk = await post(adres, "/n8n/defter/adim", { calistirma_id: "2026-12-05-1", adim: "yok", durum: "tamamlandi" });
     expect(bozuk.kod).toBe(422);
     expect(bozuk.govde.kod).toBe("GECERSIZ_ISTEK");
+  });
+
+  it("anlatım denetimi: sahneler üretilmeden önce süreyi plana göre denetler; sahte seslendirme denetlenmez", async () => {
+    const { kok, adres } = await kur();
+    const k = join(kok, "veri", "calistirmalar", "2026-12-05-1");
+    cpSync(join(SOZLESME, "ornekler", "calistirma", "2026-12-04-1"), k, { recursive: true });
+    const denetle = () => post(adres, "/n8n/hazirla/anlatim", { calistirma_id: "2026-12-05-1", akis: "uretim-ve-kurgu", adim: "seslendirme" });
+    const sesYolu = join(k, "ses", "anlatim.json");
+    const ses = { ...oku(sesYolu), saglayici: "edge-tts" };
+    const sesYaz = (ek: object) => writeFileSync(sesYolu, JSON.stringify({ ...ses, ...ek }));
+
+    sesYaz({ sure: 20.2 }); // plan 16,3 sn; en fazla 4 sn aşabilir
+    expect((await denetle()).govde).toMatchObject({ sure: 20.2, plan_suresi: 16.3, denetlendi: true });
+    expect(olaylar(kok, "2026-12-05-1").at(-1)).toMatchObject({ ajan: "n8n", adim: "seslendirme", mesaj: expect.stringContaining("planına sığıyor") });
+    sesYaz({ sure: 21 });
+    const uzun = await denetle();
+    expect(uzun.kod).toBe(422);
+    const sinir = Math.floor((ses.kelimeler.length * 20.3) / 21) - 1;
+    expect(uzun.govde).toEqual({ kod: "ANLATIM_UZUN", mesaj: expect.stringMatching(new RegExp(`Anlatım 21,0 sn .*en fazla 20,3 sn .*en fazla ${sinir} kelimeye`)) });
+    sesYaz({ sure: 40, saglayici: "sahte" });
+    expect((await denetle()).govde).toMatchObject({ denetlendi: false });
   });
 
   it("zamanlama hazırlığı: aynı türden çalıştırma sürüyorsa bildirir (çift tetikleme yok)", async () => {

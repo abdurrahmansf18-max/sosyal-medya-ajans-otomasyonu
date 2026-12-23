@@ -1,14 +1,14 @@
 {
   "id": "UretimVeKurgu",
   "name": "Üretim ve kurgu",
-  "description": "Sahne planındaki sahneleri sırayla üretir, seslendirir, altyazıyı aktarır ve kurgular. Şef başlatır (ajans akis uretim-ve-kurgu).",
+  "description": "Metni seslendirir, sahne planındaki sahneleri sırayla üretir, altyazıyı aktarır ve kurgular. Şef başlatır (ajans akis uretim-ve-kurgu).",
   "active": true,
   "nodes": [
     {
       "parameters": {
-        "content": "## Üretim ve kurgu\nSahne planındaki sahneleri sırayla üretir, seslendirir, altyazıyı aktarır ve kurgular. Şef başlatır (ajans akis uretim-ve-kurgu).\n\nŞef sahne planını ve Three.js kodlarını hazırladıktan sonra başlatır.\n1. Sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz.\n2. Seslendirir.\n3. Kelime zamanlamalarını altyazıya aktarır.\n4. Kurgular.\n\nAdımlar (üretim, seslendirme, kurgu) panelde bu akışın adıyla görünür. Bir araç hata verirse **Araç işi** alt akışı bir kez yeniden dener; yine olmazsa adım ve çalıştırma gerekçeli hata ile biter.\n\n**Değiştirilebilir:** bekleme aralığı ve yeniden deneme sayısı → \"Araç işi\" akışındaki \"Ayarlar\" kutusu.\n**Dokunmayın:** webhook yolu, kutuların bağlantıları.",
-        "height": 370,
-        "width": 620
+        "content": "## Üretim ve kurgu\nMetni seslendirir, sahne planındaki sahneleri sırayla üretir, altyazıyı aktarır ve kurgular. Şef başlatır (ajans akis uretim-ve-kurgu).\n\nŞef sahne planını ve Three.js kodlarını hazırladıktan sonra başlatır.\n1. **Önce seslendirir** ve anlatımın videoya sığdığını denetler. Sığmıyorsa uzun süren görüntü üretimine başlamadan `ANLATIM_UZUN` hatasıyla durur.\n2. Sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz. Akış yeniden başlatılırsa değişmeyen sahneler yeniden üretilmez.\n3. Kelime zamanlamalarını altyazıya aktarır.\n4. Kurgular.\n\nAdımlar (seslendirme, üretim, kurgu) panelde bu akışın adıyla görünür. Bir araç hata verirse **Araç işi** alt akışı bir kez yeniden dener; yine olmazsa adım gerekçeli hata ile biter ve kararı şef verir.\n\n**Değiştirilebilir:** bekleme aralığı ve yeniden deneme sayısı → \"Araç işi\" akışındaki \"Ayarlar\" kutusu.\n**Dokunmayın:** webhook yolu, kutuların bağlantıları.",
+        "height": 430,
+        "width": 700
       },
       "id": "1264b584-8f67-5d12-886a-cfdbb9261476",
       "name": "Not 1",
@@ -16,7 +16,7 @@
       "typeVersion": 1,
       "position": [
         -40,
-        -480
+        -520
       ]
     },
     {
@@ -113,7 +113,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
+        2200,
         0
       ],
       "retryOnFail": true,
@@ -141,7 +141,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        660,
         0
       ],
       "onError": "continueErrorOutput",
@@ -163,15 +163,15 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, tur: 'ajan_mesaji', adim: 'uretim', mesaj: 'Sahne planı: ' + $('Üretim işlerini hazırla').first().json.isler.length + ' sahne (' + $('Üretim işlerini hazırla').first().json.isler.map(i => i.arac).join(', ') + '); sahneler sırayla üretilecek.', veri: {} }) }}"
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, tur: 'ajan_mesaji', adim: 'uretim', mesaj: 'Sahne planı: ' + $('Üretim işlerini hazırla').first().json.isler.length + ' sahne (' + $('Üretim işlerini hazırla').first().json.isler.map(i => i.arac).join(', ') + '); ' + ($('Üretim işlerini hazırla').first().json.isler.some(i => i.hazir) ? 'değişmeyen sahneler yeniden üretilmeyecek.' : 'sahneler sırayla üretilecek.'), veri: {} }) }}"
       },
       "id": "65cb77b8-6d1d-55ef-bd3c-d11a158932e8",
       "name": "Planı bildir",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1100,
-        -180
+        2420,
+        -200
       ],
       "onError": "continueRegularOutput",
       "retryOnFail": true,
@@ -188,7 +188,7 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        1100,
+        2640,
         0
       ]
     },
@@ -203,7 +203,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1320,
+        2860,
         0
       ]
     },
@@ -216,7 +216,7 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        1540,
+        3080,
         0
       ]
     },
@@ -245,8 +245,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        180
+        3520,
+        260
       ]
     },
     {
@@ -279,8 +279,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1980,
-        180
+        3740,
+        260
       ]
     },
     {
@@ -304,8 +304,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1760,
-        -180
+        3300,
+        -200
       ],
       "executeOnce": true,
       "retryOnFail": true,
@@ -333,8 +333,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1980,
-        -180
+        880,
+        0
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -351,8 +351,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2200,
-        -180
+        1100,
+        0
       ]
     },
     {
@@ -380,8 +380,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2420,
-        -180
+        1320,
+        0
       ]
     },
     {
@@ -414,8 +414,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2640,
-        -180
+        1540,
+        0
       ]
     },
     {
@@ -439,8 +439,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2860,
-        -180
+        1980,
+        0
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -467,8 +467,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3080,
-        -180
+        3520,
+        -200
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -495,8 +495,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3300,
-        -180
+        3740,
+        -200
       ],
       "onError": "continueErrorOutput",
       "retryOnFail": true,
@@ -524,8 +524,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3520,
-        -180
+        3960,
+        -200
       ],
       "onError": "continueErrorOutput",
       "retryOnFail": true,
@@ -543,8 +543,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        3740,
-        -180
+        4180,
+        -200
       ]
     },
     {
@@ -572,8 +572,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3960,
-        -180
+        4400,
+        -200
       ]
     },
     {
@@ -606,8 +606,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4180,
-        -180
+        4620,
+        -200
       ]
     },
     {
@@ -631,8 +631,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4400,
-        -180
+        4840,
+        -200
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -659,8 +659,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4620,
-        -180
+        5060,
+        -200
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -679,13 +679,13 @@
             {
               "id": "f8553295-dafc-5783-9e0a-9f7ea09de3ac",
               "name": "kod",
-              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
               "type": "string"
             },
             {
               "id": "3e2c0f27-f37b-5248-8860-8977d1c657fb",
               "name": "mesaj",
-              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
               "type": "string"
             }
           ]
@@ -697,8 +697,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2200,
-        300
+        3960,
+        420
       ]
     },
     {
@@ -714,13 +714,13 @@
             {
               "id": "19fb910f-ef06-58e5-8ad2-1399827b9efa",
               "name": "kod",
-              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
               "type": "string"
             },
             {
               "id": "0823de5c-9a96-5270-995b-63478b2dfc29",
               "name": "mesaj",
-              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
               "type": "string"
             }
           ]
@@ -732,8 +732,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2860,
-        60
+        1980,
+        260
       ]
     },
     {
@@ -749,13 +749,13 @@
             {
               "id": "cb7c12c9-f61c-5eac-ac38-70d1aa278772",
               "name": "kod",
-              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
+              "value": "={{ $json.hata?.kod ?? $json.kod ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().kod ?? 'N8N_AKIS_HATASI' }}",
               "type": "string"
             },
             {
               "id": "e0bbd484-8c71-504a-b1e5-b981f067d014",
               "name": "mesaj",
-              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { return JSON.parse(JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, ''))) } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
+              "value": "={{ $json.hata?.mesaj ?? $json.mesaj ?? (() => { try { const g = JSON.parse(String($json.error?.message ?? '').replace(/^\\d+ - /, '')); return typeof g === 'string' ? JSON.parse(g) : g } catch (e) { return {} } })().mesaj ?? $json.error?.message ?? 'Akış adımı hata verdi.' }}",
               "type": "string"
             }
           ]
@@ -767,7 +767,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4180,
+        4840,
         60
       ]
     },
@@ -792,8 +792,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4400,
-        300
+        5060,
+        420
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -820,9 +820,116 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4620,
-        300
+        5280,
+        420
       ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/hazirla/anlatim",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, adim: 'seslendirme' }) }}"
+      },
+      "id": "5d76269b-de0a-5b8a-a4e3-2b679f886143",
+      "name": "Anlatımı denetle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { isler: $('Üretim işlerini hazırla').first().json.isler } }}",
+        "options": {}
+      },
+      "id": "2723cc4c-a49f-57cc-9cbe-e9314e97a280",
+      "name": "Sahne listesi",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3bbf91af-0e6f-55ec-8c35-23bb7367c369",
+              "leftValue": "={{ $json.hazir === true ? 'evet' : 'hayir' }}",
+              "rightValue": "evet",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f7a9a524-e64c-5671-88dd-33dc21435aff",
+      "name": "Sahne hazır mı?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Girdi').first().json.orkestrator }}/n8n/olay",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ calistirma_id: $('Girdi').first().json.calistirma_id, akis: $('Girdi').first().json.akis, akis_is_id: $('Girdi').first().json.akis_is_id, tur: 'arac_sonucu', adim: 'uretim', mesaj: 'Sahne ' + $json.sahne_no + ' değişmedi; önceki çıktı kullanılıyor (' + $json.arac + ').', veri: { arac: $json.arac, sahne_no: $json.sahne_no, durum: 'tamamlandi', onceki_cikti: true } }) }}"
+      },
+      "id": "92c01708-15f5-582c-a173-c78433d3ac55",
+      "name": "Önceki çıktıyı kullan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        60
+      ],
+      "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000
@@ -866,7 +973,7 @@
       "main": [
         [
           {
-            "node": "Üretimi başlat",
+            "node": "Üretim işlerini hazırla",
             "type": "main",
             "index": 0
           }
@@ -877,7 +984,12 @@
       "main": [
         [
           {
-            "node": "Üretim işlerini hazırla",
+            "node": "Planı bildir",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sahne listesi",
             "type": "main",
             "index": 0
           }
@@ -888,12 +1000,7 @@
       "main": [
         [
           {
-            "node": "Planı bildir",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Sahneleri ayır",
+            "node": "Seslendirmeyi başlat",
             "type": "main",
             "index": 0
           }
@@ -940,7 +1047,7 @@
         ],
         [
           {
-            "node": "Sahneyi üret",
+            "node": "Sahne hazır mı?",
             "type": "main",
             "index": 0
           }
@@ -980,7 +1087,7 @@
       "main": [
         [
           {
-            "node": "Seslendirmeyi başlat",
+            "node": "Kurguyu başlat",
             "type": "main",
             "index": 0
           }
@@ -1031,7 +1138,7 @@
         ],
         [
           {
-            "node": "Seslendirmeyi bitir",
+            "node": "Anlatımı denetle",
             "type": "main",
             "index": 0
           }
@@ -1042,7 +1149,7 @@
       "main": [
         [
           {
-            "node": "Kurguyu başlat",
+            "node": "Üretimi başlat",
             "type": "main",
             "index": 0
           }
@@ -1174,6 +1281,64 @@
         [
           {
             "node": "Adımı hata yap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anlatımı denetle": {
+      "main": [
+        [
+          {
+            "node": "Seslendirmeyi bitir",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hata: seslendirme",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahne listesi": {
+      "main": [
+        [
+          {
+            "node": "Sahneleri ayır",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sahne hazır mı?": {
+      "main": [
+        [
+          {
+            "node": "Önceki çıktıyı kullan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sahneyi üret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Önceki çıktıyı kullan": {
+      "main": [
+        [
+          {
+            "node": "Sahne sahne",
             "type": "main",
             "index": 0
           }

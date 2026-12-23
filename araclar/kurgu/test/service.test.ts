@@ -38,6 +38,12 @@ async function success(req=small()){
   const r=await job(req);
   expect(r.final.durum).toBe('tamamlandi');return r;
 }
+test('kontrol kareleri: videonun yanına 12 karelik tek JPEG yazılır',async()=>{
+  await unlink(run+'/kontrol-kareleri.jpg').catch(()=>{});
+  await success();
+  const {stdout}=await exec('ffprobe',['-v','error','-show_entries','stream=codec_name,width,height','-of','csv=p=0',run+'/kontrol-kareleri.jpg']);
+  expect(stdout.trim()).toBe('mjpeg,1080,1440');
+});
 async function pixel(file:string,time:number){
   const {stdout}=await exec('python3',[helper,'pixel',file,String(time)]);
   return JSON.parse(stdout) as number[];

@@ -33,7 +33,7 @@ export interface CalistirmaDurumu {
 
 /** sozlesme/README.md → "Başlangıç adımları" */
 export const BASLANGIC_ADIMLARI: Record<CalistirmaTuru, AdimAdi[]> = {
-  icerik: ["konu", "senaryo", "dogrulama", "sahne_plani", "uretim", "seslendirme", "kurgu", "onaya_sunma"],
+  icerik: ["konu", "senaryo", "dogrulama", "sahne_plani", "seslendirme", "uretim", "kurgu", "onaya_sunma"],
   yayin: ["yayin"],
   analiz: ["analiz"],
 };

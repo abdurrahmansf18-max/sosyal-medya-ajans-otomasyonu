@@ -40,6 +40,10 @@
     },
     "cikti_dosyasi": {
       "type": "string"
+    },
+    "hazir": {
+      "type": "boolean",
+      "description": "Yalnızca sahne işlerinde: true ise çıktı aynı istek, kod ve model ayarıyla zaten üretilmiş; akış işi yeniden başlatmaz"
     }
   },
   "required": [

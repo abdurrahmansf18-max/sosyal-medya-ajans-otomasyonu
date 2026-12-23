@@ -79,7 +79,7 @@ async function liste(): Promise<any[]> {
 }
 
 const ADIMLAR: Record<string, string[]> = {
-  icerik: ["konu", "senaryo", "dogrulama", "sahne_plani", "uretim", "seslendirme", "kurgu", "onaya_sunma"],
+  icerik: ["konu", "senaryo", "dogrulama", "sahne_plani", "seslendirme", "uretim", "kurgu", "onaya_sunma"],
   yayin: ["yayin"],
   analiz: ["analiz"],
 };

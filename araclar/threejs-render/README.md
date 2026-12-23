@@ -210,11 +210,11 @@ SwiftShader'ın unsafe opt-in anahtarı da bilinçli kullanılır.
 | SAHNE_BULUNAMADI | Girdi dosyası yok. |
 | SAHNE_SINIRI | Sahne düzenli dosya değil veya 1 MiB sınırını aştı. |
 | RENDER_SINIRI | Boyut/piksel/tam kare/MP4 kaynak sınırı. |
-| SAHNE_SOZDIZIMI | Geçersiz JavaScript. |
+| SAHNE_SOZDIZIMI | Geçersiz JavaScript; mesajda hata ve konumu. |
 | SAHNE_IMPORT_YASAK | Statik/dinamik import veya modülden re-export. |
 | SAHNE_EXPORT_YOK | Varsayılan fonksiyon yok. |
 | RENDERAT_YOK | Dönen nesnede renderAt yok. |
-| SAHNE_CALISMA_HATASI | Başlatma veya renderAt exception. |
+| SAHNE_CALISMA_HATASI | Başlatma veya renderAt exception; mesajda hatanın ilk satırı (en çok 200 karakter) ve kod satırı, Three.js ajanı düzeltebilsin diye. Yığın izi taşınmaz. |
 | RENDER_ZAMAN_ASIMI | Aşama veya toplam sınırı; süreç grubu öldürüldü. |
 | CIZIM_AYARI | Geçersiz backend değeri. |
 | TARAYICI_HATASI | Browser/WebGL/alt süreç hatası. |

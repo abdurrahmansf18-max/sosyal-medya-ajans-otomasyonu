@@ -4,7 +4,7 @@ Bu dosya hangi işin kimde olduğunu gösterir: düşünme gerektiren işler alt
 
 ## Şef
 
-Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Hocayla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, istenirse `ajans calistir` ile çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
+Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, bitmiş videonun karelerine bakar, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Hocayla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, istenirse `ajans calistir` ile çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
 
 ## Alt ajanlar
 
@@ -26,7 +26,7 @@ Alt ajanlar `veri/hafiza/`'ya yazmaz.
 
 | Akış | Kim başlatır | Ne yapar | Hafızaya etkisi |
 |---|---|---|---|
-| `uretim-ve-kurgu` | Şef (`ajans akis`) | Sahneleri sırayla üretir, seslendirir, altyazıyı aktarır, kurgular; `uretim`, `seslendirme`, `kurgu` adımlarını yazar | — |
+| `uretim-ve-kurgu` | Şef (`ajans akis`) | Seslendirir ve süreyi denetler, sahneleri sırayla üretir (değişmeyen sahneyi yeniden üretmez), altyazıyı aktarır, kurgular ve kontrol karelerini çıkarır; `seslendirme`, `uretim`, `kurgu` adımlarını yazar | — |
 | `onaya-sunma` | Şef (`ajans akis`) | Onay listesine `bekliyor` kaydı | Konuyu konu geçmişine ekler, eşitler |
 | `yayin` | Çalıştırıcı (yayın çalıştırması) | Onaylı videoyu yayınlar | Konu geçmişini eşitler |
 | `istatistik` | Çalıştırıcı (analiz çalıştırması) | İstatistikleri toplar | — |
