@@ -9,8 +9,11 @@ export interface PlanSatiri {
   calistirma_id?: string;
 }
 
-/** acik: saatler gelince üretilir; durdu: takvim açık ama n8n "Zamanlama" akışı tetiklemiyor. */
-export type ZamanlamaDurumu = "acik" | "kapali" | "durdu" | "bilinmiyor";
+/**
+ * acik: saatler gelince üretilir; saatsiz: takvim açık ama hiç üretim saati yok (otomatik video üretilmez);
+ * durdu: takvim açık ama n8n "Zamanlama" akışı tetiklemiyor.
+ */
+export type ZamanlamaDurumu = "acik" | "saatsiz" | "kapali" | "durdu" | "bilinmiyor";
 
 const TZ = "Europe/Istanbul";
 const gun = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
@@ -32,7 +35,9 @@ export function gununPlani(calistirmalar: CalistirmaDurumu[], plan: UretimPlani 
   const kalan: PlanSatiri[] = plan?.etkin
     ? plan.bugun.filter((s) => !s.calistirma_id && (s.hata || !s.gecti)).map((s) => ({ saat: s.saat, durum: s.hata ? "hata" : "sirada" }))
     : [];
-  const zamanlama: ZamanlamaDurumu = !plan ? "bilinmiyor" : !plan.etkin ? "kapali" : plan.zamanlayici_calisiyor ? "acik" : "durdu";
+  // Sıradaki saat yoksa (çalıştırıcı 8 gün ileriye bakar) ve bugün bekleyen saat de kalmadıysa takvim boştur.
+  const saatYok = !!plan?.etkin && !plan.sonraki && !plan.bugun.some((s) => !s.gecti);
+  const zamanlama: ZamanlamaDurumu = !plan ? "bilinmiyor" : !plan.etkin ? "kapali" : saatYok ? "saatsiz" : plan.zamanlayici_calisiyor ? "acik" : "durdu";
   return { satirlar: [...baslamis, ...kalan].sort((a, b) => a.saat.localeCompare(b.saat)), zamanlama };
 }
 

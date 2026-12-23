@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { KaydirmaliAlan } from "@/bilesenler/KaydirmaliAlan";
 import { AcilirKart, api, Baslik, Bilgi, BosKart, dugme, ikincilDugme, kart, KartBasligi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { HafizaGorunumu, HafizaKaydi, KayitTuru } from "@/lib/hafiza";
@@ -91,14 +92,16 @@ function Kayit({ k, turGoster = false, durumGoster = true }: { k: HafizaKaydi; t
   );
 }
 
-function Liste({ kayitlar, bos, ...ozellik }: { kayitlar: HafizaKaydi[]; bos: string; turGoster?: boolean; durumGoster?: boolean }) {
+function Liste({ kayitlar, bos, etiket, ...ozellik }: { kayitlar: HafizaKaydi[]; bos: string; etiket: string; turGoster?: boolean; durumGoster?: boolean }) {
   if (!kayitlar.length) return <p className="mt-4 text-sm text-metin-soluk">{bos}</p>;
   return (
-    <ul className="mt-4 divide-y divide-cizgi">
-      {kayitlar.map((k, i) => (
-        <Kayit key={`${k.tur}-${k.tarih}-${k.metin}-${i}`} k={k} {...ozellik} />
-      ))}
-    </ul>
+    <KaydirmaliAlan etiket={etiket} className="mt-4">
+      <ul className="divide-y divide-cizgi">
+        {kayitlar.map((k, i) => (
+          <Kayit key={`${k.tur}-${k.tarih}-${k.metin}-${i}`} k={k} {...ozellik} />
+        ))}
+      </ul>
+    </KaydirmaliAlan>
   );
 }
 
@@ -164,7 +167,7 @@ export default function HafizaSayfasi() {
               >
                 Sana sorulacaklar
               </KartBasligi>
-              <Liste kayitlar={veri.sorulacaklar} bos="" turGoster />
+              <Liste kayitlar={veri.sorulacaklar} etiket="Sana sorulacaklar" bos="" turGoster />
               <Link href="/sohbet" className={`${ikincilDugme} mt-4 w-full sm:hidden`}>
                 Sohbette cevapla
               </Link>
@@ -176,13 +179,13 @@ export default function HafizaSayfasi() {
               <KartBasligi simge="hedef" id="hedef-baslik" alt="Konu seçerken uyulan dönemsel istekler.">
                 Geçerli hedefler
               </KartBasligi>
-              <Liste kayitlar={veri.hedefler} bos="Şu an geçerli bir hedef yok." durumGoster={false} />
+              <Liste kayitlar={veri.hedefler} etiket="Geçerli hedefler" bos="Şu an geçerli bir hedef yok." durumGoster={false} />
             </section>
             <section className={kart} aria-labelledby="tercih-baslik" data-testid="gecerli-tercihler">
               <KartBasligi simge="yer_imi" id="tercih-baslik" alt="Her videoda uyulan kalıcı istekler.">
                 Geçerli tercihler
               </KartBasligi>
-              <Liste kayitlar={veri.tercihler} bos="Şu an geçerli bir tercih yok." durumGoster={false} />
+              <Liste kayitlar={veri.tercihler} etiket="Geçerli tercihler" bos="Şu an geçerli bir tercih yok." durumGoster={false} />
             </section>
           </div>
 
@@ -194,19 +197,21 @@ export default function HafizaSayfasi() {
               {veri.sohbetler.length === 0 ? (
                 <p className="mt-4 text-sm text-metin-soluk">Henüz özetlenmiş bir konuşma yok.</p>
               ) : (
-                <ul className="mt-4 divide-y divide-cizgi">
-                  {veri.sohbetler.map((s) => (
-                    <li key={s.sohbet_id} className="py-3.5 first:pt-0 last:pb-0">
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                        <Link href={`/sohbet?id=${encodeURIComponent(s.sohbet_id)}`} className="dokun font-semibold text-metin hover:text-vurgu hover:underline">
-                          {s.baslik}
-                        </Link>
-                        <Bilgi simge="saat">{zaman(s.zaman)}</Bilgi>
-                      </div>
-                      <p className="mt-1 text-sm leading-relaxed text-metin-ikincil">{s.ozet}</p>
-                    </li>
-                  ))}
-                </ul>
+                <KaydirmaliAlan etiket="Son konuşmalar" className="mt-4">
+                  <ul className="divide-y divide-cizgi">
+                    {veri.sohbetler.map((s) => (
+                      <li key={s.sohbet_id} className="py-3.5 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                          <Link href={`/sohbet?id=${encodeURIComponent(s.sohbet_id)}`} className="dokun font-semibold text-metin hover:text-vurgu hover:underline">
+                            {s.baslik}
+                          </Link>
+                          <Bilgi simge="saat">{zaman(s.zaman)}</Bilgi>
+                        </div>
+                        <p className="mt-1 text-sm leading-relaxed text-metin-ikincil">{s.ozet}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </KaydirmaliAlan>
               )}
             </section>
 
@@ -214,7 +219,7 @@ export default function HafizaSayfasi() {
               <KartBasligi simge="kisi" id="ekip-baslik" alt="Şefin yapamadığı, ekibin karar vereceği istekler (yeni özellik, kural değişikliği).">
                 Ekibe iletilenler
               </KartBasligi>
-              <Liste kayitlar={veri.ekip} bos="Ekibe iletilen bir istek yok." />
+              <Liste kayitlar={veri.ekip} etiket="Ekibe iletilenler" bos="Ekibe iletilen bir istek yok." />
             </section>
           </div>
 
@@ -232,17 +237,19 @@ export default function HafizaSayfasi() {
               ))}
             </div>
             {veri.konular.son.length > 0 && (
-              <ul className="mt-4 divide-y divide-cizgi">
-                {veri.konular.son.map((k, i) => (
-                  <li key={`${k.tarih}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
-                    <span className="min-w-0 flex-1 basis-60 font-medium text-metin">{k.baslik}</span>
-                    <span className="text-sm text-metin-ikincil">
-                      {ALAN_ADI[k.alan] ?? k.alan} · {gun(k.tarih)}
-                      {k.durum ? ` · ${KONU_DURUMU[k.durum] ?? k.durum}` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <KaydirmaliAlan etiket="İşlenen konular" className="mt-4">
+                <ul className="divide-y divide-cizgi">
+                  {veri.konular.son.map((k, i) => (
+                    <li key={`${k.tarih}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                      <span className="min-w-0 flex-1 basis-60 font-medium text-metin">{k.baslik}</span>
+                      <span className="text-sm text-metin-ikincil">
+                        {ALAN_ADI[k.alan] ?? k.alan} · {gun(k.tarih)}
+                        {k.durum ? ` · ${KONU_DURUMU[k.durum] ?? k.durum}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </KaydirmaliAlan>
             )}
           </section>
 
@@ -253,7 +260,7 @@ export default function HafizaSayfasi() {
               alt={`Şef bunları tercih olarak uygulamaz, yalnızca kararı gördüğünü bilir. ${veri.onaylar.length} kayıt`}
               testid="onaylar"
             >
-              <Liste kayitlar={veri.onaylar} bos="" durumGoster={false} />
+              <Liste kayitlar={veri.onaylar} etiket="Not yazmadan onayladıkların" bos="" durumGoster={false} />
             </AcilirKart>
           )}
 
@@ -263,7 +270,7 @@ export default function HafizaSayfasi() {
             alt={`Değiştirilen, kaldırılan ve süresi dolan kayıtlar; artık uygulanmaz. ${veri.gecmis.length} kayıt`}
             testid="gecmis"
           >
-            <Liste kayitlar={veri.gecmis} bos="Geçmişte kayıt yok." turGoster />
+            <Liste kayitlar={veri.gecmis} etiket="Geçmiş" bos="Geçmişte kayıt yok." turGoster />
           </AcilirKart>
         </>
       )}

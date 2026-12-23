@@ -120,6 +120,14 @@ describe("Özet: bugünün üretimleri", () => {
     expect(gununPlani([], plan(true, false), simdi).zamanlama).toBe("durdu");
     expect(gununPlani([], undefined, simdi).zamanlama).toBe("bilinmiyor");
   });
+  it("takvim açık ama hiç üretim saati yoksa 'açık' denmez", () => {
+    const bos: UretimPlani = { etkin: true, zamanlayici_calisiyor: true, bugun: [] };
+    expect(gununPlani([], bos, simdi).zamanlama).toBe("saatsiz");
+    // bugünün saatleri geçti ama yarın saat var: açık
+    expect(gununPlani([], { ...bos, sonraki: "2026-12-23T06:00:00Z" }, simdi).zamanlama).toBe("acik");
+    // bugün daha gelecek saat var: açık
+    expect(gununPlani([], plan(true), simdi).zamanlama).toBe("acik");
+  });
 });
 
 describe("Özet: kapak sırası", () => {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { dugme, DURUMLAR, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
+import { KaydirmaliAlan } from "@/bilesenler/KaydirmaliAlan";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { VideoGorunum } from "@/bilesenler/Kapak";
 import { gunSaat } from "@/bilesenler/YayinTakvimi";
@@ -191,42 +192,44 @@ export function GununPlani({
       data-testid="plan"
     >
       <KartBasligi simge="takvim">Bugünün üretimleri</KartBasligi>
-      <ul>
-        {plan.satirlar.map((p) => {
-          const [renk, simge, ad] = PLAN_DURUMU[p.durum];
-          const satir = (
-            <>
-              <span
-                className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${renk}`}
-              >
-                <Simge ad={simge} className="h-4 w-4" />
-              </span>
-              <b className="font-baslik text-xl tabular-nums">{p.saat}</b>
-              <span className="ml-auto text-sm text-metin-ikincil">{ad}</span>
-            </>
-          );
-          return (
-            <li
-              key={`${p.saat}-${p.calistirma_id ?? ""}`}
-              className="border-b border-cizgi last:border-0"
-            >
-              {p.calistirma_id ? (
-                <Link
-                  href={`/calistirmalar/${p.calistirma_id}`}
-                  className="flex min-h-14 items-center gap-3 hover:text-vurgu"
+      <KaydirmaliAlan etiket="Bugünün üretimleri" boy="max-h-[min(19rem,45svh)]">
+        <ul>
+          {plan.satirlar.map((p) => {
+            const [renk, simge, ad] = PLAN_DURUMU[p.durum];
+            const satir = (
+              <>
+                <span
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${renk}`}
                 >
-                  {satir}
-                  <Simge ad="sag" className="h-4 w-4 text-metin-soluk" />
-                </Link>
-              ) : (
-                <span className="flex min-h-14 items-center gap-3">
-                  {satir}
+                  <Simge ad={simge} className="h-4 w-4" />
                 </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                <b className="font-baslik text-xl tabular-nums">{p.saat}</b>
+                <span className="ml-auto text-sm text-metin-ikincil">{ad}</span>
+              </>
+            );
+            return (
+              <li
+                key={`${p.saat}-${p.calistirma_id ?? ""}`}
+                className="border-b border-cizgi last:border-0"
+              >
+                {p.calistirma_id ? (
+                  <Link
+                    href={`/calistirmalar/${p.calistirma_id}`}
+                    className="flex min-h-14 items-center gap-3 hover:text-vurgu"
+                  >
+                    {satir}
+                    <Simge ad="sag" className="h-4 w-4 text-metin-soluk" />
+                  </Link>
+                ) : (
+                  <span className="flex min-h-14 items-center gap-3">
+                    {satir}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </KaydirmaliAlan>
       {plan.satirlar.length === 0 && (
         <p className="py-2 text-metin-ikincil">Bugün üretim yapılmadı.</p>
       )}
@@ -238,6 +241,7 @@ export function GununPlani({
               {
                 {
                   acik: `Otomatik üretim açık.${sonraki ? ` Sıradaki video: ${gunSaat(sonraki)}.` : ""}`,
+                  saatsiz: "Üretim saati seçilmedi; otomatik video üretilmez.",
                   kapali: "Otomatik üretim kapalı.",
                   durdu:
                     'Otomatik üretim açık, ama n8n "Zamanlama" akışı çalışmıyor.',
