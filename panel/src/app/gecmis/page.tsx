@@ -16,6 +16,14 @@ const kucuk = "min-h-10 !px-3.5 !py-1.5";
 function YayinDugmesi({ v, sonuc }: { v: VideoGorunum; sonuc: (tur: "basari" | "hata", m: React.ReactNode) => void }) {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   if (!YAYINLANABILIR.includes(v.durum)) return null;
+  if (v.paylasilabilir === false) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-sm text-metin-ikincil" data-testid={`hesap-yok-${v.video_id}`}>
+        <Simge ad="kalkan" className="h-4 w-4 text-vurgu" />
+        {v.alan_adi ?? "Bu alan"}: bağlı hesap yok, paylaşılmaz
+      </span>
+    );
+  }
   const ilk = v.durum === "onaylandi";
   async function gonder() {
     setGonderiliyor(true);

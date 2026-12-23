@@ -8,6 +8,7 @@
  *   GET  /calistirmalar/{id}/olaylar    SSE: "data: <olay>" satırları; geçmiş baştan, sonra yeni olaylar; "bitis" sonrası kapanır
  *   POST /calistirmalar/{id}/iptal      yürüyen veya sıradaki çalıştırmayı KULLANICI_IPTAL ile bitirir
  *   GET  /kuyruk                        kuyruk şeması: yürüyen ve sıradaki işler
+ *   GET  /alanlar                       içerik alanları (salt okunur): kısa bir Bilim kartı + varsa veri/alanlar.json
  *
  * Aldığı her POST /calistir gövdesini ISTEK_KAYDI dosyasına (JSON satırları) yazar. Yeni çalıştırma için
  * klasör açar ve adımları SAHTE_OLAY_SN aralıklarla ilerletip olay yazar (Claude Code çağrılmaz). Gerçek
@@ -300,6 +301,37 @@ async function olaylar(id: string, i: IncomingMessage, y: ServerResponse) {
   y.end();
 }
 
+// Gerçek çalıştırıcının GET /alanlar yanıtının biçimi; taslak kararları ve kart değişiklikleri burada yoktur.
+async function alanlar() {
+  const bilim = {
+    alan_id: "bilim",
+    ad: "Bilim",
+    surum: 1,
+    aciklama: "Matematik, robotik ve bilim konularında kısa, Türkçe Instagram Reels videoları.",
+    amac: "Her videoda tek bir kavramı doğru biçimde anlatmak.",
+    hedef_kitle: "Meraklı öğrenciler ve genel izleyici.",
+    konu_alanlari: [
+      { ad: "matematik", baslik: "Matematik" },
+      { ad: "robotik", baslik: "Robotik" },
+      { ad: "bilim", baslik: "Bilim" },
+    ],
+    dogruluk: "Ders kitabı veya güvenilir kaynak düzeyinde doğrulanabilir.",
+    gorsel_uslup: "Koyu sinematik ışık, laboratuvar ortamı.",
+    anlatim_uslubu: "Sade ve merak uyandıran.",
+  };
+  let d: any = {};
+  try {
+    d = JSON.parse(await readFile(join(VERI, "alanlar.json"), "utf8"));
+  } catch {
+    /* dosya yoksa yalnızca Bilim */
+  }
+  return {
+    varsayilan: "bilim",
+    alanlar: [{ kart: bilim, durum: "acik", onay_zamani: "", ekip_yonetir: true }, ...(d.alanlar ?? [])],
+    taslaklar: (d.taslaklar ?? []).filter((t: any) => t.durum === "bekliyor"),
+  };
+}
+
 const sunucu = createServer(async (i, y) => {
   try {
     const url = new URL(i.url ?? "/", "http://x");
@@ -326,6 +358,7 @@ const sunucu = createServer(async (i, y) => {
       const sonuc = await iptalEt(decodeURIComponent(p[1]));
       return json(y, sonuc.kod, sonuc.govde);
     }
+    if (i.method === "GET" && url.pathname === "/alanlar") return json(y, 200, await alanlar());
     if (i.method === "GET" && p[0] === "calistirmalar") {
       if (p.length === 1) return json(y, 200, await liste());
       const id = decodeURIComponent(p[1]);

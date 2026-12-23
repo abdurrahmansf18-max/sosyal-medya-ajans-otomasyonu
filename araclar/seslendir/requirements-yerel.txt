@@ -1,0 +1,9 @@
+# Yerel ses (Yazgı) ve kelime hizalaması. İşlemcide çalışır; ekran kartı paketleri kurulmaz.
+# Sürümler 23 Aralık 2026'da ses ölçümünde birlikte çalıştırılanlardır (av, servis testleriyle).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+transformers==4.57.6
+numpy==2.5.5
+av==18.1.1
+normalizer-tr==0.7.0
+yazgi-tts-safe @ https://huggingface.co/muhammedekinci/yazgi-tts-1-safe/resolve/3a1333b771391e97c443466a1fb5c73954518bbb/dist/yazgi_tts_safe-0.1.0.post3-py3-none-any.whl

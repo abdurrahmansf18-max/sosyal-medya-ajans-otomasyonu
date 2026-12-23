@@ -51,7 +51,7 @@ Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte
 
 | `saglayici` | Davranış | `/saglik` → `mod` |
 |---|---|---|
-| `edge-tts` | Birincil. Sesler aşağıdaki tabloda; `hiz` (ör. `+10%`) konuşma hızına uygulanır. İnternet gerekir, hesap/anahtar gerekmez | `yok` |
+| `edge-tts` | Birincil, ücretsiz sesler. `yazgi` bilgisayarda (yerel model), diğerleri edge-tts ile üretilir; `hiz` (ör. `+10%`) konuşma hızına uygulanır. Hesap/anahtar gerekmez | `yok` |
 | `elevenlabs` | İsteğe bağlı, ücretli: kullanıcının **kendi** hesabı. Kullanılamazsa edge-tts'e dönülür (aşağıda) | `yok` |
 | `sahte` | İnternet ve servis çağrılmaz; `sozlesme/ornekler/calistirma/2026-12-04-1/ses/anlatim.mp3` istenen konuma kopyalanır, kelimeler örnek `anlatim.json`'dan alınır; `saglayici: "sahte"` | `sahte` |
 | `azure` | Yedek. Anahtar yoksa `AZURE_ANAHTAR_YOK`. edge-tts yeterli olduğu için V1'de Azure çağrısı yazılmadı; anahtar varsa `AZURE_UYGULANMADI` (bkz. `docs/arastirma/seslendir.md`) | `yok` |
@@ -63,16 +63,25 @@ Varsayılan ses `ayarlar.json` → `seslendir.varsayilan_ses` ile, panelde **Aya
 
 | `ses` | edge-tts sesi | |
 |---|---|---|
-| `emma` | `en-US-EmmaMultilingualNeural` | Kadın, **varsayılan**. Çok dilli ses; Türkçe metni Türkçe okur |
-| `ava` | `en-US-AvaMultilingualNeural` | Kadın, çok dilli; daha hızlı konuşur |
+| `yazgi` | Yazgı `female-04` (yerel, `app/yerel.py`) | Kadın, **varsayılan**. Yalnızca Türkçe konuşan model; internet istemez |
+| `emma` | `en-US-EmmaMultilingualNeural` | Kadın, çok dilli. İngilizce kökenli olduğu için bazı yerlerde yabancı aksan duyulur |
+| `ava` | `en-US-AvaMultilingualNeural` | Kadın, çok dilli; daha hızlı konuşur, aynı aksan riski |
 | `emel` | `tr-TR-EmelNeural` | Kadın |
 | `ahmet` | `tr-TR-AhmetNeural` | Erkek |
 
-Emma, altı Türkçe metinle yapılan ölçümle seçildi: `docs/arastirma/seslendir.md` → "Kadın sesi seçimi". Ölçüm `betikler/ses_karsilastir.py` ile yinelenebilir.
+Seçim ve ölçümler: `docs/arastirma/seslendir.md` → "Aksan şikâyeti ve yerel ses". Ölçüm `betikler/ses_karsilastir.py` ile yinelenebilir.
+
+### Yerel ses (Yazgı)
+
+- Model: [yazgi-tts-1-safe](https://huggingface.co/muhammedekinci/yazgi-tts-1-safe) (Apache-2.0; [yazgi-tts-1](https://huggingface.co/erkamk/yazgi-tts-1)'in yalnızca safetensors dosyalarıyla paketlenmiş hâli). İşlemcide çalışır, ekran kartı kullanmaz; bir anlatımı yaklaşık gerçek zamanda üretir (8 çekirdekte 15 sn'lik metin ≈ 12 sn).
+- Model kelime zamanı vermez. Zamanlar, Türkçe tanıyıcıyla ([mpoyraz/wav2vec2-xls-r-300m-cv7-turkish](https://huggingface.co/mpoyraz/wav2vec2-xls-r-300m-cv7-turkish), CC BY 4.0) metnin harfleri sese hizalanarak bulunur (`app/hizalama.py`, CTC zorunlu hizalama). Ölçümde edge-tts'in kendi zamanlarından farkı ortanca 0,08 sn çıktı.
+- Model kelime atlarsa diye her üretim tanıyıcıyla denetlenir; harf hatası yüksekse başka tohumla en çok 3 kez yeniden üretilir, yine de kötüyse ses kullanılmaz. Her deneme konteyner günlüğüne `yerel ses: tohum …, harf hatası …` satırıyla yazılır. Bir deneme 20 sn'lik anlatımda yaklaşık 20 sn sürer.
+- Yerel ses üretilemezse (model dosyası yok, bellek yetmedi vb.) iş durmaz: anlatım `emma` ile edge-tts'te üretilir, sonuçta `saglayici: "edge-tts"` ve `yedek.istenen: "cevrimdisi"` yazar. Yerel üretimde `saglayici: "cevrimdisi"` yazar.
+- Modeller imaj derlenirken sabit sürümle indirilir ve sha256 özetiyle doğrulanır (`model_indir.py`, yaklaşık 1,6 GB). İmaj bu yüzden önceki sürümden büyüktür (diskte yaklaşık 5 GB, önceki 256 MB); çalışırken internet gerekmez. Model ilk işte belleğe yüklenir ve yüklü kalır (yaklaşık 0,5 GB, iş sırasında en çok 0,9 GB).
 
 ### ElevenLabs (isteğe bağlı)
 
-Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden biri kadın sesleri (`emma`, `ava`, `emel`), biri `ahmet` (erkek) yerine kullanılmak üzere seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
+Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden biri kadın sesleri (`yazgi`, `emma`, `ava`, `emel`), biri `ahmet` (erkek) yerine kullanılmak üzere seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
 
 - Uç nokta: `POST /v1/text-to-speech/{ses}/with-timestamps`. Harf zamanlarından kelime sınırları çıkarılır ve aşağıdaki eşleştirme aynen uygulanır.
 - Varsayılan model `eleven_multilingual_v2` (Türkçe). `hiz` bu modelde 0,7–1,2 aralığına sınırlanır; `eleven_v3` / `eleven_v4` hız ayarını desteklemez, gönderilmez.

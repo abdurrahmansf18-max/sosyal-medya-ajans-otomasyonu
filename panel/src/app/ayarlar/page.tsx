@@ -7,6 +7,7 @@ import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
+import { IcerikAlanlari } from "@/bilesenler/IcerikAlanlari";
 import { SefOnerileri } from "@/bilesenler/SefOnerileri";
 import { api, Baslik, Bilgi, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
@@ -24,11 +25,12 @@ const SECENEK: Record<string, [string, string?]> = {
   "LTX-2.5-Fast": ["LTX 2.5 Hızlı", "24 GB ekran kartı (RTX 3090) önerilir"],
   "FastWan2.2-TI2V-5B": ["FastWan 5B Hızlı", "8 GB ekran kartında çalışır"],
   "Wan2.2-TI2V-5B": ["Wan 5B", "Tam model, daha yavaş"],
-  "edge-tts": ["Ücretsiz Türkçe ses", "Microsoft Edge sesleri"],
+  "edge-tts": ["Ücretsiz Türkçe ses", "Yazgı bu bilgisayarda, diğerleri Microsoft Edge sesleri"],
   elevenlabs: ["ElevenLabs", "Kendi hesabınız (Hesap Bağlantıları)"],
   azure: ["Azure", "Yedek ses servisi"],
-  emma: ["Emma", "Kadın sesi (önerilen)"],
-  ava: ["Ava", "Kadın sesi, daha hızlı konuşur"],
+  yazgi: ["Yazgı", "Kadın sesi, yalnızca Türkçe konuşur (önerilen)"],
+  emma: ["Emma", "Kadın sesi, hafif yabancı aksan"],
+  ava: ["Ava", "Kadın sesi, hafif yabancı aksan, daha hızlı"],
   emel: ["Emel", "Kadın sesi"],
   ahmet: ["Ahmet", "Erkek sesi"],
   "fon_muzigi.kapali": ["Kapalı", "Yalnızca anlatım"],
@@ -181,6 +183,7 @@ export default function Ayarlar() {
           setSurum((s) => s + 1);
         }}
       />
+      <IcerikAlanlari degisti={yukle} />
       <GorunumSecimi />
       <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}

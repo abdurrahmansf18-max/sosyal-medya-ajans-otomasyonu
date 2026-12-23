@@ -14,6 +14,18 @@ export interface OnayKaydi {
   karar?: { karar_veren: string; zaman: string; not?: string };
   yayin?: { medya_id: string; permalink?: string; zaman: string };
   hata?: { kod: string; mesaj: string };
+  /** Videonun içerik alanı; yoksa Bilim. */
+  icerik_alani?: string;
+  /** Videonun paylaşılabileceği hesap (alan kartından). */
+  hesap?: string;
+}
+
+/**
+ * Kayıt asıl hesapta paylaşılabilir mi? Kayıttaki `hesap`; yoksa eski ve Bilim kayıtları ana hesaba gider, başka içerik
+ * alanının kaydı hiçbir hesaba gitmez (sözleşme → "Hesap kuralı"). Çalıştırıcı ve yayın aracı da aynı kuralı uygular.
+ */
+export function hesapBagliMi(k: Pick<OnayKaydi, "hesap" | "icerik_alani">): boolean {
+  return (k.hesap ?? ((k.icerik_alani ?? "bilim") === "bilim" ? "ana" : undefined)) === "ana";
 }
 
 export type AdimAdi =

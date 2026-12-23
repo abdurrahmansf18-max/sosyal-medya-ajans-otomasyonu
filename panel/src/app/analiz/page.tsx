@@ -6,17 +6,27 @@ import { api, Baslik, Bilgi, BosKart, dugme, IstatistikKarti, kart, KartBasligi,
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { AlanAdi, AnalizGonderi, AnalizVerisi } from "@/lib/analiz";
 
-const ALANLAR: Record<AlanAdi, { ad: string; simge: SimgeAdi; renk: string; cubuk: string }> = {
+type AlanGorunumu = { ad: string; simge: SimgeAdi; renk: string; cubuk: string };
+const ALANLAR: Record<string, AlanGorunumu> = {
   matematik: { ad: "Matematik", simge: "grafik", renk: "bg-sky-500/15 text-sky-800 dark:text-sky-300", cubuk: "bg-sky-500" },
   robotik: { ad: "Robotik", simge: "ayar", renk: "bg-violet-500/15 text-violet-800 dark:text-violet-300", cubuk: "bg-violet-500" },
   bilim: { ad: "Bilim", simge: "ampul", renk: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300", cubuk: "bg-emerald-500" },
 };
 
+/** Başka içerik alanlarının konu alanları (ör. "ana-yemek" → "Ana yemek"). */
+const alanGorunumu = (alan: AlanAdi): AlanGorunumu =>
+  ALANLAR[alan] ?? {
+    ad: alan.charAt(0).toLocaleUpperCase("tr-TR") + alan.slice(1).replace(/-/g, " "),
+    simge: "etiket",
+    renk: "bg-vurgu/15 text-vurgu",
+    cubuk: "bg-vurgu",
+  };
+
 const sayi = (n: number) => n.toLocaleString("tr-TR");
 const oran = (n: number) => `%${n.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
 
 function AlanEtiketi({ alan }: { alan?: AlanAdi }) {
-  const a = alan && ALANLAR[alan];
+  const a = alan ? alanGorunumu(alan) : undefined;
   return (
     <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${a?.renk ?? "bg-sirada text-metin"}`}>
       <Simge ad={a?.simge ?? "etiket"} className="h-3.5 w-3.5" />
@@ -54,7 +64,7 @@ function Gonderi({ g, enCok }: { g: AnalizGonderi; enCok: number }) {
       </div>
       <h3 className="mt-2 font-bold leading-snug">{g.baslik}</h3>
       <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sirada" aria-hidden>
-        <div className={`h-full rounded-full ${g.alan ? ALANLAR[g.alan].cubuk : "bg-vurgu"}`} style={{ width: `${Math.max(4, Math.round((g.izlenme / enCok) * 100))}%` }} />
+        <div className={`h-full rounded-full ${g.alan ? alanGorunumu(g.alan).cubuk : "bg-vurgu"}`} style={{ width: `${Math.max(4, Math.round((g.izlenme / enCok) * 100))}%` }} />
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-3 sm:grid-cols-6">
         {OLCUMLER.map(([simge, ad, deger]) => (
@@ -168,7 +178,15 @@ export default function AnalizSayfasi() {
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             {rapor.konu_onerileri.map((o, i) => (
               <div key={i} className="flex flex-col gap-2 rounded-2xl bg-yuzey-alt p-4">
-                <AlanEtiketi alan={o.alan} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <AlanEtiketi alan={o.alan} />
+                  {o.icerik_alani && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-metin-ikincil">
+                      <Simge ad="katman" className="h-3.5 w-3.5" />
+                      {alanGorunumu(o.icerik_alani).ad}
+                    </span>
+                  )}
+                </div>
                 <h3 className="font-bold leading-snug">{o.oneri}</h3>
                 <p className="text-sm text-metin-ikincil">{o.gerekce}</p>
               </div>
