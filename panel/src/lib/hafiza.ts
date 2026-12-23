@@ -51,6 +51,8 @@ export interface HafizaGorunumu {
   sorulacaklar: HafizaKaydi[];
   ekip: HafizaKaydi[];
   gecmis: HafizaKaydi[];
+  /** Not yazılmadan onaylanan videoların kaydı: tercih değildir, ajanlara uygulanmaz. */
+  onaylar: HafizaKaydi[];
   konular: { toplam: number; alanlar: { alan: string; sayi: number }[]; son: KonuOzeti[] };
   sohbetler: SohbetOzeti[];
 }
@@ -125,9 +127,13 @@ export function kaynakMetni(ham: string): string | undefined {
   const ad = KAYNAK_ADI[ilk];
   const kalan = (ad ? parcalar.slice(1) : parcalar)
     .filter((p) => !(ad === "Sohbette söylendi" && /^\d{4}-\d{2}-\d{2}$/.test(p))) // tarih zaten kayıtta
+    .filter((p) => !/^(v-)?\d{4}-\d{2}-\d{2}-\d+(\s*,\s*(v-)?\d{4}-\d{2}-\d{2}-\d+)*$/.test(p)) // video ve çalıştırma kimliği gösterilmez
     .map((p) => p.replace(/^"(.*)"$/, "«$1»"));
   return tarihleriOkunur([ad, ...kalan].filter(Boolean).join(" · "));
 }
+
+/** Not yazılmadan verilmiş onay: Dayanak yalnızca "onay" ve video kimlikleri (veya tarih) içerir (orkestrator/src/baglam-ozeti.ts ile aynı). */
+const NOTSUZ_ONAY = /^onay(?:\s*[·,;:]\s*(?:v-[\w-]+|\d{4}-\d{2}-\d{2}))+\s*$/i;
 
 /** Tek bir hafıza dosyasının kayıtları. */
 export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (HafizaKaydi & { yer: string })[] {
@@ -135,8 +141,11 @@ export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (Hafi
   return tabloOku(md)
     .filter((s) => s[sutun] && s[sutun] !== "—" && !/^—\s*\(/.test(s[sutun]))
     .map((s) => {
-      const { ad, ayrinti, yer } = durumCoz(s.Durum ?? "", tur);
+      const { ad, ayrinti, yer: durumYeri } = durumCoz(s.Durum ?? "", tur);
       const kaynak = kaynakMetni(s.Dayanak ?? s.Kaynak ?? "");
+      // Notsuz onay satırı (eski kurala göre "aktif" yazılmış olsa da) tercih değildir; ayrı listede durur.
+      const onay = tur === "tercih" && (ad === "Bilgi" || (durumYeri === "gecerli" && NOTSUZ_ONAY.test((s.Dayanak ?? "").trim())));
+      const yer = onay ? "onaylar" : arsivde ? "gecmis" : durumYeri;
       return {
         tur,
         tarih: sonTarih(s.Tarih ?? ""),
@@ -148,7 +157,7 @@ export function kayitlariOku(md: string, tur: KayitTuru, arsivde = false): (Hafi
         ...(s["Etkilediği alanlar"] && s["Etkilediği alanlar"] !== "—" ? { alanlar: s["Etkilediği alanlar"] } : {}),
         ...(s["Neden şefte uygulanmadı"] ? { neden: s["Neden şefte uygulanmadı"] } : {}),
         ...(arsivde ? { arsivde: true } : {}),
-        yer: arsivde ? "gecmis" : yer,
+        yer,
         bitis: sonTarih(s["Geçerlilik"] ?? ""),
       };
     });
@@ -186,6 +195,7 @@ export function hafizaGorunumu(
     sorulacaklar: yerde("sorulacak"),
     ekip: yerde("ekip").sort((a, b) => ekipSirasi(a) - ekipSirasi(b)),
     gecmis: yerde("gecmis"),
+    onaylar: yerde("onaylar"),
     konular: {
       toplam: konuListesi.length,
       alanlar: [...alanSayilari].map(([alan, sayi]) => ({ alan, sayi })).sort((a, b) => b.sayi - a.sayi),

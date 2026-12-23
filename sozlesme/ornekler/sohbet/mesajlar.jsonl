@@ -1,5 +1,5 @@
 {"zaman": "2026-12-05T09:00:00Z", "tur": "kullanici", "metin": "Onay bekleyen video var mı?"}
-{"zaman": "2026-12-05T09:00:06Z", "tur": "arac", "metin": "Okunuyor: veri/onay-listesi.json", "veri": {"arac": "Read"}}
+{"zaman": "2026-12-05T09:00:06Z", "tur": "arac", "metin": "Okunuyor: onay listesi", "veri": {"arac": "Read"}}
 {"zaman": "2026-12-05T09:00:09Z", "tur": "sef", "metin": "Evet, bir video onay bekliyor: \"Robot kollar dişlileri nasıl bu kadar hassas yerleştirir?\" (v-2026-12-04-1). Panelin Onay ekranından izleyip karar verebilirsiniz."}
 {"zaman": "2026-12-05T09:00:09Z", "tur": "bitti", "metin": "Yanıt tamamlandı.", "veri": {"tur_sayisi": 3, "sure_sn": 9}}
 {"zaman": "2026-12-05T09:01:00Z", "tur": "kullanici", "metin": "Bu hafta robotik ağırlıklı olsun."}

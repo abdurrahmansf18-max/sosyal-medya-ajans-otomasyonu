@@ -17,6 +17,8 @@ const HEDEFLER = `${sablon("hedefler.md").trimEnd()}
 const TERCIHLER = `${sablon("kullanici-tercihleri.md").trimEnd()}
 | 2026-12-05 | Açılış bir soruyla başlasın | ret · v-2026-12-05-1 · "giriş yavaş" | aktif | senaryo |
 | 2026-12-14 | Onaylanan konular ve anlatım: LiDAR | onay · v-2026-12-14-1 | bilgi | konu seçimi |
+| 2026-12-12 | Onaylanan konular ve anlatım: Uydular, Kâğıt katlama | onay · v-2026-12-12-1, v-2026-12-12-2 | aktif | konu seçimi |
+| 2026-12-13 | Kısa ve net anlatım | onay · v-2026-12-13-1 · "kısa ve net, böyle devam" | aktif | senaryo |
 | 2026-12-18 | Ses Emma olsun | konuşma · 2026-12-18 | değiştirildi (2026-12-21: Ses Ava olsun) | seslendirme |
 | 2026-12-20 | Fon müziği yok | konuşma · 2026-12-20 | kaldırıldı (2026-12-22) | müzik |
 | 2026-12-21 | Kısa giriş \\| hızlı | konuşma | çelişki (2026-12-21: Açılış ile; kullanıcıya sorulacak) | senaryo |
@@ -38,7 +40,9 @@ describe("Hafıza ekranı", () => {
     expect(durumCoz("doğrulanmamış", "tercih")).toMatchObject({ ad: "Sana sorulacak", yer: "sorulacak" });
     expect(durumCoz("reddedildi (2026-12-22: kapsam dışı)", "ekip")).toMatchObject({ ad: "Reddedildi", yer: "ekip" });
     expect(kaynakMetni('konuşma · 2026-12-21 · "müzik az olsun"')).toBe("Sohbette söylendi · «müzik az olsun»");
-    expect(kaynakMetni('ret · v-2026-12-05-1 · "giriş yavaş"')).toBe("Video reddi · v-2026-12-05-1 · «giriş yavaş»");
+    expect(kaynakMetni('ret · v-2026-12-05-1 · "giriş yavaş"')).toBe("Video reddi · «giriş yavaş»");
+    expect(kaynakMetni("onay · v-2026-12-12-1, v-2026-12-12-2")).toBe("Video onayı");
+    expect(kaynakMetni('not · 2026-12-20-2 · "hep kısa giriş"')).toBe("Üretim notu · «hep kısa giriş»");
     expect(kaynakMetni("—")).toBeUndefined();
     expect(tarihleriOkunur("2026-12-01 / 2026-12-07", 2026)).toBe("1 Aralık / 7 Aralık");
     expect(tarihleriOkunur("2026-08-02", 2027)).toBe("2 Ağustos 2026");
@@ -59,7 +63,13 @@ describe("Hafıza ekranı", () => {
     expect(g.mevcut).toBe(true);
     expect(g.hedefler.map((k) => k.metin)).toEqual(["Robotik ağırlıklı"]);
     expect(g.hedefler[0]).toMatchObject({ tarih: "2026-12-21", gecerlilik: tarihleriOkunur("2026-12-21 / 2026-12-28"), kaynak: "Sohbette söylendi · «bu hafta robotik ağırlıklı olsun»" });
-    expect(g.tercihler.map((k) => k.metin)).toEqual(["Açılış bir soruyla başlasın"]);
+    // Eski kurala göre "aktif" yazılmış notsuz onay da tercih sayılmaz; notlu onay tercihtir.
+    expect(g.tercihler.map((k) => k.metin)).toEqual(["Kısa ve net anlatım", "Açılış bir soruyla başlasın"]);
+    expect(g.onaylar.map((k) => [k.metin, k.arsivde ?? false])).toEqual([
+      ["Onaylanan konular ve anlatım: LiDAR", false],
+      ["Onaylanan konular ve anlatım: Uydular, Kâğıt katlama", false],
+      ["Eski bilgi", true],
+    ]);
     expect(g.sorulacaklar.map((k) => [k.tur, k.metin])).toEqual([
       ["hedef", "Yılbaşı videosu"],
       ["tercih", "Kısa giriş | hızlı"],
@@ -72,10 +82,8 @@ describe("Hafıza ekranı", () => {
     expect(g.gecmis.map((k) => [k.metin, k.durum, k.arsivde ?? false])).toEqual([
       ["Fon müziği yok", "Kaldırıldı", false],
       ["Ses Emma olsun", "Değiştirildi", false],
-      ["Onaylanan konular ve anlatım: LiDAR", "Bilgi", false],
       ["Uzay haftası", "Süresi doldu", false],
       ["Matematik ağırlıklı", "Süresi doldu", false],
-      ["Eski bilgi", "Bilgi", true],
     ]);
     expect(g.konular.toplam).toBe(3);
     expect(g.konular.alanlar).toEqual([
@@ -106,7 +114,7 @@ describe("Hafıza ekranı", () => {
     expect(yanit.status).toBe(200);
     const g = (await yanit.json()) as any;
     expect(g.mevcut).toBe(true);
-    expect(g.tercihler[0].metin).toBe("Açılış bir soruyla başlasın");
+    expect(g.tercihler.at(-1).metin).toBe("Açılış bir soruyla başlasın");
     expect(g.gecmis.at(-1)).toMatchObject({ tur: "hedef", metin: "Yaz serisi", arsivde: true });
     expect(g.sohbetler.map((s: any) => s.ozet)).toEqual(["Yeni özet.", "Eski özet."]);
   });

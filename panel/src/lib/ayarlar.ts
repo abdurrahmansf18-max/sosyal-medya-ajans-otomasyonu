@@ -32,6 +32,7 @@ export function ayarSecenekleri() {
     seslendir_varsayilan_ses: p.seslendir.properties.varsayilan_ses.enum as string[],
     kurgu_fon_muzigi: p.kurgu.properties.fon_muzigi.enum as string[],
     kurgu_ses_efektleri: p.kurgu.properties.ses_efektleri.enum as string[],
+    temizlik_ara_dosyalar: p.temizlik.properties.ara_dosyalar.enum as string[],
     video_turu: (p.video_turu?.enum ?? ["otomatik", "gercek", "animasyon"]) as string[],
     instagram_yayin_modu: sunulan(p.instagram.properties.yayin_modu.enum),
   };
