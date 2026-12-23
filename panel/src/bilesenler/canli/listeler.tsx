@@ -19,6 +19,7 @@ const HAREKET_RENGI: Record<Hareket["hal"], string> = {
   karar: "bg-one-cikan text-one-cikan-metin",
   uyari: "bg-ana text-ana-metin",
   hata: "bg-rose-500 text-white",
+  sira: "bg-sirada text-sirada-metin ring-1 ring-inset ring-cizgi-koyu",
 };
 const ILK_HAREKET = 6;
 
@@ -36,7 +37,7 @@ export function HareketListesi({ liste }: { liste: Hareket[] }) {
             <li key={h.id} className="relative flex gap-3 pb-3 last:pb-0" data-testid="hareket" data-hal={h.hal}>
               {i < gorunen.length - 1 && <span aria-hidden className="absolute bottom-0 left-5 top-10 w-0.5 -translate-x-1/2 bg-cizgi" />}
               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${HAREKET_RENGI[h.hal]} ${suruyor ? "nabiz" : ""}`}>
-                <Simge ad={h.hal === "uyari" || h.hal === "hata" ? "uyari" : DUGUM[h.dugum].simge} className="h-5 w-5" />
+                <Simge ad={h.hal === "sira" ? "sira" : h.hal === "uyari" || h.hal === "hata" ? "uyari" : DUGUM[h.dugum].simge} className="h-5 w-5" />
               </span>
               <div className={`min-w-0 flex-1 ${suruyor ? "rounded-xl bg-yuzey-uzeri px-3 py-2" : "pt-0.5"}`}>
                 <p className={`break-words font-semibold leading-snug ${h.hal === "hata" ? "text-rose-700 dark:text-rose-300" : "text-metin"}`}>{h.baslik}</p>

@@ -136,7 +136,8 @@ function sonraki(serit: Serit) {
     if (durum.durum === "sirada") {
       Object.assign(durum, { durum: "calisiyor", baslangic: is.baslangic });
       await atomikYaz(join(CALISTIRMALAR, is.id, "durum.json"), durum);
-      await olayYaz(is.id, { tur: "ajan_mesaji", ajan: "orkestrator", mesaj: "Sıra geldi; çalıştırma başladı (sahte)." });
+      const bekleme_sn = Math.max(0, Math.round((Date.parse(is.baslangic) - Date.parse(is.siraya_alinma)) / 1000));
+      await olayYaz(is.id, { tur: "ajan_mesaji", ajan: "calistirici", mesaj: "Sıra geldi; çalıştırma başladı (sahte).", veri: { bekleme_sn } });
     }
     await ilerlet(is);
   })()
@@ -203,7 +204,7 @@ async function siraya(govde: any) {
   await atomikYaz(join(klasor, "durum.json"), durum);
   const tur = { icerik: "İçerik", yayin: "Yayın", analiz: "Analiz" }[govde.tur as string];
   await olayYaz(id, { tur: "baslangic", mesaj: `${tur} çalıştırması ${sira ? "sıraya alındı" : "başladı"} (${id}, sahte).${govde.not ? ` Not: ${govde.not}` : ""}` });
-  if (sira) await olayYaz(id, { tur: "uyari", mesaj: `Önceki çalıştırma bitene kadar sırada bekliyor (önünde ${sira} iş var).`, veri: { sira } });
+  if (sira) await olayYaz(id, { tur: "uyari", ajan: "calistirici", mesaj: `Önceki çalıştırma bitene kadar sırada bekliyor (önünde ${sira} iş var).`, veri: { sira } });
   kuyruk.push({ id, tur: govde.tur, serit, not: govde.not, video_id: govde.video_id, siraya_alinma: an });
   sonraki(serit);
   return { kod: 202, govde: { calistirma_id: id, calistirma_klasoru: `veri/calistirmalar/${id}`, sira } };

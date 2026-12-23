@@ -9,7 +9,7 @@ import { ADIM_ADI, api, Baslik, Bilgi, dugme, DurumRozeti, girdi, ikincilDugme, 
 import { Simge } from "@/bilesenler/simgeler";
 import { hareketleriKur, hazirSahneSayisi } from "@/lib/hareketler";
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
-import { siraSaati } from "@/bilesenler/CalismaSirasi";
+import { siraAdi, siraSaati } from "@/bilesenler/CalismaSirasi";
 import { bitmedi, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu, type Olay } from "@/lib/tipler";
 
 const KAYNAKLAR: KaynakTuru[] = ["sef", "alt_ajan", "n8n", "calistirici"];
@@ -119,7 +119,7 @@ export default function CalistirmaAyrintisi() {
           </>
         }
       >
-        {urun?.baslik ?? (durum ? TUR_ADI[durum.tur] : "Çalıştırma")}
+        {urun?.baslik ?? (sirada && siraOgesi ? siraAdi(siraOgesi).ad : durum ? TUR_ADI[durum.tur] : "Çalıştırma")}
       </Baslik>
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}

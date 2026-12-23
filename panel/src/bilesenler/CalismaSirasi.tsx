@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ADIM_ADI, api, Bilgi, calistirmaAdi, dugme, ikincilDugme, Ilerleme, kart, KartBasligi, TUR_ADI, TUR_SIMGE, zaman } from "@/bilesenler/ortak";
+import { ADIM_ADI, api, Bilgi, calistirmaAdi, dugme, ikincilDugme, Ilerleme, kart, KartBasligi, tehlikeDugme, TUR_ADI, TUR_SIMGE, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { istanbulGunAnahtari } from "@/lib/liste";
 import type { CalistirmaDurumu, KuyrukDurumu, KuyrukOgesi } from "@/lib/tipler";
@@ -36,6 +36,9 @@ export function seritOgeleri(kuyruk: KuyrukDurumu | null | undefined, serit: Kuy
 /** Sıradaki iş sayısı (yalnızca üretim şeridi; Canlı Akış ve Özet'teki kısa gösterim için). */
 export const siradakiSayisi = (kuyruk: KuyrukDurumu | null | undefined) => seritOgeleri(kuyruk).sirada.length;
 
+/** Telefonda düğmeler kendi satırına iner; numaranın sağında, metinle aynı hizada başlar (çizginin üstüne binmez). */
+const TELEFONDA_ICERDE = "max-sm:ml-14 max-sm:w-[calc(100%-3.5rem)]";
+
 function Yuruyen({ o, c }: { o: KuyrukOgesi; c?: CalistirmaDurumu }) {
   const adim = c?.adimlar.find((a) => a.durum === "calisiyor");
   const { ad } = siraAdi(o, c);
@@ -62,7 +65,7 @@ function Yuruyen({ o, c }: { o: KuyrukOgesi; c?: CalistirmaDurumu }) {
           </Bilgi>
         )}
       </div>
-      <Link href="/canli" className={`${ikincilDugme} min-h-11 max-sm:w-full`}>
+      <Link href="/canli" className={`${ikincilDugme} min-h-11 ${TELEFONDA_ICERDE}`}>
         <Simge ad="kivilcim" className="h-4 w-4" />
         Canlı izle
       </Link>
@@ -85,7 +88,7 @@ function Siradaki({ o, cikar, mesgul }: { o: KuyrukOgesi; cikar?: (id: string) =
         <b className="block font-semibold leading-snug text-balance">{ad}</b>
         {alt && <span className="block text-sm text-metin-soluk">{alt}</span>}
         <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-          {o.tur !== "icerik" && <Bilgi simge={TUR_SIMGE[o.tur] ?? "calistir"}>{TUR_ADI[o.tur]}</Bilgi>}
+          {o.tur !== "icerik" && ad !== TUR_ADI[o.tur] && <Bilgi simge={TUR_SIMGE[o.tur] ?? "calistir"}>{TUR_ADI[o.tur]}</Bilgi>}
           {takvim ? <Bilgi simge="takvim">Takvimden, {takvim}</Bilgi> : <Bilgi simge="arti">{siraSaati(o.siraya_alinma)} eklendi</Bilgi>}
           {o.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama {siraSaati(o.tahmini_baslama)}</Bilgi>}
           {o.ozel_ayar && <Bilgi simge="ayar">{o.ozel_ayar}</Bilgi>}
@@ -93,23 +96,23 @@ function Siradaki({ o, cikar, mesgul }: { o: KuyrukOgesi; cikar?: (id: string) =
       </div>
       {cikar &&
         (soruyor ? (
-          <span className="flex flex-wrap items-center gap-2 max-sm:w-full" role="group" aria-label="Sıradan çıkarma onayı">
-            <span className="text-sm font-semibold">Sıradan çıkarılsın mı?</span>
+          <span className={`flex flex-wrap items-center gap-2 ${TELEFONDA_ICERDE}`} role="group" aria-label="Sıradan çıkarma onayı">
+            <span className="text-sm font-semibold max-sm:basis-full">Sıradan çıkarılsın mı?</span>
             <button
               type="button"
               disabled={mesgul}
               onClick={() => cikar(o.calistirma_id).finally(() => setSoruyor(false))}
-              className={`${ikincilDugme} min-h-11 text-rose-700 max-sm:flex-1 dark:text-rose-300`}
+              className={`${tehlikeDugme} min-h-11 whitespace-nowrap max-sm:flex-1`}
             >
               <Simge ad="carpi" className="h-4 w-4" />
               {mesgul ? "Çıkarılıyor…" : "Evet, çıkar"}
             </button>
-            <button type="button" onClick={() => setSoruyor(false)} className={`${ikincilDugme} min-h-11 max-sm:flex-1`}>
+            <button type="button" onClick={() => setSoruyor(false)} className={`${ikincilDugme} min-h-11 whitespace-nowrap max-sm:flex-1`}>
               Vazgeç
             </button>
           </span>
         ) : (
-          <button type="button" onClick={() => setSoruyor(true)} className={`${ikincilDugme} min-h-11 max-sm:w-full`} data-testid={`cikar-${o.calistirma_id}`}>
+          <button type="button" onClick={() => setSoruyor(true)} className={`${ikincilDugme} min-h-11 ${TELEFONDA_ICERDE}`} data-testid={`cikar-${o.calistirma_id}`}>
             <Simge ad="carpi" className="h-4 w-4" />
             Sıradan çıkar
           </button>
@@ -189,16 +192,13 @@ export function CalismaSirasi({ kuyruk, liste, yenile }: { kuyruk: KuyrukDurumu 
         return (
           <section key={serit} id={serit === "uretim" ? "uretim-sirasi" : "paylasim-sirasi"} className="kart scroll-mt-24 overflow-hidden" data-testid={`sira-${serit}`}>
             <div className="p-4 pb-2 sm:p-5 sm:pb-2">
-              <KartBasligi
-                simge="sira"
-                alt={alt}
-                sag={
-                  <span className="shrink-0 rounded-full bg-vurgu/15 px-3 py-1 text-sm font-bold tabular-nums text-vurgu" data-testid="sira-sayisi">
+              <KartBasligi simge="sira" alt={alt}>
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  {serit === "uretim" ? "Üretim sırası" : "Paylaşım sırası"}
+                  <span className="rounded-full bg-vurgu/15 px-2.5 py-0.5 text-sm font-bold tabular-nums text-vurgu" data-testid="sira-sayisi">
                     {sirada.length} sırada
                   </span>
-                }
-              >
-                {serit === "uretim" ? "Üretim sırası" : "Paylaşım sırası"}
+                </span>
               </KartBasligi>
             </div>
             <ol className="relative px-2 pb-3 sm:px-3 sm:pb-4" aria-label={serit === "uretim" ? "Üretim sırası" : "Paylaşım sırası"}>

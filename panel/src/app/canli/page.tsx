@@ -37,7 +37,7 @@ const ADIM_RENGI: Record<Adim["durum"], string> = {
   hata: "bg-rose-500 text-white",
   atlandi: "bg-sirada text-sirada-metin line-through",
 };
-const HAREKET_SIMGESI: Record<Hareket["hal"], SimgeAdi> = { suruyor: "saat", tamam: "tamam", karar: "beyin", uyari: "uyari", hata: "uyari" };
+const HAREKET_SIMGESI: Record<Hareket["hal"], SimgeAdi> = { suruyor: "saat", tamam: "tamam", karar: "beyin", uyari: "uyari", hata: "uyari", sira: "sira" };
 const MODEL_ADI: Record<string, string> = { opus: "Opus", sonnet: "Sonnet", haiku: "Haiku" };
 const HIZLAR = [1, 2, 4];
 const kareDugme = `${ikincilDugme} h-11 w-11 shrink-0 !p-0`;
