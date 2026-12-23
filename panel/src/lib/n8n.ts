@@ -3,6 +3,9 @@
  * Anahtar yalnızca .env'de (N8N_API_KEY). n8n'e ulaşılamazsa veya anahtar yoksa hata fırlatılmaz;
  * ekranda uyarı gösterilir, diğer ekranlar etkilenmez.
  */
+import KOPYA from "./n8n-akislari.json";
+import { adimlariOzetle, sadeHata, type CalismaAyrintisi } from "./akisOzeti";
+import { cizimiKur, type N8nCizimi, type N8nCizimYaniti } from "./n8nCanli";
 
 export function n8nYapilandirma() {
   return {
@@ -156,4 +159,68 @@ export async function akislar(sonCalismaSayisi = 5): Promise<AkislarYaniti> {
   } catch (e: any) {
     return { n8n: { erisilebilir: false, editor: y.editor, hata: e?.message ?? String(e) }, akislar: [] };
   }
+}
+
+/* ---- Canlı Akış → n8n görünümü: akışın kutuları ve bağları ---- */
+
+let akisOnbellegi: { zaman: number; veri: any[] } | null = null;
+
+/** n8n'deki akışlar; Canlı Akış her saniye sorabilir, n8n'e en çok 30 saniyede bir gidilir. */
+async function akisListesi(): Promise<any[]> {
+  if (akisOnbellegi && Date.now() - akisOnbellegi.zaman < 30_000) return akisOnbellegi.veri;
+  const { data } = await istek("/api/v1/workflows?limit=100");
+  akisOnbellegi = { zaman: Date.now(), veri: (data as any[]).filter((w) => !w.isArchived) };
+  return akisOnbellegi.veri;
+}
+
+/**
+ * Webhook yolu `akis` olan akışın çizimi. n8n'e ulaşılamazsa veya anahtar yoksa depodaki kopya
+ * (src/lib/n8n-akislari.json, betikler/n8n-kopyasi.ts) döner; ekranda bu belirtilir.
+ */
+export async function akisCizimi(akis: string): Promise<N8nCizimYaniti> {
+  const kopya = (KOPYA as N8nCizimi[]).find((c) => c.akis === akis) ?? null;
+  const y = n8nYapilandirma();
+  if (!y.anahtar) return { cizim: kopya, kaynak: "kopya", hata: "N8N_API_KEY tanımlı değil." };
+  try {
+    const w = (await akisListesi()).find((x) => cizimiKur(x).akis === akis);
+    if (!w) return { cizim: kopya, kaynak: "kopya", hata: `n8n'de "${akis}" akışı bulunamadı.` };
+    return { cizim: cizimiKur(w), kaynak: "n8n", baglanti: `${y.editor}/workflow/${encodeURIComponent(w.id)}` };
+  } catch (e: any) {
+    return { cizim: kopya, kaynak: "kopya", hata: e?.message ?? String(e) };
+  }
+}
+
+/* ---- n8n Akışları sayfası: bir çalışmanın adımları ---- */
+
+/**
+ * Tek çalışmanın ayrıntısı (adımlar, süreleri, sade hata). n8n'e ulaşılamazsa `null` döner.
+ * Adımların çıktı verisi ekrana gelmez; yalnızca adı, süresi ve sonucu.
+ */
+export async function calismaAyrintisi(id: string): Promise<CalismaAyrintisi | null> {
+  const y = n8nYapilandirma();
+  if (!y.anahtar) return null;
+  let c: any;
+  try {
+    c = await istek(`/api/v1/executions/${encodeURIComponent(id)}?includeData=true`);
+  } catch {
+    return null;
+  }
+  const sonuc = c?.data?.resultData ?? {};
+  const adimlar = adimlariOzetle(sonuc.runData);
+  const hataliAdim = [...adimlar].reverse().find((a) => a.durum === "hatali")?.ad;
+  const hataKaydi = sonuc.error ?? (hataliAdim ? sonuc.runData?.[hataliAdim]?.at(-1)?.error : undefined);
+  const durum = calismaDurumu(String(c?.status ?? ""));
+  const teknik = [hataKaydi?.message, hataKaydi?.description].filter((x) => typeof x === "string" && x).join(" · ");
+  return {
+    id: String(c?.id ?? id),
+    durum,
+    baslangic: c?.startedAt ?? undefined,
+    bitis: c?.stoppedAt ?? undefined,
+    adimlar,
+    hata:
+      durum === "hatali" || hataKaydi
+        ? { adim: hataKaydi?.node?.name ?? hataliAdim, mesaj: teknik ? sadeHata(teknik) : "Akış hata verdi; ayrıntısı n8n'de.", teknik: teknik || undefined }
+        : undefined,
+    baglanti: `${y.editor}/workflow/${encodeURIComponent(String(c?.workflowId ?? ""))}/executions/${encodeURIComponent(String(c?.id ?? id))}`,
+  };
 }
