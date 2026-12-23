@@ -161,11 +161,11 @@ export default function Calistirmalar() {
       {/* Sade başlatma çubuğu */}
       <form onSubmit={calistir} className={kart}>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="yuzey-alt flex rounded-xl border p-1">
+          <div className="yuzey-alt flex rounded-xl border p-1 max-sm:w-full">
             {(["icerik", "analiz"] as const).map((t) => (
               <label
                 key={t}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                className={`dokun flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition max-sm:flex-1 max-sm:justify-center ${
                   tur === t ? "bg-white text-lacivert shadow-xs dark:bg-slate-800" : "text-slate-500"
                 }`}
               >
@@ -180,10 +180,10 @@ export default function Calistirmalar() {
             value={not}
             onChange={(e) => setNot(e.target.value)}
             placeholder="Konu veya kısa not (isteğe bağlı)"
-            className={`${girdi} min-w-52 flex-1`}
+            className={`${girdi} min-w-52 flex-1 max-sm:basis-full`}
           />
 
-          <button type="submit" className={dugme} disabled={gonderiliyor}>
+          <button type="submit" className={`${dugme} max-sm:w-full`} disabled={gonderiliyor}>
             <Simge ad="calistir" className="h-4 w-4" />
             {gonderiliyor ? "Başlatılıyor…" : "Başlat"}
           </button>
@@ -201,15 +201,15 @@ export default function Calistirmalar() {
             >
               <div className="flex flex-wrap items-center gap-3">
                 <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-amber" />
-                <Link href={`/calistirmalar/${c.calistirma_id}`} className="font-mono text-sm font-bold text-lacivert hover:underline">
+                <Link href={`/calistirmalar/${c.calistirma_id}`} className="dokun font-mono text-sm font-bold text-lacivert hover:underline">
                   {c.calistirma_id}
                 </Link>
                 <TurEtiketi tur={c.tur} />
                 <DurumRozeti durum="calisiyor" />
               </div>
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 max-sm:w-full">
                 <Ilerleme adimlar={c.adimlar} />
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-sm:w-full max-sm:*:flex-1">
                   <Link href="/canli" className={ikincilDugme}>
                     Canlı Akış
                   </Link>
@@ -226,8 +226,8 @@ export default function Calistirmalar() {
       {/* Süzgeç çubuğu */}
       {liste.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Tür süzgeci">
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+            <div className="serit flex flex-wrap gap-1.5" role="tablist" aria-label="Tür süzgeci">
               {(
                 [
                   ["hepsi", "Tümü"],
@@ -255,7 +255,7 @@ export default function Calistirmalar() {
               ))}
             </div>
 
-            <div className="yuzey-alt flex rounded-full border p-0.5 text-xs">
+            <div className="yuzey-alt flex rounded-full border p-0.5 text-xs max-sm:w-full max-sm:*:flex-1">
               {(
                 [
                   ["hepsi", "Hepsi"],
@@ -280,7 +280,7 @@ export default function Calistirmalar() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap-reverse items-center gap-2 max-sm:w-full">
             {gorunenGruplar.length > 1 && (
               <button
                 type="button"

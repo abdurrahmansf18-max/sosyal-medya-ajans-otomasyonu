@@ -71,17 +71,26 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 
 Renkler `src/app/globals.css`'teki değişkenlerdedir (`.gozlemevi`, `.gozlemevi.dark`, `.klasik`, `.klasik.dark`). Yeni ekranlarda doğrudan renk yerine anlamlı sınıflar kullanılır: `bg-yuzey`, `text-metin`, `text-metin-ikincil`, `border-cizgi`, `bg-ana`, `bg-one-cikan`, `bg-canli`, `bg-tamam`, `bg-sirada`. `Ctrl+K` ekran araması bütün ekranlarda çalışır.
 
+### Telefon ve tablet
+
+Bütün ekranlar 360 piksel genişlikten itibaren yana taşmadan çalışır. Menü altta sabit çubuktur; ilk dört ekran çubukta, kalanlar ve koyu/aydınlık düğmesi **Diğer**'dedir (`src/bilesenler/menu.ts`). Dokunmatik ekranda düğme ve alanlar en az 44 piksel, yazılar en az 12 pikseldir. Bu kurallar `globals.css`'tedir; yeni ekranda ayrıca:
+
+- Düğme gibi görünen bağlantıya `dokun` sınıfı verilir (düğme ve form alanlarına gerekmez).
+- Yan yana sığmayan süzgeçler `serit` sınıfıyla tek satırda yana kayar.
+- `kisa:` öneki yan tutulan telefon içindir (yükseklik en çok 500 piksel).
+
 ### Canlı gösterim
 
-- **Büyüt:** Tam ekran; o anda ne yapıldığı büyük yazıyla okunur (sergi ekranı için). Tarayıcı tam ekrana izin vermezse sayfayı kaplar. `Esc` veya **Küçült** ile çıkılır.
-- **Yakınlaştırma:** `−` / `+`, büyük ekranda fare tekerleği (sayfa içinde `Ctrl` + tekerlek); yakınken sürüklenir, **Sığdır** ilk haline döner.
+- **Büyüt:** Tam ekran; o anda ne yapıldığı büyük yazıyla okunur (sergi ekranı için). Tarayıcı tam ekrana izin vermezse sayfayı kaplar. `Esc` veya **Küçült** ile çıkılır. Telefonda **Ajanlar / Görüntü / Bilgi** sekmeleriyle gezilir.
+- **Yakınlaştırma:** `−` / `+`, telefonda iki parmak, büyük ekranda fare tekerleği (sayfa içinde `Ctrl` + tekerlek); yakınken sürüklenir, **Sığdır** ilk haline döner.
+- **Son hareketler:** Olay kaydının tamamı değil, izleyene anlamlı gelen kısmı: adımlar, şefin kararları, uyarılar ve hatalar (`src/lib/hareketler.ts`). Dosya yazma, komut ve ham sonuçlar çalıştırma ayrıntısındadır.
 - **Zaman çubuğu:** Süren işte geri sarılır (**Canlıya dön** son ana getirir), biten iş baştan oynatılır (1×, 2×, 4×), adıma tıklanınca o ana gidilir.
 - **Pencereler:** Hareketler, Süreler, Metin, Servisler, Kayıtlar; açık olanlar tarayıcıda hatırlanır. Yeni pencere eklemek için `src/bilesenler/canli/pencereler.tsx` içindeki `PENCERELER` listesine bir satır eklenir.
 - **Kayıtlar → Örnek akış:** Çalışan sistem olmadan bir videonun nasıl hazırlandığını gösterir.
 
 Olaylar ve adımlar `src/lib/canli.ts`'te karelere çevrilir; canlı izleme, geri sarma ve oynatma aynı kareleri kullanır.
 
-Görünüşleri: `panel/ekran/ozet-koyu.png`, `ozet-aydinlik.png`, `canli-koyu.png`, `canli-aydinlik.png`, `canli-buyuk.png`, `ayarlar-gorunum.png`.
+Görünüşleri: `panel/ekran/ozet-koyu.png`, `ozet-aydinlik.png`, `canli-koyu.png`, `canli-aydinlik.png`, `canli-buyuk.png`, `ayarlar-gorunum.png`, `telefon.png`.
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 

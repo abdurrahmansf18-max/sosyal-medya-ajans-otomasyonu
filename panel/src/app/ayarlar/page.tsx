@@ -198,7 +198,14 @@ export default function Ayarlar() {
             </div>
           </details>
 
-          <div className="flex items-center justify-end gap-2">
+          {/* Telefonda değişiklik varken Kaydet hep görünür: alt çubuğun üstünde durur. */}
+          <div
+            className={`flex items-center justify-end gap-2 max-sm:*:flex-1 ${
+              degisti
+                ? "max-lg:sticky max-lg:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-lg:z-20 max-lg:rounded-2xl max-lg:bg-yuzey-uzeri max-lg:p-2.5 max-lg:shadow-xl"
+                : ""
+            }`}
+          >
             {degisti && (
               <button
                 type="button"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Simge } from "./simgeler";
 
 export interface Dugum3D {
@@ -46,6 +46,13 @@ interface Sahne3DProps {
   altBilgi?: React.ReactNode;
 }
 
+const DURUM_NOKTASI: Record<Dugum3D["durum"], string> = {
+  etkin: "bg-emerald-400",
+  canli: "bg-white",
+  kapali: "bg-slate-500",
+  hata: "bg-rose-400",
+  beklemede: "bg-emerald-400",
+};
 const VARSAYILAN_KAMERA = { rx: 46, rz: -18, zoom: 0.82 };
 
 export function Sahne3D({
@@ -62,6 +69,16 @@ export function Sahne3D({
 }: Sahne3DProps) {
   const [cam, setCam] = useState({ ...VARSAYILAN_KAMERA, zoom: baslangicZoom });
   const [surukle, setSurukle] = useState(false);
+  const alan = useRef<HTMLDivElement>(null);
+  /** Sahnenin tamamının göründüğü yakınlık; dar ekranda küçülür. */
+  const [sigan, setSigan] = useState(baslangicZoom);
+  useEffect(() => {
+    const en = alan.current?.clientWidth ?? 0;
+    if (!en) return; // telefonda 3B sahne yerine dikey liste görünür
+    const z = Math.min(baslangicZoom, +(en / (genislik * 1.05)).toFixed(2));
+    setSigan(z);
+    setCam((c) => ({ ...c, zoom: z }));
+  }, [baslangicZoom, genislik]);
   const baslangicRef = useRef<{ x: number; y: number; rx: number; rz: number } | null>(null);
 
   const dugumMap = new Map(dugumler.map((d) => [d.id, d]));
@@ -116,13 +133,56 @@ export function Sahne3D({
         </div>
       )}
 
+      {/* Telefon: 3B sahnedeki kutular okunmayacak kadar küçülür; aynı akış bölge bölge alt alta gösterilir. */}
+      <div className="space-y-4 p-4 sm:hidden" data-testid="akis-dikey">
+        {bolgeler.map((b, i) => (
+          <section key={b.ad} aria-label={b.ad}>
+            {i > 0 && <Simge ad="asagi" className="mx-auto mb-2 h-5 w-5 text-slate-500" />}
+            <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.14em]" style={{ color: b.renk }}>
+              {b.ad}
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              {dugumler
+                .filter((d) => d.x >= b.x && d.x < b.x + b.w)
+                .map((d) => {
+                  const secili = seciliId === d.id;
+                  const onceki = hatlar.some((h) => h.kime === seciliId && h.kimden === d.id);
+                  const sonraki = hatlar.some((h) => h.kimden === seciliId && h.kime === d.id);
+                  const soluk = Boolean(seciliId && !iliskili.has(d.id));
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      aria-pressed={secili}
+                      onClick={() => sec?.(secili ? null : d.id)}
+                      className={`flex min-h-16 flex-col justify-center gap-0.5 rounded-xl border px-3 py-2 text-left transition-opacity ${
+                        d.durum === "canli" ? "bg-amber text-slate-950" : "bg-slate-900/80 text-white"
+                      } ${soluk ? "opacity-35" : ""}`}
+                      style={{ borderColor: secili ? "#ffffff" : `${d.renk}aa` }}
+                    >
+                      <span className="flex items-center gap-2 text-sm font-bold leading-snug">
+                        <i className={`h-2 w-2 shrink-0 rounded-full ${DURUM_NOKTASI[d.durum]} ${d.durum === "canli" ? "animate-pulse" : ""}`} />
+                        {d.ad}
+                      </span>
+                      <span className={`text-xs ${d.durum === "canli" ? "text-slate-900" : onceki || sonraki ? "font-semibold text-amber" : "text-slate-300"}`}>
+                        {onceki ? "İş buradan gelir" : sonraki ? "İş buraya gider" : d.alt}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          </section>
+        ))}
+      </div>
+
       {/* Etkileşimli 3B Perspektif Alanı */}
       <div
+        ref={alan}
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
         onPointerUp={pointerUp}
         onPointerCancel={pointerUp}
-        className={`relative h-[430px] w-full select-none overflow-hidden sm:h-[490px] ${surukle ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative h-[490px] w-full touch-pan-y select-none overflow-hidden max-sm:hidden ${surukle ? "cursor-grabbing" : "cursor-grab"}`}
         style={{
           perspective: "1500px",
           perspectiveOrigin: "50% 45%",
@@ -312,22 +372,24 @@ export function Sahne3D({
             type="button"
             onClick={() => setCam((c) => ({ ...c, zoom: Math.min(1.15, +(c.zoom + 0.1).toFixed(2)) }))}
             title="Yakınlaştır"
-            className="rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-800"
+            aria-label="Yakınlaştır"
+            className="rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-800 max-lg:w-11"
           >
             +
           </button>
           <button
             type="button"
-            onClick={() => setCam((c) => ({ ...c, zoom: Math.max(0.45, +(c.zoom - 0.1).toFixed(2)) }))}
+            onClick={() => setCam((c) => ({ ...c, zoom: Math.max(Math.min(0.45, sigan), +(c.zoom - 0.1).toFixed(2)) }))}
             title="Uzaklaştır"
-            className="rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-800"
+            aria-label="Uzaklaştır"
+            className="rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-800 max-lg:w-11"
           >
             −
           </button>
           <button
             type="button"
-            onClick={() => setCam({ ...VARSAYILAN_KAMERA, zoom: baslangicZoom })}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
+            onClick={() => setCam({ ...VARSAYILAN_KAMERA, zoom: sigan })}
+            className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
           >
             <Simge ad="yenile" className="h-3 w-3" />
             Sıfırla
@@ -335,7 +397,7 @@ export function Sahne3D({
         </div>
 
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-lg border border-white/10 bg-slate-950/65 px-2.5 py-1 text-[11px] text-slate-400">
-          Sürükle: 3B döndür · Kutuya tıkla: yolu gör
+          Sürükle: 3B döndür · Kutuyu seç: yolu gör
         </div>
       </div>
 

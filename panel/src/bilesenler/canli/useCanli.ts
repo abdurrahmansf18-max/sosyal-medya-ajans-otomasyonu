@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/bilesenler/ortak";
 import { akisAc } from "@/lib/akis";
 import { adimlarAni, dugumDurumlari, etkinDugum, kareleriKur, kareSuresiMs, ORNEK_CALISTIRMA, ORNEK_KIMLIK, ORNEK_OLAYLAR } from "@/lib/canli";
+import { hazirSahneSayisi } from "@/lib/hareketler";
 import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
 
@@ -154,6 +155,7 @@ export function useCanli() {
     adimlar,
     dugumler,
     olaylar: olaylarSimdiye,
+    hazirSahne: hazirSahneSayisi(urun, adimlar, olaylarSimdiye, sonda),
     canli: calisiyor && konum === null,
     bitti,
     sonda,
