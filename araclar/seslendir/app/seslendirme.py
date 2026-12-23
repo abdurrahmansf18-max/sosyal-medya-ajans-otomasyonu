@@ -12,7 +12,13 @@ from .hatalar import AracHatasi
 
 log = logging.getLogger("seslendir")
 
-SESLER = {"emel": "tr-TR-EmelNeural", "ahmet": "tr-TR-AhmetNeural"}
+# emma ve ava çok dilli seslerdir; Türkçe metni Türkçe okurlar (ölçüm: docs/arastirma/seslendir.md)
+SESLER = {
+    "emma": "en-US-EmmaMultilingualNeural",
+    "ava": "en-US-AvaMultilingualNeural",
+    "emel": "tr-TR-EmelNeural",
+    "ahmet": "tr-TR-AhmetNeural",
+}
 
 # Sahte modda kopyalanan örnek (sozlesme/ornekler, gerçek edge-tts çıktısı)
 ORNEK_SES = Path("ornekler/calistirma/2026-12-04-1/ses")

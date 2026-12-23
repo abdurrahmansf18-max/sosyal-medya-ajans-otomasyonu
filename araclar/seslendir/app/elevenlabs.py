@@ -124,7 +124,7 @@ async def seslendir(metin: str, ses: str, hiz: str) -> tuple[bytes, list[tuple[s
     """(MP3 baytları, kelime sınırları)."""
     anahtar = _anahtar()
     secim = ayarlar.elevenlabs_ayari()
-    ses_id = secim.get(f"{ses}_ses_id")
+    ses_id = secim.get("ahmet_ses_id" if ses == "ahmet" else "emel_ses_id")  # hesaptan bir kadın, bir erkek sesi seçilir
     if not isinstance(ses_id, str) or not re.fullmatch(r"[A-Za-z0-9]{8,64}", ses_id):
         raise AracHatasi("ELEVENLABS_SES_SECILMEDI", f"\"{ses}\" için ElevenLabs sesi seçilmemiş (Ayarlar → Hesap Bağlantıları).")
     model = secim.get("model") or VARSAYILAN_MODEL

@@ -16,6 +16,8 @@
     "ses": {
       "type": "string",
       "enum": [
+        "emma",
+        "ava",
         "emel",
         "ahmet"
       ]

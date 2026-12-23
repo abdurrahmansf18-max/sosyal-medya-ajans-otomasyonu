@@ -40,7 +40,7 @@ AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up -d seslendir
 
 ```json
 { "calistirma_klasoru": "veri/calistirmalar/2026-12-04-1", "metin": "Bu robot kol …",
-  "ses": "emel", "hiz": "+0%", "cikti_dosyasi": "ses/anlatim.mp3" }
+  "ses": "emma", "hiz": "+0%", "cikti_dosyasi": "ses/anlatim.mp3" }
 ```
 
 Çıktılar (çalıştırma klasöründe): `ses/anlatim.mp3` ve sonuç dosyası `ses/anlatim.json` (`cikti_dosyasi` uzantısı `.json` ile değiştirilerek). İkisi de atomik yazılır. İşler bellekte tutulur; servis yeniden başlarsa eski `is_id`'ler 404 döner.
@@ -51,15 +51,28 @@ Seçim `ayarlar.json` → `seslendir.saglayici` ile yapılır; dosya **her işte
 
 | `saglayici` | Davranış | `/saglik` → `mod` |
 |---|---|---|
-| `edge-tts` | Birincil. `emel` → `tr-TR-EmelNeural`, `ahmet` → `tr-TR-AhmetNeural`; `hiz` (ör. `+10%`) konuşma hızına uygulanır. İnternet gerekir, hesap/anahtar gerekmez | `yok` |
+| `edge-tts` | Birincil. Sesler aşağıdaki tabloda; `hiz` (ör. `+10%`) konuşma hızına uygulanır. İnternet gerekir, hesap/anahtar gerekmez | `yok` |
 | `elevenlabs` | İsteğe bağlı, ücretli: kullanıcının **kendi** hesabı. Kullanılamazsa edge-tts'e dönülür (aşağıda) | `yok` |
 | `sahte` | İnternet ve servis çağrılmaz; `sozlesme/ornekler/calistirma/2026-12-04-1/ses/anlatim.mp3` istenen konuma kopyalanır, kelimeler örnek `anlatim.json`'dan alınır; `saglayici: "sahte"` | `sahte` |
 | `azure` | Yedek. Anahtar yoksa `AZURE_ANAHTAR_YOK`. edge-tts yeterli olduğu için V1'de Azure çağrısı yazılmadı; anahtar varsa `AZURE_UYGULANMADI` (bkz. `docs/arastirma/seslendir.md`) | `yok` |
 | `cevrimdisi` | V1 kapsamı dışında: `SAGLAYICI_DESTEKLENMIYOR` | `yok` |
 
+### Sesler
+
+Varsayılan ses `ayarlar.json` → `seslendir.varsayilan_ses` ile, panelde **Ayarlar → Varsayılan Ses** ekranından seçilir.
+
+| `ses` | edge-tts sesi | |
+|---|---|---|
+| `emma` | `en-US-EmmaMultilingualNeural` | Kadın, **varsayılan**. Çok dilli ses; Türkçe metni Türkçe okur |
+| `ava` | `en-US-AvaMultilingualNeural` | Kadın, çok dilli; daha hızlı konuşur |
+| `emel` | `tr-TR-EmelNeural` | Kadın |
+| `ahmet` | `tr-TR-AhmetNeural` | Erkek |
+
+Emma, altı Türkçe metinle yapılan ölçümle seçildi: `docs/arastirma/seslendir.md` → "Kadın sesi seçimi". Ölçüm `betikler/ses_karsilastir.py` ile yinelenebilir.
+
 ### ElevenLabs (isteğe bağlı)
 
-Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden `emel` (kadın) ve `ahmet` (erkek) yerine kullanılacaklar seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
+Panelde **Ayarlar → Hesap Bağlantıları** ekranından API anahtarı girilir, bağlantı test edilir, hesaptaki seslerden biri kadın sesleri (`emma`, `ava`, `emel`), biri `ahmet` (erkek) yerine kullanılmak üzere seçilir. Seçimler `ayarlar.json` → `seslendir.elevenlabs` alanına yazılır (`model`, `emel_ses_id`, `ahmet_ses_id`); anahtar oraya yazılmaz (`gizli/README.md`).
 
 - Uç nokta: `POST /v1/text-to-speech/{ses}/with-timestamps`. Harf zamanlarından kelime sınırları çıkarılır ve aşağıdaki eşleştirme aynen uygulanır.
 - Varsayılan model `eleven_multilingual_v2` (Türkçe). `hiz` bu modelde 0,7–1,2 aralığına sınırlanır; `eleven_v3` / `eleven_v4` hız ayarını desteklemez, gönderilmez.
