@@ -5,7 +5,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {uygulama} from '../dist/app.js';
 import {Semalar} from '../dist/core.js';
-import {beyazSeritler,hizala,kareFarki,sayiOkunusu,sesKarsilastir,sicramalar,sozcukler} from '../dist/kalite.js';
+import {beyazSeritler,hizala,hizalaAyrinti,kareFarki,sayiOkunusu,sesKarsilastir,sicramalar,sozcukler} from '../dist/kalite.js';
 
 const exec=promisify(execFile),semalar=new Semalar();
 const run='veri/calistirmalar/kalite-test';
@@ -65,6 +65,7 @@ test('Türkçe sözcükler: sayılar okunuşuyla, şapka, kesme işareti ve büy
     ['kağıdı','kırk','iki','kez','yüzde','kırk','ı','üç','virgül','on','dört','ve','bin','ışık','istanbulda']);
   expect(hizala(['kırk','iki','kez'],['kırkiki','kez'])).toEqual([true,true,true]);
   expect(hizala(['birşey'],['bir','şey'])).toEqual([true]);
+  expect(hizalaAyrinti(['ivmeölçer','kâğıt'].flatMap(sozcukler),['ivme','ölçer','kağıt']).kalite).toEqual([2,2]);
 });
 
 const ANLATIM='Bir kâğıdı 42 kez katlayabilsen kalınlığı Ay’a ulaşırdı. Çünkü her katlamada kalınlık iki katına çıkar. Kırk iki katlamada bu sayı dört trilyonu geçer.'.split(' ');
@@ -83,6 +84,36 @@ test('ses karşılaştırması: anlaşılmayan cümle bulunur, tek tük farklar 
   expect(k.bolgeler[0].son).toBeLessThanOrEqual(15);
   expect(k.dogruluk).toBeLessThan(0.8);
   expect(sesKarsilastir(ANLATIM,'').dogruluk).toBe(0);
+});
+
+// Gerçek iki video: altyazı kelimeleri ve large-v3'ün yazdığı (kâğıt videosunda bir cümle bozuk okunmuş; dört denemede aynı).
+const KAGIT=["Bu", "kâğıdı", "kırk", "iki", "kez", "katlasan", "Ay'ı", "geçerdi", "Kâğıt", "yaklaşık", "milimetrenin", "onda", "biri", "kalınlığında", "Her", "katta", "kalınlık", "ikiye", "katlanır", "Kırk", "iki", "katta", "yaklaşık", "dört", "yüz", "kırk", "bin", "kilometre", "Ay", "ise", "yaklaşık", "üç", "yüz", "seksen", "dört", "bin", "kilometre", "uzakta", "Gerçekte", "bu", "kadar", "katlanamaz", "ama", "hesap", "Ay'ı", "geçer"];
+const KAGIT_DUYULAN="Bu kağıdı kırk iki kez katlasan, ayı geçerdi. Kağıt yaklaşık milimetrenin onda biri kalınlığında. Herkata kılınlık iki katlanir. Kırk iki katta yaklaşık dört yüz kırk bin kilometre. Ay ise yaklaşık üç yüz seksen dört bin kilometre uzakta. Gerçekte bu kadar katlanamaz. Ama hesap ayı geçer.";
+const YUMURTA=["Bu", "yumurta", "suyun", "dibinde", "duruyor", "Peki", "bir", "avuç", "tuz", "atınca", "ne", "olacak", "Tuz", "çözününce", "suyun", "yoğunluğu", "artar", "ve", "su", "yumurtadan", "daha", "yoğun", "hâle", "gelir", "Yoğun", "su", "yumurtayı", "yukarı", "iter", "ve", "yumurta", "yüzer", "Her", "şey", "yoğunluk", "farkıyla", "belirlenir"];
+const YUMURTA_DUYULAN="Bu yumurta suyun dibinde duruyor. Peki bir avuç tuz atınca ne olacak? Tuz çözününce suyun yoğunluğu artar ve su, yumurtadan daha yoğun hale gelir. Yoğun su yumurtayı yukarı iter ve yumurta yüzer. Her şey yoğunluk farkıyla belirlenir.";
+
+test('ses karşılaştırması: bozuk okunan cümle yaklaşık eşleşse de "net değil" bulunur (gerçek veri)',()=>{
+  // Sözcükler yaklaşık eşleşiyor, doğruluk yüksek; ama cümle bozuk okunmuş.
+  const k=sesKarsilastir(KAGIT,KAGIT_DUYULAN);
+  expect(k.bolgeler).toEqual([]);
+  expect(k.dogruluk).toBeGreaterThan(0.95);
+  expect(k.netsiz).toEqual([{ilk:14,son:18,duyulan:'herkata kılınlık iki katlanir'}]);
+  expect(KAGIT.slice(14,19).join(' ')).toBe('Her katta kalınlık ikiye katlanır');
+  // Aynı ses başka bir denemede İngilizceye kaydı: hiç duyulmadı, anlaşılmayan bölge olur; ayrıca "net değil" yazılmaz.
+  const ingilizce=sesKarsilastir(KAGIT,KAGIT_DUYULAN.replace('Herkata kılınlık iki katlanir.','Hercatical in like a key cat linear.'));
+  expect(ingilizce.bolgeler).toEqual([{ilk:14,son:18}]);
+  expect(ingilizce.netsiz).toEqual([]);
+  // Net okunan video (kâğıt/kağıt, hâle/hale gibi farklar aynen sayılır).
+  expect(sesKarsilastir(YUMURTA,YUMURTA_DUYULAN)).toMatchObject({dogruluk:1,bolgeler:[],netsiz:[]});
+});
+
+test('ses karşılaştırması: net okunan anlatımda Whisper\'ın olağan yazım farkları "net değil" sayılmaz',()=>{
+  const anlatim='Monty Hall problemi: üç kapıdan birinin arkasında araba var. Sunucu boş bir kapıyı açıyor. Kapını değiştirirsen kazanma şansın %66,7 olur. Bu yüzden değiştirmek her zaman daha iyidir; 3B canlandırmada da görüyoruz.'.split(' ');
+  // Ad başka yazılmış, sayı ve yüzde başka biçimde, "de" bitişik, "3B" açık okunmuş, bir sözcük eksik.
+  const duyulan='Monti Hol problemi. Üç kapıdan birinin arkasında araba var. Sunucu boş bir kapıyı açıyor. Kapını değiştirirsen kazanma şansın yüzde 66,7 olur. Bu yüzden değiştirmek her zaman iyidir. Üç boyutlu canlandırmadada görüyoruz.';
+  const k=sesKarsilastir(anlatim,duyulan);
+  expect(k.netsiz).toEqual([]);
+  expect(k.bolgeler).toEqual([]);
 });
 
 // ---------------- gerçek kurgu ----------------
