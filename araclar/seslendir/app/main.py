@@ -1,5 +1,6 @@
 """seslendir: Türkçe seslendirme ve kelime zamanlamaları (sozlesme/README.md → "Araçların ortak HTTP API'si")."""
 import json
+import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -10,6 +11,16 @@ from .hatalar import GECERSIZ_ISTEK_HTTP
 SURUM = "1.0.0"
 
 app = FastAPI(title="seslendir", version=SURUM)
+
+# uvicorn yalnızca kendi günlükçülerini ayarlar; bu olmadan yerel sesin deneme satırları
+# (tohum, harf hatası) konteyner günlüğüne düşmez.
+_gunluk = logging.getLogger("seslendir")
+if not _gunluk.handlers:
+    _el = logging.StreamHandler()
+    _el.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+    _gunluk.addHandler(_el)
+    _gunluk.setLevel(logging.INFO)
+    _gunluk.propagate = False
 
 
 def _hata(http_kodu: int, kod: str, mesaj: str) -> JSONResponse:

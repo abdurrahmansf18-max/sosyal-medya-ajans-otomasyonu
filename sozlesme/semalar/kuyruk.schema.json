@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Çalıştırma kuyruğu",
+  "description": "GET /kuyruk yanıtı: yürüyen ve sırada bekleyen çalıştırmalar, şerit şerit sırasıyla. Dosyaya yazılmaz; çalıştırıcının belleğindeki kuyruktan hesaplanır (sıradakiler diskte durum: sirada olarak da durur).",
+  "type": "object",
+  "properties": {
+    "ogeler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "calistirma_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tur": {
+            "type": "string",
+            "enum": [
+              "icerik",
+              "yayin",
+              "analiz"
+            ]
+          },
+          "serit": {
+            "type": "string",
+            "enum": [
+              "uretim",
+              "yayin"
+            ],
+            "description": "uretim: içerik ve analiz birbirini bekler; yayin: yalnızca yayınlar birbirini bekler."
+          },
+          "durum": {
+            "type": "string",
+            "enum": [
+              "calisiyor",
+              "sirada"
+            ]
+          },
+          "sira": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "0: yürüyor; 1: sıradaki ilk iş…"
+          },
+          "siraya_alinma": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "baslangic": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Yalnızca yürüyen iş: başladığı an."
+          },
+          "video_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "not": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ozel_ayar": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Videoya özel seçimlerin okunur hâli (ör. \"Ses: Ava · Video türü: Animasyon (3B)\")."
+          },
+          "tahmini_baslama": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Yalnızca sıradaki iş: yaklaşık başlama; aynı türdeki son başarılı çalıştırmaların ortanca süresinden. Geçmiş yoksa verilmez."
+          },
+          "tahmini_bitis": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Yalnızca yürüyen iş: yaklaşık bitiş (aynı hesap)."
+          }
+        },
+        "required": [
+          "calistirma_id",
+          "tur",
+          "serit",
+          "durum",
+          "sira",
+          "siraya_alinma"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "bekletiliyor": {
+      "type": "boolean",
+      "description": "Çalıştırıcı yeniden başladı; sıraya geri alınan işler n8n hazır olunca başlar."
+    },
+    "en_fazla_sirada": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Bir şeritte yürüyenin arkasında bekleyebilecek en çok iş (aşılırsa 409 KUYRUK_DOLU)."
+    }
+  },
+  "required": [
+    "ogeler",
+    "en_fazla_sirada"
+  ],
+  "additionalProperties": false
+}

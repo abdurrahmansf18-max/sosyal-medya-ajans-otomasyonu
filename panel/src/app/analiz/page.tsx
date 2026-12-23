@@ -96,6 +96,7 @@ export default function AnalizSayfasi() {
   }, []);
 
   const suruyor = Boolean(veri?.aktif_analiz);
+  const siradaAnaliz = veri?.aktif_analiz?.durum === "sirada";
   useEffect(() => {
     yukle();
     const t = setInterval(yukle, suruyor ? 4000 : 15_000);
@@ -126,7 +127,7 @@ export default function AnalizSayfasi() {
         sag={
           <button type="button" onClick={baslat} disabled={baslatiliyor || suruyor} className={dugme} data-testid="analiz-guncelle">
             <Simge ad="yenile" className="h-4 w-4" />
-            {suruyor ? "Güncelleniyor…" : baslatiliyor ? "Başlatılıyor…" : "İzlenmeleri güncelle"}
+            {siradaAnaliz ? "Sırada…" : suruyor ? "Güncelleniyor…" : baslatiliyor ? "Başlatılıyor…" : "İzlenmeleri güncelle"}
           </button>
         }
       >
@@ -134,7 +135,18 @@ export default function AnalizSayfasi() {
       </Baslik>
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}
-      {suruyor && (
+      {siradaAnaliz && (
+        <section className="kart flex flex-wrap items-center gap-3 p-4" data-testid="analiz-sirada">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sirada text-sirada-metin">
+            <Simge ad="sira" className="h-4 w-4" />
+          </span>
+          <p className="min-w-0 flex-1 font-semibold">Güncelleme sırada. Şu an süren video üretimi bitince kendiliğinden başlar.</p>
+          <Link href="/calistirmalar#uretim-sirasi" className="dokun font-semibold text-vurgu hover:underline">
+            Sırayı gör
+          </Link>
+        </section>
+      )}
+      {suruyor && !siradaAnaliz && (
         <section className="kart flex flex-wrap items-center gap-3 p-4">
           <span className="nabiz h-3 w-3 shrink-0 rounded-full bg-canli" />
           <p className="min-w-0 flex-1 font-semibold">İzlenmeler alınıyor ve yorumlanıyor. Bitince bu ekran kendiliğinden yenilenir.</p>

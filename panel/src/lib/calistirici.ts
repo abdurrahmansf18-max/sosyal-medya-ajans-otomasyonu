@@ -4,7 +4,7 @@ import { ayarlariOku } from "./ayarlar";
 import { jsonOku, veriYolu } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
-import type { CalistirmaDurumu, Olay } from "./tipler";
+import type { CalistirmaDurumu, KuyrukDurumu, KuyrukOgesi, Olay } from "./tipler";
 import { onayListesiOku } from "./onay";
 import { CALISTIRMALAR, KIMLIK_DESENI, yapilandirma } from "./yapilandirma";
 
@@ -83,6 +83,43 @@ export async function calistirmalar(): Promise<{ liste: CalistirmaDurumu[]; cali
 
 export { gorunurCalistirmaDurumu } from "./tipler";
 
+/** Çalıştırma kayıtlarından kuyruk (çalıştırıcıya ulaşılamadığında): yürüyenler, sonra sıradakiler eklenme sırasıyla. */
+export function kuyrukKayitlardan(liste: CalistirmaDurumu[]): KuyrukDurumu {
+  const ogeler: KuyrukOgesi[] = [];
+  for (const serit of ["uretim", "yayin"] as const) {
+    const bu = liste.filter((c) => (c.tur === "yayin" ? "yayin" : "uretim") === serit);
+    const oge = (c: CalistirmaDurumu, sira: number): KuyrukOgesi => ({
+      calistirma_id: c.calistirma_id, tur: c.tur, serit, durum: sira ? "sirada" : "calisiyor", sira,
+      siraya_alinma: c.siraya_alinma ?? c.baslangic, ...(sira ? {} : { baslangic: c.baslangic }), ...(c.video_id ? { video_id: c.video_id } : {}),
+    });
+    const yuruyen = bu.find((c) => c.durum === "calisiyor");
+    if (yuruyen) ogeler.push(oge(yuruyen, 0));
+    bu.filter((c) => c.durum === "sirada")
+      .sort((a, b) => (a.siraya_alinma ?? a.baslangic).localeCompare(b.siraya_alinma ?? b.baslangic) || a.calistirma_id.localeCompare(b.calistirma_id, undefined, { numeric: true }))
+      .forEach((c, i) => ogeler.push(oge(c, i + 1)));
+  }
+  return { ogeler, en_fazla_sirada: 10, dosyadan: true };
+}
+
+/**
+ * Çalıştırma kuyruğu (GET /kuyruk): çalıştırıcıdan; ulaşılamazsa veya eski sürümse kayıtlardan.
+ * `liste` verilirse kayıtlar yeniden okunmaz.
+ */
+export async function kuyrukOku(liste?: CalistirmaDurumu[], erisilebilir = true): Promise<KuyrukDurumu> {
+  if (erisilebilir) {
+    try {
+      const y = await istek("/kuyruk");
+      if (y.ok) {
+        const k = (await y.json()) as KuyrukDurumu;
+        if (Array.isArray(k?.ogeler)) return k;
+      }
+    } catch {
+      // kayıtlardan
+    }
+  }
+  return kuyrukKayitlardan(liste ?? (await listeDosyadan()));
+}
+
 /** Videosu henüz onaya çıkmamış üretimin başlığı, seçilen konudan okunur. */
 async function konuBasligi(id: string): Promise<string | undefined> {
   const k = calistirmaKlasoru(id);
@@ -104,8 +141,8 @@ export async function videoBilgileriEkle(liste: CalistirmaDurumu[]): Promise<Cal
   );
 }
 
-/** POST /calistir: gövde önce calistir-istegi şemasıyla doğrulanır; yanıt calistir-yaniti. */
-export async function calistir(govde: unknown): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+/** POST /calistir: gövde önce calistir-istegi şemasıyla doğrulanır; yanıt calistir-yaniti (`sira`: önündeki iş sayısı). */
+export async function calistir(govde: unknown): Promise<{ calistirma_id: string; calistirma_klasoru: string; sira?: number }> {
   const hata = dogrula("calistir-istegi", govde);
   if (hata) throw new PanelHatasi("GECERSIZ_ISTEK", `İstek calistir-istegi şemasına uymuyor: ${hata}`, 422);
   const y = await istek("/calistir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde) });

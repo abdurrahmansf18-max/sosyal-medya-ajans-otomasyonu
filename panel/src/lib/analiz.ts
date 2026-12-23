@@ -93,7 +93,8 @@ export interface AnalizVerisi {
   alan_ozeti: AlanPerformansi[];
   son_rapor: AnalizRaporuDetay | null;
   raporlar: AnalizRaporOzeti[];
-  aktif_analiz: { calistirma_id: string; baslangic: string } | null;
+  /** Süren veya sırada bekleyen analiz; analiz video üretimiyle aynı sırada yürür. */
+  aktif_analiz: { calistirma_id: string; baslangic: string; durum: "calisiyor" | "sirada" } | null;
   son_analiz_calistirma: { calistirma_id: string; durum: string; bitis?: string } | null;
 }
 
@@ -290,7 +291,7 @@ export async function analizVerisi(): Promise<AnalizVerisi> {
 
   // Aktif ve son analiz çalıştırması
   const analizCalistirmalari = (calistirmaSonuc.liste ?? []).filter((c) => c.tur === "analiz");
-  const aktif = analizCalistirmalari.find((c) => c.durum === "calisiyor") ?? null;
+  const aktif = analizCalistirmalari.find((c) => c.durum === "calisiyor") ?? analizCalistirmalari.find((c) => c.durum === "sirada") ?? null;
   const sonCal = analizCalistirmalari[0] ?? null;
 
   return {
@@ -320,7 +321,7 @@ export async function analizVerisi(): Promise<AnalizVerisi> {
       one_cikan_sayisi: r.one_cikanlar.length,
       oneri_sayisi: r.konu_onerileri.length,
     })),
-    aktif_analiz: aktif ? { calistirma_id: aktif.calistirma_id, baslangic: aktif.baslangic } : null,
+    aktif_analiz: aktif ? { calistirma_id: aktif.calistirma_id, baslangic: aktif.baslangic, durum: aktif.durum === "sirada" ? "sirada" : "calisiyor" } : null,
     son_analiz_calistirma: sonCal ? { calistirma_id: sonCal.calistirma_id, durum: sonCal.durum, bitis: sonCal.bitis } : null,
   };
 }

@@ -26,9 +26,10 @@ export const BAGLANTILAR: Baglanti[] = [
 export const ALT_CUBUK = BAGLANTILAR.slice(0, 4);
 export const DIGER_EKRANLAR = BAGLANTILAR.slice(4);
 
-/** Menüdeki sayı: canlı çalıştırma, onay bekleyen video ve karar bekleyen öneri. */
+/** Menüdeki sayı: canlı çalıştırma, sırada bekleyen iş, onay bekleyen video ve karar bekleyen öneri. */
 export function menuSayisi(yol: string, ozet: SistemOzeti | null): number {
   if (yol === "/canli") return ozet?.sayilar.aktif_calistirma ?? 0;
+  if (yol === "/calistirmalar") return ozet?.sayilar.sirada_calistirma ?? 0;
   if (yol === "/onay") return ozet?.sayilar.onay_bekleyen ?? 0;
   if (yol === "/ayarlar") return ozet?.sayilar.oneri_bekleyen ?? 0;
   return 0;

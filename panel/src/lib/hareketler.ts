@@ -4,7 +4,8 @@ import type { UrunOzeti } from "./urun";
 
 export interface Hareket {
   id: string;
-  hal: "suruyor" | "tamam" | "karar" | "uyari" | "hata";
+  /** sira: önceki iş bitene kadar sırada bekliyor. */
+  hal: "suruyor" | "tamam" | "karar" | "uyari" | "hata" | "sira";
   dugum: DugumId;
   baslik: string;
   ayrinti?: string;
@@ -125,6 +126,21 @@ export function hareketleriKur({
     } else if (typeof o.veri?.karar === "string") {
       const ayrinti = o.mesaj.replace(/^Karar \([^)]*\)(?: \[[^\]]*\])?: /, "");
       liste.push({ id, hal: "karar", dugum: "sef", baslik: KARAR_BASLIGI[o.veri.karar] ?? "Şef karar verdi", ayrinti, zaman: o.zaman });
+    } else if (o.tur === "uyari" && typeof o.veri?.sira === "number") {
+      // Sıra bilgisi tek satırdır: zamanı ilk sıraya alınmadır; yeniden sıraya alınınca yalnızca ayrıntı değişir,
+      // sıra gelince "Sırada bekledi" olur.
+      const sira = o.veri.sira;
+      const ayrinti = o.mesaj.startsWith("Çalıştırıcı yeniden başladı")
+        ? "Çalıştırıcı yeniden başladı; sıradaki yeri korundu."
+        : sira > 0 ? `Önünde ${sira} iş var; önceki bitince kendiliğinden başlar.` : "n8n hazır olunca başlar.";
+      const onceki = liste.find((h) => h.hal === "sira");
+      if (onceki) onceki.ayrinti = ayrinti;
+      else liste.push({ id, hal: "sira", dugum: "orkestrator", baslik: "Sırada bekliyor", ayrinti, zaman: o.zaman });
+    } else if (o.tur === "ajan_mesaji" && typeof o.veri?.bekleme_sn === "number") {
+      const onceki = liste.find((h) => h.hal === "sira");
+      const baslangic = onceki?.zaman ?? new Date(Date.parse(o.zaman) - o.veri.bekleme_sn * 1000).toISOString();
+      if (onceki) liste.splice(liste.indexOf(onceki), 1);
+      liste.push({ id, hal: "tamam", dugum: "orkestrator", baslik: "Sırada bekledi", ayrinti: "Sıra geldi, üretim başladı.", zaman: o.zaman, baslangic });
     } else if (o.tur === "uyari") {
       const u = uyariHareketi(o);
       const ayni = u && liste.find((h) => h.hal === "uyari" && h.baslik === u.baslik);

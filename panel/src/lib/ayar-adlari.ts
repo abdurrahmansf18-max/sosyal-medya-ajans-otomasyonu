@@ -12,7 +12,7 @@ const AYAR_ADLARI: Record<string, string> = {
 };
 const DEGER_ADLARI: Record<string, string> = {
   otomatik: "Otomatik", gercek: "Gerçek (insanlı)", animasyon: "Animasyon (3B)", yerel: "Bu bilgisayar", uzak: "Bulut yedeği",
-  higgsfield: "Higgsfield", "edge-tts": "Ücretsiz Türkçe ses", elevenlabs: "ElevenLabs", emma: "Emma", ava: "Ava", emel: "Emel",
+  higgsfield: "Higgsfield", "edge-tts": "Ücretsiz Türkçe ses", elevenlabs: "ElevenLabs", yazgi: "Yazgı", emma: "Emma", ava: "Ava", emel: "Emel",
   ahmet: "Ahmet", kapali: "Kapalı", acik: "Açık", az: "Az", orta: "Orta", cok: "Çok", karma: "Karma", tam_opus: "Tam Opus",
   low: "Düşük", medium: "Orta", high: "Yüksek", xhigh: "Çok yüksek", max: "En yüksek", bilim: "Bilim",
 };

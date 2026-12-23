@@ -219,4 +219,23 @@ describe("şef: kullanıcının sözüyle doğrudan, kendi fikriyle öneri", () 
     await expect(c.baslat({ tur: "analiz", ayarlar: { video_turu: "gercek" } })).rejects.toMatchObject({ http: 422 });
     expect(existsSync(join(y.veriKlasoru, "calistirmalar"))).toBe(true);
   });
+
+  it("\"bir video daha üret\": üretim sürerken şef işin sıraya alındığını ve önünde kaç iş olduğunu yazar", async () => {
+    const n8n = (await import("fastify")).default();
+    n8n.get("/healthz", async () => ({ status: "ok" }));
+    await n8n.listen({ host: "127.0.0.1", port: 0 });
+    kapat.push(() => n8n.close());
+    y.n8nAdresi = `http://127.0.0.1:${(n8n.server.address() as { port: number }).port}`;
+    vi.stubEnv("SAHTE_SENARYO", "asili"); // ilk üretim sürüp gitsin (şefle konuşma bundan etkilenmez)
+    const { s, c, soyle } = await kur();
+    const ilk = await c.baslat({ tur: "icerik" });
+    expect(ilk.sira).toBe(0);
+    const { sohbet_id: id } = await s.yeni();
+    const istek = "Bir video daha üret, kara delikler hakkında.";
+    const r = await soyle(id, istek, "calistir", "icerik", "--dayanak", istek, "--not", "Kara delikler");
+    expect(r.komut).toMatchObject({ tamam: true, sira: 1 });
+    expect(r.mesajlar.find((m) => m.tur === "islem")!.metin).toBe("Video üretimi sıraya alındı (önünde 1 iş var)");
+    const k = await c.kuyrukDurumu();
+    expect(k.ogeler.map((o) => [o.durum, o.not ?? null])).toEqual([["calisiyor", null], ["sirada", "Kara delikler"]]);
+  });
 });

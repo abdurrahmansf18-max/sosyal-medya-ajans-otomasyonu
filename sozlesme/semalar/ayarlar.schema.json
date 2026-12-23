@@ -133,6 +133,7 @@
         "varsayilan_ses": {
           "type": "string",
           "enum": [
+            "yazgi",
             "emma",
             "ava",
             "emel",
@@ -151,7 +152,7 @@
             "emel_ses_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9]{8,64}$",
-              "description": "Kadın sesi (emma, ava, emel) istendiğinde kullanılacak ElevenLabs sesi"
+              "description": "Kadın sesi (yazgi, emma, ava, emel) istendiğinde kullanılacak ElevenLabs sesi"
             },
             "ahmet_ses_id": {
               "type": "string",

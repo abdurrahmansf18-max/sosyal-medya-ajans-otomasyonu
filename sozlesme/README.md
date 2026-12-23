@@ -64,6 +64,7 @@ veri/
 ├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için; kullanılmayan 90 gün saklanır, settings.json)
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
     ├── ayarlar.json                   ayarlar (yalnızca bu videoya özel ayar seçildiyse; genel ayarın yerine geçer; çalıştırıcı yazar)
+    ├── calistir-istegi.json           calistir-istegi     (çalıştırıcı yazar; yeniden başlatmada sıradaki iş bununla kuyruğa döner)
     ├── durum.json                     calistirma-durumu   (çalıştırıcı oluşturur, orkestratör günceller, panel okur)
     ├── olaylar.jsonl                  olay (satır başına bir olay; panel canlı gösterir)
     ├── konu.json                      konu                (konu ajanı)
@@ -147,7 +148,7 @@ Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. 
 | `GET /baglanti` | Anahtar kayıtlı mı, nereden okunuyor, son dört karakteri | `baglanti` |
 | `POST /baglanti/test` | Gövdesiz. Kayıtlı anahtarı gerçek serviste dener, üretim yapmaz. Başarısız test de HTTP 200 döner (`basarili: false`, `kod`, `mesaj`) | `baglanti-testi` |
 
-**Ücretsiz seçeneğe dönüş:** Hesap bağlı değilse veya servis hata verirse iş hata almaz; `seslendir` edge-tts'e, `wan-uret` yerel modele döner. Sonuçta gerçekte kullanılan `saglayici` / `uretici` yazılır ve nedeni `yedek` alanında (`istenen`, `kod`, `mesaj`) bulunur; n8n bu mesajı canlı akışa ekler. Yerel model de çalışamazsa iş yerel modelin hatasıyla biter.
+**Ücretsiz seçeneğe dönüş:** Hesap bağlı değilse veya servis hata verirse iş hata almaz; `seslendir` ücretsiz sese (yerel `yazgi` istendiyse o, üretilemezse edge-tts'teki `emma`), `wan-uret` yerel modele döner. Sonuçta gerçekte kullanılan `saglayici` / `uretici` yazılır ve nedeni `yedek` alanında (`istenen`, `kod`, `mesaj`) bulunur; n8n bu mesajı canlı akışa ekler. Yerel model de çalışamazsa iş yerel modelin hatasıyla biter.
 
 **Uzun işler:** Her iş hemen `is_id` döner; sonuç `GET /isler/{is_id}` ile sorgulanır (ör. wan-uret yaklaşık 25 dk sürebilir). Hata durumunda `durum: hata` ve `hata.kod` / `hata.mesaj` döner.
 
@@ -161,6 +162,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 |---|---|---|
 | `POST /calistir` | İçerik, yayın veya analiz çalıştırması başlatır (HTTP 202) | `calistir-istegi` → `calistir-yaniti` |
 | `GET /calistirmalar` | Çalıştırmaların listesi | `calistirma-durumu` dizisi |
+| `GET /kuyruk` | Yürüyen ve sırada bekleyen çalıştırmalar, sırasıyla ("Çalıştırma kuyruğu") | `kuyruk` |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
 | `POST /oneriler/{oneri_id}/karar` | Kullanıcının şefin ayar önerisine kararı: `{"karar": "onay"}` uygular, `"ret"` uygulamaz ("Şefin ayar değiştirmesi"); öneri kaydı döner | — |
@@ -174,12 +176,24 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 - **Her çalıştırma kendi klasörünü açar:** `icerik`, `yayin` ve `analiz` çalıştırmalarının her biri `veri/calistirmalar/<calistirma_id>/` altında kendi `durum.json` ve `olaylar.jsonl` dosyalarına sahiptir. Yayın çalıştırmasının `durum.json`'u ilgili `video_id`'yi taşır.
 - **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani` (Three.js sahne kodu dahil), `seslendirme`, `uretim`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
 - **Tek giriş noktası:** Panel, n8n "Zamanlama" ve "Yayın takvimi" akışları ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
-- **Sıra:** `icerik` ve `analiz` çalıştırmaları birbirini bekler (abonelik limiti ve tek ekran kartı). `yayin` çalıştırmaları yalnızca birbirini bekler; süren bir üretimi beklemez, çünkü ikisini de kullanmaz ve paylaşım saatinde yapılmalıdır.
+- **Sıra:** `icerik` ve `analiz` çalıştırmaları birbirini bekler (abonelik limiti ve tek ekran kartı). `yayin` çalıştırmaları yalnızca birbirini bekler; süren bir üretimi beklemez, çünkü ikisini de kullanmaz ve paylaşım saatinde yapılmalıdır. Ayrıntı: "Çalıştırma kuyruğu".
 - **Videoya özel ayar:** `POST /calistir` isteğindeki `ayarlar` (yalnızca `icerik`), genel ayarı değiştirmeden yalnızca o çalıştırmaya uygulanır ("Videoya özel ayar").
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
 - **Şefin kararları:** Şef beklenmedik durumlardaki her kararını (`yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`) `ajans karar` ile yazar; çalıştırıcı bunu `tur: ajan_mesaji`, `ajan: orkestrator`, `veri.karar` (tür) ve talep kararlarında `veri.kimden` / `veri.kime` ile olay akışına ekler. Alt ajanların talep biçimi: `ajans/context/gorev-haritasi.md` → "Talepler".
 - **Çökme:** Çalıştırma (Claude Code süreci veya n8n akışı) nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
-- **Dosya sahipliği:** Çalıştırıcı, Claude Code'u başlatmadan önce `durum.json`'u oluşturur (`durum: calisiyor`, adımlar `bekliyor`) ve `olaylar.jsonl`'nin **tek yazıcısıdır** (Claude Code'un `stream-json` çıktısından ve n8n bildirimlerinden üretir). Çalıştırma sırasında `durum.json`'u şef (Claude Code) ve n8n akışları (çalıştırıcının defter uçlarıyla) günceller; ayrıntılar: "Orkestratör ↔ n8n". Çalıştırma bitip `durum` hâlâ `calisiyor` ise çalıştırıcı `durum: hata` yazar.
+- **Dosya sahipliği:** Çalıştırıcı, Claude Code'u başlatmadan önce `durum.json`'u oluşturur (önce `durum: sirada`, sırası gelince `calisiyor`; adımlar `bekliyor`) ve `olaylar.jsonl`'nin **tek yazıcısıdır** (Claude Code'un `stream-json` çıktısından ve n8n bildirimlerinden üretir). Çalıştırma sırasında `durum.json`'u şef (Claude Code) ve n8n akışları (çalıştırıcının defter uçlarıyla) günceller; ayrıntılar: "Orkestratör ↔ n8n". Çalıştırma bitip `durum` hâlâ `calisiyor` ise çalıştırıcı `durum: hata` yazar.
+
+### Çalıştırma kuyruğu
+
+Aynı anda birden çok çalıştırma istenebilir (panelden iki kez **Başlat**, şefe "iki video üret", üretim saati gelirken elle başlatma). Hiçbiri reddedilmez ve birbirine karışmaz: her biri kendi klasörünü ve kimliğini alır, aynı şeritte sırayla yürür.
+
+- **Durum:** İş kuyruğa girince `durum.json` → `durum: sirada`, `siraya_alinma` (kuyruğa girdiği an). Sırası gelince çalıştırıcı `durum: calisiyor` yazar ve `baslangic`'ı o ana çeker; böylece süre, beklemeyi saymaz. Hiç beklemeyen işte `siraya_alinma` silinir. Olay akışında: ilk olay `baslangic` ("sıraya alındı" veya "başladı"), sırada bekleyen işte `uyari` (`veri.sira`: önündeki iş sayısı), başlarken `ajan_mesaji` ("Sıra geldi…", `veri.bekleme_sn`).
+- **`POST /calistir` yanıtı** `sira` taşır: 0 hemen başladı, büyükse önündeki iş sayısı.
+- **`GET /kuyruk`** (`kuyruk`): şerit şerit önce yürüyen (`sira: 0`), sonra sıradakiler (`sira: 1, 2…`), `not` ve `ozel_ayar` ile. `tahmini_baslama` / `tahmini_bitis`, aynı türdeki son 10 başarılı çalıştırmanın ortanca süresinden hesaplanır; ortancayı aşmış yürüyen iş için kalan süre en az 5 dk sayılır. Geçmiş yoksa tahmin verilmez.
+- **Sınır:** Bir şeritte en çok 10 iş sırada bekler; fazlası 409 `KUYRUK_DOLU` (yanlışlıkla onlarca çalıştırma abonelik limitini tüketmesin).
+- **Sıradan çıkarma:** `POST /calistirmalar/{id}/iptal` sıradaki işi başlatmadan kapatır (`hata.kod: KULLANICI_IPTAL`); arkasındakiler bir sıra öne geçer.
+- **Yeniden başlatma:** Çalıştırıcı isteği `<calistirma_klasoru>/calistir-istegi.json`'a (`calistir-istegi`) yazar. Kapanıp açılınca `durum: sirada` olanlar `siraya_alinma` sırasıyla kuyruğa geri alınır ve n8n'e ulaşılana kadar (en çok `ACILIS_BEKLEMESI_SN`, varsayılan 600) bekletilir (`bekletiliyor: true`); böylece hepsi `N8N_ULASILAMIYOR` ile düşmez. İsteği okunamayan veya videoya özel seçimi artık geçersiz olan iş hata olarak kapatılır. O sırada yürüyen iş eskisi gibi hata olarak kapanır.
+- **Şef:** Konuşmada `ajans calistir` yanıtındaki `sira`'yı kullanıcıya söyler; `ajans kuyruk` ile sırayı okur.
 
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 

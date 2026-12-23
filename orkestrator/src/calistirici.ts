@@ -12,7 +12,7 @@ import { AyarHatasi, AyarYonetimi, secimMetni, type AyarSecimleri } from "./ayar
 import { acikSorular, hedefleriOku, islenmemisKararlar, tercihleriOku } from "./baglam-ozeti.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import {
-  ADIM_ADLARI, TUR_ADLARI, ilkDurum,
+  ADIM_ADLARI, TUR_ADLARI, bitmedi, ilkDurum,
   type Adim, type CalistirmaDurumu, type CalistirmaTuru, type Hata,
 } from "./durum.js";
 import { KaynakYonetimi, kaynakKullanimi, type KaynakKullanimSayisi, type KullaniciKaynagi } from "./kaynaklar.js";
@@ -89,6 +89,12 @@ interface Is {
   olaylar: OlayYazici;
   /** Videoya özel seçimlerin okunur hâli ("Ses: Ava · Video türü: Animasyon (3B)"). */
   ozelAyar?: string;
+  /** Kuyruğa girdiği an. */
+  sirayaAlinma: string;
+  /** Başka bir işin bitmesini bekledi (veya yeniden başlatmada sıraya geri alındı). */
+  bekledi?: boolean;
+  /** İsteğin ve ilk durum.json'un yazılması; iş bundan önce başlamaz, iptal edilmez. */
+  hazir?: Promise<unknown>;
   /** İçerik çalıştırmasında kullanıcının bu alana verdiği kaynak sayısı (şefin istemi için). */
   kaynakSayisi?: number;
 }
@@ -97,8 +103,52 @@ interface Is {
  * Çalıştırma şeridi. Abonelik limiti ve tek ekran kartı nedeniyle içerik ve analiz sırayla yürür;
  * yayın ikisini de kullanmaz, bu yüzden saatler süren bir üretimi beklemeden kendi şeridinde yürür.
  */
-type Serit = "uretim" | "yayin";
-const seritBul = (is: Is): Serit => (is.istek.tur === "yayin" ? "yayin" : "uretim");
+export type Serit = "uretim" | "yayin";
+const SERITLER: Serit[] = ["uretim", "yayin"];
+const seritBul = (is: Pick<Is, "istek">): Serit => (is.istek.tur === "yayin" ? "yayin" : "uretim");
+
+/** Sıraya geri almak için isteğin kendisi çalıştırma klasöründe saklanır (yeniden başlatmada sıra kaybolmasın). */
+export const ISTEK_DOSYASI = "calistir-istegi.json";
+/** Bir şeritte yürüyenin arkasında en çok bu kadar iş bekler (yanlışlıkla onlarca video başlatılıp abonelik tükenmesin). */
+export const EN_FAZLA_SIRADA = 10;
+/** Kuyruktaki tahminler için son kaç başarılı çalıştırmanın süresine bakılır. */
+const TAHMIN_ORNEGI = 10;
+
+/** GET /kuyruk öğesi (şema `kuyruk`). */
+export interface KuyrukOgesi {
+  calistirma_id: string;
+  tur: CalistirmaTuru;
+  serit: Serit;
+  durum: "calisiyor" | "sirada";
+  /** 0: yürüyor; 1: sıradaki ilk iş… */
+  sira: number;
+  siraya_alinma: string;
+  baslangic?: string;
+  video_id?: string;
+  not?: string;
+  ozel_ayar?: string;
+  /** Yaklaşık başlama (sıradakiler) veya bitiş (yürüyen) anı; son başarılı çalıştırmaların süresinden. */
+  tahmini_baslama?: string;
+  tahmini_bitis?: string;
+}
+
+export interface KuyrukDurumu {
+  ogeler: KuyrukOgesi[];
+  /** Yeniden başlatmadan sonra n8n hazır olana kadar kuyruk bekletiliyor. */
+  bekletiliyor?: boolean;
+  en_fazla_sirada: number;
+}
+
+const uyu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const dakikaMetni = (ms: number) => {
+  if (ms < 60_000) return `${Math.max(0, Math.round(ms / 1000))} sn`;
+  const dk = Math.round(ms / 60_000);
+  return dk < 60 ? `${dk} dk` : `${Math.floor(dk / 60)} sa${dk % 60 ? ` ${dk % 60} dk` : ""}`;
+};
+const ortanca = (liste: number[]) => {
+  const s = [...liste].sort((a, b) => a - b);
+  return s.length ? s[Math.floor((s.length - 1) / 2)] : undefined;
+};
 
 /** Yürütülen çalıştırma; yürütme başladıktan sonra izleyici ve durdurma işlevi de atanır. */
 interface Aktif {
@@ -201,6 +251,9 @@ export class Calistirici {
   private readonly aktifler = new Map<Serit, Aktif>();
   /** Klasörü o an açılan yayınlar; aynı video için eş zamanlı iki istek iki çalıştırma açmasın. */
   private readonly acilanYayinlar = new Set<string>();
+  /** Yeniden başlatmada sıraya geri alınan işler, n8n hazır olana kadar başlatılmaz (hepsi N8N_ULASILAMIYOR ile düşmesin). */
+  private bekletiliyor = false;
+  private sureOnbellegi?: { zaman: number; sureler: Partial<Record<CalistirmaTuru, number>> };
 
   constructor(
     private readonly y: Yapilandirma,
@@ -250,7 +303,7 @@ export class Calistirici {
     return this.acilanYayinlar.has(videoId) || this.bekleyenler().some((i) => i.istek.tur === "yayin" && i.istek.video_id === videoId);
   }
 
-  async baslat(istek: CalistirIstegi): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+  async baslat(istek: CalistirIstegi): Promise<{ calistirma_id: string; calistirma_klasoru: string; sira: number }> {
     // Hesap denetimi beklemeli olduğu için önce yapılır: sonraki "sürüyor mu" denetimi ile işaretleme arasında bekleme olmamalı.
     if (istek.tur === "yayin" && istek.video_id) await this.hesapDenetle(istek.video_id);
     if (istek.tur === "yayin" && istek.video_id && this.yayinAktifVeyaSirada(istek.video_id)) {
@@ -278,42 +331,100 @@ export class Calistirici {
     }
   }
 
-  private async siraya(istek: CalistirIstegi, videoId?: string): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+  /** Bir şeritte yürüyen ve bekleyen iş sayısı. */
+  private seritteki(serit: Serit): number {
+    return this.bekleyenler().filter((i) => seritBul(i) === serit).length;
+  }
+
+  /**
+   * Çalıştırma klasörünü açar ve işi kuyruğa ekler. Şerit boşsa hemen başlar; doluysa `sirada` durumunda bekler
+   * ve önceki iş bitince kendiliğinden başlar (sozlesme/README.md → "Çalıştırma kuyruğu").
+   */
+  private async siraya(istek: CalistirIstegi, videoId?: string): Promise<{ calistirma_id: string; calistirma_klasoru: string; sira: number }> {
     // Geçersiz seçim klasör açılmadan reddedilir.
     if (istek.ayarlar && istek.tur !== "icerik") throw new CalistirmaHatasi("GECERSIZ_ISTEK", "Videoya özel ayar yalnızca içerik çalıştırmasında kullanılır.", 422);
     const ozelAyar = istek.ayarlar ? secimMetni(await this.ayarYonetimi.videoSecimleri(istek.ayarlar).catch(ayarHatasi)) : undefined;
+    const serit = seritBul({ istek });
+    if (this.kuyruk.filter((is) => seritBul(is) === serit).length >= EN_FAZLA_SIRADA) {
+      throw new CalistirmaHatasi("KUYRUK_DOLU", `Sırada zaten ${EN_FAZLA_SIRADA} iş bekliyor; yenisi eklenmedi. Biri bitince veya sıradan çıkarılınca yeniden deneyin.`, 409);
+    }
     const { id, klasor } = await yeniCalistirma(this.calistirmalarKlasoru);
-    await jsonYaz(join(klasor, "durum.json"), ilkDurum(id, istek.tur, videoId));
+    const sirayaAlinma = simdi();
     const olaylar = new OlayYazici(join(klasor, "olaylar.jsonl"));
-    let mesaj = `${TUR_ADLARI[istek.tur]} çalıştırması başladı (${id}).`;
-    if (videoId) mesaj += ` Video: ${videoId}.`;
-    if (istek.not) mesaj += ` Not: ${istek.not}${/[.!?]$/.test(istek.not) ? "" : "."}`;
-    if (ozelAyar) mesaj += ` Bu videoya özel: ${ozelAyar}.`;
-    const veri = { ...(istek.not ? { not: istek.not } : {}), ...(istek.ayarlar ? { ayarlar: istek.ayarlar } : {}) };
-    await olaylar.yaz({ tur: "baslangic", mesaj, veri: Object.keys(veri).length ? veri : undefined });
-    const is: Is = { id, klasor, istek, olaylar, ...(ozelAyar ? { ozelAyar } : {}) };
+    const is: Is = { id, klasor, istek, olaylar, sirayaAlinma, ...(ozelAyar ? { ozelAyar } : {}) };
+    // Yeri beklemeden ayrılır; ilk durum, o anda sırada iş olup olmamasına göre yazılır (iş hiç "çalışıyor" görünüp beklemesin).
+    const durum = (sirada: boolean) =>
+      jsonYaz(join(klasor, ISTEK_DOSYASI), istek).then(() =>
+        jsonYaz(join(klasor, "durum.json"), {
+          ...ilkDurum(id, istek.tur, videoId), baslangic: sirayaAlinma,
+          ...(sirada ? { durum: "sirada", siraya_alinma: sirayaAlinma } : {}),
+        }));
+    return { calistirma_id: id, calistirma_klasoru: relative(this.y.ajansKlasoru, klasor), sira: await this.kuyrugaEkle(is, false, durum) };
+  }
+
+  /**
+   * İşi kuyruğun sonuna ekler ve önündeki iş sayısını döner. Sıra, ekleme ile aynı anda (beklemeden) hesaplanır;
+   * ilk olaylar da eklemeden önce yazma sırasına girer, yürütmenin olayları onlardan sonra gelir.
+   */
+  private async kuyrugaEkle(is: Is, geriAlindi = false, ilkDurumYaz?: (sirada: boolean) => Promise<unknown>): Promise<number> {
     const serit = seritBul(is);
-    if (this.bekleyenler().some((i) => seritBul(i) === serit)) {
-      await olaylar.yaz({ tur: "uyari", mesaj: "Önceki çalıştırma bitene kadar sırada bekliyor." });
+    const onunde = this.seritteki(serit);
+    const bekleyecek = onunde > 0 || this.bekletiliyor;
+    if (ilkDurumYaz) is.hazir = ilkDurumYaz(bekleyecek);
+    const { tur, not } = is.istek;
+    const yazilan: Promise<unknown>[] = is.hazir ? [is.hazir] : [];
+    if (!geriAlindi) {
+      let mesaj = `${TUR_ADLARI[tur]} çalıştırması ${bekleyecek ? "sıraya alındı" : "başladı"} (${is.id}).`;
+      if (is.istek.video_id) mesaj += ` Video: ${is.istek.video_id}.`;
+      if (not) mesaj += ` Not: ${not}${/[.!?]$/.test(not) ? "" : "."}`;
+      if (is.ozelAyar) mesaj += ` Bu videoya özel: ${is.ozelAyar}.`;
+      const veri = { ...(not ? { not } : {}), ...(is.istek.ayarlar ? { ayarlar: is.istek.ayarlar } : {}) };
+      yazilan.push(is.olaylar.yaz({ tur: "baslangic", mesaj, veri: Object.keys(veri).length ? veri : undefined }));
+    }
+    if (bekleyecek || geriAlindi) {
+      is.bekledi = true;
+      const ne = geriAlindi
+        ? "Çalıştırıcı yeniden başladı; iş sıradaki yerini koruyarak yeniden sıraya alındı"
+        : onunde ? "Önceki çalıştırma bitene kadar sırada bekliyor" : "Çalıştırıcı yeni açıldı; n8n hazır olunca başlar";
+      yazilan.push(is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `${ne} (önünde ${onunde} iş var).`, veri: { sira: onunde } }));
     }
     this.kuyruk.push(is);
     void this.sonraki(serit);
-    return { calistirma_id: id, calistirma_klasoru: relative(this.y.ajansKlasoru, klasor) };
+    await Promise.all(yazilan);
+    return onunde;
   }
 
   private async sonraki(serit: Serit): Promise<void> {
-    if (this.aktifler.has(serit)) return;
+    if (this.bekletiliyor || this.aktifler.has(serit)) return;
     const i = this.kuyruk.findIndex((k) => seritBul(k) === serit);
     if (i < 0) return;
     const [is] = this.kuyruk.splice(i, 1);
     this.aktifler.set(serit, { is });
     try {
+      await is.hazir;
+      await this.siradanCik(is);
       await this.yurut(is);
     } catch (hata) {
       this.gunluk.error(`[${is.id}] çalıştırıcı hatası:`, hata);
     } finally {
       this.aktifler.delete(serit);
       void this.sonraki(serit);
+    }
+  }
+
+  /** Sırası gelen iş: durum `calisiyor`, başlangıç şimdi (süre bekleme olmadan ölçülsün). */
+  private async siradanCik(is: Is): Promise<void> {
+    const dosya = join(is.klasor, "durum.json");
+    const d = await jsonOku<CalistirmaDurumu>(dosya).catch(() => ilkDurum(is.id, is.istek.tur, is.istek.tur === "yayin" ? is.istek.video_id : undefined));
+    const bas = simdi();
+    d.durum = "calisiyor";
+    d.baslangic = bas;
+    if (is.bekledi) d.siraya_alinma = is.sirayaAlinma;
+    else delete d.siraya_alinma;
+    await jsonYaz(dosya, d);
+    if (is.bekledi) {
+      const bekleme = Date.parse(bas) - Date.parse(is.sirayaAlinma);
+      await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `Sıra geldi; çalıştırma başladı (${dakikaMetni(bekleme)} sırada bekledi).`, veri: { bekleme_sn: Math.max(0, Math.round(bekleme / 1000)) } });
     }
   }
 
@@ -762,7 +873,7 @@ export class Calistirici {
     }
     const bitis = simdi();
 
-    if (durum.durum === "calisiyor") {
+    if (bitmedi(durum)) {
       const mesaj = s.neden
         ?? (s.iptalEdildi ? "Çalıştırma kullanıcı tarafından durduruldu."
         : s.sureAsildi ? `Çalıştırma ${this.y.enUzunSureDk} dakikalık süre sınırını aştı; durduruldu.`
@@ -804,10 +915,11 @@ export class Calistirici {
   }
 
   /**
-   * Çalıştırıcı yeniden başladığında yarım kalmış (durum: calisiyor, olay akışı
-   * kapanmamış) çalıştırmaları hata olarak kapatır.
+   * Çalıştırıcı yeniden başladığında yarım kalmış (durum: calisiyor, olay akışı kapanmamış) çalıştırmaları
+   * hata olarak kapatır; sırada bekleyenleri (durum: sirada) aynı sırayla kuyruğa geri alır. Geri alınan varsa
+   * kuyruk n8n hazır olana kadar bekletilir (`geriAlinan`: kuyruğa dönenler).
    */
-  async kurtar(): Promise<string[]> {
+  async kurtar(geriAlinan: string[] = []): Promise<string[]> {
     const kapatilan: string[] = [];
     let adlar: string[] = [];
     try {
@@ -815,7 +927,10 @@ export class Calistirici {
     } catch {
       return kapatilan;
     }
+    const siradakiler: { id: string; durum: CalistirmaDurumu }[] = [];
     for (const id of adlar.filter((a) => KIMLIK_DESENI.test(a))) {
+      // Bu süreçte yürüyen veya sırada olan çalıştırmaya dokunulmaz.
+      if (this.aktifBul(id) || this.kuyruk.some((is) => is.id === id)) continue;
       const klasor = this.klasor(id);
       let durum: CalistirmaDurumu;
       try {
@@ -823,17 +938,122 @@ export class Calistirici {
       } catch {
         continue;
       }
+      if (durum.durum === "sirada") {
+        siradakiler.push({ id, durum });
+        continue;
+      }
       if (durum.durum !== "calisiyor") continue;
       const olaylar = new OlayYazici(join(klasor, "olaylar.jsonl"));
       const son = (await readFile(olaylar.dosya, "utf8").catch(() => "")).trim().split("\n").pop() ?? "";
       if (son.includes('"tur":"bitis"')) continue;
-      const is: Is = { id, klasor, istek: { tur: durum.tur, video_id: durum.video_id }, olaylar };
+      const is: Is = { id, klasor, istek: { tur: durum.tur, video_id: durum.video_id }, olaylar, sirayaAlinma: durum.baslangic };
       await this.sonlandir(is, new DurumIzleyici(join(klasor, "durum.json"), olaylar), {
         neden: "Çalıştırıcı yeniden başlatıldı; yarım kalan çalıştırma hata olarak kapatıldı.",
       });
       kapatilan.push(id);
     }
+    const zaman = (d: CalistirmaDurumu) => d.siraya_alinma ?? d.baslangic;
+    siradakiler.sort((a, b) => zaman(a.durum).localeCompare(zaman(b.durum)) || a.id.localeCompare(b.id, undefined, { numeric: true }));
+    // Geri alınan işler eklenirken başlamasın: kuyruk n8n hazır olunca açılır.
+    const ac = siradakiler.length > 0 && !this.bekletiliyor;
+    if (ac) this.bekletiliyor = true;
+    for (const { id, durum } of siradakiler) {
+      if (await this.siraGeriAl(id, durum)) geriAlinan.push(id);
+      else kapatilan.push(id);
+    }
+    if (ac) void this.n8nHazirOluncaAc();
     return kapatilan;
+  }
+
+  /** Sırada beklerken çalıştırıcı kapanan işi kaydedilmiş isteğiyle kuyruğa geri alır; alınamazsa hata olarak kapatır. */
+  private async siraGeriAl(id: string, durum: CalistirmaDurumu): Promise<boolean> {
+    const klasor = this.klasor(id);
+    const olaylar = new OlayYazici(join(klasor, "olaylar.jsonl"));
+    const istek = await jsonOku<CalistirIstegi>(join(klasor, ISTEK_DOSYASI), 1).catch(() => null);
+    const kapat = async (hata: Hata) => {
+      const is: Is = { id, klasor, istek: { tur: durum.tur, video_id: durum.video_id }, olaylar, sirayaAlinma: durum.siraya_alinma ?? durum.baslangic };
+      await this.sonlandir(is, new DurumIzleyici(join(klasor, "durum.json"), olaylar), { hata, neden: hata.mesaj });
+      return false;
+    };
+    if (!istek || this.dogrulayici.dogrula("calistir-istegi", istek) || istek.tur !== durum.tur) {
+      return kapat({ kod: "SIRA_GERI_ALINAMADI", mesaj: "Çalıştırıcı yeniden başladı; sıradaki işin isteği okunamadı, iş sıradan çıkarıldı." });
+    }
+    let ozelAyar: string | undefined;
+    try {
+      if (istek.ayarlar) ozelAyar = secimMetni(await this.ayarYonetimi.videoSecimleri(istek.ayarlar));
+    } catch (hata) {
+      return kapat({ kod: (hata as AyarHatasi).kod ?? "GECERSIZ_ISTEK", mesaj: `Çalıştırıcı yeniden başladı; bu videoya özel seçim artık geçersiz, iş sıradan çıkarıldı: ${(hata as Error).message}` });
+    }
+    const is: Is = { id, klasor, istek, olaylar, sirayaAlinma: durum.siraya_alinma ?? durum.baslangic, ...(ozelAyar ? { ozelAyar } : {}) };
+    await this.kuyrugaEkle(is, true);
+    return true;
+  }
+
+  /** Yeniden başlatmadan sonra: n8n'e ulaşılana kadar (en çok `acilisBeklemesiMs`) bekler, sonra kuyruğu yürütür. */
+  private async n8nHazirOluncaAc(): Promise<void> {
+    const son = Date.now() + (this.y.acilisBeklemesiMs ?? 10 * 60_000);
+    try {
+      while (this.bekletiliyor && Date.now() < son && !(await this.n8n.ulasilabilir())) await uyu(5000);
+    } finally {
+      this.bekletiliyor = false;
+      for (const serit of SERITLER) void this.sonraki(serit);
+    }
+  }
+
+  /**
+   * Yürüyen ve sıradaki işler, şerit şerit sırasıyla (GET /kuyruk). Tahmini başlama: yürüyenin kalan süresi ve
+   * öndeki işlerin süresi, aynı türdeki son başarılı çalıştırmaların ortanca süresinden (yoksa verilmez).
+   */
+  async kuyrukDurumu(an = new Date()): Promise<KuyrukDurumu> {
+    const sureler = this.kuyruk.length > 0 ? await this.tipikSureler(an) : {};
+    const ogeler: KuyrukOgesi[] = [];
+    for (const serit of SERITLER) {
+      const aktif = this.aktifler.get(serit);
+      const sirada = this.kuyruk.filter((is) => seritBul(is) === serit);
+      let saat: number | undefined = an.getTime();
+      if (aktif) {
+        const d = await this.durumOku(aktif.is.id);
+        const bas = d?.durum === "calisiyor" ? d.baslangic : undefined;
+        const tipik = sureler[aktif.is.istek.tur];
+        // Ortanca süreyi aşmış iş için kalan süre bilinmez; en az beş dakika sayılır.
+        saat = tipik && bas ? Math.max(Date.parse(bas) + tipik, an.getTime() + 5 * 60_000) : undefined;
+        ogeler.push({ ...this.ogeTemeli(aktif.is, serit, 0, "calisiyor"), ...(bas ? { baslangic: bas } : {}), ...(saat && tipik ? { tahmini_bitis: simdi(new Date(saat)) } : {}) });
+      }
+      sirada.forEach((is, i) => {
+        const tipik = sureler[is.istek.tur];
+        const oge = this.ogeTemeli(is, serit, i + 1, "sirada");
+        if (saat !== undefined && !this.bekletiliyor) oge.tahmini_baslama = simdi(new Date(saat));
+        saat = saat !== undefined && tipik ? saat + tipik : undefined;
+        ogeler.push(oge);
+      });
+    }
+    return { ogeler, ...(this.bekletiliyor ? { bekletiliyor: true } : {}), en_fazla_sirada: EN_FAZLA_SIRADA };
+  }
+
+  private ogeTemeli(is: Is, serit: Serit, sira: number, durum: KuyrukOgesi["durum"]): KuyrukOgesi {
+    const { tur, video_id, not } = is.istek;
+    return {
+      calistirma_id: is.id, tur, serit, durum, sira, siraya_alinma: is.sirayaAlinma,
+      ...(video_id ? { video_id } : {}), ...(not ? { not } : {}), ...(is.ozelAyar ? { ozel_ayar: is.ozelAyar } : {}),
+    };
+  }
+
+  /** Türlere göre son başarılı çalıştırmaların ortanca süresi (ms); bir dakika önbellekte tutulur. */
+  private async tipikSureler(an: Date): Promise<Partial<Record<CalistirmaTuru, number>>> {
+    if (this.sureOnbellegi && an.getTime() - this.sureOnbellegi.zaman < 60_000) return this.sureOnbellegi.sureler;
+    const ornekler: Record<CalistirmaTuru, number[]> = { icerik: [], analiz: [], yayin: [] };
+    for (const d of await this.liste()) {
+      if (!d.bitis || (d.durum !== "onay_bekliyor" && d.durum !== "tamamlandi")) continue;
+      const ms = Date.parse(d.bitis) - Date.parse(d.baslangic);
+      if (ms > 0 && ornekler[d.tur].length < TAHMIN_ORNEGI) ornekler[d.tur].push(ms);
+    }
+    const sureler: Partial<Record<CalistirmaTuru, number>> = {};
+    for (const [tur, l] of Object.entries(ornekler) as [CalistirmaTuru, number[]][]) {
+      const o = ortanca(l);
+      if (o) sureler[tur] = o;
+    }
+    this.sureOnbellegi = { zaman: an.getTime(), sureler };
+    return sureler;
   }
 
   /** Aktif veya sıradaki bir çalıştırmayı iptal eder; olay akışı bitis ile kapanır. */
@@ -853,6 +1073,7 @@ export class Calistirici {
     const siraIdx = this.kuyruk.findIndex((is) => is.id === id);
     if (siraIdx >= 0) {
       const [is] = this.kuyruk.splice(siraIdx, 1);
+      await is.hazir;
       await this.sonlandir(is, new DurumIzleyici(join(is.klasor, "durum.json"), is.olaylar), {
         iptalEdildi: true,
         neden: "Çalıştırma sıradayken kullanıcı tarafından iptal edildi.",
@@ -860,12 +1081,12 @@ export class Calistirici {
       return (await this.durumOku(id)) ?? durum;
     }
 
-    if (durum.durum !== "calisiyor") {
+    if (!bitmedi(durum)) {
       throw new CalistirmaHatasi("CALISTIRMA_BITMIS", `Bu çalıştırma zaten bitmiş (${durum.durum}).`, 409);
     }
 
     const olaylar = new OlayYazici(join(this.klasor(id), "olaylar.jsonl"));
-    const is: Is = { id, klasor: this.klasor(id), istek: { tur: durum.tur, video_id: durum.video_id }, olaylar };
+    const is: Is = { id, klasor: this.klasor(id), istek: { tur: durum.tur, video_id: durum.video_id }, olaylar, sirayaAlinma: durum.siraya_alinma ?? durum.baslangic };
     await this.sonlandir(is, new DurumIzleyici(join(is.klasor, "durum.json"), olaylar), {
       iptalEdildi: true,
       neden: "Çalıştırma kullanıcı tarafından iptal edildi.",
@@ -873,8 +1094,12 @@ export class Calistirici {
     return (await this.durumOku(id)) ?? durum;
   }
 
-  /** Kapanırken yürüyen çalıştırmaları durdurur; olay akışları kapandıktan sonra döner. */
+  /**
+   * Kapanırken yürüyen çalıştırmaları durdurur; olay akışları kapandıktan sonra döner. Sıradakiler diskte `sirada`
+   * kalır ve çalıştırıcı yeniden açılınca (kurtar) aynı sırayla kuyruğa döner.
+   */
   async durdur(): Promise<void> {
+    this.bekletiliyor = true; // kapanırken sıradaki iş başlamasın
     this.kuyruk.length = 0;
     for (const aktif of this.aktifler.values()) aktif.durdur?.();
     for (let i = 0; i < 100 && this.aktifler.size > 0; i++) await new Promise((r) => setTimeout(r, 100));

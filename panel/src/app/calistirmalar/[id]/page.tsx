@@ -9,7 +9,8 @@ import { ADIM_ADI, api, Baslik, Bilgi, dugme, DurumRozeti, girdi, ikincilDugme, 
 import { Simge } from "@/bilesenler/simgeler";
 import { hareketleriKur, hazirSahneSayisi } from "@/lib/hareketler";
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
-import { gorunurCalistirmaDurumu, type CalistirmaDurumu, type Olay } from "@/lib/tipler";
+import { siraAdi, siraSaati } from "@/bilesenler/CalismaSirasi";
+import { bitmedi, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu, type Olay } from "@/lib/tipler";
 
 const KAYNAKLAR: KaynakTuru[] = ["sef", "alt_ajan", "n8n", "calistirici"];
 
@@ -24,9 +25,12 @@ export default function CalistirmaAyrintisi() {
   const [durduruluyor, setDurduruluyor] = useState(false);
 
   const calisiyor = durum?.durum === "calisiyor";
-  const bitti = durum !== null && !calisiyor;
+  const sirada = durum?.durum === "sirada";
+  const bitti = durum !== null && !bitmedi(durum);
   const olaylar = useOlaylar(id);
   const urun = useUrun(id, calisiyor);
+  const kuyruk = useKuyruk(sirada);
+  const siraOgesi = kuyruk?.ogeler.find((o) => o.calistirma_id === id);
 
   useEffect(() => {
     let iptal = false;
@@ -88,6 +92,18 @@ export default function CalistirmaAyrintisi() {
                 </button>
               </>
             )}
+            {sirada && (
+              <>
+                <Link className={ikincilDugme} href="/calistirmalar#uretim-sirasi">
+                  <Simge ad="sira" className="h-4 w-4" />
+                  Sırayı gör
+                </Link>
+                <button type="button" onClick={durdur} disabled={durduruluyor} className={tehlikeDugme}>
+                  <Simge ad="carpi" className="h-4 w-4" />
+                  {durduruluyor ? "Çıkarılıyor…" : "Sıradan çıkar"}
+                </button>
+              </>
+            )}
             {durum?.video_id &&
               (gorunur === "onay_bekliyor" ? (
                 <Link className={dugme} href="/onay">
@@ -103,13 +119,13 @@ export default function CalistirmaAyrintisi() {
           </>
         }
       >
-        {urun?.baslik ?? (durum ? TUR_ADI[durum.tur] : "Çalıştırma")}
+        {urun?.baslik ?? (sirada && siraOgesi ? siraAdi(siraOgesi).ad : durum ? TUR_ADI[durum.tur] : "Çalıştırma")}
       </Baslik>
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       {durum?.hata && (
         <Uyari tur="hata">
-          <b>İş yarıda kaldı.</b> {durum.hata.mesaj}
+          <b>{durum.hata.kod === "KULLANICI_IPTAL" ? "Durduruldu." : "İş yarıda kaldı."}</b> {durum.hata.mesaj}
         </Uyari>
       )}
 
@@ -118,19 +134,42 @@ export default function CalistirmaAyrintisi() {
           <span data-testid="calistirma-durumu">
             <DurumRozeti durum={gorunur} />
           </span>
-          <Bilgi simge="takvim">{zaman(durum.baslangic)}</Bilgi>
-          {durum.bitis && <Bilgi simge="saat">{sure(durum.baslangic, durum.bitis)} sürdü</Bilgi>}
-          <div className="min-w-0 flex-[1_1_14rem]">
-            <Ilerleme adimlar={durum.adimlar} genis />
-          </div>
+          {sirada ? (
+            <>
+              <Bilgi simge="takvim">Sıraya alındı: {siraSaati(durum.siraya_alinma ?? durum.baslangic)}</Bilgi>
+              {siraOgesi && (
+                <Bilgi simge="sira">{siraOgesi.sira === 1 ? "Sıradaki iş" : `Önünde ${siraOgesi.sira - 1} iş daha var`}</Bilgi>
+              )}
+              {siraOgesi?.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama: {siraSaati(siraOgesi.tahmini_baslama)}</Bilgi>}
+            </>
+          ) : (
+            <>
+              <Bilgi simge="takvim">{zaman(durum.baslangic)}</Bilgi>
+              {durum.siraya_alinma && (
+                <Bilgi simge="sira">{sure(durum.siraya_alinma, durum.baslangic)} sırada bekledi</Bilgi>
+              )}
+              {durum.bitis && <Bilgi simge="saat">{sure(durum.baslangic, durum.bitis)} sürdü</Bilgi>}
+              <div className="min-w-0 flex-[1_1_14rem]">
+                <Ilerleme adimlar={durum.adimlar} genis />
+              </div>
+            </>
+          )}
         </section>
+      )}
+
+      {sirada && (
+        <Uyari tur="bilgi">
+          {kuyruk?.bekletiliyor
+            ? "Çalıştırıcı yeni açıldı; n8n hazır olunca sıradaki işler sırayla başlar."
+            : "Bu video sırada bekliyor. Önceki iş bitince kendiliğinden başlar; sayfayı açık tutman gerekmez."}
+        </Uyari>
       )}
 
       {durum && (
         <div className={`grid items-start gap-5 ${metinVar || urun?.video_url ? "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}>
           <section className={kart}>
             <div className="mb-5">
-              <KartBasligi simge="kivilcim">{calisiyor ? "Son hareketler" : "Neler yapıldı?"}</KartBasligi>
+              <KartBasligi simge="kivilcim">{bitti ? "Neler yapıldı?" : "Son hareketler"}</KartBasligi>
             </div>
             <HareketListesi liste={hareketler} />
           </section>
@@ -245,4 +284,24 @@ function TeknikIcerik({ durum, olaylar }: { durum: CalistirmaDurumu; olaylar: Ol
       </div>
     </div>
   );
+}
+
+/** Sıradaki çalıştırmanın sıradaki yeri ve tahmini başlaması (yalnızca iş sıradayken sorulur). */
+function useKuyruk(acik: boolean): KuyrukDurumu | null {
+  const [kuyruk, setKuyruk] = useState<KuyrukDurumu | null>(null);
+  useEffect(() => {
+    if (!acik) return;
+    let iptal = false;
+    const yukle = () =>
+      api<KuyrukDurumu>("/api/kuyruk")
+        .then((k) => !iptal && setKuyruk(k))
+        .catch(() => {});
+    yukle();
+    const t = setInterval(yukle, 5000);
+    return () => {
+      iptal = true;
+      clearInterval(t);
+    };
+  }, [acik]);
+  return kuyruk;
 }

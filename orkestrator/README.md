@@ -6,7 +6,8 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 
 | Uç nokta | Açıklama |
 |---|---|
-| `POST /calistir` | Çalıştırma başlatır (HTTP 202, `calistir-yaniti`). Şemaya uymayan veya okunamayan gövde: HTTP 422 `GECERSIZ_ISTEK` |
+| `POST /calistir` | Çalıştırma başlatır veya sıraya alır (HTTP 202, `calistir-yaniti`; `sira`: önündeki iş sayısı, 0 = hemen başladı). Şemaya uymayan veya okunamayan gövde: HTTP 422 `GECERSIZ_ISTEK`; şeritte zaten 10 iş sıradaysa HTTP 409 `KUYRUK_DOLU` |
+| `GET /kuyruk` | Yürüyen ve sıradaki işler, sırasıyla; tahmini başlama ve bitiş (`kuyruk` şeması; `sozlesme/README.md` → "Çalıştırma kuyruğu") |
 | `GET /calistirmalar` | Bütün çalıştırmaların `durum.json` içerikleri (yeniden eskiye) |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu; bilinmeyen kimlik: HTTP 404 `CALISTIRMA_BULUNAMADI` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (SSE): her mesaj `data: <olay JSON'u>`; önce geçmiş olaylar, sonra yenileri; `bitis` olayından sonra akış kapanır |
@@ -22,15 +23,15 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 ## Bir çalıştırma nasıl yürür?
 
 1. Çalıştırıcı `veri/calistirmalar/<calistirma_id>/` klasörünü açar. Kimlik (`YYYY-AA-GG-<sıra>`, saat dilimi `TZ`) klasörün atomik oluşturulmasıyla ayrılır; aynı anda iki başlatma aynı kimliği alamaz.
-2. `durum.json`'u oluşturur (`durum: calisiyor`, türe göre adımlar `bekliyor`) ve ilk olayı (`baslangic`; istekteki `not` mesaja eklenir) yazar.
+2. İsteği `calistir-istegi.json` olarak saklar, `durum.json`'u oluşturur (türe göre adımlar `bekliyor`) ve ilk olayı (`baslangic`; istekteki `not` mesaja eklenir) yazar. Şeritte başka iş yürüyorsa durum `sirada` olur (`siraya_alinma` ile) ve olay akışına "sırada bekliyor (önünde N iş var)" uyarısı düşer; sıra gelince durum `calisiyor`, `baslangic` gerçek başlama zamanı olur ve "Sıra geldi" mesajı yazılır. Şerit boşsa doğrudan `calisiyor` başlar.
 3. n8n'e ulaşılabildiğini denetler (`GET /healthz`, `N8N_DENEME_SAYISI` deneme). Ulaşılamazsa çalıştırma Claude başlatılmadan `N8N_ULASILAMIYOR` ile biter: Sabit işler n8n olmadan yapılmaz. Sonra türe göre yürütür:
    - `icerik`: Yaşayan hafızayı hazırlar (eksik dosyaları `hafiza-sablonu/`'ndan oluşturur, eski biçimi taşır) ve konu geçmişini onay listesiyle eşitler, şefi başlatır: `claude -p "<çalıştırma bilgisi>" --model <şefin modeli> --effort <şefin effort'u> --agents <alt ajan tanımları> --append-system-prompt-file /app/CLAUDE.md --permission-mode dontAsk --settings /app/.claude/settings.json --output-format stream-json --verbose`. Çalışma dizini `/app`'tir (`ajans/` klasörü); `.claude/agents/` ve şefin `hafiza` becerisi (`.claude/skills/hafiza/`) buradan yüklenir. `CLAUDE.md` yalnızca şefe sistem istemi olarak verilir; `settings.json`'daki `claudeMdExcludes` onun proje hafızası olarak alt ajanlara da eklenmesini önler. Şef sabit işleri `ajans akis` ile n8n'e verir.
    - `yayin`: **Claude'u başlatmaz**; n8n "Yayın" akışını başlatır ve sonucunu bekler.
    - `analiz`: n8n "İstatistik" akışını başlatır; uygun kayıt yoksa adım `atlandi` olur ve Claude başlatılmaz. Varsa **yalnızca analiz ajanını** başlatır: `claude -p ... --agent analiz --agents <analiz.md'den> --setting-sources user --settings ...` (şefin talimatı yüklenmez; model ve effort ayarlardan). Ajan bitince raporu (`veri/analiz/<tarih>.json`) şemayla denetler ve adımı bitirir.
 4. `stream-json` çıktısını ve n8n bildirimlerini `olaylar.jsonl`'ye yazar (tek yazıcı): ajan mesajları, alt ajan çağrıları, komutlar, n8n akışları ve araç işleri (`ajan: "n8n"`, `veri.akis`, varsa `veri.is_id`), izin reddi ve kullanım limiti uyarıları. `durum.json`'daki adım değişikliklerini izleyip `adim` olayları yazar; olayın `ajan` alanı adımı kimin yürüttüğünü gösterir (`orkestrator`, `n8n`, `calistirici`).
-5. Süreç nasıl biterse bitsin son olayı yazar: Durum hâlâ `calisiyor` ise `durum: hata` (`ORKESTRATOR_DURDU` veya `SURE_ASIMI`), önce `hata` sonra `bitis` olayı. Çalıştırıcı yeniden başlarsa yarım kalmış çalıştırmalar aynı biçimde kapatılır.
+5. Süreç nasıl biterse bitsin son olayı yazar: Durum hâlâ `calisiyor` ise `durum: hata` (`ORKESTRATOR_DURDU` veya `SURE_ASIMI`), önce `hata` sonra `bitis` olayı. Çalıştırıcı yeniden başlarsa yarım kalmış (`calisiyor`) çalıştırmalar aynı biçimde kapatılır; `sirada` olanlar ise `calistir-istegi.json`'dan eski sıralarıyla yeniden sıraya alınır ve n8n hazır olunca (en çok `ACILIS_BEKLEMESI_SN`) sırayla başlar.
 
-İçerik ve analiz çalıştırmaları **sırayla** yürütülür (abonelik limiti ve tek ekran kartı). Yayınlar kendi aralarında sıralıdır ve üretimi beklemez; aynı anda gelen başlatmalar kimliğini hemen alır ve sırada bekler (olay akışında uyarı görünür). Claude Code'un ham çıktısı hata ayıklama için `claude-akisi.jsonl` dosyasında tutulur (sözleşme dosyası değildir, panel okumaz).
+İçerik ve analiz çalıştırmaları **sırayla** yürütülür (üretim şeridi; abonelik limiti ve tek ekran kartı). Yayınlar kendi şeritlerinde sıralıdır ve üretimi beklemez. Aynı anda gelen başlatmalar kimliğini hemen alır ve `sirada` bekler; her şeritte en çok 10 iş sırada durabilir. Sıradaki iş `POST /calistirmalar/{id}/iptal` ile sıradan çıkarılır, arkasındakiler bir öne geçer. Tahmini başlama, aynı türden son 10 başarılı çalıştırmanın ortanca süresinden hesaplanır (geçmiş yoksa verilmez). Claude Code'un ham çıktısı hata ayıklama için `claude-akisi.jsonl` dosyasında tutulur (sözleşme dosyası değildir, panel okumaz).
 
 ## `ajans` komutları (şefin defter tutması ve n8n akışları)
 
@@ -46,6 +47,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Şefin kararını denetler (çalıştırma var mı, tür geçerli mi: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`). Dosyaya yazmaz; çalıştırıcı komutu olay akışına `ajan_mesaji` + `veri.karar` olarak yazar |
 | `ajans calistir <icerik\|analiz> [--not <metin>]` | Yalnızca konuşmada (şef, kullanıcının isteğiyle): çalıştırıcıya `POST /calistir`; çalıştırma sıraya girer |
+| `ajans kuyruk` | Yürüyen ve sıradaki işler (`GET /kuyruk`); şef "sırada ne var?" sorusunu bununla yanıtlar |
 | `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki tercihleri kayıpsız tabloya, 2026-12-23 öncesinin `hoca-tercihleri.md` dosyasını kayıtlarıyla `kullanici-tercihleri.md`'ye taşır (öncesinin kopyası `veri/hafiza/eski/`); şablona sonradan eklenen açıklama satırlarını ekler; eski kurala göre `aktif` yazılmış notsuz onay satırlarını (Dayanak yalnızca `onay · <video_id>`) `bilgi` yapar; kapanmış (değiştirildi, kaldırıldı, süresi doldu, bilgi, ekip talebi, uygulandı, reddedildi) ve 90 günden eski kayıtları `veri/hafiza/arsiv/`'e taşır. Açık kayıtlara dokunmaz. Çalıştırıcı bunu açılışta ve her içerik çalıştırmasının başında da yapar |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
 | `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
@@ -93,6 +95,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 | `CLAUDE_SEF_AZAMI_TUR`, `CLAUDE_ANALIZ_AZAMI_TUR`, `CLAUDE_SOHBET_AZAMI_TUR` | `90`, `25`, `30` | Token tasarruflu, güvenli `--max-turns` sınırı (`0` = sınırsız) |
 | `N8N_ADRESI` | `http://n8n:5678` | n8n'in Docker ağındaki adresi |
 | `N8N_DENEME_SAYISI`, `N8N_DENEME_ARALIGI_SN` | `3`, `5` | n8n'e ulaşılamazsa yeniden deneme; sonra `N8N_ULASILAMIYOR` |
+| `ACILIS_BEKLEMESI_SN` | `600` | Yeniden başlarken sıradaki işler n8n'i en çok bu kadar bekler; sonra yine sırayla başlar (n8n yoksa her biri kendi denemesinden sonra `N8N_ULASILAMIYOR` ile biter) |
 | `CLAUDE_KOMUTU` | `claude` | Aboneliği kullanmadan deneme: `/opt/calistirici/sahte/sahte-claude.mjs` |
 | `AYARLAR_DOSYASI` | `/app/ayarlar.json` | Test kopyası: `/app/veri/ayarlar.test.json` |
 

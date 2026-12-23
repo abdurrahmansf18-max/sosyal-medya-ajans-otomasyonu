@@ -1,4 +1,5 @@
 """Bir seslendirme isteğini sağlayıcıya göre çalıştırır ve sonucu dosyalara yazar."""
+import asyncio
 import json
 import logging
 import os
@@ -7,12 +8,13 @@ from pathlib import Path
 import edge_tts
 from mutagen.mp3 import MP3, HeaderNotFoundError
 
-from . import ayarlar, dosyalar, elevenlabs, kelimeler, sema
+from . import ayarlar, dosyalar, elevenlabs, kelimeler, sema, yerel
 from .hatalar import AracHatasi
 
 log = logging.getLogger("seslendir")
 
-# emma ve ava çok dilli seslerdir; Türkçe metni Türkçe okurlar (ölçüm: docs/arastirma/seslendir.md)
+# edge-tts sesleri. emma ve ava İngilizce kökenli çok dilli seslerdir; Türkçede aksan duyulabilir
+# (ölçüm: docs/arastirma/seslendir.md). Yalnızca Türkçe konuşan ses: yerel.SESLER
 SESLER = {
     "emma": "en-US-EmmaMultilingualNeural",
     "ava": "en-US-AvaMultilingualNeural",
@@ -22,6 +24,8 @@ SESLER = {
 
 # Sahte modda kopyalanan örnek (sozlesme/ornekler, gerçek edge-tts çıktısı)
 ORNEK_SES = Path("ornekler/calistirma/2026-12-04-1/ses")
+
+YEREL_YEDEGI = "emma"  # yerel ses üretilemezse iş durmaz; bu edge-tts sesiyle sürer
 
 
 async def edge_tts_akisi(metin: str, ses: str, hiz: str):
@@ -64,6 +68,14 @@ async def _edge_tts(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict]]:
     return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
 
 
+async def _yerel(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict]]:
+    ses_verisi, sinirlar = await asyncio.to_thread(yerel.seslendir, istek["metin"], istek["ses"], istek.get("hiz", "+0%"))
+    eslesen = kelimeler.eslestir(istek["metin"], sinirlar)
+    dosyalar.atomik_yaz(mp3_yolu, ses_verisi)
+    sure = mp3_suresi(mp3_yolu)
+    return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
+
+
 async def _elevenlabs(istek: dict, klasor: Path, mp3_yolu: Path) -> tuple[float, list[dict]]:
     ses_verisi, sinirlar = await elevenlabs.seslendir(istek["metin"], istek["ses"], istek.get("hiz", "+0%"), klasor)
     eslesen = kelimeler.eslestir(istek["metin"], sinirlar)
@@ -72,23 +84,43 @@ async def _elevenlabs(istek: dict, klasor: Path, mp3_yolu: Path) -> tuple[float,
     return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
 
 
-async def _elevenlabs_veya_ucretsiz(istek: dict, klasor: Path, mp3_yolu: Path) -> tuple[float, list[dict], dict | None]:
-    """ElevenLabs kullanılamazsa iş durmaz: ücretsiz edge-tts ile üretilir, neden sonuca yazılır."""
+def _yedek(istenen: str, neden: AracHatasi) -> dict:
+    ad = {"elevenlabs": "ElevenLabs", "cevrimdisi": "Yazgı sesi"}[istenen]
+    return {"istenen": istenen, "kod": neden.kod, "mesaj": f"{ad} yerine ücretsiz ses kullanıldı: {neden.mesaj}"}
+
+
+async def _ucretsiz(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict], str, dict | None]:
+    """Ücretsiz sesler: istenen ses yerelse bilgisayarda, değilse edge-tts ile üretilir."""
+    if istek["ses"] not in yerel.SESLER:
+        return *await _edge_tts(istek, mp3_yolu), "edge-tts", None
     try:
-        return *await _elevenlabs(istek, klasor, mp3_yolu), None
+        return *await _yerel(istek, mp3_yolu), "cevrimdisi", None
+    except AracHatasi as e:
+        if e.kod == "DOSYA_YAZILAMADI":  # disk sorunu; başka ses çözmez
+            raise
+        neden = e
+    log.warning("Yerel ses kullanılamadı (%s); edge-tts ile devam ediliyor", neden.mesaj)
+    try:
+        sure, kelime_listesi = await _edge_tts({**istek, "ses": YEREL_YEDEGI}, mp3_yolu)
+    except AracHatasi as e:
+        raise AracHatasi(e.kod, f"{neden.mesaj} Yedek ses de üretilemedi: {e.mesaj}") from e
+    return sure, kelime_listesi, "edge-tts", _yedek("cevrimdisi", neden)
+
+
+async def _elevenlabs_veya_ucretsiz(istek: dict, klasor: Path, mp3_yolu: Path) -> tuple[float, list[dict], str, dict | None]:
+    """ElevenLabs kullanılamazsa iş durmaz: ücretsiz sesle üretilir, neden sonuca yazılır."""
+    try:
+        return *await _elevenlabs(istek, klasor, mp3_yolu), "elevenlabs", None
     except AracHatasi as e:
         if e.kod == "DOSYA_YAZILAMADI":  # disk sorunu; başka sağlayıcı çözmez
             raise
         neden = e
-    log.warning("ElevenLabs kullanılamadı (%s); edge-tts ile devam ediliyor", neden.kod)
+    log.warning("ElevenLabs kullanılamadı (%s); ücretsiz sesle devam ediliyor", neden.kod)
     try:
-        sure, kelime_listesi = await _edge_tts(istek, mp3_yolu)
+        sure, kelime_listesi, uretilen, _ = await _ucretsiz(istek, mp3_yolu)
     except AracHatasi as e:
         raise AracHatasi(e.kod, f"ElevenLabs kullanılamadı ({neden.mesaj}) ve ücretsiz sese dönülemedi: {e.mesaj}") from e
-    return sure, kelime_listesi, {
-        "istenen": "elevenlabs", "kod": neden.kod,
-        "mesaj": f"ElevenLabs yerine ücretsiz ses kullanıldı: {neden.mesaj}",
-    }
+    return sure, kelime_listesi, uretilen, _yedek("elevenlabs", neden)
 
 
 def _sahte(mp3_yolu: Path) -> tuple[float, list[dict]]:
@@ -120,10 +152,9 @@ async def seslendir(istek: dict) -> dict:
 
     yedek = None
     if saglayici == "edge-tts":
-        sure, kelime_listesi = await _edge_tts(istek, mp3_yolu)
+        sure, kelime_listesi, saglayici, yedek = await _ucretsiz(istek, mp3_yolu)  # sonuca sesi gerçekten üreten yazılır
     elif saglayici == "elevenlabs":
-        sure, kelime_listesi, yedek = await _elevenlabs_veya_ucretsiz(istek, klasor, mp3_yolu)
-        saglayici = "edge-tts" if yedek else saglayici  # sonuca sesi gerçekten üreten yazılır
+        sure, kelime_listesi, saglayici, yedek = await _elevenlabs_veya_ucretsiz(istek, klasor, mp3_yolu)
     elif saglayici == "sahte":
         sure, kelime_listesi = _sahte(mp3_yolu)
     elif saglayici == "azure":

@@ -139,4 +139,14 @@ describe("Canlı gösterim: izlenme analizi paylaşım gibi anlatılmaz", () => 
     const yorum: Olay = { zaman: z(9), tur: "ajan_mesaji", ajan: "calistirici", mesaj: "İstatistik hazır; yorum için yalnızca analiz ajanı başlatılıyor." };
     expect(kur([...istatistik, yorum])).toMatchObject({ hal: "suruyor", dugum: "analiz", baslik: "İzlenmeler yorumlanıyor" });
   });
+
+  it("Son hareketler: sırada bekleme tek satırdır; sıra gelince ne kadar beklediği yazar", () => {
+    const kur = (olaylar: Olay[]) => hareketleriKur({ calistirma: {}, adimlar: [], olaylar, urun: null, hazirSahne: 0 });
+    const sirada: Olay = { zaman: "2026-12-23T08:00:00Z", tur: "uyari", ajan: "calistirici", mesaj: "Önceki çalıştırma bitene kadar sırada bekliyor (önünde 2 iş var).", veri: { sira: 2 } };
+    const geriAlindi: Olay = { zaman: "2026-12-23T08:05:00Z", tur: "uyari", ajan: "calistirici", mesaj: "Çalıştırıcı yeniden başladı; iş sıradaki yerini koruyarak yeniden sıraya alındı (önünde 1 iş var).", veri: { sira: 1 } };
+    const geldi: Olay = { zaman: "2026-12-23T08:20:00Z", tur: "ajan_mesaji", ajan: "calistirici", mesaj: "Sıra geldi; çalıştırma başladı (20 dk sırada bekledi).", veri: { bekleme_sn: 1200 } };
+    expect(kur([sirada])).toEqual([expect.objectContaining({ hal: "sira", baslik: "Sırada bekliyor", ayrinti: expect.stringMatching(/Önünde 2 iş/) })]);
+    expect(kur([sirada, geriAlindi])).toEqual([expect.objectContaining({ hal: "sira", zaman: sirada.zaman, ayrinti: expect.stringMatching(/yeri korundu/) })]);
+    expect(kur([sirada, geriAlindi, geldi])).toEqual([expect.objectContaining({ hal: "tamam", baslik: "Sırada bekledi", baslangic: sirada.zaman, zaman: geldi.zaman })]);
+  });
 });
