@@ -21,7 +21,7 @@ services:
       # Aboneliği kullanmadan deneme: CLAUDE_KOMUTU=/opt/calistirici/sahte/sahte-claude.mjs
       CLAUDE_KOMUTU: ${CLAUDE_KOMUTU:-claude}
       # Varsayılan kilitli mod (dontAsk + ajans/.claude/settings.json izin listesi).
-      # Hocanın gösterdiği izinsiz mod yalnızca izole konteynerde seçenek: CLAUDE_IZIN_MODU=bypassPermissions
+      # İzinsiz mod yalnızca izole konteynerde seçenek: CLAUDE_IZIN_MODU=bypassPermissions
       CLAUDE_IZIN_MODU: ${CLAUDE_IZIN_MODU:-dontAsk}
       CALISTIRMA_EN_UZUN_DK: "180"
       CLAUDE_SEF_AZAMI_TUR: ${CLAUDE_SEF_AZAMI_TUR:-90}

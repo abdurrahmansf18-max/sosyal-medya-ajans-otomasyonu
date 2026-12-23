@@ -57,7 +57,7 @@ Akışları şef (içerik çalıştırmasında `ajans akis`) ve çalıştırıc�
 
 n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_ULASILAMIYOR` ile biter. Akışın kendisi yüklü veya etkin değilse `N8N_AKIS_YOK` alınır (`sh n8n/akis.sh ice-aktar`). Editördeki görünüşleri `n8n/ekran/` klasöründedir (ör. `uretim-ve-kurgu.png`; gerçek bir çalıştırmanın yürütmesi: `yurutme-uretim-ve-kurgu.png`).
 
-## Akışları görme ve değiştirme (hoca için rehber)
+## Akışları görme ve değiştirme (kullanıcı için rehber)
 
 1. Tarayıcıda **http://127.0.0.1:5678** adresini açın ve giriş yapın. **Overview** sayfasında akışlar listelenir. "Published" yazanlar etkin olanlardır.
 2. Bir akışa tıklayınca kutular soldan sağa çalışma sırasıyla görünür. Her akışın başındaki sarı not, akışın ne yaptığını, nelerin değiştirilebileceğini ve nelere dokunulmaması gerektiğini yazar. Notun başlıktan sonraki ilk satırı panelin "Akışlar" ekranında akışın açıklaması olarak görünür.

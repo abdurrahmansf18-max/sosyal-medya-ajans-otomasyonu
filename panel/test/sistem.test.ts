@@ -43,7 +43,7 @@ describe("Sistem özeti (/api/sistem)", () => {
     const hafiza = join(o.dizin, "veri/hafiza");
     mkdirSync(hafiza, { recursive: true });
     writeFileSync(
-      join(hafiza, "hoca-tercihleri.md"),
+      join(hafiza, "kullanici-tercihleri.md"),
       "| Tarih | Tercih | Dayanak | Durum |\n|---|---|---|---|\n| 2026-12-06 | Kısa giriş | Sohbet | aktif |\n",
     );
     writeFileSync(

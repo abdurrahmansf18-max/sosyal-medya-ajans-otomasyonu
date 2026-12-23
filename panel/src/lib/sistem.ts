@@ -164,7 +164,7 @@ async function metinOku(goreliYol: string): Promise<string | null> {
 export async function hafizaOzetiOku(): Promise<HafizaOzeti> {
   const [hedefMetin, tercihMetin, talepMetin, konuMetin] = await Promise.all([
     metinOku("veri/hafiza/hedefler.md"),
-    metinOku("veri/hafiza/hoca-tercihleri.md"),
+    metinOku("veri/hafiza/kullanici-tercihleri.md"),
     metinOku("veri/hafiza/ekip-talepleri.md"),
     metinOku("veri/hafiza/konu-gecmisi.json"),
   ]);

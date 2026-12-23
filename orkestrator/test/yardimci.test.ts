@@ -161,7 +161,7 @@ describe("ajans hafızası", () => {
 });
 
 describe("yaşayan hafızanın hazırlanması", () => {
-  const SABLON_DOSYALARI = ["README.md", "ekip-talepleri.md", "hedefler.md", "hoca-tercihleri.md", join("kaynaklar", "kaynak-indeksi.md")];
+  const SABLON_DOSYALARI = ["README.md", "ekip-talepleri.md", "hedefler.md", join("kaynaklar", "kaynak-indeksi.md"), "kullanici-tercihleri.md"];
   /** Çalıştırmalardaki eski (madde işaretli) biçim; son satır biçime uymaz ve aynen korunmalıdır. */
   const ESKI = [
     "# Hoca tercihleri",
@@ -181,10 +181,10 @@ describe("yaşayan hafızanın hazırlanması", () => {
   it("eksik başlangıç dosyalarını şablondan oluşturur; var olana dokunmaz; ikinci kez bir şey yapmaz", async () => {
     const { veri, yardimci } = hazirla();
     mkdirSync(join(veri, "hafiza"));
-    writeFileSync(join(veri, "hafiza", "hedefler.md"), "hocanın elle yazdığı hedefler");
+    writeFileSync(join(veri, "hafiza", "hedefler.md"), "kullanıcının elle yazdığı hedefler");
     const ilk = await yardimci.hafizaHazirla();
     expect(ilk).toEqual({ olusturulan: SABLON_DOSYALARI.filter((d) => d !== "hedefler.md"), tasinan: [] });
-    expect(readFileSync(join(veri, "hafiza", "hedefler.md"), "utf8")).toBe("hocanın elle yazdığı hedefler");
+    expect(readFileSync(join(veri, "hafiza", "hedefler.md"), "utf8")).toBe("kullanıcının elle yazdığı hedefler");
     for (const d of SABLON_DOSYALARI.filter((d) => d !== "hedefler.md")) {
       expect(readFileSync(join(veri, "hafiza", d), "utf8")).toBe(readFileSync(join(SABLON, d), "utf8"));
     }
@@ -198,10 +198,11 @@ describe("yaşayan hafızanın hazırlanması", () => {
     cpSync(join(ORNEK, "onay-listesi.json"), join(veri, "onay-listesi.json"));
 
     const sonuc = await yardimci.hafizaHazirla();
-    expect(sonuc.tasinan).toEqual(["hoca-tercihleri.md"]);
-    expect(sonuc.olusturulan).not.toContain("hoca-tercihleri.md");
-    const yeni = readFileSync(join(veri, "hafiza", "hoca-tercihleri.md"), "utf8");
-    expect(yeni.startsWith(readFileSync(join(SABLON, "hoca-tercihleri.md"), "utf8").trimEnd())).toBe(true);
+    expect(sonuc.tasinan).toEqual(["hoca-tercihleri.md", "hoca-tercihleri.md → kullanici-tercihleri.md"]);
+    expect(existsSync(join(veri, "hafiza", "hoca-tercihleri.md"))).toBe(false);
+    expect(sonuc.olusturulan).not.toContain("kullanici-tercihleri.md");
+    const yeni = readFileSync(join(veri, "hafiza", "kullanici-tercihleri.md"), "utf8");
+    expect(yeni.startsWith(readFileSync(join(SABLON, "kullanici-tercihleri.md"), "utf8").trimEnd())).toBe(true);
     const satirlar = yeni.split("\n").filter((s) => /^\| 2026/.test(s));
     expect(satirlar).toEqual([
       '| 2026-11-29 | İlk sahne gerçek görüntülü ve hareketli olmalı. | ret · v-2026-11-29-1 · "Giriş çok yavaş, ilk saniyeler dikkat çekmiyor." (eski kayıttan taşındı) | aktif | belirtilmemiş (eski kayıt) |',
@@ -218,23 +219,72 @@ describe("yaşayan hafızanın hazırlanması", () => {
     expect((await yardimci.hafizaHazirla()).tasinan).toEqual([]);
   });
 
+  describe("\"hoca\" adlandırmasından geçiş", () => {
+    const KAYIT = '| 2026-12-16 | Açılış soruyla başlasın | ret · v-2026-12-16-2 · "hoca: giriş yavaş" | çelişki (2026-12-17: süre ile; hocaya sorulacak) | senaryo |';
+    const HEDEF = "| 2026-12-20 | Robotik ağırlıklı | hocayla konuşma | süresiz | aktif |";
+    /** Şablonun 2026-12-23 öncesindeki hâli: aynı metin, "hoca" ile. */
+    const eskiHali = (d: string) =>
+      readFileSync(join(SABLON, d), "utf8").replaceAll("kullanici-tercihleri", "hoca-tercihleri").replaceAll("kullanıcı", "hoca").replaceAll("Kullanıcı", "Hoca");
+
+    function eskiKurulum() {
+      const k = hazirla();
+      const h = join(k.veri, "hafiza");
+      mkdirSync(join(h, "kaynaklar"), { recursive: true });
+      for (const d of SABLON_DOSYALARI.filter((d) => d !== "kullanici-tercihleri.md")) writeFileSync(join(h, d), eskiHali(d));
+      writeFileSync(join(h, "hedefler.md"), `${eskiHali("hedefler.md")}${HEDEF}\n`);
+      writeFileSync(join(h, "hoca-tercihleri.md"), `${eskiHali("kullanici-tercihleri.md")}${KAYIT}\n`);
+      return { ...k, h };
+    }
+
+    it("dosyanın adı ve açıklamalar değişir, kayıtlar aynen kalır, onay listesine dokunulmaz, öncesi yedeklenir", async () => {
+      const { veri, yardimci, h } = eskiKurulum();
+      const liste = readFileSync(join(ORNEK, "onay-listesi.json"), "utf8").replaceAll('"karar_veren": "kullanici"', '"karar_veren": "hoca"');
+      writeFileSync(join(veri, "onay-listesi.json"), liste);
+      const oncekiTercih = readFileSync(join(h, "hoca-tercihleri.md"), "utf8");
+
+      expect(await yardimci.hafizaHazirla()).toEqual({ olusturulan: [], tasinan: ["hoca-tercihleri.md → kullanici-tercihleri.md"] });
+
+      expect(existsSync(join(h, "hoca-tercihleri.md"))).toBe(false);
+      const sablon = (d: string) => readFileSync(join(SABLON, d), "utf8");
+      expect(readFileSync(join(h, "kullanici-tercihleri.md"), "utf8")).toBe(`${sablon("kullanici-tercihleri.md")}${KAYIT}\n`);
+      expect(readFileSync(join(h, "hedefler.md"), "utf8")).toBe(`${sablon("hedefler.md")}${HEDEF}\n`);
+      expect(readFileSync(join(h, "README.md"), "utf8")).toBe(sablon("README.md"));
+      expect(readFileSync(join(veri, "onay-listesi.json"), "utf8")).toBe(liste);
+      const yedek = readdirSync(join(h, "eski")).find((d) => d.startsWith("hoca-tercihleri-"))!;
+      expect(readFileSync(join(h, "eski", yedek), "utf8")).toBe(oncekiTercih);
+      // İkinci kez bir şey yapmaz.
+      expect(await yardimci.hafizaHazirla()).toEqual({ olusturulan: [], tasinan: [] });
+    });
+
+    it("yeni adlı dosya da oluşmuşsa iki dosyanın kayıtları birleşir", async () => {
+      const { yardimci, h } = eskiKurulum();
+      const yeniKayit = "| 2026-12-23 | Kapanış kısa olsun | konuşma · 2026-12-23 | aktif | senaryo |";
+      writeFileSync(join(h, "kullanici-tercihleri.md"), `${readFileSync(join(SABLON, "kullanici-tercihleri.md"), "utf8")}${yeniKayit}\n`);
+      await yardimci.hafizaHazirla();
+      expect(existsSync(join(h, "hoca-tercihleri.md"))).toBe(false);
+      expect(readFileSync(join(h, "kullanici-tercihleri.md"), "utf8")).toBe(
+        `${readFileSync(join(SABLON, "kullanici-tercihleri.md"), "utf8")}${KAYIT}\n${yeniKayit}\n`,
+      );
+    });
+  });
+
   it("hafıza özeti ve farkı: değişen dosyalar ve kayıt sayıları; eski/ sayılmaz", async () => {
     const { veri, yardimci } = hazirla();
     await yardimci.hafizaHazirla();
     cpSync(join(ORNEK, "konu-gecmisi.json"), join(veri, "hafiza", "konu-gecmisi.json"));
     const once = await yardimci.hafizaOzeti();
-    expect(once["hoca-tercihleri.md"].kayit).toBe(0);
+    expect(once["kullanici-tercihleri.md"].kayit).toBe(0);
     expect(once["konu-gecmisi.json"].kayit).toBe(4);
     expect(hafizaFarki(once, await yardimci.hafizaOzeti())).toEqual({ mesaj: "Yaşayan hafıza bu çalıştırmada değişmedi.", degisen: [] });
 
-    const tercihler = join(veri, "hafiza", "hoca-tercihleri.md");
+    const tercihler = join(veri, "hafiza", "kullanici-tercihleri.md");
     writeFileSync(tercihler, readFileSync(tercihler, "utf8") + "| 2026-12-03 | Açıklama takip çağrısıyla bitsin | onay · v-2026-12-03-1 | aktif | paylaşım metni |\n");
     writeFileSync(join(veri, "hafiza", "hedefler.md"), readFileSync(join(veri, "hafiza", "hedefler.md"), "utf8").replace("Durum değerleri", "Durumlar"));
     mkdirSync(join(veri, "hafiza", "eski"));
     writeFileSync(join(veri, "hafiza", "eski", "kopya.md"), "eski");
     expect(hafizaFarki(once, await yardimci.hafizaOzeti())).toEqual({
-      mesaj: "Yaşayan hafıza bu çalıştırmada güncellendi: hedefler.md (değişti, 0 kayıt), hoca-tercihleri.md (0 → 1 kayıt).",
-      degisen: ["hedefler.md", "hoca-tercihleri.md"],
+      mesaj: "Yaşayan hafıza bu çalıştırmada güncellendi: hedefler.md (değişti, 0 kayıt), kullanici-tercihleri.md (0 → 1 kayıt).",
+      degisen: ["hedefler.md", "kullanici-tercihleri.md"],
     });
   });
 

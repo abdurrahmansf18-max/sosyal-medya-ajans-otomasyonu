@@ -362,7 +362,7 @@ describe("onay-listesi.json kilit kuralı", () => {
     const liste = listeOku();
     const diger = liste.videolar.find((v: any) => v.video_id === "v-2026-11-30-1");
     diger.durum = "reddedildi";
-    diger.karar = { karar_veren: "hoca", zaman: "2026-12-04T09:00:00Z", not: "kilit testi" };
+    diger.karar = { karar_veren: "kullanici", zaman: "2026-12-04T09:00:00Z", not: "kilit testi" };
     writeFileSync(listeYolu, JSON.stringify(liste, null, 2));
     rmSync(kilit(), { recursive: true });
 

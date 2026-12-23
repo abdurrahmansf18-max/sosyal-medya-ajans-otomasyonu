@@ -6,14 +6,14 @@ import { api, Baslik, basariDugme, girdi, kart, tehlikeDugme, Uyari, zaman } fro
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
 import { gunSaat } from "@/bilesenler/YayinTakvimi";
-import { KARAR_VERENLER, type OnayKaydi } from "@/lib/tipler";
+import { KARAR_VERENLER, kararVerenAdi, type OnayKaydi } from "@/lib/tipler";
 import type { YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 
 type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
 const DIGER = "__diger__";
 const KARAR_VEREN_ACIKLAMA: Record<string, string> = {
-  hoca: "Asıl hesap onayı",
+  kullanici: "Asıl hesap onayı",
   "lider-test": "Test hesabı",
 };
 
@@ -34,7 +34,7 @@ function VideoKarti({
   bitti: (tur: "basari" | "uyari", mesaj: React.ReactNode) => void;
   yaziyorDegisti: (aktif: boolean) => void;
 }) {
-  const [secim, setSecim] = useState<string>("hoca");
+  const [secim, setSecim] = useState<string>("kullanici");
   const [digerAd, setDigerAd] = useState("");
   const [not, setNot] = useState("");
   const [guvenliAlan, setGuvenliAlan] = useState(false);
@@ -173,7 +173,7 @@ function VideoKarti({
               deger={secim}
               degistir={setSecim}
               secenekler={[
-                ...KARAR_VERENLER.map((k) => ({ deger: k, aciklama: KARAR_VEREN_ACIKLAMA[k] })),
+                ...KARAR_VERENLER.map((k) => ({ deger: k, etiket: kararVerenAdi(k), aciklama: KARAR_VEREN_ACIKLAMA[k] })),
                 { deger: DIGER, etiket: "Diğer", aciklama: "Ad yazın" },
               ]}
             />

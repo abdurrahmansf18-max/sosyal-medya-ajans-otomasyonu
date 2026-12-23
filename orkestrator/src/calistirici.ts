@@ -299,7 +299,7 @@ export class Calistirici {
     const plan = gunlukVideoPlanla(ayarVideoTuru, bugunAlanlar, bugunTurler);
     const [hedefMd, tercihMd, konuGecmisi, onayListesi, analizAdlari] = await Promise.all([
       readFile(join(this.y.veriKlasoru, "hafiza", "hedefler.md"), "utf8").catch(() => ""),
-      readFile(join(this.y.veriKlasoru, "hafiza", "hoca-tercihleri.md"), "utf8").catch(() => ""),
+      readFile(join(this.y.veriKlasoru, "hafiza", "kullanici-tercihleri.md"), "utf8").catch(() => ""),
       jsonOku<any>(join(this.y.veriKlasoru, "hafiza", "konu-gecmisi.json")).catch(() => ({ konular: [] })),
       jsonOku<any>(join(this.y.veriKlasoru, "onay-listesi.json")).catch(() => ({ videolar: [] })),
       readdir(join(this.y.veriKlasoru, "analiz")).catch(() => []),
@@ -325,9 +325,9 @@ export class Calistirici {
       "--- Hazır Bağlam Özeti (çalıştırıcı tarafından 0 token ile üretildi) ---",
       `Ayar video_turu=${ayarVideoTuru} | Bugünkü üretim: ${plan.bugunGercek} gerçek, ${plan.bugunAnimasyon} animasyon | Bu video için hedef tür: ${plan.hedefTur} (${plan.hedefTur === "gercek" ? "insanlı gerçekçi Wan+Görsel" : "3B Three.js animasyon"}).`,
       `Bugün kullanılmayan alanlar (öncelikli seç): ${plan.kalanAlanlar.join(", ")}.`,
-      `Aktif hoca hedefleri: ${hedefler.gecerli.length ? hedefler.gecerli.join(" ; ") : "yok"}.`,
+      `Aktif kullanıcı hedefleri: ${hedefler.gecerli.length ? hedefler.gecerli.join(" ; ") : "yok"}.`,
       ...(hedefler.suresiDolan.length ? [`Süresi dolmuş ama hâlâ aktif görünen hedefler (uygulama; hafiza becerisiyle kapat): ${hedefler.suresiDolan.join(" ; ")}.`] : []),
-      `Aktif hoca tercihleri: ${tercihler.aktif.length ? tercihler.aktif.join(" ; ") : "yok"}.`,
+      `Aktif kullanıcı tercihleri: ${tercihler.aktif.length ? tercihler.aktif.join(" ; ") : "yok"}.`,
       ...(tercihler.celiskili.length ? [`Çelişkili tercihler (uygulama): ${tercihler.celiskili.join(" ; ")}.`] : []),
       `İşlenmemiş onay/ret kararı: ${kararlar.length}${kararlar.length ? ` → ${kararlar.slice(0, 10).join(" ; ")}` : " (hafiza becerisini çağırmana gerek yok)"}.`,
       `Son işlenen konular (tekrar etme): ${sonKonular.length ? sonKonular.join(" | ") : "yok"}.`,
