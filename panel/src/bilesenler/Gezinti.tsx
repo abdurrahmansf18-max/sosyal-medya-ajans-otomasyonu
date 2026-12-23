@@ -91,7 +91,8 @@ function UstMenulu({ ozet, etkinMi, genis, children }: CerceveOzellikleri) {
     <div className="flex min-h-dvh w-full flex-col">
       <header className="sticky top-0 z-20 bg-linear-to-b from-zemin from-55% to-transparent pt-[env(safe-area-inset-top)] kisa:static">
         <div className="mx-auto flex w-full max-w-[1560px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
-          <Logo yazi="" />
+          {/* 1280-1440 px arasında menü logo yazısıyla birlikte tek satıra sığmaz; yazı gizlenir. */}
+          <Logo yazi="xl:max-[90rem]:sr-only" />
           <nav aria-label="Ana menü" className="order-last hidden w-full lg:block xl:order-none xl:mx-auto xl:w-auto">
             <ul className="mx-auto flex w-fit gap-0.5 rounded-full bg-yuzey p-1 shadow-[0_10px_30px_-20px_var(--golge)]">
               {BAGLANTILAR.map((b) => {
@@ -101,7 +102,7 @@ function UstMenulu({ ozet, etkinMi, genis, children }: CerceveOzellikleri) {
                     <Link
                       href={b.yol}
                       aria-current={etkin ? "page" : undefined}
-                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition xl:max-2xl:px-2 ${ODAK} ${
+                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition lg:max-2xl:px-2 ${ODAK} ${
                         etkin ? "bg-metin text-zemin" : "text-metin hover:bg-yuzey-uzeri"
                       }`}
                     >

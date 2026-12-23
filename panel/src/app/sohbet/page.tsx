@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BicimliMetin, BicimliSatir } from "@/bilesenler/BicimliMetin";
 import { api, Baslik, dugme, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { DikteDurumSatiri, MikrofonDugmesi } from "@/bilesenler/dikte/Mikrofon";
@@ -42,8 +43,8 @@ function Mesaj({ m }: { m: SohbetMesaji }) {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vurgu/15 text-vurgu">
           <Simge ad="beyin" className="h-5 w-5" />
         </span>
-        <div className="yuzey max-w-[82%] rounded-2xl rounded-bl-sm border px-4 py-2.5 text-sm text-slate-800" data-testid="mesaj-sef">
-          <p className="whitespace-pre-wrap leading-relaxed">{m.metin}</p>
+        <div className="yuzey min-w-0 max-w-[82%] rounded-2xl rounded-bl-sm border px-4 py-2.5 text-sm text-slate-800" data-testid="mesaj-sef">
+          <BicimliMetin metin={m.metin} />
         </div>
       </div>
     );
@@ -64,7 +65,7 @@ function Mesaj({ m }: { m: SohbetMesaji }) {
       >
         <Simge ad="tamam" className="mt-0.5 h-4 w-4 shrink-0" />
         <span className="min-w-0 break-words">
-          {m.metin}
+          <BicimliSatir metin={m.metin} />
           {hedef && (
             <Link href={hedef.yol} className="ml-2 whitespace-nowrap font-semibold underline">
               {hedef.ad}
