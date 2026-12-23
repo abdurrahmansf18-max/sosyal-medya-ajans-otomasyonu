@@ -79,7 +79,10 @@ export function kotaGorunumu(k: ClaudeKota | null | undefined, simdi = new Date(
   const pencereler = [pencere("bes_saat", p.bes_saat, simdi), pencere("haftalik", p.haftalik, simdi)];
   const son = k?.son_okuma ?? [p.bes_saat?.okunma, p.haftalik?.okunma].filter((x): x is string => !!x).sort().at(-1);
   if (!son) {
-    return { pencereler, okuma: "Henüz okunmadı. Claude bir sonraki üretimde, analizde veya şefle sohbette kullanımı bildirir.", eski: false, bos: true };
+    const okuma = k?.hesap_degisimi
+      ? `Claude hesabı değiştirildi (${saatMetni(k.hesap_degisimi, simdi)}); yeni hesabın kullanımı Claude ilk çalıştığında okunur.`
+      : "Henüz okunmadı. Claude bir sonraki üretimde, analizde veya şefle sohbette kullanımı bildirir.";
+    return { pencereler, okuma, eski: false, bos: true };
   }
   return {
     pencereler,

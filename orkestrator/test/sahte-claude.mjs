@@ -4,10 +4,11 @@
 // SAHTE_SENARYO: basarili (varsayılan) | hata | cokme | asili | rapor-yok (analiz ajanı raporu yazmaz)
 //   | sinir: Claude kullanım sınırı doldu (gerçek Claude Code'un çıktısıyla aynı satırlar, çıkış kodu 1). SAHTE_SINIR_DOSYASI
 //     verilirse sınır yalnızca dosya yokken dolar ve dosya yazılır (ikinci çağrı başarılı: yeniden deneme).
-//     SAHTE_SINIR_ACILIS: sınırın açılacağı an (saniye, varsayılan şimdi + 1 sn).
+//     SAHTE_SINIR_ACILIS: sınırın açılacağı an (saniye, varsayılan şimdi + 1 sn). SAHTE_SINIR_BEKLEME_MS: sınıra
+//     takılmadan önce bu kadar çalışır (sürerken hesap değiştirme denemesi için).
 // Her oturum init'ten sonra gerçek Claude Code gibi bir kota olayı yazar (rate_limit_event, unifiedWindows; 2.1.314'ün
 //   satırıyla aynı alanlar). SAHTE_KOTA: "<5 saatlik oran>,<haftalık oran>" (varsayılan "0.54,0.24").
-// SAHTE_ARG_DOSYASI: verilirse aldığı argümanları bu dosyaya JSON olarak yazar.
+// SAHTE_ARG_DOSYASI: verilirse aldığı argümanları (ve hangi Claude anahtarıyla başladığını) bu dosyaya JSON olarak yazar.
 // SAHTE_KOMUT: verilirse (JSON dizi: ["<ajans-cli.js>", "ayar-degistir", ...]) şefin Bash'te çalıştıracağı `ajans`
 // komutu gibi, bu sürecin ortamıyla çalıştırılır; çıktısı metin olarak yazılır.
 // --agent verilirse (analiz çalıştırması) yalnızca o ajan gibi davranır: örnek analiz raporunu
@@ -19,6 +20,9 @@
 // dosyanın sonuna ekler (hafızaya kayıt). SAHTE_SEF_METNI: şefin yanıtı yerine yazılacak metin.
 // İstem "Kayıt turu:" ile başlarsa sessiz konuşmanın kayıt turudur: --resume ve --fork-session
 // ister, SAHTE_HAFIZA'yı uygular ve son yanıt olarak konuşmanın özetini döndürür.
+// İstem "Hesap denemesi:" ile başlarsa panelden girilen Claude anahtarının denemesidir; sonuç
+// CLAUDE_CODE_OAUTH_TOKEN'a göre: "gecersiz" içeriyorsa 401, "sinirli" içeriyorsa kullanım sınırı dolu,
+// "agsiz" içeriyorsa bağlantı hatası, "yavas" içeriyorsa SAHTE_BEKLEME_MS kadar bekler; değilse "TAMAM".
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,7 +34,9 @@ const klasor = /çalıştırma klasörü=([^\s,]+?)\.?(\s|$)/.exec(istem)?.[1];
 const id = /calistirma_id=([^,\s]+)/.exec(istem)?.[1];
 const senaryo = process.env.SAHTE_SENARYO ?? "basarili";
 const bekleme = Number(process.env.SAHTE_BEKLEME_MS ?? 30);
-if (process.env.SAHTE_ARG_DOSYASI) writeFileSync(process.env.SAHTE_ARG_DOSYASI, JSON.stringify({ argv, cwd: process.cwd(), pid: process.pid }));
+if (process.env.SAHTE_ARG_DOSYASI) {
+  writeFileSync(process.env.SAHTE_ARG_DOSYASI, JSON.stringify({ argv, cwd: process.cwd(), pid: process.pid, anahtar: process.env.CLAUDE_CODE_OAUTH_TOKEN ?? null }));
+}
 
 const durumDosyasi = join(klasor ?? ".", "durum.json"); // sohbet modunda klasör yoktur
 const yaz = (o) => process.stdout.write(JSON.stringify(o) + "\n");
@@ -85,6 +91,34 @@ const oturumGecmisi = (oturum, dosya) => {
   }
 };
 
+if (istem.startsWith("Hesap denemesi:")) {
+  const anahtar = process.env.CLAUDE_CODE_OAUTH_TOKEN ?? "";
+  yaz({ type: "system", subtype: "init", session_id: "sahte-deneme", model: modeller[deger("--model")] ?? deger("--model"), tools: [], claude_code_version: "sahte" });
+  if (anahtar.includes("gecersiz")) {
+    // 401'de Claude Code'un yazdığına benzer satırlar (gerçek çıktı denenmedi).
+    const metin = 'Failed to authenticate. API Error: 401 {"type":"error","error":{"type":"authentication_error","message":"Invalid bearer token"}}';
+    yaz({ type: "assistant", message: { content: [{ type: "text", text: metin }] }, error: "authentication_failed" });
+    yaz({ type: "result", subtype: "success", is_error: true, api_error_status: 401, result: metin, num_turns: 1, duration_ms: 300, total_cost_usd: 0 });
+    process.exit(1);
+  }
+  if (anahtar.includes("agsiz")) {
+    yaz({ type: "result", subtype: "success", is_error: true, result: "API Error: Connection error.", num_turns: 1, duration_ms: 300, total_cost_usd: 0 });
+    process.exit(1);
+  }
+  if (anahtar.includes("sinirli")) {
+    const resetsAt = Number(process.env.SAHTE_SINIR_ACILIS ?? Math.floor(Date.now() / 1000) + 3600);
+    const metin = "You've hit your 5-hour limit · resets 9:40pm (Europe/Istanbul)";
+    yaz(kotaOlayi("rejected", resetsAt));
+    yaz({ type: "result", subtype: "success", is_error: true, api_error_status: 429, api_error: "usage_limit_reached", num_turns: 1, duration_ms: 400, total_cost_usd: 0, result: metin });
+    process.exit(1);
+  }
+  if (anahtar.includes("yavas")) await uyu(bekleme);
+  yaz(kotaOlayi());
+  yaz({ type: "assistant", message: { content: [{ type: "text", text: "TAMAM" }] } });
+  yaz({ type: "result", subtype: "success", is_error: false, result: "TAMAM", num_turns: 1, duration_ms: 500, total_cost_usd: 0 });
+  process.exit(0);
+}
+
 if (istem.startsWith("Kayıt turu:")) {
   const { randomUUID } = await import("node:crypto");
   const kaynak = deger("--resume");
@@ -133,6 +167,7 @@ if (istem.startsWith("Sohbet modu:")) {
 // Gerçek çıktı (2026-12-23, 5 saatlik sınır): rate_limit_event "rejected", sınır metni, is_error sonucu, çıkış 1.
 if (senaryo === "sinir" && !(process.env.SAHTE_SINIR_DOSYASI && existsSync(process.env.SAHTE_SINIR_DOSYASI))) {
   if (process.env.SAHTE_SINIR_DOSYASI) writeFileSync(process.env.SAHTE_SINIR_DOSYASI, "doldu\n");
+  if (process.env.SAHTE_SINIR_BEKLEME_MS) await uyu(Number(process.env.SAHTE_SINIR_BEKLEME_MS));
   const resetsAt = Number(process.env.SAHTE_SINIR_ACILIS ?? Math.floor(Date.now() / 1000) + 1);
   const metin = "You've hit your 5-hour limit · resets 2:50pm (Europe/Istanbul)";
   yaz(kotaOlayi("rejected", resetsAt));

@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +7,7 @@ import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AkisCevirici, altAjanCiktisi, kabukSozcukleri } from "../src/akis.js";
 import { Calistirici, gunlukVideoPlanla } from "../src/calistirici.js";
+import { simdi as simdiIso } from "../src/dosya.js";
 import { ilkDurum } from "../src/durum.js";
 import { yeniCalistirma } from "../src/kimlik.js";
 import { Dogrulayici } from "../src/sema.js";
@@ -1252,4 +1253,215 @@ describe("Claude kullanım sınırı", () => {
     expect(Date.parse(durum(kok, yeni).baslangic)).toBeGreaterThanOrEqual(Date.parse(acilis) - 1000);
     expect(calistirmalar(kok)).toHaveLength(2);
   }, 40_000);
+});
+
+describe("Claude hesabını panelden değiştirme", () => {
+  const ESKI = "sk-ant-oat01-eski-hesap-anahtari-0000000000";
+  const YENI = "sk-ant-oat01-yeni-hesap-anahtari-1111111111";
+  const durum = (kok: string, id: string) => oku(join(kok, "veri", "calistirmalar", id, "durum.json"));
+  const calistirmalar = (kok: string) => execFileSync("ls", [join(kok, "veri", "calistirmalar")]).toString().trim().split("\n");
+  const hesapKur = async (ek: Partial<Yapilandirma> = {}) => {
+    vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", ESKI);
+    const hesapKlasoru = mkdtempSync(join(tmpdir(), "claude-hesap-"));
+    const k = await kur({ claudeHesapKlasoru: hesapKlasoru, sinirPayiMs: 0, ...ek });
+    const argDosyasi = join(k.kok, "argumanlar.json");
+    vi.stubEnv("SAHTE_ARG_DOSYASI", argDosyasi);
+    const degistir = (anahtar: unknown) => k.app.inject({ method: "PUT", url: "/claude-hesap", payload: { anahtar } as any });
+    return { ...k, hesapKlasoru, argDosyasi, degistir };
+  };
+  const yanitUygun = (kok: string, govde: unknown, sema = "claude-hesap") => {
+    const dosya = join(kok, `${sema}-yaniti.json`);
+    writeFileSync(dosya, JSON.stringify(govde));
+    semayaUygun(sema, dosya);
+  };
+
+  it("çalışan anahtar denenip kaydedilir; sonraki işler yeni hesapla, süren iş eskisiyle biter; anahtar hiçbir yanıtta yok", async () => {
+    vi.stubEnv("SAHTE_BEKLEME_MS", "400");
+    const { kok, app, hesapKlasoru, argDosyasi, degistir } = await hesapKur();
+    const ilk = (await app.inject({ method: "GET", url: "/claude-hesap" })).json();
+    expect(ilk).toEqual({ kimlik_modu: "abonelik", kaynak: "kurulum", deneniyor: false });
+    yanitUygun(kok, ilk);
+
+    // Süren üretim: eski anahtarla başladı.
+    const r1 = (await baslat(app, { tur: "icerik" })).govde;
+    for (let i = 0; i < 100 && !existsSync(argDosyasi); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(oku(argDosyasi).anahtar).toBe(ESKI);
+
+    // Kopyalarken bölünmüş anahtar: boşluk ve satır sonu atılır.
+    vi.stubEnv("SAHTE_KOTA", "0.07,0.02");
+    const y = await degistir(`  ${YENI.slice(0, 20)}\n${YENI.slice(20)} \n`);
+    expect(y.statusCode).toBe(200);
+    const g = y.json();
+    expect(g).toMatchObject({ kimlik_modu: "abonelik", kaynak: "panel", deneniyor: false, degistirilme: expect.any(String) });
+    expect(g.mesaj).toBe("Yeni Claude hesabı kaydedildi. Bundan sonraki işler bu hesapla yapılır. Şu an süren üretim eski hesapla bitecek.");
+    expect(y.body).not.toContain(YENI.slice(14));
+    yanitUygun(kok, g);
+    // Deneme: Haiku, araçsız, tek tur, boş klasörde (CLAUDE.md yüklenmez), oturum saklanmadan.
+    const deneme = oku(argDosyasi);
+    expect(deneme.anahtar).toBe(YENI);
+    expect(deneme.argv).toEqual(expect.arrayContaining(["--model", "haiku", "--max-turns", "1", "--tools", "", "--no-session-persistence"]));
+    expect(deneme.cwd).not.toBe(kok);
+    expect(existsSync(deneme.cwd)).toBe(false); // deneme klasörü silindi
+
+    const kayit = join(hesapKlasoru, "hesap.json");
+    expect(oku(kayit)).toEqual({ anahtar: YENI, degistirilme: g.degistirilme });
+    expect(statSync(kayit).mode & 0o777).toBe(0o600);
+    expect((await app.inject({ method: "GET", url: "/claude-hesap" })).json()).toEqual({ kimlik_modu: "abonelik", kaynak: "panel", degistirilme: g.degistirilme, deneniyor: false });
+
+    // Kota: eski hesabın kullanımı silindi, yeni hesabın denemede okunan kullanımı yazıldı.
+    const kota = (await app.inject({ method: "GET", url: "/claude-kota" })).json();
+    expect(kota.pencereler).toMatchObject({ bes_saat: { kullanim_yuzde: 7 }, haftalik: { kullanim_yuzde: 2 } });
+    expect(Date.parse(kota.hesap_degisimi)).toBeGreaterThanOrEqual(Date.parse(g.degistirilme));
+    semayaUygun("claude-kota", join(kok, "veri", "claude-kota.json"));
+
+    await bitmesiniBekle(kok, r1.calistirma_id);
+    expect(durum(kok, r1.calistirma_id).durum).toBe("onay_bekliyor");
+    const r2 = (await baslat(app, { tur: "icerik" })).govde;
+    await bitmesiniBekle(kok, r2.calistirma_id);
+    expect(oku(argDosyasi).anahtar).toBe(YENI);
+    for (const id of [r1.calistirma_id, r2.calistirma_id]) {
+      const klasor = join(kok, "veri", "calistirmalar", id);
+      for (const ad of ["olaylar.jsonl", "claude-akisi.jsonl", "durum.json"]) expect(readFileSync(join(klasor, ad), "utf8")).not.toContain("hesap-anahtari");
+    }
+
+    // Aynı anahtar yeniden girilirse hesap değişmiş sayılmaz (kota silinmez).
+    const ayni = (await degistir(YENI)).json();
+    expect(ayni.mesaj).toBe("Anahtar çalışıyor; bu hesap zaten kullanılıyordu.");
+    expect((await app.inject({ method: "GET", url: "/claude-kota" })).json().hesap_degisimi).toBe(kota.hesap_degisimi);
+  }, 30_000);
+
+  it("çalışmayan anahtar kaydedilmez ve çalışan hesap bozulmaz; neden sade yazılır, anahtar geri gösterilmez", async () => {
+    const { kok, app, hesapKlasoru, argDosyasi, degistir } = await hesapKur();
+    const kota = { pencereler: { bes_saat: { kullanim_yuzde: 40, yenilenme: "2099-01-01T00:00:00Z", durum: "normal", okunma: "2026-12-23T12:00:00Z" } }, son_okuma: "2026-12-23T12:00:00Z" };
+    writeFileSync(join(kok, "veri", "claude-kota.json"), JSON.stringify(kota));
+
+    const gecersiz = await degistir("sk-ant-oat01-gecersiz-anahtar-2222222222");
+    expect(gecersiz.statusCode).toBe(422);
+    expect(gecersiz.json()).toEqual({ kod: "ANAHTAR_CALISMADI", mesaj: "Anahtar geçersiz, süresi dolmuş veya iptal edilmiş. claude setup-token komutuyla yeni bir anahtar alıp yeniden deneyin." });
+
+    const agsiz = await degistir("sk-ant-oat01-agsiz-anahtar-3333333333");
+    expect(agsiz.json()).toMatchObject({ kod: "ANAHTAR_CALISMADI", mesaj: expect.stringMatching(/^Claude'a ulaşılamadı/) });
+
+    const api = await degistir("sk-ant-api03-bir-api-anahtari-4444444444");
+    expect(api.statusCode).toBe(422);
+    expect(api.json()).toMatchObject({ kod: "API_ANAHTARI" });
+    expect(api.body).not.toContain("4444444444");
+
+    for (const bozuk of ["kisa", "sk-ant-oat01-<script>-5555555555", 42, undefined]) {
+      const y = await degistir(bozuk);
+      expect(y.statusCode).toBe(422);
+      expect(y.json().kod).toMatch(/^(GECERSIZ_ANAHTAR|GECERSIZ_ISTEK)$/);
+    }
+
+    expect(existsSync(join(hesapKlasoru, "hesap.json"))).toBe(false);
+    expect((await app.inject({ method: "GET", url: "/claude-hesap" })).json().kaynak).toBe("kurulum");
+    expect(oku(join(kok, "veri", "claude-kota.json"))).toEqual(kota);
+    const r = (await baslat(app, { tur: "icerik" })).govde;
+    await bitmesiniBekle(kok, r.calistirma_id);
+    expect(oku(argDosyasi).anahtar).toBe(ESKI);
+  }, 30_000);
+
+  it("eski hesabın kullanım sınırını bekleyen iş, hesap değişince beklemeden başlar", async () => {
+    const { kok, app, degistir } = await hesapKur();
+    vi.stubEnv("SAHTE_SENARYO", "sinir");
+    vi.stubEnv("SAHTE_SINIR_DOSYASI", join(kok, "sinir-doldu"));
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(Math.floor(Date.now() / 1000) + 3600));
+    const r1 = (await baslat(app, { tur: "icerik", not: "Kara delikler" })).govde;
+    await bitmesiniBekle(kok, r1.calistirma_id);
+    const k1 = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    expect(k1.bekleme).toMatchObject({ neden: "claude_siniri", serit: "uretim" });
+    const yeni = k1.ogeler[0].calistirma_id;
+    expect(durum(kok, yeni).en_erken_baslama).toBeTruthy();
+
+    const g = (await degistir(YENI)).json();
+    expect(g.mesaj).toBe("Yeni Claude hesabı kaydedildi. Bundan sonraki işler bu hesapla yapılır. Eski hesabın kullanım sınırını bekleyen iş artık beklemeden başlayacak.");
+    const o = await bitmesiniBekle(kok, yeni);
+    expect(durum(kok, yeni).durum).toBe("onay_bekliyor");
+    expect(durum(kok, yeni).en_erken_baslama).toBeUndefined();
+    expect(o.map((x) => x.mesaj).join("\n")).toMatch(/Claude hesabı değiştirildi; iş eski hesabın sınırını beklemeden sırası gelince başlar\.[\s\S]*Sıra geldi/);
+    semayaUygun("olay", join(kok, "veri", "calistirmalar", yeni, "olaylar.jsonl"));
+    const k2 = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    expect(k2.bekleme).toBeUndefined();
+  }, 30_000);
+
+  it("süren iş eski hesabın sınırına takılırsa yeni hesapla hemen bir kez yeniden denenir", async () => {
+    const { kok, app, argDosyasi, degistir } = await hesapKur();
+    vi.stubEnv("SAHTE_SENARYO", "sinir");
+    vi.stubEnv("SAHTE_SINIR_DOSYASI", join(kok, "sinir-doldu"));
+    vi.stubEnv("SAHTE_SINIR_BEKLEME_MS", "600");
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(Math.floor(Date.now() / 1000) + 3600));
+    const r1 = (await baslat(app, { tur: "icerik" })).govde;
+    for (let i = 0; i < 100 && !existsSync(join(kok, "sinir-doldu")); i++) await new Promise((r) => setTimeout(r, 20));
+    expect((await degistir(YENI)).statusCode).toBe(200);
+    await bitmesiniBekle(kok, r1.calistirma_id);
+    const d1 = durum(kok, r1.calistirma_id);
+    expect(d1).toMatchObject({ durum: "hata", hata: { kod: "CLAUDE_SINIRI" } });
+    expect(d1.hata.mesaj).toBe("Claude kullanım sınırı doldu (eski hesabın sınırı; Claude hesabı bu sırada değiştirildi). Bu video yeni hesapla hemen bir kez yeniden başlayacak.");
+    expect((await app.inject({ method: "GET", url: "/kuyruk" })).json().bekleme).toBeUndefined();
+    const yeni = calistirmalar(kok).find((id) => id !== r1.calistirma_id)!;
+    await bitmesiniBekle(kok, yeni);
+    expect(durum(kok, yeni)).toMatchObject({ durum: "onay_bekliyor", yeniden_deneme: { onceki: r1.calistirma_id } });
+    expect(durum(kok, yeni).en_erken_baslama).toBeUndefined();
+    expect(oku(argDosyasi).anahtar).toBe(YENI);
+    // Eski hesabın sınır satırı kota kaydına yazılmadı (süreç değişimden önce başlamıştı).
+    expect((await app.inject({ method: "GET", url: "/claude-kota" })).json().pencereler.bes_saat).toMatchObject({ kullanim_yuzde: 54, durum: "normal" });
+  }, 30_000);
+
+  it("yeni hesabın sınırı da doluysa anahtar kaydedilir, üretim o hesabın açılışını bekler", async () => {
+    const { kok, app, hesapKlasoru, degistir } = await hesapKur();
+    const acilis = Math.floor(Date.now() / 1000) + 3600;
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(acilis));
+    const y = await degistir("sk-ant-oat01-sinirli-hesap-6666666666");
+    expect(y.statusCode).toBe(200);
+    const g = y.json();
+    expect(g.sinir_acilis).toBe(new Date(acilis * 1000).toISOString());
+    expect(g.mesaj).toMatch(/^Yeni Claude hesabı kaydedildi\. Bundan sonraki işler bu hesapla yapılır\. Bu hesabın kullanım sınırı şu an dolu; \d{2}:\d{2}'(de|da|te|ta) açılıyor\. Üretim sınır açılınca başlar\.$/);
+    yanitUygun(kok, g);
+    expect(existsSync(join(hesapKlasoru, "hesap.json"))).toBe(true);
+    expect((await app.inject({ method: "GET", url: "/claude-kota" })).json().pencereler.bes_saat).toMatchObject({ durum: "dolu" });
+    const r = await baslat(app, { tur: "icerik" });
+    expect(r.govde.en_erken_baslama).toBe(simdiIso(new Date(acilis * 1000)));
+    await app.inject({ method: "POST", url: `/calistirmalar/${r.govde.calistirma_id}/iptal` });
+  }, 30_000);
+
+  it("aynı anda ikinci deneme beklemez (409); API modunda abonelik anahtarı değiştirilemez", async () => {
+    vi.stubEnv("SAHTE_BEKLEME_MS", "500");
+    const { degistir } = await hesapKur();
+    const [a, b] = await Promise.all([degistir("sk-ant-oat01-yavas-hesap-7777777777"), new Promise((r) => setTimeout(r, 100)).then(() => degistir(YENI))]);
+    expect(a.statusCode).toBe(200);
+    expect(b.statusCode).toBe(409);
+    expect(b.json().kod).toBe("DENEME_SURUYOR");
+
+    const api = await hesapKur({ claudeKimlikModu: "api" });
+    const y = await api.degistir(YENI);
+    expect(y.statusCode).toBe(409);
+    expect(y.json().kod).toBe("API_MODU");
+    expect((await api.app.inject({ method: "GET", url: "/claude-hesap" })).json().kimlik_modu).toBe("api");
+  }, 30_000);
+
+  it("klasöre yazılamazsa anahtar çalışsa da kaydedilmez, hesap değişmiş sayılmaz ve ne yapılacağı yazılır", async () => {
+    const { kok, app, degistir } = await hesapKur({ claudeHesapKlasoru: join(tmpdir(), "olmayan-klasor-" + Date.now(), "claude") });
+    const y = await degistir(YENI);
+    expect(y.statusCode).toBe(500);
+    expect(y.json()).toMatchObject({ kod: "HESAP_YAZILAMADI", mesaj: expect.stringMatching(/gizli\/claude/) });
+    expect(y.body).not.toContain("hesap-anahtari");
+    expect((await app.inject({ method: "GET", url: "/claude-hesap" })).json()).toMatchObject({ kaynak: "kurulum", deneniyor: false });
+    expect(existsSync(join(kok, "veri", "claude-kota.json"))).toBe(false);
+  }, 30_000);
+
+  it("claudeOrtam: panelden girilen anahtar .env'dekinin yerine geçer; API modunda kullanılmaz", () => {
+    const klasor = mkdtempSync(join(tmpdir(), "claude-hesap-"));
+    vi.stubEnv("CLAUDE_CODE_OAUTH_TOKEN", ESKI);
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-api-1");
+    expect(claudeOrtam({ claudeKimlikModu: "abonelik", claudeHesapKlasoru: klasor }).CLAUDE_CODE_OAUTH_TOKEN).toBe(ESKI);
+    writeFileSync(join(klasor, "hesap.json"), JSON.stringify({ anahtar: YENI, degistirilme: "2026-12-23T17:45:12Z" }));
+    expect(claudeOrtam({ claudeKimlikModu: "abonelik", claudeHesapKlasoru: klasor }).CLAUDE_CODE_OAUTH_TOKEN).toBe(YENI);
+    const api = claudeOrtam({ claudeKimlikModu: "api", claudeHesapKlasoru: klasor });
+    expect(api.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+    expect(api.ANTHROPIC_API_KEY).toBe("sk-ant-api-1");
+    // Bozuk dosya: .env'deki anahtarla devam edilir.
+    writeFileSync(join(klasor, "hesap.json"), "{bozuk");
+    expect(claudeOrtam({ claudeKimlikModu: "abonelik", claudeHesapKlasoru: klasor }).CLAUDE_CODE_OAUTH_TOKEN).toBe(ESKI);
+    expect(yapilandirmaOku({ CLAUDE_HESAP_KLASORU: "/x" }).claudeHesapKlasoru).toBe("/x");
+  });
 });

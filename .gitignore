@@ -5,6 +5,9 @@
 # Panelden girilen hesap anahtarları (gizli/.env); yalnızca açıklama dosyası depoda durur
 gizli/*
 !gizli/README.md
+!gizli/claude/
+gizli/claude/*
+!gizli/claude/README.md
 
 # Test ayar kopyaları (AYARLAR_DOSYASI ile verilir)
 ayarlar.test.json

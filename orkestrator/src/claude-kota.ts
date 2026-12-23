@@ -29,6 +29,8 @@ export interface ClaudeKota {
   pencereler: Partial<Record<PencereAdi, KotaPenceresi>>;
   /** Herhangi bir pencerenin en son okunduğu an. Hiç okunmadıysa yok. */
   son_okuma?: string;
+  /** Claude hesabının panelden en son değiştirildiği an: bundan önce başlamış Claude süreçlerinin satırları yazılmaz. */
+  hesap_degisimi?: string;
 }
 
 const PENCERELER: Record<string, PencereAdi> = { five_hour: "bes_saat", seven_day: "haftalik" };
@@ -80,7 +82,11 @@ export function kotaBirlestir(eski: ClaudeKota | null, yeni: ClaudeKota["pencere
     if (!e || Date.parse(p.okunma) >= Date.parse(e.okunma)) pencereler[ad] = p;
   }
   const anlar = Object.values(pencereler).map((p) => p!.okunma).sort();
-  return { pencereler, ...(anlar.length ? { son_okuma: anlar[anlar.length - 1] } : {}) };
+  return {
+    pencereler,
+    ...(anlar.length ? { son_okuma: anlar[anlar.length - 1] } : {}),
+    ...(eski?.hesap_degisimi ? { hesap_degisimi: eski.hesap_degisimi } : {}),
+  };
 }
 
 /** Bir akış dosyasındaki son kota olayı ve okunma anı (önceki satırın zamanı, yoksa sonrakinin, yoksa dosyanın). */
@@ -156,13 +162,35 @@ export class ClaudeKotasi {
     }
   }
 
-  /** stream-json satırına bakar; kota bilgisi varsa kaydeder. Hata yükseltmez (üretimi bozmaz). */
-  gozle(o: any, an = new Date()): Promise<void> {
+  /**
+   * stream-json satırına bakar; kota bilgisi varsa kaydeder. Hata yükseltmez (üretimi bozmaz). `baslangic`: satırı
+   * yazan Claude sürecinin başladığı an; hesap ondan sonra değiştiyse satır eski hesabındır ve yazılmaz.
+   */
+  gozle(o: any, an = new Date(), baslangic?: Date): Promise<void> {
     const p = kotaOlayi(o, an);
     if (!p) return Promise.resolve();
+    return this.kaydet(p, baslangic);
+  }
+
+  /** Okunmuş pencereleri kaydeder (bkz. `gozle`). */
+  kaydet(p: ClaudeKota["pencereler"], baslangic?: Date): Promise<void> {
     return this.sirala(async () => {
-      await jsonYaz(this.dosya, kotaBirlestir(await this.dosyadan(), p));
+      const eski = await this.dosyadan();
+      const degisim = eski?.hesap_degisimi ? Date.parse(eski.hesap_degisimi) : NaN;
+      if (baslangic && Number.isFinite(degisim) && baslangic.getTime() < degisim) return;
+      await jsonYaz(this.dosya, kotaBirlestir(eski, p));
     }).catch((hata) => this.gunluk.warn(`Claude kotası kaydedilemedi: ${(hata as Error).message}`));
+  }
+
+  /**
+   * Claude hesabı değişti: eski hesabın kullanımı silinir (geçmiş akışlara da bakılmaz), varsa yeni hesabın denemede
+   * okunan kullanımı yazılır. Değişimden önce başlamış süreçlerin sonraki satırları yok sayılır.
+   */
+  hesapDegisti(an: Date, ilk?: ClaudeKota["pencereler"]): Promise<void> {
+    return this.sirala(async () => {
+      this.gecmisTarandi = true;
+      await jsonYaz(this.dosya, kotaBirlestir({ pencereler: {}, hesap_degisimi: an.toISOString() }, ilk ?? {}));
+    });
   }
 
   /** Son bilinen kota (`GET /claude-kota`). Kayıt yoksa bir kez geçmiş akışlara bakar. */

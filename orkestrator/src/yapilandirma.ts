@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { kayitliHesap } from "./claude-hesabi.js";
 
 export const IZIN_MODLARI = ["dontAsk", "bypassPermissions"] as const;
 export type IzinModu = (typeof IZIN_MODLARI)[number];
@@ -19,6 +20,8 @@ export interface Yapilandirma {
   claudeModeli: string;
   /** Abonelik (CLAUDE_CODE_OAUTH_TOKEN) veya API anahtarı (ANTHROPIC_API_KEY) seçimi. */
   claudeKimlikModu?: KimlikModu;
+  /** Panelden girilen Claude abonelik anahtarının klasörü (gizli/claude); varsa .env'dekinin yerine geçer. */
+  claudeHesapKlasoru?: string;
   izinModu: IzinModu;
   /** Bir çalıştırmanın (ve bir n8n akışının) en uzun süresi; aşılırsa durdurulur. */
   enUzunSureDk: number;
@@ -63,6 +66,7 @@ export function yapilandirmaOku(env: NodeJS.ProcessEnv = process.env): Yapilandi
     claudeKomutu: env.CLAUDE_KOMUTU ?? "claude",
     claudeModeli: env.CLAUDE_MODELI ?? "opus",
     claudeKimlikModu: claudeKimlikModu as KimlikModu,
+    claudeHesapKlasoru: env.CLAUDE_HESAP_KLASORU || "/var/lib/claude-hesap",
     izinModu: izinModu as IzinModu,
     enUzunSureDk: Number(env.CALISTIRMA_EN_UZUN_DK ?? 180),
     acilisBeklemesiMs: Number(env.ACILIS_BEKLEMESI_SN ?? 600) * 1000,
@@ -76,9 +80,12 @@ export function yapilandirmaOku(env: NodeJS.ProcessEnv = process.env): Yapilandi
   };
 }
 
-/** Claude Code alt süreci için ortam değişkenlerini kimlik moduna göre hazırlar. */
+/**
+ * Claude Code alt süreci için ortam değişkenlerini kimlik moduna göre hazırlar. Abonelikte panelden girilmiş anahtar
+ * varsa (gizli/claude/hesap.json) o kullanılır; her süreç başlarken yeniden okunur, yeniden başlatma gerekmez.
+ */
 export function claudeOrtam(
-  y: Pick<Yapilandirma, "claudeKimlikModu">,
+  y: Pick<Yapilandirma, "claudeKimlikModu" | "claudeHesapKlasoru">,
   ek: NodeJS.ProcessEnv = {},
 ): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, ...ek, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
@@ -86,6 +93,8 @@ export function claudeOrtam(
     delete env.CLAUDE_CODE_OAUTH_TOKEN;
   } else {
     delete env.ANTHROPIC_API_KEY;
+    const panelden = kayitliHesap(y.claudeHesapKlasoru);
+    if (panelden) env.CLAUDE_CODE_OAUTH_TOKEN = panelden.anahtar;
   }
   return env;
 }

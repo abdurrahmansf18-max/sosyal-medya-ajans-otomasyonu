@@ -7,6 +7,7 @@ import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type Aja
 import { AkisCevirici } from "./akis.js";
 import { saatte, type ClaudeSiniri } from "./claude-siniri.js";
 import { claudeKotasi } from "./claude-kota.js";
+import { ClaudeHesabi } from "./claude-hesabi.js";
 import {
   AlanYonetimi, VARSAYILAN_ALAN, alanaUygun, analizKapali, ekipOzeti, hesapBagliMi, sefKartMetni, threejsKapali, type AlanKarti,
 } from "./alanlar.js";
@@ -103,6 +104,8 @@ interface Is {
   enErken?: string;
   /** Claude sınırına takılan çalıştırmanın kendiliğinden yeniden denemesi. */
   yenidenDeneme?: YenidenDeneme;
+  /** Bu çalıştırmanın son Claude sürecinin başladığı an (ms); hesap ondan sonra değiştiyse sınır eski hesabındır. */
+  claudeBaslangic?: number;
 }
 
 interface YenidenDeneme {
@@ -287,13 +290,18 @@ export class Calistirici {
   /** Claude sınırı nedeniyle şeridin yeniden başlayacağı an (ms) ve o ana kurulan zamanlayıcı. */
   private readonly seritAcilisi = new Map<Serit, number>();
   private readonly acilisZamanlayicisi = new Map<Serit, { an: number; z: NodeJS.Timeout }>();
+  /** Claude hesabının panelden en son değiştirildiği an (ms). */
+  private hesapDegisimi = 0;
   private sureOnbellegi?: { zaman: number; sureler: Partial<Record<CalistirmaTuru, number>> };
+  /** Ajanların Claude aboneliği: panelden değiştirme (`GET`/`PUT /claude-hesap`). */
+  readonly claudeHesabi: ClaudeHesabi;
 
   constructor(
     private readonly y: Yapilandirma,
     private readonly dogrulayici: Dogrulayici,
     private readonly gunluk: Pick<Console, "log" | "warn" | "error"> = console,
   ) {
+    this.claudeHesabi = new ClaudeHesabi(y, this, gunluk);
     this.calistirmalarKlasoru = join(y.veriKlasoru, "calistirmalar");
     this.yardimci = new Yardimci({ kok: y.ajansKlasoru, veri: y.veriKlasoru, sozlesme: y.sozlesmeKlasoru, ayarlar: y.ayarlarDosyasi });
     this.alanYonetimi = new AlanYonetimi(y, dogrulayici);
@@ -893,6 +901,8 @@ export class Calistirici {
   private async claudeCalistir(is: Is, argumanlar: string[], cevirici: AkisCevirici, iptal: AbortSignal): Promise<SurecSonu> {
     const ham = createWriteStream(join(is.klasor, "claude-akisi.jsonl"), { flags: "a" });
     const env = claudeOrtam(this.y);
+    const baslangic = new Date();
+    is.claudeBaslangic = baslangic.getTime();
 
     const sonuc = await new Promise<SurecSonu>((coz) => {
       const surec = spawn(this.y.claudeKomutu, argumanlar, {
@@ -906,7 +916,7 @@ export class Calistirici {
         ham.write(satir + "\n");
         try {
           const o = JSON.parse(satir);
-          void kota.gozle(o);
+          void kota.gozle(o, new Date(), baslangic);
           cevirici.cevir(o).forEach(yaz);
         } catch {
           // JSON olmayan satırlar yalnızca ham kayıtta kalır
@@ -997,31 +1007,40 @@ export class Calistirici {
     const serit = seritBul(is);
     const simdiMs = Date.now();
     const acilis = sinir.acilis ? Date.parse(sinir.acilis) : NaN;
+    // Süreç başladıktan sonra hesap panelden değiştiyse sınır eski hesabındır: şerit beklemez, iş yeni hesapla hemen denenir.
+    const eskiHesap = (is.claudeBaslangic ?? simdiMs) < this.hesapDegisimi;
     // Pay: saat farkı ve sınırın gecikmeli açılması için (CLAUDE_SINIR_PAYI_SN, varsayılan 2 dk).
-    const baslama = Math.max(Number.isFinite(acilis) ? acilis : simdiMs + SINIR_VARSAYILAN_BEKLEME_MS, simdiMs) + (this.y.sinirPayiMs ?? 120_000);
-    this.seritAcilisi.set(serit, Math.max(this.seritAcilisi.get(serit) ?? 0, baslama));
+    const baslama = eskiHesap
+      ? simdiMs
+      : Math.max(Number.isFinite(acilis) ? acilis : simdiMs + SINIR_VARSAYILAN_BEKLEME_MS, simdiMs) + (this.y.sinirPayiMs ?? 120_000);
+    if (!eskiHesap) this.seritAcilisi.set(serit, Math.max(this.seritAcilisi.get(serit) ?? 0, baslama));
     const baslamaIso = simdi(new Date(baslama));
-    const acilisMetni = Number.isFinite(acilis) ? `; ${saatte(sinir.acilis!)} açılıyor` : "; açılış saati okunamadı";
+    const acilisMetni = eskiHesap
+      ? " (eski hesabın sınırı; Claude hesabı bu sırada değiştirildi)"
+      : Number.isFinite(acilis) ? `; ${saatte(sinir.acilis!)} açılıyor` : "; açılış saati okunamadı";
     const ne = durum.tur === "analiz" ? "İzlenme analizi" : "Bu video";
     const yenidenDenenir = !durum.yeniden_deneme && !is.yenidenDeneme && !durum.video_id && (durum.tur === "icerik" || durum.tur === "analiz");
     let yeni: string | undefined;
     if (yenidenDenenir) {
       try {
-        yeni = await this.yenidenDenemeEkle(is, durum, baslamaIso);
+        yeni = await this.yenidenDenemeEkle(is, durum, eskiHesap ? undefined : baslamaIso);
       } catch (hata) {
         this.gunluk.error(`[${is.id}] yeniden deneme sıraya alınamadı:`, hata);
       }
     }
     const sonra = yeni
-      ? ` ${ne} ${saatte(baslamaIso)} kendiliğinden bir kez yeniden başlayacak.`
+      ? eskiHesap ? ` ${ne} yeni hesapla hemen bir kez yeniden başlayacak.` : ` ${ne} ${saatte(baslamaIso)} kendiliğinden bir kez yeniden başlayacak.`
       : yenidenDenenir
         ? " Yeniden deneme sıraya alınamadı; sınır açılınca elle başlatın."
-        : ` Bu iş zaten bir yeniden denemeydi; bir daha denenmeyecek. Sıradaki işler ${saatte(baslamaIso)} sürer.`;
+        : ` Bu iş zaten bir yeniden denemeydi; bir daha denenmeyecek.${eskiHesap ? "" : ` Sıradaki işler ${saatte(baslamaIso)} sürer.`}`;
     return { mesaj: `Claude kullanım sınırı doldu${acilisMetni}.${sonra}`, ...(yeni ? { yeni } : {}) };
   }
 
-  /** Sınıra takılan işin isteğiyle yeni bir çalıştırma açar ve sıranın başına koyar; en erken `baslama` anında başlar. */
-  private async yenidenDenemeEkle(eski: Is, eskiDurum: CalistirmaDurumu, baslama: string): Promise<string> {
+  /**
+   * Sınıra takılan işin isteğiyle yeni bir çalıştırma açar ve sıranın başına koyar; en erken `baslama` anında başlar.
+   * `baslama` yoksa (sınır, bu sırada değiştirilen eski hesabındı) beklemeden sırası gelince başlar.
+   */
+  private async yenidenDenemeEkle(eski: Is, eskiDurum: CalistirmaDurumu, baslama?: string): Promise<string> {
     const istek = eski.istek;
     const { id, klasor } = await yeniCalistirma(this.calistirmalarKlasoru);
     // Sıradaki yeri ilk isteğin zamanıyla tutulur: yeniden başlatmada da öndeki işlerin arkasına düşmez.
@@ -1029,25 +1048,67 @@ export class Calistirici {
     const yenidenDeneme: YenidenDeneme = { onceki: eski.id, neden: "claude_siniri" };
     const is: Is = {
       id, klasor, istek, olaylar: new OlayYazici(join(klasor, "olaylar.jsonl")), sirayaAlinma, bekledi: true,
-      enErken: baslama, yenidenDeneme, ...(eski.ozelAyar ? { ozelAyar: eski.ozelAyar } : {}),
+      ...(baslama ? { enErken: baslama } : {}), yenidenDeneme, ...(eski.ozelAyar ? { ozelAyar: eski.ozelAyar } : {}),
     };
     await jsonYaz(join(klasor, ISTEK_DOSYASI), istek);
     await jsonYaz(join(klasor, "durum.json"), {
       ...ilkDurum(id, istek.tur), baslangic: simdi(), durum: "sirada", siraya_alinma: sirayaAlinma,
-      en_erken_baslama: baslama, yeniden_deneme: yenidenDeneme,
+      ...(baslama ? { en_erken_baslama: baslama } : {}), yeniden_deneme: yenidenDeneme,
     });
     const { not } = istek;
     let mesaj = `${TUR_ADLARI[istek.tur]} çalıştırması yeniden deneme olarak sıraya alındı (${id}); önceki çalıştırma (${eski.id}) Claude kullanım sınırına takıldı.`;
     if (not) mesaj += ` Not: ${not}${/[.!?]$/.test(not) ? "" : "."}`;
     if (is.ozelAyar) mesaj += ` Bu videoya özel: ${is.ozelAyar}.`;
     await is.olaylar.yaz({ tur: "baslangic", mesaj, veri: { onceki_calistirma: eski.id, ...(not ? { not } : {}), ...(istek.ayarlar ? { ayarlar: istek.ayarlar } : {}) } });
-    await is.olaylar.yaz({
-      tur: "uyari", ajan: "calistirici",
-      mesaj: `Claude kullanım sınırı doldu; sınır açılınca (${saatte(baslama)}) kendiliğinden başlar.`,
-      veri: { sira: 0, en_erken_baslama: baslama },
-    });
+    await is.olaylar.yaz(baslama
+      ? { tur: "uyari", ajan: "calistirici", mesaj: `Claude kullanım sınırı doldu; sınır açılınca (${saatte(baslama)}) kendiliğinden başlar.`, veri: { sira: 0, en_erken_baslama: baslama } }
+      : { tur: "uyari", ajan: "calistirici", mesaj: "Sınır, bu sırada değiştirilen eski Claude hesabınındı; iş yeni hesapla beklemeden başlar.", veri: { sira: 0 } });
     this.kuyruk.unshift(is);
     return id;
+  }
+
+  /**
+   * Claude hesabı panelden değiştirildi (`PUT /claude-hesap`). Eski hesabın kullanım sınırı için bekleyen şerit ve
+   * işler beklemez; yeni hesabın da sınırı doluysa (`yeniSinir`) üretim şeridi onun açılışına kadar bekler. Süren
+   * Claude süreci durdurulmaz, eski hesapla biter.
+   */
+  async hesapDegisti(yeniSinir?: ClaudeSiniri): Promise<{ surenUretim: boolean; beklemeKaldirildi: boolean }> {
+    const simdiMs = Date.now();
+    this.hesapDegisimi = simdiMs;
+    const surenUretim = this.aktifler.has("uretim");
+    const bekliyordu = SERITLER.some((serit) => this.acilisAni(serit, this.kuyruk.find((is) => seritBul(is) === serit)) > simdiMs);
+    this.seritAcilisi.clear();
+    for (const { z } of this.acilisZamanlayicisi.values()) clearTimeout(z);
+    this.acilisZamanlayicisi.clear();
+    let yeniAcilis: string | undefined;
+    if (yeniSinir) {
+      const acilis = yeniSinir.acilis ? Date.parse(yeniSinir.acilis) : NaN;
+      const an = Math.max(Number.isFinite(acilis) ? acilis : simdiMs + SINIR_VARSAYILAN_BEKLEME_MS, simdiMs) + (this.y.sinirPayiMs ?? 120_000);
+      this.seritAcilisi.set("uretim", an);
+      yeniAcilis = simdi(new Date(an));
+    }
+    for (const is of this.kuyruk.filter((k) => k.enErken)) {
+      const sonra = seritBul(is) === "uretim" ? yeniAcilis : undefined;
+      if (sonra) is.enErken = sonra;
+      else delete is.enErken;
+      const dosya = join(is.klasor, "durum.json");
+      try {
+        await is.hazir;
+        const d = await jsonOku<CalistirmaDurumu>(dosya);
+        if (d.durum === "sirada") {
+          if (sonra) d.en_erken_baslama = sonra;
+          else delete d.en_erken_baslama;
+          await jsonYaz(dosya, d);
+        }
+      } catch (hata) {
+        this.gunluk.warn(`[${is.id}] durum.json güncellenemedi: ${(hata as Error).message}`);
+      }
+      await is.olaylar.yaz(sonra
+        ? { tur: "uyari", ajan: "calistirici", mesaj: `Claude hesabı değiştirildi; yeni hesabın da kullanım sınırı dolu, iş ${saatte(sonra)} başlar.`, veri: { en_erken_baslama: sonra } }
+        : { tur: "ajan_mesaji", ajan: "calistirici", mesaj: "Claude hesabı değiştirildi; iş eski hesabın sınırını beklemeden sırası gelince başlar." });
+    }
+    for (const serit of SERITLER) void this.sonraki(serit);
+    return { surenUretim, beklemeKaldirildi: bekliyordu && !yeniAcilis };
   }
 
   /**

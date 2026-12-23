@@ -169,6 +169,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `GET /calistirmalar` | Çalıştırmaların listesi | `calistirma-durumu` dizisi |
 | `GET /kuyruk` | Yürüyen ve sırada bekleyen çalıştırmalar, sırasıyla ("Çalıştırma kuyruğu") | `kuyruk` |
 | `GET /claude-kota` | Claude aboneliğinin son okunan 5 saatlik ve haftalık kullanımı ("Claude kullanım kotası") | `claude-kota` |
+| `GET /claude-hesap`, `PUT /claude-hesap` | Ajanların Claude aboneliği: anahtarın kaynağı; yeni hesabın anahtarını deneyip kaydetme ("Claude hesabı") | `claude-hesap` |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
 | `POST /oneriler/{oneri_id}/karar` | Kullanıcının şefin ayar önerisine kararı: `{"karar": "onay"}` uygular, `"ret"` uygulamaz ("Şefin ayar değiştirmesi"); öneri kaydı döner | — |
@@ -214,6 +215,17 @@ Claude aboneliğinin iki penceresi vardır: 5 saatlik ve haftalık. Claude Code 
 - **`GET /claude-kota`** bu kaydı döner; hiç okunmadıysa `{"pencereler": {}}`.
 - **Bilgi eskir:** Claude çalışmadıkça yeni satır gelmez. Pencere içinde kullanım yalnızca artar; eski bir okuma "en az bu kadar kullanıldı" demektir. `yenilenme` geçtiyse o pencerenin değeri artık geçersizdir.
 - Kota hesabın tümüne aittir: aynı hesaptaki başka Claude kullanımı da düşürür. Hesap kimliği, oturum kimliği ve e-posta yazılmaz.
+- **Hesap değişince** ("Claude hesabı") kayıt sıfırlanır: `hesap_degisimi` yazılır, eski pencereler silinir, geçmiş akışlara bakılmaz; anahtar denemesinin okuduğu yeni hesabın kullanımı yazılır. `hesap_degisimi`'nden önce başlamış Claude süreçlerinin (eski hesapla süren üretim) sonraki satırları yazılmaz.
+
+### Claude hesabı
+
+Ajanlar tek bir Claude aboneliğiyle çalışır. Anahtar kurulumda kökteki `.env` → `CLAUDE_CODE_OAUTH_TOKEN`'dan gelir; kullanıcı panelden (**Ayarlar → Hesap Bağlantıları → Claude**) başka bir hesabın anahtarını girebilir. Birden çok hesap saklanmaz.
+
+- **`GET /claude-hesap`** (`claude-hesap`): `kimlik_modu`, `kaynak` (`panel`, `kurulum`, `yok`), panelden girildiyse `degistirilme`, `deneniyor`. Anahtar ya da bir parçası hiçbir yanıtta, olayda veya günlükte yer almaz.
+- **`PUT /claude-hesap`** `{"anahtar": "..."}`: Boşluk ve satır sonları atılır (terminalden bölünmüş kopyalama). Çalıştırıcı anahtarı en küçük istekle dener (`claude -p`, Haiku, araçsız, tek tur, boş klasörde, oturum saklanmadan; en çok 90 sn). Sonuç `result.is_error: false` ise ya da kullanım sınırı satırı geldiyse (sınır yalnızca giriş yapmış hesaba döner) anahtar `gizli/claude/hesap.json`'a (0600) atomik yazılır ve `claude-hesap` + `mesaj` (+ yeni hesabın sınırı doluysa `sinir_acilis`) döner. Sonraki her Claude süreci bu anahtarı kullanır; süren süreç eski anahtarla biter.
+- **Hatalar:** `422 ANAHTAR_CALISMADI` (deneme başarısız; `mesaj` sade neden: geçersiz/süresi dolmuş, abonelik yok, Claude'a ulaşılamadı, zaman aşımı), `422 API_ANAHTARI` (`sk-ant-api…` verildi), `422 GECERSIZ_ANAHTAR` / `GECERSIZ_ISTEK`, `409 DENEME_SURUYOR` (aynı anda ikinci deneme), `409 API_MODU` (`CLAUDE_KIMLIK_MODU=api`), `500 HESAP_YAZILAMADI`. Hata durumunda kayıt değişmez, çalışan hesap bozulmaz.
+- **Kuyruk:** Hesap değişince eski hesabın kullanım sınırı için bekleyen şerit ve işler beklemez (`durum.json` → `en_erken_baslama` silinir, olay akışına not düşülür). Yeni hesabın da sınırı doluysa üretim şeridi onun açılışını (+ `CLAUDE_SINIR_PAYI_SN`) bekler. Değişimden önce başlamış süreç sonradan eski hesabın sınırına takılırsa iş yeni hesapla beklemeden bir kez yeniden denenir.
+- **Panel:** Değiştirme yalnızca panelin kendi sayfasından (`sec-fetch-site`) ve dış linkten gelmeyen istekle yapılır (dış linkte `403 YALNIZCA_YEREL`). Panel anahtarı saklamaz, yalnızca çalıştırıcıya iletir.
 
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 

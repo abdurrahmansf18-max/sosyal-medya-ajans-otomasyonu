@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ClaudeHesabi } from "./ClaudeHesabi";
 import { AcilirKart, api, girdi, ikincilDugme, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
 import { Secici, type Secenek } from "./Secici";
@@ -303,8 +304,9 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
 }
 
 /**
- * Ayarlar ekranındaki "Hesap Bağlantıları" bölümü; ayar formunun içinde kullanılır. Çoğu kullanıcı bağlamaz, o yüzden
- * kapalı gelir; bir hesap kullanılıyorsa açık başlar.
+ * Ayarlar ekranındaki "Hesap Bağlantıları" bölümü; ayar formunun içinde kullanılır. En üstte ajanların Claude
+ * aboneliği (değiştirilebilir), altında isteğe bağlı ElevenLabs ve Higgsfield. Kapalı gelir; ücretli bir hesap
+ * kullanılıyorsa açık başlar.
  */
 export function HesapBaglantilari({ form, degistir }: Props) {
   const kullanilan = (Object.keys(HESAPLAR) as SaglayiciAdi[]).filter((s) => form[HESAPLAR[s].bolum]?.[HESAPLAR[s].alan] === s);
@@ -315,12 +317,13 @@ export function HesapBaglantilari({ form, degistir }: Props) {
       alt={
         kullanilan.length
           ? `Kullanılan: ${kullanilan.map((s) => HESAPLAR[s].ad).join(", ")}`
-          : "İsteğe bağlı ücretli hesaplar (ElevenLabs, Higgsfield). Bağlamazsanız sistem ücretsiz seçeneklerle çalışır."
+          : "Claude aboneliği ve isteğe bağlı ElevenLabs, Higgsfield hesapları. Bağlamazsanız ses ve video ücretsiz seçeneklerle üretilir."
       }
       testid="hesap-baglantilari"
       acik={kullanilan.length > 0}
     >
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <ClaudeHesabi />
         <Hesap saglayici="elevenlabs" form={form} degistir={degistir} />
         <Hesap saglayici="higgsfield" form={form} degistir={degistir} />
       </div>

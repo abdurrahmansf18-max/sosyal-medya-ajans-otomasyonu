@@ -118,7 +118,7 @@ if [ "$GPU_MODU" = "otomatik" ]; then
 fi
 
 bilgi "2/7 — Klasörler, .env ve ayarlar.json hazırlanıyor"
-mkdir -p veri
+mkdir -p veri gizli/claude
 if [ ! -f .env ]; then
   cp .env.example .env
   echo ".env dosyası .env.example üzerinden oluşturuldu."

@@ -144,6 +144,8 @@ export interface ClaudeKotaPenceresi {
 export interface ClaudeKota {
   pencereler: { bes_saat?: ClaudeKotaPenceresi; haftalik?: ClaudeKotaPenceresi };
   son_okuma?: string;
+  /** Claude hesabının panelden en son değiştirildiği an; kayıt o anda sıfırlanır. */
+  hesap_degisimi?: string;
 }
 
 export interface Olay {

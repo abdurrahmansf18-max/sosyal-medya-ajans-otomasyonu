@@ -85,6 +85,7 @@ Kurulum betiği sırasıyla şunları kendisi yapar:
 > - **Şefe sesle yazma:** Sohbet ekranındaki mikrofona basıp konuşulur, söylenenler yazıya dökülür. Ücretsizdir, ekran kartını kullanmaz; ilk kullanımdan önce model bir kez indirilir (yaklaşık 3,1 GB, `araclar/yaziya-dok/README.md`).
 > - **Telefondan veya başka yerden açma (isteğe bağlı):** panelde **Ayarlar → Dışarıdan Erişim** ile parola belirlenir ve link açılır; ücretsizdir, hesap gerekmez (`dis-erisim/README.md`).
 > - **Instagram yayını (isteğe bağlı):** `.env` içinde `INSTAGRAM_USER_ID` ve `INSTAGRAM_ACCESS_TOKEN` doldurulur (`araclar/instagram-yayinla/README.md`).
+> - **Claude hesabını değiştirme:** panelde **Ayarlar → Hesap Bağlantıları → Claude**. Proje klasöründe `docker compose run --rm -it orkestrator claude setup-token` ile yeni hesabın anahtarı alınır ve karta yapıştırılır; anahtar önce denenir, çalışmazsa kaydedilmez ve şimdiki hesap çalışmaya devam eder. Aynı anda tek hesap çalışır; yeniden başlatma gerekmez, süren iş eski hesapla biter. Güvenlik için yalnızca panelin kurulu olduğu bilgisayardan değiştirilir.
 > - **Kendi hesabınız (isteğe bağlı):** ElevenLabs sesi veya Higgsfield videosu için panelde **Ayarlar → Hesap Bağlantıları**. Higgsfield API'si web aboneliğinden ayrı bakiye ister. Hesap yoksa veya hata verirse ücretsiz ses ve yerel model kullanılır.
 
 ### Güncelleme

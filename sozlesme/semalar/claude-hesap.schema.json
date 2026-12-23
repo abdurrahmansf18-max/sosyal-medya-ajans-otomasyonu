@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Claude hesabı",
+  "description": "GET /claude-hesap yanıtı ve PUT /claude-hesap başarılı yanıtı: ajanların kullandığı Claude aboneliğinin anahtarı nereden geliyor. Anahtarın kendisi, bir parçası, hesap kimliği veya e-posta hiçbir zaman yer almaz.",
+  "type": "object",
+  "required": ["kimlik_modu", "kaynak", "deneniyor"],
+  "properties": {
+    "kimlik_modu": {
+      "type": "string",
+      "enum": ["abonelik", "api"],
+      "description": "CLAUDE_KIMLIK_MODU. api ise ANTHROPIC_API_KEY kullanılır ve abonelik anahtarı panelden değiştirilemez."
+    },
+    "kaynak": {
+      "type": "string",
+      "enum": ["panel", "kurulum", "yok"],
+      "description": "Kullanılan abonelik anahtarı: panel (panelden girildi, gizli/claude/hesap.json; .env'dekinin yerine geçer), kurulum (kökteki .env → CLAUDE_CODE_OAUTH_TOKEN), yok."
+    },
+    "degistirilme": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Panelden girilen anahtarın kaydedildiği an (yalnızca kaynak panel iken)."
+    },
+    "deneniyor": {
+      "type": "boolean",
+      "description": "Panelden girilen bir anahtar şu an deneniyor."
+    },
+    "mesaj": {
+      "type": "string",
+      "description": "Yalnızca PUT yanıtında: sade Türkçe sonuç (süren üretim, kaldırılan sınır beklemesi, yeni hesabın dolu sınırı)."
+    },
+    "sinir_acilis": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Yalnızca PUT yanıtında: yeni hesabın kullanım sınırı şu an dolu, bu anda açılır."
+    }
+  },
+  "additionalProperties": false
+}
