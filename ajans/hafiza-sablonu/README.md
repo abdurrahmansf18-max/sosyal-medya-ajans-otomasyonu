@@ -15,6 +15,7 @@ Bu klasör (`veri/hafiza/`) ajansın yaşayan hafızasıdır: kullanıcının i�
 
 - `veri/hafiza/ekip-talepleri.md`: Kullanıcı ana yapıyla ilgili bir istekte bulunduğunda veya kullanıcıyla konuşurken.
 - `veri/hafiza/kaynaklar/kaynak-indeksi.md`: Kullanıcının verdiği bir kaynak (örnek video, konu listesi, not) gerektiğinde veya yeni kaynak geldiğinde.
+- `veri/hafiza/kaynaklar/kaynaklar.json`: Kullanıcının içerik alanlarına verdiği bilgi kaynakları (metin, PDF metni, bağlantı); kullanıcı kaynaklarını sorduğunda (`ajans kaynaklar`).
 - `veri/hafiza/arsiv/`: Kullanıcı eski bir kararı veya kaldırılmış bir tercihi sorduğunda.
 - `veri/sohbetler/<sohbet_id>/sohbet.json` (`ozet`): Kullanıcı önceki bir konuşmayı sorduğunda.
 
@@ -28,6 +29,7 @@ Bu klasör (`veri/hafiza/`) ajansın yaşayan hafızasıdır: kullanıcının i�
 | `konu-gecmisi.json` | İşlenen konular (şema `konu-gecmisi`) | Çalıştırıcı ve n8n akışları (`ajans` uçlarıyla) | Şef, konu ve analiz ajanları | Her çalıştırmada |
 | `ekip-talepleri.md` | Kullanıcının ana yapıyla ilgili istekleri; şefte uygulanmaz, ekip ele alır | Şef (kayıt); ekip (durum) | Ekip, şef | Ana yapı isteğinde, konuşmada |
 | `kaynaklar/kaynak-indeksi.md` | Kullanıcının verdiği kaynakların indeksi; dosyalar `kaynaklar/` altında | Şef (indeks); kullanıcı veya ekip (dosyalar) | Şef, konu ajanı | Göreve göre |
+| `kaynaklar/kaynaklar.json` | Bilgi kaynakları (şema `kaynaklar`); metin ve PDF kaynaklarının metni `kaynaklar/<alan_id>/<kaynak_id>.md` | Çalıştırıcı (panelden veya şefin `ajans kaynak-ekle` komutuyla); şef elle yazmaz | Konu ajanı (talimatında listelenir), doğrulama ajanı; şef `ajans kaynaklar` ile | Her içerik çalıştırmasında |
 | `eski/` | Biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı oluşturur) | Çalıştırıcı | — | Yalnızca denetimde |
 | `arsiv/` | Kapanmış (değiştirildi, kaldırıldı, süresi doldu, bilgi, ekip talebi, uygulandı, reddedildi) ve 90 günden eski kayıtlar; dosya adları aynı | Çalıştırıcı (taşır) | Şef (eski bir karar sorulunca); panelin Hafıza ekranı | Göreve göre |
 

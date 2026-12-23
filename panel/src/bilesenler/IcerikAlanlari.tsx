@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { AlanKarti, AlanKaydi, AlanlarGorunumu, AlanTaslagi } from "@/lib/alanlar";
+import type { KullaniciKaynagi } from "@/lib/kaynaklar";
+import { AlanKaynaklari, KAYNAK_KULLANIMI } from "./AlanKaynaklari";
 import { api, basariDugme, Bilgi, dugme, ikincilDugme, kart, KartBasligi, Uyari, zaman } from "./ortak";
 import { Simge, type SimgeAdi } from "./simgeler";
 
@@ -27,7 +29,8 @@ const ALANLAR: [string, string, (k: AlanKarti) => string[], string?][] = [
   ["dogruluk", "Doğruluk ölçütü", (k) => [k.dogruluk]],
   ["gorsel_uslup", "Görsel üslup", (k) => [k.gorsel_uslup]],
   ["anlatim_uslubu", "Anlatım üslubu", (k) => [k.anlatim_uslubu]],
-  ["kaynak_siteleri", "Kaynak siteleri", (k) => k.kaynak_siteleri ?? [], ", "],
+  ["kaynak_kullanimi", "Bilgilerin kaynağı", (k) => [KAYNAK_KULLANIMI[k.kaynak_kullanimi ?? "ikisi"]]],
+  ["kaynak_siteleri", "Güvenilir siteler", (k) => k.kaynak_siteleri ?? [], ", "],
   ["kapali", "Kapalı ajanlar", (k) => (k.ekip?.kapali ?? []).map((a) => AJAN_ADI[a] ?? a), ", "],
   ["ek_talimat", "Ajanlara ek talimat", (k) => Object.entries(k.ekip?.ek_talimat ?? {}).map(([a, t]) => `${AJAN_ADI[a] ?? a}: ${t}`)],
   ["yardimci", "Yardımcı ajanlar", (k) => (k.ekip?.yardimci ?? []).map((y) => `${y.aciklama} ${y.talimat}`)],
@@ -139,7 +142,21 @@ function Taslak({ t, islenen, karar }: { t: AlanTaslagi; islenen: string | null;
   );
 }
 
-function Alan({ a, secili, islenen, islem }: { a: AlanKaydi; secili: boolean; islenen: string | null; islem: (tur: "sec" | "kapat" | "ac" | "geri") => void }) {
+function Alan({
+  a,
+  secili,
+  islenen,
+  islem,
+  kaynaklar,
+  yukle,
+}: {
+  a: AlanKaydi;
+  secili: boolean;
+  islenen: string | null;
+  islem: (tur: "sec" | "kapat" | "ac" | "geri") => void;
+  kaynaklar: KullaniciKaynagi[] | null;
+  yukle: () => Promise<void>;
+}) {
   const k = a.kart;
   const acik = a.durum === "acik";
   const ekip = ekipOzeti(k);
@@ -182,6 +199,7 @@ function Alan({ a, secili, islenen, islem }: { a: AlanKaydi; secili: boolean; is
           })}
         </dl>
       </details>
+      {kaynaklar && <AlanKaynaklari kart={k} kaynaklar={kaynaklar} degisti={yukle} />}
       {(acik && !secili) || !a.ekip_yonetir || a.onceki_surum ? (
         <div className="mt-3 flex flex-wrap gap-2 max-sm:flex-col">
           {acik && !secili && (
@@ -214,12 +232,18 @@ function Alan({ a, secili, islenen, islem }: { a: AlanKaydi; secili: boolean; is
  */
 export function IcerikAlanlari({ degisti }: { degisti: () => void }) {
   const [veri, setVeri] = useState<AlanlarGorunumu | null>(null);
+  const [kaynaklar, setKaynaklar] = useState<KullaniciKaynagi[] | null>(null);
   const [islenen, setIslenen] = useState<string | null>(null);
   const [durum, setDurum] = useState<{ tur: "basari" | "hata"; m: string } | null>(null);
 
   const yukle = useCallback(async () => {
     try {
-      setVeri(await api<AlanlarGorunumu>("/api/alanlar"));
+      const [v, k] = await Promise.all([
+        api<AlanlarGorunumu>("/api/alanlar"),
+        api<{ kaynaklar: KullaniciKaynagi[] }>("/api/kaynaklar").catch(() => null),
+      ]);
+      setVeri(v);
+      setKaynaklar(k?.kaynaklar ?? null);
     } catch (e: any) {
       setDurum({ tur: "hata", m: e.message });
     }
@@ -284,6 +308,8 @@ export function IcerikAlanlari({ degisti }: { degisti: () => void }) {
               a={a}
               secili={veri.secili === a.kart.alan_id}
               islenen={islenen}
+              kaynaklar={kaynaklar && kaynaklar.filter((x) => x.icerik_alani === a.kart.alan_id)}
+              yukle={yukle}
               islem={(tur) => {
                 const k = a.kart;
                 if (tur === "sec") yap(k.alan_id, "/api/alanlar/secili", { alan_id: k.alan_id }, `Bundan sonraki videolar ${k.ad} alanında üretilecek.`);

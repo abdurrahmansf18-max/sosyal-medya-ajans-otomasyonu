@@ -636,7 +636,8 @@ export class Yardimci {
   private async aciklamalariTamamla(sablon: string): Promise<void> {
     const EKLER: { dosya: string; sonrasina: string; satirlar: string[] }[] = [
       { dosya: TERCIH_DOSYASI, sonrasina: "- `doğrulanmamış`", satirlar: ["- `kaldırıldı", "- `bilgi`", "- `ekip talebi`"] },
-      { dosya: "README.md", sonrasina: "- `veri/hafiza/kaynaklar/kaynak-indeksi.md`", satirlar: ["- `veri/hafiza/arsiv/`", "- `veri/sohbetler/<sohbet_id>/sohbet.json`"] },
+      { dosya: "README.md", sonrasina: "- `veri/hafiza/kaynaklar/kaynak-indeksi.md`", satirlar: ["- `veri/hafiza/kaynaklar/kaynaklar.json`", "- `veri/hafiza/arsiv/`", "- `veri/sohbetler/<sohbet_id>/sohbet.json`"] },
+      { dosya: "README.md", sonrasina: "| `kaynaklar/kaynak-indeksi.md` |", satirlar: ["| `kaynaklar/kaynaklar.json` |"] },
       { dosya: "README.md", sonrasina: "| `eski/` |", satirlar: ["| `arsiv/` |"] },
     ];
     for (const { dosya, sonrasina, satirlar } of EKLER) {
@@ -644,14 +645,20 @@ export class Yardimci {
       const ornek = await readFile(join(sablon, dosya), "utf8").catch(() => "");
       if (metin === undefined || !ornek) continue;
       const satir = metin.split("\n");
-      const yer = satir.findIndex((s) => s.startsWith(sonrasina));
-      const eksik = satirlar
-        .filter((b) => !satir.some((s) => s.startsWith(b)))
-        .map((b) => ornek.split("\n").find((s) => s.startsWith(b)))
-        .filter((s): s is string => Boolean(s));
-      if (yer < 0 || !eksik.length) continue;
-      satir.splice(yer + 1, 0, ...eksik);
-      await atomikYaz(join(this.y.veri, "hafiza", dosya), satir.join("\n"));
+      if (satir.findIndex((s) => s.startsWith(sonrasina)) < 0) continue;
+      const sablonSatirlari = ornek.split("\n");
+      let degisti = false;
+      // Her eksik satır şablondaki önceki satırın arkasına girer (o da yoksa `sonrasina`nın arkasına): sıra şablonla aynı kalır.
+      for (const b of satirlar) {
+        if (satir.some((s) => s.startsWith(b))) continue;
+        const i = sablonSatirlari.findIndex((s) => s.startsWith(b));
+        if (i < 0) continue;
+        const onceki = i > 0 ? satir.indexOf(sablonSatirlari[i - 1]) : -1;
+        const yer = onceki >= 0 ? onceki : satir.findIndex((s) => s.startsWith(sonrasina));
+        satir.splice(yer + 1, 0, sablonSatirlari[i]);
+        degisti = true;
+      }
+      if (degisti) await atomikYaz(join(this.y.veri, "hafiza", dosya), satir.join("\n"));
     }
   }
 
@@ -752,6 +759,14 @@ export class Yardimci {
     this.dogrulaVeyaHata("konu", konu, "konu.json");
     const { dosya, gecmis } = await this.konuGecmisi();
     const kayit: any = { konu_id: konu.konu_id, icerik_alani: await this.icerikAlaniOku(id), alan: konu.alan, baslik: konu.baslik, tarih: yerelTarih() };
+    // Konunun dayandığı kullanıcı kaynakları kaynak notundan: konu ajanı en az kullanılan kaynağı seçebilsin, panel sayabilsin.
+    const not = await jsonOku<any>(join(this.klasor(id), "kaynak-notu.json")).catch(() => undefined);
+    const kaynaklar = [...new Set<string>(
+      (Array.isArray(not?.kaynaklar) ? not.kaynaklar : [])
+        .filter((k: any) => k?.tur === "kullanici" && typeof k.kaynak_id === "string" && /^kyn-[a-z0-9]+(-[a-z0-9]+)*$/.test(k.kaynak_id))
+        .map((k: any) => k.kaynak_id),
+    )];
+    if (kaynaklar.length) kayit.kaynaklar = kaynaklar;
     if (videoId) Object.assign(kayit, { video_id: videoId, onay_durumu: "bekliyor" });
     const i = gecmis.konular.findIndex((k) => k.konu_id === konu.konu_id);
     if (i >= 0) gecmis.konular[i] = { ...gecmis.konular[i], ...kayit };

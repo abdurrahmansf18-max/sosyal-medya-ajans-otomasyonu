@@ -4,12 +4,60 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, Baslik, basariDugme, Bilgi, BosKart, girdi, tehlikeDugme, Uyari, zaman } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
-import { Simge } from "@/bilesenler/simgeler";
+import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import { gunSaat } from "@/bilesenler/YayinTakvimi";
 import { KARAR_VERENLER, kararVerenAdi, type OnayKaydi } from "@/lib/tipler";
 import type { YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
+import type { VideoKaynagi } from "@/lib/kaynaklar";
 
-type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string; alan_adi?: string; paylasilabilir?: boolean };
+type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string; alan_adi?: string; paylasilabilir?: boolean; kaynaklar?: VideoKaynagi[] };
+
+const KAYNAK_TURU: Record<VideoKaynagi["tur"], { simge: SimgeAdi; ad: string }> = {
+  kullanici: { simge: "kisi", ad: "Sizin verdiğiniz kaynak" },
+  site: { simge: "baglanti", ad: "Site" },
+  genel: { simge: "ampul", ad: "Genel bilgi" },
+};
+
+function siteAdi(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/** Videodaki bilgilerin nereden geldiği (konu ajanının kaynak notu). */
+function Kaynaklar({ liste }: { liste: VideoKaynagi[] }) {
+  return (
+    <div className="rounded-xl bg-yuzey-alt p-4" data-testid="kaynaklar">
+      <Bilgi simge="kalkan" className="font-semibold">
+        Bilgilerin kaynağı
+      </Bilgi>
+      <ul className="mt-2 space-y-1.5 text-sm">
+        {liste.map((k, i) => {
+          const t = KAYNAK_TURU[k.tur];
+          return (
+            <li key={i} className="flex min-w-0 items-start gap-2">
+              <Simge ad={t.simge} className="mt-0.5 h-4 w-4 shrink-0 text-vurgu" />
+              <span className="sr-only">{t.ad}: </span>
+              <span className="min-w-0 break-words">
+                {k.url ? (
+                  <a href={k.url} target="_blank" rel="noopener noreferrer nofollow" className="underline decoration-vurgu/50 underline-offset-2 hover:text-vurgu">
+                    {k.baslik}
+                  </a>
+                ) : (
+                  k.baslik
+                )}
+                {k.url && <span className="text-metin-soluk"> · {siteAdi(k.url)}</span>}
+                {k.tur !== "site" && <span className="text-metin-soluk"> · {t.ad.toLocaleLowerCase("tr-TR")}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 const DIGER = "__diger__";
 const KARAR_VEREN_ACIKLAMA: Record<string, string> = {
@@ -180,6 +228,8 @@ function VideoKarti({
             {v.aciklama_metni}
           </p>
         </div>
+
+        {v.kaynaklar && v.kaynaklar.length > 0 && <Kaynaklar liste={v.kaynaklar} />}
 
         <div className="flex flex-wrap gap-1.5" data-testid="etiketler">
           {v.etiketler.map((e) => (

@@ -108,6 +108,15 @@
         "maxLength": 100
       }
     },
+    "kaynak_kullanimi": {
+      "type": "string",
+      "enum": [
+        "ikisi",
+        "kullanici",
+        "ajanlar"
+      ],
+      "description": "Bilgiler nereden gelir: ikisi (varsayılan) önce kullanıcının bu alana verdiği kaynaklar, yetmezse kart sitelerinden toplanır; kullanici yalnızca kullanıcının kaynakları (kaynak yoksa üretim başlamaz); ajanlar kullanıcı kaynağı kullanılmaz, ajanlar kart sitelerinden toplar."
+    },
     "hesap": {
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",

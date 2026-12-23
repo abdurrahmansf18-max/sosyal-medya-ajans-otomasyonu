@@ -1,0 +1,46 @@
+{
+  "kaynaklar": [
+    {
+      "kaynak_id": "kyn-2026-11-28-9f3a",
+      "icerik_alani": "bilim",
+      "tur": "baglanti",
+      "baslik": "LiDAR nasıl çalışır?",
+      "url": "https://science.nasa.gov/lidar",
+      "ekleyen": "panel",
+      "eklenme_zamani": "2026-11-28T18:40:00Z"
+    },
+    {
+      "kaynak_id": "kyn-2026-12-23-ab12",
+      "icerik_alani": "yemek-tarifleri",
+      "tur": "metin",
+      "baslik": "Annemin çorba notları",
+      "not": "Çorba videolarında bunu kullan.",
+      "dosya": "veri/hafiza/kaynaklar/yemek-tarifleri/kyn-2026-12-23-ab12.md",
+      "karakter": 1840,
+      "ekleyen": "panel",
+      "eklenme_zamani": "2026-12-23T09:12:00Z"
+    },
+    {
+      "kaynak_id": "kyn-2026-12-23-c3d4",
+      "icerik_alani": "yemek-tarifleri",
+      "tur": "pdf",
+      "baslik": "Tatlı tarifleri kitapçığı",
+      "dosya": "veri/hafiza/kaynaklar/yemek-tarifleri/kyn-2026-12-23-c3d4.md",
+      "karakter": 23410,
+      "sayfa": 14,
+      "dosya_adi": "tatlilar.pdf",
+      "ekleyen": "panel",
+      "eklenme_zamani": "2026-12-23T09:20:00Z"
+    },
+    {
+      "kaynak_id": "kyn-2026-12-23-e5f6",
+      "icerik_alani": "yemek-tarifleri",
+      "tur": "baglanti",
+      "baslik": "Bakliyat rehberi",
+      "url": "https://example.org/bakliyat-rehberi",
+      "ekleyen": "sef",
+      "dayanak": "şu sitedeki bakliyat rehberini de kaynak olarak ekle",
+      "eklenme_zamani": "2026-12-23T10:05:00Z"
+    }
+  ]
+}

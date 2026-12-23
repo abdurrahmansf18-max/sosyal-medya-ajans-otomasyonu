@@ -41,3 +41,13 @@ Ajans Bilim dışında da üretebilir ("yemek tarifleri", "tarih" gibi). Şef sa
 - Kartın siteleri yalnızca `konu` ve `doğrulama` ajanlarına `WebFetch` izni olarak verilir (alan adı ve alt alan adları).
 - Şimdilik yalnızca Bilim asıl hesaba bağlıdır. Diğer alanların videoları onaya sunulur ve indirilebilir, ama paylaşılmaz (çalıştırıcı ve yayın aracı reddeder: `HESAP_YOK`).
 - Biçim: `sozlesme/semalar/alan-karti.schema.json`, `sozlesme/semalar/alanlar.schema.json`; ayrıntı `sozlesme/README.md` → "İçerik alanları".
+
+## Kaynaklar ve kaynak notu
+
+Videodaki bilgiler bir kaynağa dayanır:
+
+- Kullanıcı bir alana **kaynak** verir: panelde Ayarlar → İçerik alanları → alanın **Kaynaklar** bölümünden metin, PDF (yalnızca metni saklanır) veya bağlantı; ya da şefe söyler, şef `ajans kaynak-ekle` ile ekler. Kayıt `veri/hafiza/kaynaklar/kaynaklar.json`, metinler `veri/hafiza/kaynaklar/<alan>/`.
+- Kartın `kaynak_kullanimi` değeri bilgilerin nereden geleceğini söyler: `ikisi` (varsayılan; önce kullanıcının kaynakları, yetmezse kart siteleri), `kullanici` (yalnızca kullanıcının kaynakları; kaynak yoksa üretim başlamaz, `KAYNAK_YOK`), `ajanlar` (yalnızca siteler).
+- Çalıştırıcı kullanıcının kaynaklarını en az kullanılan önce konu ajanının talimatına listeler; bağlantıların alan adını `WebFetch` iznine ekler.
+- Konu ajanı konuyla birlikte `kaynak-notu.json` yazar: bilgiler ve her birinin kaynağı (`kullanici`, `site` veya ders kitabı düzeyinde `genel`), kaynaktaki dayanak cümle. Senaryo ajanı yalnızca bu bilgileri kullanır; doğrulama ajanı nota dayanmayan iddiayı reddeder. Konu geçmişi hangi kullanıcı kaynağının kullanıldığını tutar.
+- Biçim: `sozlesme/semalar/kaynak-notu.schema.json`, `sozlesme/semalar/kaynaklar.schema.json`; ayrıntı `sozlesme/README.md` → "Kaynaklar ve kaynak notu".

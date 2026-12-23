@@ -1,0 +1,41 @@
+{
+  "konu_id": "2026-12-04-disli-oranlari",
+  "icerik_alani": "bilim",
+  "kaynaklar": [
+    {
+      "kimlik": "k1",
+      "tur": "genel",
+      "baslik": "Dişli oranı: temel mekanik (ders kitabı bilgisi)"
+    },
+    {
+      "kimlik": "k2",
+      "tur": "site",
+      "baslik": "Gear train — Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gear_train"
+    }
+  ],
+  "bilgiler": [
+    {
+      "no": 1,
+      "bilgi": "Birbirine geçen iki dişlide tur sayıları diş sayılarıyla ters orantılıdır: kırk dişli büyük dişli bir tur dönerken on dişli küçük dişli dört tur döner.",
+      "kaynak": "k1"
+    },
+    {
+      "no": 2,
+      "bilgi": "Dişli oranı hızı düşürürken torku aynı oranda artırır (sürtünme kayıpları dışında).",
+      "kaynak": "k2",
+      "alinti": "the torque on the output gear is increased in proportion to the gear ratio while its angular velocity is reduced"
+    },
+    {
+      "no": 3,
+      "bilgi": "Motorun büyük bir dönüşü kolun küçük bir hareketine dönüştüğü için dişli oranı konumlandırmayı daha hassas yapar.",
+      "kaynak": "k1"
+    },
+    {
+      "no": 4,
+      "bilgi": "Endüstriyel robot kollar parçaları milimetrenin onda biri düzeyinde tekrarlanabilir hassasiyetle yerleştirebilir.",
+      "kaynak": "k2",
+      "alinti": "repeatability of around 0.1 mm"
+    }
+  ]
+}

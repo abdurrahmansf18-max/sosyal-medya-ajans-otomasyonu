@@ -34,6 +34,7 @@
         "kaynak_siteleri": [
           "tr.wikipedia.org"
         ],
+        "kaynak_kullanimi": "ikisi",
         "ekip": {
           "kapali": [
             "threejs"
@@ -93,6 +94,7 @@
         "kaynak_siteleri": [
           "tr.wikipedia.org"
         ],
+        "kaynak_kullanimi": "ikisi",
         "ekip": {
           "kapali": [
             "threejs"
@@ -144,6 +146,7 @@
         "kaynak_siteleri": [
           "tr.wikipedia.org"
         ],
+        "kaynak_kullanimi": "ikisi",
         "ekip": {
           "kapali": [
             "threejs"

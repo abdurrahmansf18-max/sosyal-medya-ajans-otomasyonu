@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kaynak notu",
+  "description": "Konu ajanının çıktısı (kaynak-notu.json): videoda kullanılabilecek bilgiler ve her birinin nereden geldiği. Senaryo ajanı yalnızca bu bilgileri kullanır; doğrulama ajanı senaryodaki her iddiayı bu notla karşılaştırır. Her bilginin `kaynak` değeri `kaynaklar[].kimlik` değerlerinden biridir (dogrula.py denetler).",
+  "type": "object",
+  "properties": {
+    "konu_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "icerik_alani": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 30,
+      "description": "İçerik alanı (alan kartının alan_id'si). Yoksa bilim."
+    },
+    "kaynaklar": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kimlik": {
+            "type": "string",
+            "pattern": "^k[1-9][0-9]?$",
+            "description": "Bu nottaki kısa kimlik (k1, k2, ...)."
+          },
+          "tur": {
+            "type": "string",
+            "enum": [
+              "kullanici",
+              "site",
+              "genel"
+            ],
+            "description": "kullanici: kullanıcının verdiği kaynak (veri/hafiza/kaynaklar/kaynaklar.json); site: bu çalıştırmada okunan web sayfası; genel: ders kitabı düzeyinde herkesçe bilinen veya hesapla türetilebilen bilgi."
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kaynak_id": {
+            "type": "string",
+            "pattern": "^kyn-[a-z0-9]+(-[a-z0-9]+)*$",
+            "description": "tur kullanici ise kullanıcının kaynağının kimliği."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://",
+            "maxLength": 500,
+            "description": "tur site ise okunan sayfa; kullanıcının bağlantısıysa o bağlantı."
+          }
+        },
+        "required": [
+          "kimlik",
+          "tur",
+          "baslik"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "tur": {
+                  "const": "kullanici"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "kaynak_id"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "tur": {
+                  "const": "site"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "url"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "bilgiler": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 15,
+      "items": {
+        "type": "object",
+        "properties": {
+          "no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bilgi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "Tek bir bilgi, Türkçe ve kesin; videoda söylenebilecek biçimde."
+          },
+          "kaynak": {
+            "type": "string",
+            "pattern": "^k[1-9][0-9]?$",
+            "description": "kaynaklar[].kimlik"
+          },
+          "alinti": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "Kaynaktaki dayanak cümle, kaynağın dilinde ve aynen (kullanici ve site kaynaklarında önerilir)."
+          }
+        },
+        "required": [
+          "no",
+          "bilgi",
+          "kaynak"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "konu_id",
+    "kaynaklar",
+    "bilgiler"
+  ],
+  "additionalProperties": false
+}
