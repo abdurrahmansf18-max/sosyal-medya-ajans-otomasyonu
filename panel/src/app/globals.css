@@ -291,7 +291,11 @@ body {
   input[type="range"] {
     height: 2.75rem;
   }
-  /* Aç/kapa düğmesi küçük görünür ama çevresine de dokunulabilir. */
+  /* Aç/kapa düğmesi küçük görünür ama çevresine de dokunulabilir. Alan düğmeye göre konur; yoksa sayfa
+     köşesine göre konup telefonda sayfayı yana taşırır. */
+  [role="switch"] {
+    position: relative;
+  }
   [role="switch"]::before {
     content: "";
     position: absolute;

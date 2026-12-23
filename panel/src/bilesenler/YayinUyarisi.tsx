@@ -121,7 +121,7 @@ export function YayinUyarisi() {
         </Uyari>
       ))}
       {sorunlar.length > 3 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-metin-soluk">
           Paylaşılamayan {sorunlar.length - 3} video daha var:{" "}
           <Link href="/gecmis" className="font-semibold underline">
             Videolar
