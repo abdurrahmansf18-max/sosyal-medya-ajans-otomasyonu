@@ -97,7 +97,7 @@ const DEGER_ADLARI: Record<string, string> = {
   otomatik: "Otomatik", gercek: "Gerçek (insanlı)", animasyon: "Animasyon (3B)",
   yerel: "Bu bilgisayar", uzak: "Bulut yedeği", higgsfield: "Higgsfield",
   "edge-tts": "Ücretsiz Türkçe ses", elevenlabs: "ElevenLabs", azure: "Azure yedeği",
-  emma: "Emma", ava: "Ava", emel: "Emel", ahmet: "Ahmet",
+  yazgi: "Yazgı", emma: "Emma", ava: "Ava", emel: "Emel", ahmet: "Ahmet",
   kapali: "Kapalı", acik: "Açık", az: "Az", orta: "Orta", cok: "Çok",
   karma: "Karma", tam_opus: "Tam Opus", opus: "Opus", sonnet: "Sonnet", [MIRAS]: "Mirası izler",
   low: "Düşük", medium: "Orta", high: "Yüksek", xhigh: "Çok yüksek", max: "En yüksek",

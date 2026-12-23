@@ -14,7 +14,7 @@ TIK = 10_000_000  # edge-tts / Azure zamanları 100 ns birimindedir
 _UC_NOKTALAMA = re.compile(r"^\W+|\W+$")
 
 
-def _sade(s: str) -> str:
+def sade(s: str) -> str:
     """Karşılaştırma için: Türkçe kurala göre küçük harf, yalnızca harf ve rakam.
 
     Python'un lower() fonksiyonu "I" → "i" yapar; Türkçede "I" → "ı", "İ" → "i" olmalıdır.
@@ -26,7 +26,7 @@ def _sade(s: str) -> str:
 def metin_kelimeleri(metin: str) -> list[str]:
     """Metni kelimelere ayırır, baştaki/sondaki noktalamayı atar ("oranında:" → "oranında")."""
     kelimeler = (_UC_NOKTALAMA.sub("", parca) for parca in metin.split())
-    return [k for k in kelimeler if _sade(k)]
+    return [k for k in kelimeler if sade(k)]
 
 
 def eslestir(metin: str, sinirlar: list[tuple[str, int, int]]) -> list[dict]:
@@ -35,12 +35,12 @@ def eslestir(metin: str, sinirlar: list[tuple[str, int, int]]) -> list[dict]:
 
     hedef_harf, hedef_sahip = [], []  # metnin harfleri ve her harfin ait olduğu kelime
     for i, k in enumerate(kelimeler):
-        for ch in _sade(k):
+        for ch in sade(k):
             hedef_harf.append(ch)
             hedef_sahip.append(i)
     kaynak_harf, kaynak_sahip = [], []  # servisin harfleri ve ait oldukları sınır
     for j, (yazi, _, _) in enumerate(sinirlar):
-        for ch in _sade(yazi):
+        for ch in sade(yazi):
             kaynak_harf.append(ch)
             kaynak_sahip.append(j)
 
