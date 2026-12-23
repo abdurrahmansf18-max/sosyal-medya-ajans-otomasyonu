@@ -3,9 +3,20 @@ import gc
 import io
 import math
 import os
+import re
 from pathlib import Path
 
 from app.core import AracHatasi
+
+# Model guidance_scale=0 ile çalışır; olumsuz istem yoktur. "no white background" gibi ifadeler
+# ters etki yapıp kenarlara beyaz şerit koydurur; bu yüzden istemden çıkarılır.
+_OLUMSUZ = re.compile(r"(?:^|[,;.])\s*(?:and\s+)?no\s+[^,;.]*", re.IGNORECASE)
+_TAM_KARE = ", edge-to-edge composition filling the entire vertical frame"
+
+
+def istemi_hazirla(istem):
+    temiz = _OLUMSUZ.sub("", istem).strip(" ,;.")
+    return (temiz or istem.strip()) + _TAM_KARE
 
 
 def uret(istek, ilerle):
@@ -44,7 +55,7 @@ def uret(istek, ilerle):
             return kwargs
 
         with torch.inference_mode():
-            image = pipe(prompt=istek["istem_en"] + ", no text, no letters, no watermark",
+            image = pipe(prompt=istemi_hazirla(istek["istem_en"]),
                          width=w, height=h, num_inference_steps=9, guidance_scale=0.0,
                          generator=generator, callback_on_step_end=adim).images[0]
         buf = io.BytesIO()
