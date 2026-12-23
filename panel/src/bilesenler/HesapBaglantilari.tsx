@@ -188,16 +188,16 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
 
   return (
     <section className={`${kart} flex flex-col gap-4`} data-testid={`hesap-${saglayici}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div>
+        <div className="flex items-center justify-between gap-3">
           <h3 className="font-bold text-slate-900">
             {h.ad} <span className="font-medium text-slate-500">· {h.alt}</span>
           </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            {h.aciklama} {h.donus}
-          </p>
+          <Rozet durum={durum} test={test} />
         </div>
-        <Rozet durum={durum} test={test} />
+        <p className="mt-1 text-sm text-slate-500">
+          {h.aciklama} {h.donus}
+        </p>
       </div>
 
       {(hata || durum?.hata) && <Uyari tur="hata">{hata ?? durum?.hata}</Uyari>}
@@ -234,7 +234,7 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:*:flex-1">
         {formAcik && (
           <button type="button" className={ikincilDugme} disabled={!dolu || mesgul !== null} onClick={kaydet}>
             {mesgul === "kaydet" ? "Kaydediliyor…" : "Anahtarı kaydet"}
@@ -265,7 +265,7 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
 
       {(durum?.bagli || kullaniliyor) && (
         <div className="grid gap-4 border-t border-slate-200 pt-4 dark:border-slate-700">
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
+          <label className="dokun flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
             <input
               type="checkbox"
               name={`${saglayici}.kullan`}

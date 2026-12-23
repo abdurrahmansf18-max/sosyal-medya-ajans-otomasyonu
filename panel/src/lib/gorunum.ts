@@ -25,3 +25,9 @@ export function gorunumCoz(gorunum?: string, tema?: string): { gorunum: Gorunum;
 export function kokSinifi({ gorunum, tema }: { gorunum: Gorunum; tema: Tema }): string {
   return tema === "dark" ? `${gorunum} dark` : gorunum;
 }
+
+/** Telefonda tarayıcı çubuğunun rengi; globals.css'teki --bg-app ile aynı olmalı. */
+export function zeminRengi({ gorunum, tema }: { gorunum: Gorunum; tema: Tema }): string {
+  if (gorunum === "klasik") return tema === "dark" ? "#090d16" : "#f4f6fa";
+  return tema === "dark" ? "#1c1124" : "#f4edf9";
+}

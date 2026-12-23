@@ -84,7 +84,7 @@ const ARAC_DUGUMU: Record<string, DugumId> = {
 
 const AKIS_DUGUMU: Record<string, DugumId> = { "onaya-sunma": "panel", yayin: "instagram", istatistik: "instagram" };
 
-const ADIM_DUGUMU: Record<string, DugumId> = {
+export const ADIM_DUGUMU: Record<string, DugumId> = {
   konu: "konu",
   senaryo: "senaryo",
   dogrulama: "dogrulama",
