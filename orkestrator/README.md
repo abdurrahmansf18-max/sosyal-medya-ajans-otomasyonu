@@ -42,8 +42,8 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
 | `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Şefin kararını denetler (çalıştırma var mı, tür geçerli mi: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`). Dosyaya yazmaz; çalıştırıcı komutu olay akışına `ajan_mesaji` + `veri.karar` olarak yazar |
-| `ajans calistir <icerik\|analiz> [--not <metin>]` | Yalnızca konuşmada (şef, hocanın isteğiyle): çalıştırıcıya `POST /calistir`; çalıştırma sıraya girer |
-| `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki `hoca-tercihleri.md`'yi kayıpsız tabloya taşır (öncesinin kopyası `veri/hafiza/eski/`); var olan dosyaya dokunmaz |
+| `ajans calistir <icerik\|analiz> [--not <metin>]` | Yalnızca konuşmada (şef, kullanıcının isteğiyle): çalıştırıcıya `POST /calistir`; çalıştırma sıraya girer |
+| `ajans hafiza-hazirla` | Yaşayan hafızanın (`veri/hafiza/`) eksik dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki tercihleri kayıpsız tabloya, 2026-12-23 öncesinin `hoca-tercihleri.md` dosyasını kayıtlarıyla `kullanici-tercihleri.md`'ye taşır (öncesinin kopyası `veri/hafiza/eski/`); var olan kayıtlara dokunmaz. Çalıştırıcı bunu açılışta da yapar |
 | `ajans hafiza-esitle` | `veri/hafiza/konu-gecmisi.json` onay durumlarını onay listesiyle eşitler |
 | `ajans konu-ekle <id> [--video-id V]` | Çalıştırmanın konusunu konu geçmişine ekler |
 
@@ -73,7 +73,7 @@ Portlar: threejs-render 8101, wan-uret 8102, gorsel-uret 8103, seslendir 8104, k
 - Varsayılan izin modu `dontAsk`: Yalnızca `ajans/.claude/settings.json` içindeki izin listesinde olan araçlar çalışır, diğerleri soru sorulmadan reddedilir ve olay akışında `uyari` olarak görünür. Yazma yalnızca `/app/veri/` altına izinlidir. Dış kaynak araştırması için `WebSearch` ve güvenilir bilimsel alan adlarıyla kısıtlı `WebFetch(domain:...)` yalnızca `konu` ve `dogrulama` alt ajanlarına tanımlıdır; medya/dosya indirme yasaktır. Bash'te izinli komutlar: `ajans adim|durum|akis|akis-bekle`, `python3 sozlesme/dogrula.py`, `node --check`, `jq`, `date`, `sleep`; birleşik komutlar (`&&`, `;`, `|`, heredoc) reddedilir. Araç servislerine doğrudan istek (`curl`) izinli değildir: Sabit işler n8n akışlarındadır.
 - Bash kurallarında `Bash(önek:*)` biçimi öneki kelime sınırıyla eşler: `Bash(node --check:*)` çalışır, `Bash(node --check veri/:*)` çalışmaz (2.1.314'te denendi).
 - İzin listesi `--settings` ile verilir. Claude Code, proje klasörü "güvenilir" olarak işaretlenmedikçe `.claude/settings.json` içindeki izinleri yok sayıyor (2.1.314'te denendi); `--settings` ile verilen dosya ise uygulanıyor.
-- Hocanın gösterdiği izinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir: `.env` içine `CLAUDE_IZIN_MODU=bypassPermissions`. Konteynerde Claude anahtarı bulunduğu için varsayılan değildir.
+- İzinsiz mod (`--dangerously-skip-permissions`) yalnızca izole konteynerde bir seçenektir: `.env` içine `CLAUDE_IZIN_MODU=bypassPermissions`. Konteynerde Claude anahtarı bulunduğu için varsayılan değildir.
 - Alt ajanlar sırayla, ön planda çalışır (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`). Claude Code'un kendi otomatik hafızası kapalıdır (`CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); ajans hafızası `veri/hafiza/` altındadır. Bash komutlarının zaman aşımı varsayılan 5 dk, en fazla 10 dk; uzun akışlar (Wan ~25 dk) `ajans akis` / `ajans akis-bekle` ile parça parça beklenir.
 - Konteynere `.env`'den yalnızca `CLAUDE_CODE_OAUTH_TOKEN` verilir; diğer araçların anahtarları bu konteynere girmez. `ANTHROPIC_API_KEY` tanımlanmaz.
 

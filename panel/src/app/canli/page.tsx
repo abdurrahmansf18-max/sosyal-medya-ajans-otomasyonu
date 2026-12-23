@@ -13,7 +13,7 @@ import { gorunurCalistirmaDurumu, type Adim } from "@/lib/tipler";
 
 const TUR_BASLIGI: Record<string, string> = { icerik: "Yeni video", yayin: "Video paylaşımı", analiz: "İzlenme analizi" };
 const BITIS_CUMLESI: Record<string, string> = {
-  onay_bekliyor: "Video hocanın onayını bekliyor",
+  onay_bekliyor: "Video kullanıcı onayını bekliyor",
   onaylandi: "Video onaylandı, paylaşılmaya hazır",
   yayinlandi: "Video Instagram'da paylaşıldı",
   reddedildi: "Video reddedildi",

@@ -44,10 +44,10 @@ veri/
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
 │   ├── README.md                      yaşayan hafızanın haritası
 │   ├── konu-gecmisi.json              konu-gecmisi (çalıştırıcı ve n8n akışları `ajans` uçlarıyla yazar; her içerik çalıştırmasının başında onay-listesi'ndeki durumlarla eşitlenir)
-│   ├── hoca-tercihleri.md             Markdown tablo: Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar (şef yazar; konu, senaryo, video yönetmeni ve yayın ajanları okur)
+│   ├── kullanici-tercihleri.md        Markdown tablo: Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar (şef yazar; konu, senaryo, video yönetmeni ve yayın ajanları okur)
 │   ├── hedefler.md                    Markdown tablo: Tarih | Hedef | Kaynak | Geçerlilik | Durum (şef yazar; konu ajanı okur)
-│   ├── ekip-talepleri.md              hocanın ana yapıyla ilgili istekleri (şef yazar, uygulamaz; ekip ele alır)
-│   ├── kaynaklar/                     hocanın verdiği kaynaklar ve kaynak-indeksi.md
+│   ├── ekip-talepleri.md              kullanıcının ana yapıyla ilgili istekleri (şef yazar, uygulamaz; ekip ele alır)
+│   ├── kaynaklar/                     kullanıcının verdiği kaynaklar ve kaynak-indeksi.md
 │   └── eski/                          biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
@@ -82,26 +82,26 @@ veri/
 
 | Adım | Kim | Okur | Yazar |
 |---|---|---|---|
-| Konu | konu ajanı | `hafiza/konu-gecmisi.json`, `hafiza/hedefler.md`, `hafiza/hoca-tercihleri.md`, `onay-listesi.json` (karar ve ret notları), son `analiz/*.json` | `konu.json` |
-| Senaryo | senaryo ajanı | `konu.json`, `hafiza/hoca-tercihleri.md` | `senaryo.json` |
+| Konu | konu ajanı | `hafiza/konu-gecmisi.json`, `hafiza/hedefler.md`, `hafiza/kullanici-tercihleri.md`, `onay-listesi.json` (karar ve ret notları), son `analiz/*.json` | `konu.json` |
+| Senaryo | senaryo ajanı | `konu.json`, `hafiza/kullanici-tercihleri.md` | `senaryo.json` |
 | Doğrulama | doğrulama ajanı | `senaryo.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
-| Sahne planı | video yönetmeni | `senaryo.json`, `hafiza/hoca-tercihleri.md` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
+| Sahne planı | video yönetmeni | `senaryo.json`, `hafiza/kullanici-tercihleri.md` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
 | Three.js kodu | Three.js ajanı | sahne bilgisi | `sahneler/sahne-<n>.js` |
 | Seslendirme | n8n "Üretim ve kurgu" akışı → seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
 | Üretim | n8n "Üretim ve kurgu" akışı → threejs-render, wan-uret, gorsel-uret | `istekler/sahne-<n>.json` | `sahneler/sahne-<n>.*` ve sonucu |
 | Altyazı aktarımı | n8n "Üretim ve kurgu" akışı (çalıştırıcının defter ucuyla) | `ses/anlatim.json` | `istekler/kurgu.json` → `altyazi.kelimeler` (sahneler bitince, kurgudan önce) |
 | Kurgu | n8n "Üretim ve kurgu" akışı → kurgu | `istekler/kurgu.json` | `son-video.mp4`, `son-video.json` |
-| Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json`, `hafiza/hoca-tercihleri.md` | `paylasim-metni.json` (onaya sunmadan önce) |
+| Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json`, `hafiza/kullanici-tercihleri.md` | `paylasim-metni.json` (onaya sunmadan önce) |
 | Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json` | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
-| Onay / ret | panel (hoca) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
+| Onay / ret | panel (kullanıcı) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
 | Yayın | n8n "Yayın" akışı (onay kontrolü, `istekler/instagram-yayinla.json`, işi başlatır; Claude çalışmaz) + instagram-yayinla (sonucu yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |
 | Analiz | n8n "İstatistik" akışı → istatistik-al; sonra yalnızca analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istekler/istatistik-al.json`, `istatistik/*.json`, `analiz/*.json` |
 
 **Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` ya da `yayin_hatasi` (daha önce onaylanmış, yayını hata almış; yeniden deneme) olmayan videoyu `ONAY_YOK` hatasıyla reddeder ve bu durumda **onay listesini değiştirmez**. Bu kontrol kodla yapılır. `yayin_hatasi` yalnızca onay kontrolünden geçmiş bir yayının başarısız olmasıyla yazılır.
 
-**Test onayı:** Ekibin test hesabına yapılan test yayınlarında onayı ekip lideri verir ve kayda `karar_veren: "lider-test"` yazılır. Hocanın kullanacağı asıl hesapta yalnızca hocanın onayı geçerlidir.
+**Test onayı:** Ekibin test hesabına yapılan test yayınlarında onayı ekip lideri verir ve kayda `karar_veren: "lider-test"` yazılır. Asıl hesapta yalnızca kullanıcının onayı geçerlidir.
 
-**Yayın kaydını kim yazar:** Yayın ajanı (MD) açıklama ve etiketleri **onaya sunmadan önce** son hâline getirir; orkestratör onay kaydını bu son metinle oluşturur ve hoca bu metni onaylar. **Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.** Yayın çalıştırmasında n8n "Yayın" akışı yalnızca kaydın durumunun `onaylandi` veya `yayin_hatasi` olduğunu kontrol edip `instagram-yayinla` işini başlatır; `onay-listesi.json`'a yazmaz. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır). `yayin.json` yalnızca başarılı yayında yazılır. Hata olursa kayda `durum: yayin_hatasi` ve `hata` (zorunlu) yazılır; başarılı bir yeniden denemede `hata` alanı kaldırılır.
+**Yayın kaydını kim yazar:** Yayın ajanı (MD) açıklama ve etiketleri **onaya sunmadan önce** son hâline getirir; orkestratör onay kaydını bu son metinle oluşturur ve kullanıcı bu metni onaylar. **Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.** Yayın çalıştırmasında n8n "Yayın" akışı yalnızca kaydın durumunun `onaylandi` veya `yayin_hatasi` olduğunu kontrol edip `instagram-yayinla` işini başlatır; `onay-listesi.json`'a yazmaz. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır). `yayin.json` yalnızca başarılı yayında yazılır. Hata olursa kayda `durum: yayin_hatasi` ve `hata` (zorunlu) yazılır; başarılı bir yeniden denemede `hata` alanı kaldırılır.
 
 **Yayın modu:** `instagram-yayinla` ve `istatistik-al` modu `ayarlar.json` → `instagram.yayin_modu` değerinden alır. İstekteki `yayin_modu` alanı yalnızca araç testleri içindir ve ayarı geçersiz kılar; orkestratör, alt ajanlar ve n8n akışları bu alanı **yazmaz**. Aynı şekilde `wan-uret` ve `gorsel-uret` isteklerindeki `mod` alanını da yazmazlar; model seçimi yalnızca `ayarlar.json`'dan gelir.
 
@@ -183,7 +183,7 @@ Panel testinde kullanılan sahte çalıştırıcının servis adı `orkestrator`
 
 ### Şefle konuşma
 
-Hoca (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: durum sorar, konu ve biçim isteklerini söyler (şef hafızaya işler, `ajans/context/README.md` → "İki katman"), istenirse çalıştırma başlatılır. Ana yapıyla ilgili istekler şefte uygulanmaz, `veri/hafiza/ekip-talepleri.md`'ye yazılır. **Onay ve yayın panelde kalır**; şef konuşmada video onaylamaz ve yayın başlatmaz.
+Kullanıcı (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: durum sorar, konu ve biçim isteklerini söyler (şef hafızaya işler, `ajans/context/README.md` → "İki katman"), istenirse çalıştırma başlatılır. Ana yapıyla ilgili istekler şefte uygulanmaz, `veri/hafiza/ekip-talepleri.md`'ye yazılır. **Onay ve yayın panelde kalır**; şef konuşmada video onaylamaz ve yayın başlatmaz.
 
 | Uç nokta | Gövde / yanıt |
 |---|---|
@@ -282,7 +282,7 @@ Her araç kendi hata kodlarını README'sinde listeler. Ağır modelli araçlard
 
 ## Ayarlar
 
-`ayarlar.json` (şema: `ayarlar`), servis adreslerinin ve model seçimlerinin **tek yeridir**: wan-uret ve gorsel-uret için yerel / uzak / sahte (wan-uret için ayrıca higgsfield), seslendirme sağlayıcısı, yayın modu. Kalıcı kullanımda hoca kendi modelini bağlamak isterse yalnızca bu dosya ve ilgili `.env` değerleri değişir.
+`ayarlar.json` (şema: `ayarlar`), servis adreslerinin ve model seçimlerinin **tek yeridir**: wan-uret ve gorsel-uret için yerel / uzak / sahte (wan-uret için ayrıca higgsfield), seslendirme sağlayıcısı, yayın modu. Kalıcı kullanımda kullanıcı kendi modelini bağlamak isterse yalnızca bu dosya ve ilgili `.env` değerleri değişir.
 
 ### Fon müziği ve efektler
 
@@ -310,6 +310,6 @@ Alan yoksa `ajan-mimarileri.json` → `varsayilan` geçerlidir. Tabloyu hem çal
 | `senaryo-hatali.json` | Doğrulama ajanını test etmek için kasıtlı bilimsel hata içerir (sahne 2: dişli oranı ters) |
 | `istekler/kurgu.json` | Altyazı kelimeleri doldurulmuş, yani orkestratörün aktarımından **sonraki** hâli; video yönetmeni bu alanı boş liste (`[]`) olarak yazar |
 | `onay-listesi.json` | Beş kayıt: `bekliyor`, `onaylandi`, `reddedildi`, `yayinlandi`, `yayin_hatasi`. `2026-12-04-1` dışındaki kayıtların çalıştırma klasörleri örneklerde yoktur |
-| `paylasim-metni.json`, `hoca-tercihleri.md` | Yayın ajanının çıktısı ve ajans hafızasındaki hoca tercihleri örneği |
+| `paylasim-metni.json`, `kullanici-tercihleri.md` | Yayın ajanının çıktısı ve ajans hafızasındaki kullanıcı tercihleri örneği |
 | `yayin-calistirmasi/2026-12-04-2/` | Bir `yayin` çalıştırmasında yayın ajanının yazdığı istek |
-| Yayın örnekleri (`calistir-istegi-yayin.json`, `instagram-yayinla-istegi.json`, `yayin-calistirmasi/`, `yayin-sonucu.json`) | `v-2026-12-04-1` hoca tarafından **onaylandıktan sonraki** anı gösterir. `onay-listesi.json` ise aynı videonun onaydan **önceki** anını (`bekliyor`) gösterir; bu iki dosya birlikte kullanıldığında yayın `ONAY_YOK` ile reddedilmelidir. Onaylı yayın testinde onay listesinin test kopyasında bu kayıt `durum: onaylandi` ve geçerli bir `karar` nesnesiyle hazırlanır |
+| Yayın örnekleri (`calistir-istegi-yayin.json`, `instagram-yayinla-istegi.json`, `yayin-calistirmasi/`, `yayin-sonucu.json`) | `v-2026-12-04-1` kullanıcı tarafından **onaylandıktan sonraki** anı gösterir. `onay-listesi.json` ise aynı videonun onaydan **önceki** anını (`bekliyor`) gösterir; bu iki dosya birlikte kullanıldığında yayın `ONAY_YOK` ile reddedilmelidir. Onaylı yayın testinde onay listesinin test kopyasında bu kayıt `durum: onaylandi` ve geçerli bir `karar` nesnesiyle hazırlanır |

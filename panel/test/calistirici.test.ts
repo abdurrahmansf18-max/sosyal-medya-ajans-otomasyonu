@@ -98,7 +98,7 @@ describe("Yayınla / Yeniden dene", () => {
 
   it("onay verildiğinde yayın otomatik başlatılır; ret verilirse başlatılmaz", async () => {
     const once = kayitlar().length;
-    const sonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "hoca" });
+    const sonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "kullanici" });
     expect(sonuc.durum).toBe("onaylandi");
     expect(sonuc.yayin_calistirmasi?.calistirma_id).toBeTruthy();
     expect(sonuc.yayin_hatasi).toBeUndefined();
@@ -106,7 +106,7 @@ describe("Yayınla / Yeniden dene", () => {
 
     // Yeni beklemede kayıtla reddetme denemesi
     writeFileSync(o.listeYolu, readFileSync(join(process.env.SOZLESME_KLASORU!, "ornekler/onay-listesi.json")));
-    const retSonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "reddedildi", karar_veren: "hoca", not: "Tekrar dene" });
+    const retSonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "reddedildi", karar_veren: "kullanici", not: "Tekrar dene" });
     expect(retSonuc.durum).toBe("reddedildi");
     expect(retSonuc.yayin_calistirmasi).toBeUndefined();
     expect(retSonuc.yayin_hatasi).toBeUndefined();
@@ -115,7 +115,7 @@ describe("Yayınla / Yeniden dene", () => {
 
   it("çalıştırıcı kapalıyken onay kaydedilir ve yayın hatası nazikçe döner", async () => {
     o.ayarlariYonlendir("http://127.0.0.1:9");
-    const sonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "hoca" });
+    const sonuc = await kararVerVeYayinla({ video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "kullanici" });
     expect(sonuc.durum).toBe("onaylandi");
     expect(sonuc.yayin_calistirmasi).toBeUndefined();
     expect(sonuc.yayin_hatasi).toMatch(/Çalıştırıcıya ulaşılamıyor/);

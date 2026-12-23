@@ -12,7 +12,7 @@ let o: ReturnType<typeof ortamKur>;
 let sunucu: Server | undefined;
 const dosya = () => join(o.dizin, "veri/yayin-takvimi.json");
 const put = (govde: unknown) => PUT(new Request("http://panel/api/yayin-takvimi", { method: "PUT", body: typeof govde === "string" ? govde : JSON.stringify(govde) }));
-const ONAY = { video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "hoca" } as const;
+const ONAY = { video_id: "v-2026-12-04-1", karar: "onaylandi", karar_veren: "kullanici" } as const;
 
 /** Çalıştırıcının yerine: /yayin-plani verilen planı döner, /calistir çağrıları kaydedilir. */
 async function calistirici(plan: unknown | null) {

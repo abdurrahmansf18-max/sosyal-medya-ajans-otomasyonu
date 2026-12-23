@@ -14,6 +14,14 @@ await mkdir(calistirici.calistirmalarKlasoru, { recursive: true });
 const kapatilan = await calistirici.kurtar();
 if (kapatilan.length > 0) console.warn(`Yarım kalan çalıştırmalar hata olarak kapatıldı: ${kapatilan.join(", ")}`);
 
+// Sohbet, içerik çalıştırmasından önce de açılabilir; hafıza dosyaları o ana kadar hazır olmalıdır.
+try {
+  const { tasinan } = await calistirici.yardimci.hafizaHazirla();
+  if (tasinan.length > 0) console.log(`Yaşayan hafıza taşındı: ${tasinan.join(", ")} (öncesinin kopyası veri/hafiza/eski/)`);
+} catch (hata) {
+  console.warn(`Yaşayan hafıza hazırlanamadı: ${(hata as Error).message}`);
+}
+
 const sohbetler = new Sohbetler(y, dogrulayici);
 const kesilen = await sohbetler.kurtar();
 if (kesilen.length > 0) console.warn(`Yarım kalan sohbet yanıtları kapatıldı: ${kesilen.join(", ")}`);

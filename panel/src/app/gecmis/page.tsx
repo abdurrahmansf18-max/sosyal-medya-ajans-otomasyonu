@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, Baslik, dugme, DURUMLAR, DurumRozeti, girdi, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { donemIcindeMi, sayfala, type DonemFiltresi } from "@/lib/liste";
-import { YAYINLANABILIR, type OnayKaydi, type VideoDurumu } from "@/lib/tipler";
+import { kararVerenAdi, YAYINLANABILIR, type OnayKaydi, type VideoDurumu } from "@/lib/tipler";
 
 type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
@@ -205,7 +205,7 @@ export default function Gecmis() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                   <div className="flex flex-wrap items-center gap-2">
                     <DurumRozeti durum={v.durum} />
-                    {v.karar && <span>{v.karar.karar_veren}</span>}
+                    {v.karar && <span>{kararVerenAdi(v.karar.karar_veren)}</span>}
                   </div>
                   <span className="tabular-nums">{zaman(v.olusturma_zamani)}</span>
                 </div>

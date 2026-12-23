@@ -119,7 +119,7 @@ async function main(): Promise<number> {
       return 0;
     }
     case "calistir": {
-      // Konuşmada hocanın isteğiyle: çalıştırma her zaman çalıştırıcı üzerinden başlar ve sıraya girer.
+      // Konuşmada kullanıcının isteğiyle: çalıştırma her zaman çalıştırıcı üzerinden başlar ve sıraya girer.
       if (k.length !== 1 || !["icerik", "analiz"].includes(k[0])) break;
       yaz({ tamam: true, ...(await calistiriciya("/calistir", { tur: k[0], ...(s.not ? { not: s.not } : {}) })) });
       return 0;

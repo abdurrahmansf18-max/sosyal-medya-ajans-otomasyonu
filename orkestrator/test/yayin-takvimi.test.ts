@@ -92,7 +92,7 @@ async function kur(videolar: Record<string, { durum: string; karar?: Date }>) {
   const kayit = (video_id: string, durum: string, karar?: Date) => ({
     video_id, calistirma_klasoru: `veri/calistirmalar/${video_id.slice(2)}`, video_dosyasi: "son-video.mp4", baslik: `Başlık ${video_id}`,
     aciklama_metni: "m", etiketler: [], durum, olusturma_zamani: yerel(1).toISOString(),
-    ...(durum === "bekliyor" ? {} : { karar: { karar_veren: "hoca", zaman: (karar ?? yerel(2)).toISOString() } }),
+    ...(durum === "bekliyor" ? {} : { karar: { karar_veren: "kullanici", zaman: (karar ?? yerel(2)).toISOString() } }),
     ...(durum === "yayin_hatasi" ? { hata: { kod: "INSTAGRAM_HATASI", mesaj: "kod 2" } } : {}),
   });
   writeFileSync(liste, JSON.stringify({ videolar: Object.entries(videolar).map(([id, v]) => kayit(id, v.durum, v.karar)) }));
