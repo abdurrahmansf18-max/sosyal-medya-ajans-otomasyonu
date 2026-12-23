@@ -99,6 +99,15 @@ T10 açık kalır: lider modelin açılmasını, tepe VRAM/RAM'i, süreyi ve ayn
 [servis README'sinde](../../araclar/gorsel-uret/README.md#liderin-bilgisayarında-yerel-çalıştırma).
 İşletim sistemi süreci öldürürse uygulama OOM hatası kaydedemez; konteyner durumu incelenir.
 
+### Olumsuz ifadeler ve beyaz şeritler — 23 Aralık 2026
+
+Model `guidance_scale=0` ile çalışır; olumsuz istem yoktur. İstemdeki "no white background, no text"
+ters etki yapıp kenarlara beyaz şerit koydurabiliyor. Şerit çıkmış altı görsel aynı istek ve tohumla,
+olumsuz ifadeler çıkarılarak yeniden üretildi (RTX 4060 Laptop, görsel başına yaklaşık 85 sn):
+altısında da şerit kalmadı. Bu yüzden `yerel.py` "no ..." parçalarını istemden çıkarır ve kadrajı
+dolduran olumlu bir ifade ekler. Bilinen yan etki: takvim gibi yazılı nesnelerde anlamsız harf
+çıkabilir; senaryo ajanı böyle nesneleri seçmez. Cloudflare yolu değiştirilmedi, bu etki orada ölçülmedi.
+
 ## Sahte yol
 
 Resmî `sahne-3.png` yer tutucusu aynen kopyalanır; boyutları dosyadan okunur.
