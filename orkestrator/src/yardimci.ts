@@ -186,6 +186,16 @@ export class Yardimci {
     const id = this.kimlik(girdi);
     const durum = await jsonOku<CalistirmaDurumu>(join(this.klasor(id), "durum.json"));
     const zaman = simdi();
+    if (yeni === "onay_bekliyor") {
+      const videoId = ek.videoId ?? `v-${id}`;
+      const liste = await jsonOku<{ videolar: any[] }>(join(this.y.veri, "onay-listesi.json")).catch(() => ({ videolar: [] }));
+      if (!liste.videolar.some((v) => v.video_id === videoId)) {
+        throw Object.assign(
+          new YardimciHatasi(`${videoId} onay listesinde yok; önce onaya sunulmalı (ajans akis onaya-sunma ${id}).`),
+          { kod: "ONAY_KAYDI_YOK" },
+        );
+      }
+    }
     durum.durum = yeni;
     durum.bitis = zaman;
     if (yeni === "onay_bekliyor") durum.video_id = ek.videoId ?? `v-${id}`;

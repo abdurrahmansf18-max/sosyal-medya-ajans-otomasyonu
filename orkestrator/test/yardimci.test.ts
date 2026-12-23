@@ -54,6 +54,11 @@ describe("durum.json yardımcıları", () => {
     expect(d.adimlar[2].hata.kod).toBe("DOGRULAMA_RED");
     semayaUygun("calistirma-durumu", join(klasor, "durum.json"));
 
+    await expect(yardimci.durum("2026-12-05-1", "onay_bekliyor")).rejects.toThrow(/onay listesinde yok/);
+    expect(oku(join(klasor, "durum.json")).durum).toBe("calisiyor");
+    const liste = oku(join(ORNEK, "onay-listesi.json"));
+    liste.videolar[0].video_id = "v-2026-12-05-1";
+    writeFileSync(join(klasor, "..", "..", "onay-listesi.json"), JSON.stringify(liste));
     await yardimci.durum("2026-12-05-1", "onay_bekliyor");
     d = oku(join(klasor, "durum.json"));
     expect(d).toMatchObject({ durum: "onay_bekliyor", video_id: "v-2026-12-05-1" });

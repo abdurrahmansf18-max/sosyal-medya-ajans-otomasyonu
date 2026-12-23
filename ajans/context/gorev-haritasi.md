@@ -10,13 +10,13 @@ Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrula
 
 | Ajan | İş | Çalıştırma girdileri | Okuduğu hafıza | Çıktı (şema) | Model (Karma) |
 |---|---|---|---|---|---|
-| `konu` | Bir sonraki videonun konusunu seçer | — | `veri/hafiza/konu-gecmisi.json`, `veri/hafiza/hedefler.md`, `veri/hafiza/hoca-tercihleri.md`, `veri/onay-listesi.json`, `veri/analiz/` altındaki en yeni rapor, `context/icerik-kurallari.md` | `<K>/konu.json` (`konu`) | Sonnet |
-| `senaryo` | Senaryoyu yazar; doğrulama gerekçeleriyle düzeltir | `<K>/konu.json`; düzeltmede `<K>/dogrulama-<n>.json` | `veri/hafiza/hoca-tercihleri.md`, `context/icerik-kurallari.md` | `<K>/senaryo.json` (`senaryo`) | Opus |
-| `dogrulama` | Bilimsel doğruluk ve içerik kuralları denetimi | `<K>/senaryo.json`, `<K>/konu.json` | `context/icerik-kurallari.md` | `<K>/dogrulama-<n>.json` (`dogrulama`) | Opus |
+| `konu` | Bir sonraki videonun konusunu seçer | — | `veri/hafiza/konu-gecmisi.json`, `veri/hafiza/hedefler.md`, `veri/hafiza/hoca-tercihleri.md`, `veri/hafiza/kaynaklar/kaynak-indeksi.md`, `veri/onay-listesi.json`, `veri/analiz/` altındaki en yeni rapor, `context/icerik-kurallari.md` | `<K>/konu.json` (`konu`) | Sonnet |
+| `senaryo` | Senaryoyu yazar; doğrulama gerekçeleriyle düzeltir | `<K>/konu.json`; son ret nedenleri (istemde); düzeltmede `<K>/dogrulama-<n>.json` | `veri/hafiza/hoca-tercihleri.md`, `context/icerik-kurallari.md` | `<K>/senaryo.json` (`senaryo`) | Opus |
+| `dogrulama` | Bilimsel doğruluk ve içerik kuralları denetimi | `<K>/senaryo.json`, `<K>/konu.json`; ikinci ve üçüncü turda önceki `<K>/dogrulama-<n>.json`; aktif tercihler (istemde) | `context/icerik-kurallari.md` | `<K>/dogrulama-<n>.json` (`dogrulama`) | Opus |
 | `video-yonetmeni` | Sahne planı ve araç istekleri | `<K>/senaryo.json`, ayarlar dosyasının yolu | `veri/hafiza/hoca-tercihleri.md` | `<K>/sahne-plani.json`, `<K>/istekler/sahne-<n>.json`, `<K>/istekler/seslendirme.json`, `<K>/istekler/kurgu.json` | Sonnet |
-| `threejs` | Three.js sahne kodu | sahnenin istek dosyası | — | `<K>/sahneler/sahne-<n>.js` | Sonnet |
+| `threejs` | Three.js sahne kodu | `<K>/senaryo.json`, sahnenin istek dosyası; düzeltmede aracın hata mesajı | — | `<K>/sahneler/sahne-<n>.js` | Sonnet |
 | `yayin` | Paylaşım metni (açıklama ve etiketler) | `<K>/senaryo.json`, `<K>/sahne-plani.json` | `veri/hafiza/hoca-tercihleri.md`, `context/icerik-kurallari.md` | `<K>/paylasim-metni.json` (`paylasim-metni`) | Sonnet |
-| `analiz` | İstatistik yorumu ve konu önerileri (yalnızca analiz çalıştırmasında; çalıştırıcı başlatır) | istatistik dosyası | `veri/onay-listesi.json`, `veri/hafiza/konu-gecmisi.json` | `veri/analiz/<tarih>.json` (`analiz-raporu`) | Sonnet |
+| `analiz` | İstatistik yorumu ve konu önerileri (yalnızca analiz çalıştırmasında; çalıştırıcı başlatır) | istatistik dosyası; en iyi ve en zayıf gönderilerin `<K>/senaryo.json`'u | `veri/onay-listesi.json`, `veri/hafiza/konu-gecmisi.json` | `veri/analiz/<tarih>.json` (`analiz-raporu`) | Sonnet |
 
 Model sütunu varsayılan **Karma** mimarisidir; şef de Opus ile çalışır. Geçerli model ve effort panelin Ayarlar ekranından seçilir (Karma, Tam Opus veya ajan ajan elle ayar) ve çalıştırmanın başında olay akışına yazılır.
 

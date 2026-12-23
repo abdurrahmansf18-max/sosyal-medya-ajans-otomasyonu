@@ -79,4 +79,14 @@ describe("ajan modelleri", () => {
     expect(Object.keys(tanimlar).sort()).toEqual([...ALT_AJANLAR].sort()); // ayarda karşılığı olmayan yeni-ajan dosyasından yüklenir
     expect(tanimlar.konu).toEqual({ description: "konu ajanı: iş", prompt: "konu istemi.", tools: ["Read", "Write"], model: "opus", effort: "high" });
   });
+
+  it("şefin talimatı (CLAUDE.md) yalnızca şefe sistem istemi olarak verilir, alt ajan tanımlarına girmez", async () => {
+    ayarla();
+    expect(await sefModelArgumanlari(y, await oku())).not.toContain("--append-system-prompt-file");
+    const talimat = join(y.ajansKlasoru, "CLAUDE.md");
+    writeFileSync(talimat, "Sen şefsin.");
+    const argv = await sefModelArgumanlari(y, await oku());
+    expect(argv[argv.indexOf("--append-system-prompt-file") + 1]).toBe(talimat);
+    expect(argv[argv.indexOf("--agents") + 1]).not.toContain("Sen şefsin.");
+  });
 });

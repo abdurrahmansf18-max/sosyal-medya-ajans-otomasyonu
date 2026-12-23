@@ -1,4 +1,7 @@
 {
+  "claudeMdExcludes": [
+    "**/CLAUDE.md"
+  ],
   "permissions": {
     "defaultMode": "dontAsk",
     "allow": [
