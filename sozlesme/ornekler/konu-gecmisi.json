@@ -30,7 +30,10 @@
       "baslik": "Otonom araçlar çevrelerini LiDAR ile nasıl görür?",
       "tarih": "2026-11-30",
       "video_id": "v-2026-11-30-1",
-      "onay_durumu": "onaylandi"
+      "onay_durumu": "onaylandi",
+      "kaynaklar": [
+        "kyn-2026-11-28-9f3a"
+      ]
     }
   ]
 }

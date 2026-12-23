@@ -1,6 +1,7 @@
 import { access, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { ajanKartMetni, kartIzinArgumanlari, yardimciTanimi, type AlanKarti } from "./alanlar.js";
+import { baglantiAlanAdlari, kaynakKullanimi, kaynakListesiMetni, type KaynakKullanimSayisi, type KullaniciKaynagi } from "./kaynaklar.js";
 import { jsonOku } from "./dosya.js";
 import type { Dogrulayici } from "./sema.js";
 import type { Yapilandirma } from "./yapilandirma.js";
@@ -90,8 +91,15 @@ export async function ajanTanimi(dosya: string, secim?: AjanSecimi): Promise<Rec
  * `kart` (içerik alanı) verilirse: her alt ajanın talimatına kartın bölümü eklenir, kartın yardımcı ajanları
  * tanımlanır, kapalı ajanlar listeden çıkar ve Agent(<ad>) yasağıyla kapatılır (dosyası .claude/agents/'ta
  * durduğu için listeden çıkarmak yetmez), kaynak siteleri WebFetch izinlerine eklenir.
+ *
+ * `kaynaklar` (kullanıcının bu alana verdikleri) verilirse ve kart kullanıcı kaynaklarını kullanıyorsa: konu ajanının
+ * talimatına liste eklenir, bağlantıların alan adları WebFetch izinlerine eklenir.
  */
-export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri, kart?: AlanKarti): Promise<string[]> {
+export async function sefModelArgumanlari(
+  y: Kaynak, m: AjanModelleri, kart?: AlanKarti,
+  kaynaklar?: { liste: KullaniciKaynagi[]; kullanim: Map<string, KaynakKullanimSayisi> },
+): Promise<string[]> {
+  const kullaniciKaynaklari = kart && kaynaklar && kaynakKullanimi(kart) !== "ajanlar" ? kaynaklar : undefined;
   const klasor = join(y.ajansKlasoru, ".claude", "agents");
   const kapali = new Set<string>(kart?.ekip?.kapali ?? []);
   const tanimlar: Record<string, unknown> = {};
@@ -99,7 +107,10 @@ export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri, kart?: Al
     const ad = basename(dosya, ".md");
     if (!m.ajanlar[ad] || kapali.has(ad)) continue;
     const tanim = await ajanTanimi(join(klasor, dosya), m.ajanlar[ad]);
-    if (kart) tanim.prompt = `${tanim.prompt}\n\n${ajanKartMetni(kart, ad)}`;
+    if (kart) {
+      const liste = ad === "konu" && kullaniciKaynaklari ? kaynakListesiMetni(kullaniciKaynaklari.liste, kullaniciKaynaklari.kullanim) : undefined;
+      tanim.prompt = `${tanim.prompt}\n\n${ajanKartMetni(kart, ad, liste)}`;
+    }
     tanimlar[ad] = tanim;
   }
   // Yardımcı ajanlar konu ajanının modeliyle çalışır (araştırma ve yazma işi; ayarlarda ayrı seçimi yoktur).
@@ -113,6 +124,6 @@ export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri, kart?: Al
   // claudeMdExcludes ile kapalıdır.
   const talimat = join(y.ajansKlasoru, "CLAUDE.md");
   if (await access(talimat).then(() => true, () => false)) argumanlar.push("--append-system-prompt-file", talimat);
-  if (kart) argumanlar.push(...kartIzinArgumanlari(kart));
+  if (kart) argumanlar.push(...kartIzinArgumanlari(kart, baglantiAlanAdlari(kullaniciKaynaklari?.liste ?? [])));
   return argumanlar;
 }

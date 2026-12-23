@@ -15,6 +15,7 @@ import {
   ADIM_ADLARI, TUR_ADLARI, ilkDurum,
   type Adim, type CalistirmaDurumu, type CalistirmaTuru, type Hata,
 } from "./durum.js";
+import { KaynakYonetimi, kaynakKullanimi, type KaynakKullanimSayisi, type KullaniciKaynagi } from "./kaynaklar.js";
 import { KIMLIK_DESENI, yeniCalistirma } from "./kimlik.js";
 import { type AkisIsi, N8nHatasi, N8nKoprusu } from "./n8n.js";
 import { kisalt, OlayYazici, type OlayGirdisi } from "./olaylar.js";
@@ -88,6 +89,8 @@ interface Is {
   olaylar: OlayYazici;
   /** Videoya özel seçimlerin okunur hâli ("Ses: Ava · Video türü: Animasyon (3B)"). */
   ozelAyar?: string;
+  /** İçerik çalıştırmasında kullanıcının bu alana verdiği kaynak sayısı (şefin istemi için). */
+  kaynakSayisi?: number;
 }
 
 /**
@@ -192,6 +195,7 @@ export class Calistirici {
   readonly yardimci: Yardimci;
   readonly ayarYonetimi: AyarYonetimi;
   readonly alanYonetimi: AlanYonetimi;
+  readonly kaynakYonetimi: KaynakYonetimi;
   readonly n8n: N8nKoprusu;
   private readonly kuyruk: Is[] = [];
   private readonly aktifler = new Map<Serit, Aktif>();
@@ -206,6 +210,7 @@ export class Calistirici {
     this.calistirmalarKlasoru = join(y.veriKlasoru, "calistirmalar");
     this.yardimci = new Yardimci({ kok: y.ajansKlasoru, veri: y.veriKlasoru, sozlesme: y.sozlesmeKlasoru, ayarlar: y.ayarlarDosyasi });
     this.alanYonetimi = new AlanYonetimi(y, dogrulayici);
+    this.kaynakYonetimi = new KaynakYonetimi(y, dogrulayici);
     this.ayarYonetimi = new AyarYonetimi(y, dogrulayici, () => this.alanYonetimi.alanSecenekleri());
     this.n8n = new N8nKoprusu(
       { adres: y.n8nAdresi, denemeSayisi: y.n8nDenemeSayisi, denemeAraligiMs: y.n8nDenemeAraligiMs, enUzunDk: y.enUzunSureDk },
@@ -431,7 +436,7 @@ export class Calistirici {
     satirlar.push(`Ayarlar dosyası: ${relative(this.y.ajansKlasoru, ayarDosyasi)}.`);
     if (is.ozelAyar) satirlar.push(`Kullanıcının yalnızca bu video için seçtiği ayarlar (ayarlar dosyasına işlendi): ${is.ozelAyar}.`);
     if (not) satirlar.push(`Kullanıcı notu: ${not}`);
-    if (kart) satirlar.push(sefKartMetni(kart));
+    if (kart) satirlar.push(sefKartMetni(kart, is.kaynakSayisi));
     if (ozet) satirlar.push(ozet);
     satirlar.push(
       "durum.json çalıştırıcı tarafından oluşturuldu. CLAUDE.md'deki talimatlara göre bu çalıştırmayı baştan sona, " +
@@ -542,6 +547,16 @@ export class Calistirici {
     if (is.istek.ayarlar) await this.ayarYonetimi.videoAyarlariniYaz(is.klasor, is.istek.ayarlar);
     const ayarDosyasi = await this.yardimci.ayarDosyasi(is.id);
     const kart = await this.icerikAlani(is, ayarDosyasi);
+    const kaynaklar = await this.alanKaynaklari(is, kart);
+    if (kaynakKullanimi(kart) === "kullanici" && !kaynaklar?.liste.length) {
+      // Kaynaksız üretim kartın kuralına aykırı: Claude başlatılmadan (token harcanmadan) biter.
+      return {
+        hata: {
+          kod: "KAYNAK_YOK",
+          mesaj: `"${kart.ad}" alanı yalnızca kullanıcının verdiği kaynaklarla üretir, ama bu alanda kaynak yok. Ayarlar → İçerik alanları → Kaynaklar'dan metin, PDF veya bağlantı ekleyin ya da şefe bir bağlantı verin.`,
+        },
+      };
+    }
 
     try {
       const h = await this.yardimci.hafizaHazirla();
@@ -578,7 +593,7 @@ export class Calistirici {
     }
     const once = await this.yardimci.hafizaOzeti().catch(() => undefined);
     const ozet = await this.calistirmaOzetiHazirla(is, kart).catch(() => undefined);
-    const modelArgumanlari = await sefModelArgumanlari(this.y, await this.ajanModelleri(is), kart);
+    const modelArgumanlari = await sefModelArgumanlari(this.y, await this.ajanModelleri(is), kart, kaynaklar);
     const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, ayarDosyasi, modelArgumanlari, ozet, kart), new AkisCevirici(), iptal);
     // Hafızanın güncellendiğinin kanıtı şefin beyanına bırakılmaz: değişen dosyalar burada ölçülür.
     if (once) {
@@ -607,6 +622,29 @@ export class Calistirici {
       veri: { icerik_alani: kart.alan_id, surum: kart.surum },
     });
     return kart;
+  }
+
+  /**
+   * Kullanıcının bu alana verdiği kaynaklar ve kaç konuda kullanıldıkları. Kart kullanıcı kaynaklarını kullanmıyorsa
+   * veya kayıt okunamazsa undefined (okunamayan kayıt olay akışına uyarı olarak yazılır; Bilim üretimi durmaz).
+   */
+  private async alanKaynaklari(is: Is, kart: AlanKarti): Promise<{ liste: KullaniciKaynagi[]; kullanim: Map<string, KaynakKullanimSayisi> } | undefined> {
+    if (kaynakKullanimi(kart) === "ajanlar") return undefined;
+    try {
+      const [liste, kullanim] = await Promise.all([this.kaynakYonetimi.alanKaynaklari(kart.alan_id), this.kaynakYonetimi.kullanim()]);
+      is.kaynakSayisi = liste.length;
+      if (liste.length) {
+        await is.olaylar.yaz({
+          tur: "ajan_mesaji", ajan: "calistirici",
+          mesaj: `Kullanıcının bu alana verdiği ${liste.length} kaynak konu ajanına verildi.`,
+          veri: { kaynaklar: liste.map((k) => k.kaynak_id) },
+        });
+      }
+      return { liste, kullanim };
+    } catch (hata) {
+      await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Kullanıcının kaynakları okunamadı: ${(hata as Error).message}` });
+      return undefined;
+    }
   }
 
   /** Bu çalıştırmada geçerli ajan modellerini okur ve olay akışına yazar (`adlar`: çalışacak ajanlar; verilmezse hepsi). */

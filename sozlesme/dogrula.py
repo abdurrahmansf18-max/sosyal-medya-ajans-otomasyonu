@@ -35,7 +35,7 @@ ESLESME = {
     CAL + "sahneler/sahne-1.mp4.json": "video-sonucu", CAL + "sahneler/sahne-2.mp4.json": "video-sonucu",
     CAL + "sahneler/sahne-3.png.json": "gorsel-sonucu", CAL + "ses/anlatim.json": "ses-sonucu",
     CAL + "son-video.json": "son-video", CAL + "durum.json": "calistirma-durumu",
-    CAL + "paylasim-metni.json": "paylasim-metni",
+    CAL + "paylasim-metni.json": "paylasim-metni", CAL + "kaynak-notu.json": "kaynak-notu",
     "yayin-calistirmasi/2026-12-04-2/istekler/instagram-yayinla.json": "instagram-yayinla-istegi",
     "n8n/akis-istegi.json": "akis-istegi", "n8n/akis-baslatildi.json": "akis-baslatildi",
     "n8n/akis-bildirimi.json": "akis-bildirimi", "n8n/akis-sonucu.json": "akis-sonucu", "n8n/akis-durumu.json": "akis-durumu",
@@ -44,16 +44,36 @@ ESLESME = {
     "baglanti.json": "baglanti", "baglanti-testi.json": "baglanti-testi",
     "yazi-sonucu.json": "yazi-sonucu",
     "dis-erisim-durumu.json": "dis-erisim-durumu",
-    "alan-karti.json": "alan-karti", "alanlar.json": "alanlar",
+    "alan-karti.json": "alan-karti", "alanlar.json": "alanlar", "kaynaklar.json": "kaynaklar",
 }
 # satır başına bir belge olan örnekler
 SATIRLI = {CAL + "olaylar.jsonl": "olay", "sohbet/mesajlar.jsonl": "sohbet-mesaji"}
 
 
+def ek_denetim(sema_adi, veri):
+    """Şemanın ifade edemediği kurallar."""
+    hatalar = []
+    if sema_adi == "kaynak-notu" and isinstance(veri, dict):
+        kimlikler = [k.get("kimlik") for k in veri.get("kaynaklar", []) if isinstance(k, dict)]
+        hatalar += [f"kaynaklar: {k} birden çok kez var" for k in sorted({k for k in kimlikler if kimlikler.count(k) > 1})]
+        for i, b in enumerate(veri.get("bilgiler", [])):
+            if isinstance(b, dict) and b.get("kaynak") not in kimlikler:
+                hatalar.append(f"bilgiler/{i}/kaynak: {b.get('kaynak')} kaynaklar[].kimlik değerlerinde yok")
+        nolar = [b.get("no") for b in veri.get("bilgiler", []) if isinstance(b, dict)]
+        hatalar += [f"bilgiler: no {n} birden çok kez var" for n in sorted({n for n in nolar if n is not None and nolar.count(n) > 1})]
+    if sema_adi == "kaynaklar" and isinstance(veri, dict):
+        idler = [k.get("kaynak_id") for k in veri.get("kaynaklar", []) if isinstance(k, dict)]
+        hatalar += [f"kaynaklar: {k} birden çok kez var" for k in sorted({k for k in idler if idler.count(k) > 1})]
+        for i, k in enumerate(veri.get("kaynaklar", [])):
+            if isinstance(k, dict) and k.get("dosya") and f"/{k.get('icerik_alani')}/{k.get('kaynak_id')}.md" not in k["dosya"]:
+                hatalar.append(f"kaynaklar/{i}/dosya: veri/hafiza/kaynaklar/<icerik_alani>/<kaynak_id>.md olmalı")
+    return hatalar
+
+
 def dogrula(sema_adi, veri):
     sema = json.loads((SEMALAR / f"{sema_adi}.schema.json").read_text(encoding="utf-8"))
     return [f"{'/'.join(map(str, e.absolute_path)) or '(kök)'}: {e.message}"
-            for e in Draft202012Validator(sema, format_checker=FormatChecker()).iter_errors(veri)]
+            for e in Draft202012Validator(sema, format_checker=FormatChecker()).iter_errors(veri)] + ek_denetim(sema_adi, veri)
 
 
 def main():

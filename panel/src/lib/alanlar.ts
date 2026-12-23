@@ -37,6 +37,7 @@ export interface AlanKarti {
   gorsel_uslup: string;
   anlatim_uslubu: string;
   kaynak_siteleri?: string[];
+  kaynak_kullanimi?: "ikisi" | "kullanici" | "ajanlar";
   hesap?: string;
   ekip?: { kapali?: string[]; ek_talimat?: Record<string, string>; yardimci?: YardimciAjan[] };
 }

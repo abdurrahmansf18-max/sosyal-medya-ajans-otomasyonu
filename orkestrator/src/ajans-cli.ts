@@ -25,6 +25,9 @@ const KULLANIM = `Kullanım:
   ajans alanlar   (içerik alanları: seçili alan, açık/kapalı kartlar, onay bekleyen taslaklar)
   ajans alan-taslak <veri/... kart.json> --gerekce "<kullanıcının isteği>"   (yalnızca konuşmada; kullanıcı panelde onaylarsa geçerli)
   ajans alan-durum <alan_id> <acik|kapali> --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
+  ajans kaynaklar [<alan_id>]   (kullanıcının içerik alanlarına verdiği kaynaklar ve kaç konuda kullanıldıkları)
+  ajans kaynak-ekle <alan_id> --baslik "<kısa başlık>" (--baglanti <https://...> | --dosya <veri/... .md>) [--not "<ne için>"] --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
+  ajans kaynak-kaldir <kaynak_id> --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
   ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır, kapanmış eski kayıtları arşive taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;
@@ -180,6 +183,34 @@ async function main(): Promise<number> {
     case "alan-durum": {
       if (k.length !== 2) break;
       yaz({ tamam: true, ...(await calistiriciya("/sef/alan-durum", { ...konusma(), alan_id: k[0], durum: k[1], dayanak: s.dayanak })) });
+      return 0;
+    }
+    case "kaynaklar": {
+      if (k.length > 1) break;
+      yaz({ tamam: true, ...(await calistiriciya(`/sef/kaynaklar${k[0] ? `?alan=${encodeURIComponent(k[0])}` : ""}`)) });
+      return 0;
+    }
+    case "kaynak-ekle": {
+      if (k.length !== 1 || !s.baslik || Boolean(s.baglanti) === Boolean(s.dosya)) break;
+      let metin: string | undefined;
+      if (s.dosya) {
+        // Kullanıcının konuşmada verdiği metni şef veri/ altına yazar; başka dosyanın içeriği gönderilmez.
+        const veri = resolve(y.y.veri);
+        const dosya = resolve(y.y.kok, s.dosya);
+        if (!dosya.startsWith(veri + sep)) throw new YardimciHatasi("Metin dosyası veri/ altında olmalı (ör. veri/kaynak-taslaklari/<ad>.md).");
+        metin = await readFile(dosya, "utf8").catch((hata) => {
+          throw new YardimciHatasi(`Metin dosyası okunamadı: ${(hata as Error).message}`);
+        });
+      }
+      yaz({ tamam: true, ...(await calistiriciya("/sef/kaynak-ekle", {
+        ...konusma(), alan_id: k[0], baslik: s.baslik, ...(s.not ? { not: s.not } : {}),
+        ...(s.baglanti ? { url: s.baglanti } : { metin }), dayanak: s.dayanak,
+      })) });
+      return 0;
+    }
+    case "kaynak-kaldir": {
+      if (k.length !== 1) break;
+      yaz({ tamam: true, ...(await calistiriciya("/sef/kaynak-kaldir", { ...konusma(), kaynak_id: k[0], dayanak: s.dayanak })) });
       return 0;
     }
     case "hafiza-hazirla": {

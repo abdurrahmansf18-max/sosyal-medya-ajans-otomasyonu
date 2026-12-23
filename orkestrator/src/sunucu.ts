@@ -3,6 +3,7 @@ import { open } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { CalistirmaHatasi, type CalistirIstegi, type Calistirici } from "./calistirici.js";
 import { alanUclariniKur } from "./alan-uclari.js";
+import { kaynakUclariniKur } from "./kaynak-uclari.js";
 import { n8nUclariniKur } from "./n8n-uclari.js";
 import { sefUclariniKur } from "./sef-uclari.js";
 import type { Dogrulayici } from "./sema.js";
@@ -141,6 +142,7 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
 
   sefUclariniKur(app, c, sohbetler);
   alanUclariniKur(app, c, sohbetler);
+  kaynakUclariniKur(app, c, sohbetler);
   if (sohbetler) sohbetUclariniKur(app, sohbetler);
   return app;
 }

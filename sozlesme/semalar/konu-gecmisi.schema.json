@@ -56,6 +56,15 @@
               "yayinlandi",
               "yayin_hatasi"
             ]
+          },
+          "kaynaklar": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^kyn-[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "description": "Konunun dayandığı kullanıcı kaynakları (kaynak-notu.json'daki kaynak_id'ler; çalıştırıcı yazar)."
           }
         }
       }

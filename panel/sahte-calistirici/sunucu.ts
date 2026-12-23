@@ -7,6 +7,7 @@
  *   GET  /calistirmalar/{id}            calistirma-durumu (404 CALISTIRMA_BULUNAMADI)
  *   GET  /calistirmalar/{id}/olaylar    SSE: "data: <olay>" satırları; geçmiş baştan, sonra yeni olaylar; "bitis" sonrası kapanır
  *   GET  /alanlar                       içerik alanları (salt okunur): kısa bir Bilim kartı + varsa veri/alanlar.json
+ *   GET  /kaynaklar[?alan=]             kullanıcının kaynakları (salt okunur): varsa veri/hafiza/kaynaklar/kaynaklar.json
  *
  * Aldığı her POST /calistir gövdesini ISTEK_KAYDI dosyasına (JSON satırları) yazar. Yeni çalıştırma için
  * klasör açar ve adımları SAHTE_OLAY_SN aralıklarla ilerletip olay yazar (Claude Code çağrılmaz).
@@ -221,6 +222,21 @@ async function alanlar() {
   };
 }
 
+// Gerçek çalıştırıcının GET /kaynaklar yanıtının biçimi; ekleme ve kaldırma burada yoktur.
+async function kaynaklar(alan: string | null) {
+  let d: any = {};
+  try {
+    d = JSON.parse(await readFile(join(VERI, "hafiza", "kaynaklar", "kaynaklar.json"), "utf8"));
+  } catch {
+    /* dosya yoksa kaynak yok */
+  }
+  return {
+    kaynaklar: (d.kaynaklar ?? [])
+      .filter((k: any) => !alan || k.icerik_alani === alan)
+      .map((k: any) => ({ ...k, kullanim: { sayi: 0 } })),
+  };
+}
+
 const sunucu = createServer(async (i, y) => {
   try {
     const url = new URL(i.url ?? "/", "http://x");
@@ -242,6 +258,7 @@ const sunucu = createServer(async (i, y) => {
       return json(y, 202, await calistir(govde));
     }
     if (i.method === "GET" && url.pathname === "/alanlar") return json(y, 200, await alanlar());
+    if (i.method === "GET" && url.pathname === "/kaynaklar") return json(y, 200, await kaynaklar(url.searchParams.get("alan")));
     if (i.method === "GET" && p[0] === "calistirmalar") {
       if (p.length === 1) return json(y, 200, await liste());
       const id = decodeURIComponent(p[1]);
