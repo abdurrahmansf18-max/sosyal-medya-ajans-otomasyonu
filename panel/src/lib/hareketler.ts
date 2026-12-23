@@ -1,4 +1,4 @@
-import { ADIM_DUGUMU, olayDugumu, type DugumId } from "./canli";
+import { ADIM_DUGUMU, istatistikOlayiMi, olayDugumu, type DugumId } from "./canli";
 import { ADIM_ADI, type Adim, type CalistirmaDurumu, type Olay } from "./tipler";
 import type { UrunOzeti } from "./urun";
 
@@ -27,6 +27,7 @@ const ADIM_BASLIGI: Record<string, [string, string]> = {
   yayin: ["Instagram'da paylaşılıyor", "Instagram'da paylaşıldı"],
   analiz: ["İzlenmeler yorumlanıyor", "İzlenmeler yorumlandı"],
 };
+const ISTATISTIK_BASLIGI: [string, string] = ["İzlenme sayıları Instagram'dan alınıyor", "İzlenme sayıları alındı"];
 /** Kendi adımı olmayan ajanlar; işleri olaylardan okunur. */
 const ADIMSIZ_AJAN: Record<string, [string, string]> = {
   threejs: ["Animasyon kodlanıyor", "Animasyon kodu hazır"],
@@ -92,12 +93,14 @@ export function hareketleriKur({
 
   for (const a of adimlar) {
     if (!a.baslangic || a.durum === "bekliyor" || a.durum === "atlandi") continue;
-    const [suren, biten] = ADIM_BASLIGI[a.ad] ?? [`${a.ad} sürüyor`, `${a.ad} bitti`];
     const suruyor = a.durum === "calisiyor";
+    // İzlenme analizinin ilk yarısı: sayılar Instagram'dan okunur, ajan henüz yorumlamaya başlamamıştır.
+    const sayilarAliniyor = suruyor && a.ad === "analiz" && olaylar.length > 0 && istatistikOlayiMi(olaylar[olaylar.length - 1]);
+    const [suren, biten] = sayilarAliniyor ? ISTATISTIK_BASLIGI : (ADIM_BASLIGI[a.ad] ?? [`${a.ad} sürüyor`, `${a.ad} bitti`]);
     liste.push({
       id: `adim-${a.ad}`,
       hal: suruyor ? "suruyor" : a.durum === "hata" ? "hata" : "tamam",
-      dugum: ADIM_DUGUMU[a.ad] ?? "sef",
+      dugum: sayilarAliniyor ? "instagram" : (ADIM_DUGUMU[a.ad] ?? "sef"),
       baslik: suruyor ? suren : a.durum === "hata" ? `${ADIM_ADI[a.ad] ?? a.ad} tamamlanamadı` : biten,
       ayrinti: adimAyrintisi(a, urun, hazirSahne),
       zaman: suruyor ? a.baslangic : (a.bitis ?? a.baslangic),

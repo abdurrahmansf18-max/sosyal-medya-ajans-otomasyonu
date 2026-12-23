@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ayarOzeti } from "@/lib/ayar-adlari";
 import type { UretimSaati, UretimTakvimi as Takvim, UretimTakvimiYaniti } from "@/lib/uretim-takvimi";
-import { api, dugme, girdi, ikincilDugme, kart, Uyari } from "./ortak";
+import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
 import { gunSaat } from "./YayinTakvimi";
 
@@ -133,16 +133,18 @@ export function UretimTakvimi({ surum = 0 }: { surum?: number }) {
   return (
     <section className={kart} aria-labelledby="uretim-baslik" data-testid="uretim-takvimi">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id="uretim-baslik" className="flex items-center gap-2 font-semibold text-slate-900">
-            <Simge ad="video" className="h-4 w-4 text-lacivert" />
+        <div className="min-w-0 flex-1">
+          <KartBasligi
+            id="uretim-baslik"
+            simge="video"
+            alt={
+              taslak.etkin
+                ? "Seçtiğiniz her saatte bir video üretilir ve onayınıza gelir. Bir güne özel saatleri ve tek videoya özel sesi veya modeli Sohbet'te şefe de söyleyebilirsiniz."
+                : "Kapalı: Video yalnızca elle veya şefe söyleyince üretilir; otomatik analiz de yapılmaz."
+            }
+          >
             Üretim Zamanlaması
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {taslak.etkin
-              ? "Seçtiğiniz her saatte bir video üretilir ve onayınıza gelir. Bir güne özel saatleri ve tek videoya özel sesi veya modeli Sohbet'te şefe de söyleyebilirsiniz."
-              : "Kapalı: Video yalnızca elle veya şefe söyleyince üretilir; otomatik analiz de yapılmaz."}
-          </p>
+          </KartBasligi>
         </div>
         <button
           type="button"
@@ -150,9 +152,12 @@ export function UretimTakvimi({ surum = 0 }: { surum?: number }) {
           aria-checked={taslak.etkin}
           aria-label="Otomatik üretim"
           onClick={() => degistir({ ...taslak, etkin: !taslak.etkin })}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan ${taslak.etkin ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-600"}`}
+          className="group grid h-11 w-14 shrink-0 place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan"
         >
-          <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform ${taslak.etkin ? "translate-x-5" : ""}`} />
+          {/* Görünen anahtar küçük; dokunulan alan 44 px. */}
+          <span className={`relative h-7 w-12 rounded-full transition ${taslak.etkin ? "bg-tamam" : "bg-cizgi-koyu"}`}>
+            <span className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform ${taslak.etkin ? "translate-x-5" : ""}`} />
+          </span>
         </button>
       </div>
 
@@ -255,7 +260,7 @@ export function UretimTakvimi({ surum = 0 }: { surum?: number }) {
                       <span className="w-12 font-semibold tabular-nums text-slate-800">{s.saat}</span>
                       <span className="min-w-0 flex-1 text-slate-600">
                         {s.calistirma_id ? (
-                          <Link href={`/calistirmalar/${s.calistirma_id}`} className="font-medium text-lacivert hover:underline">Başlatıldı ({s.calistirma_id})</Link>
+                          <Link href={`/calistirmalar/${s.calistirma_id}`} className="font-medium text-lacivert hover:underline">Başlatıldı</Link>
                         ) : s.hata ? (
                           <span className="text-rose-700 dark:text-rose-300">Başlatılamadı: {s.hata}</span>
                         ) : s.gecti ? (
@@ -295,7 +300,7 @@ function GunSatiri({ ad, liste, cikar, kaldir, testId }: { ad: string; liste: Ur
             <span key={s.saat} className="flex max-w-full items-center gap-1 rounded-lg bg-lacivert/10 py-1 pl-2.5 pr-0.5 text-sm font-semibold tabular-nums text-lacivert" title={ozel || undefined}>
               {s.saat}
               {ozel && <span className="min-w-0 text-xs font-normal">· {ozel}</span>}
-              <button type="button" onClick={() => cikar(s.saat)} aria-label={`${ad} ${s.saat} videosunu kaldır`} className="grid min-h-8 min-w-8 place-items-center rounded hover:bg-lacivert/15">
+              <button type="button" onClick={() => cikar(s.saat)} aria-label={`${ad} ${s.saat} videosunu kaldır`} className="grid min-h-8 min-w-8 place-items-center rounded hover:bg-lacivert/15 max-lg:min-w-11 pointer-coarse:min-w-11">
                 <Simge ad="carpi" className="h-3 w-3" />
               </button>
             </span>

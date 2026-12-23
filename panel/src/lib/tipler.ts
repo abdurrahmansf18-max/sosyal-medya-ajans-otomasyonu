@@ -51,6 +51,8 @@ export interface CalistirmaDurumu {
   video_id?: string;
   /** Panel görünümü için onay listesinden zenginleştirilen güncel video durumu (durum.json'a yazılmaz). */
   video_durumu?: VideoDurumu;
+  /** Panel görünümü için eklenen video başlığı (durum.json'a yazılmaz). */
+  video_basligi?: string;
   hata?: { kod: string; mesaj: string };
 }
 

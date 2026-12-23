@@ -26,7 +26,9 @@ export function UrunOnizleme({ c, buyuk }: { c: CanliDurum; buyuk: boolean }) {
       ? `${sahneler.length} sahneden ${hazirlar.length} tanesi hazır`
       : c.ornek
         ? "Örnek akışta görüntü yok"
-        : "Henüz sahne yok";
+        : c.calistirma?.tur === "analiz"
+          ? "İzlenme analizinde video üretilmez"
+          : "Henüz sahne yok";
 
   // Dar ekranda görüntü kırpılmaz, 9:16 bütün hâliyle görünür.
   const sigdir = `absolute inset-0 h-full w-full object-cover ${buyuk ? "max-xl:object-contain" : "max-sm:object-contain"}`;
@@ -58,7 +60,7 @@ export function UrunOnizleme({ c, buyuk }: { c: CanliDurum; buyuk: boolean }) {
           )
         ) : (
           <div className="absolute inset-0 grid place-items-center text-metin-soluk">
-            <Simge ad="klaket" className="h-16 w-16" />
+            <Simge ad={c.calistirma?.tur === "analiz" ? "grafik" : "klaket"} className="h-16 w-16" />
           </div>
         )}
         <span className="absolute left-3 top-3 rounded-lg bg-zemin px-3 py-1.5 text-sm font-semibold text-metin">{yazi}</span>
