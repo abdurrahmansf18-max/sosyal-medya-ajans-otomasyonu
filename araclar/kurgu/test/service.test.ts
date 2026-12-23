@@ -254,7 +254,7 @@ test('Türkçe glif ve özel karakterler gerçek drawtext çıktısında veri ol
   expect(events[0].metin).toContain('%{pts}');expect(events[0].metin).toContain('İ');
   const {stdout}=await exec('python3',['-c',`from PIL import ImageFont
 import json
-f=ImageFont.truetype('/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf',64)
+f=ImageFont.truetype('/opt/kurgu/yazi-tipi/Montserrat-ExtraBold.ttf',64)
 tofu=bytes(f.getmask(chr(0xffff)))
 r={ch:bool(f.getbbox(ch)) and bytes(f.getmask(ch))!=tofu for ch in 'çğıİöşü'}
 assert all(r.values())
@@ -276,6 +276,27 @@ d={n:[whites(n,150,600),whites(n,1450,1850)] for n in ['once','aktif','sonra']}
 assert d['once']==[0,0] and d['sonra']==[0,0] and min(d['aktif'])>100
 print(json.dumps(d))`]);
   await writeFile(root+'/yazi-zamani-bolge.json',stdout);
+});
+test('altyazıdaki kısa ve uzun harfli kelimeler aynı satır çizgisinde durur',async()=>{
+  const kelimeler=['en','uzun','kol'].map(kelime=>({kelime,baslangic:.5,bitis:2.5}));
+  await success(small({altyazi:{kelimeler,en_fazla_kelime:3}}));
+  await exec('ffmpeg',['-v','error','-ss','1','-i',run+'/out.mp4','-frames:v','1','-y',root+'/satir-cizgisi.png']);
+  const {stdout}=await exec('python3',['-c',`from PIL import Image
+import json
+im=Image.open('veri/b3-kanit/satir-cizgisi.png').convert('RGB').crop((0,1450,1080,1650))
+# Vurgulu (sarı) harfler: sütunları kelime boşluklarından bölüp her kelimenin alt kenarını ölç
+sutun={}
+for y in range(im.height):
+ for x in range(im.width):
+  r,g,b=im.getpixel((x,y))
+  if r>200 and g>180 and b<140:sutun[x]=max(sutun.get(x,0),y)
+kelimeler,onceki=[],None
+for x in sorted(sutun):
+ if onceki is None or x-onceki>12:kelimeler.append(0)
+ kelimeler[-1]=max(kelimeler[-1],sutun[x]);onceki=x
+print(json.dumps(kelimeler))`]);
+  const alt=JSON.parse(stdout);
+  expect(alt).toHaveLength(3);expect(Math.max(...alt)-Math.min(...alt)).toBeLessThanOrEqual(2);
 });
 test('müzik ayardan gelir: bölüm yoksa açık, isteğin seçtiği parça kullanılır, kapalıyken yok sayılır',async()=>{
   const ayar=JSON.parse(settings),req=small({fon_muzigi:'sakin'});

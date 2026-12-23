@@ -57,15 +57,18 @@ test.each([[2.5,5,75,90],[3,4,null,null],[4,5,null,null],[.5,1,15,30],[1,1,null,
  const value=await produce(req,'ekran-'+start+'-'+end);
  expect(value.result.sure).toBe(3);expect(value.diagnostic?.events.every(e=>e.son<=90&&e.son>e.ilk)).toBe(true);
  if(first!==null){
-  const time=(Number(first)+1)/30;
+  // Aralıktan önce iz yok, ikinci karede belirmeye başlamış, giriş (6 kare) bitince tam beyaz.
   const {stdout}=await exec('python3',['-c',`import subprocess,io,json
 from PIL import Image
-p=subprocess.run(['ffmpeg','-v','error','-ss','${time}','-i','${root}/ekran-${start}-${end}.mp4','-frames:v','1','-f','image2pipe','-vcodec','png','-'],check=True,capture_output=True)
-im=Image.open(io.BytesIO(p.stdout)).convert('RGB').crop((0,150,1080,600))
-n=sum(min(px)>210 for px in im.getdata())
-print(n)
-assert n>100`]);
-  expect(Number(stdout)).toBeGreaterThan(100);
+def bolge(kare):
+ p=subprocess.run(['ffmpeg','-v','error','-ss',str(kare/30),'-i','${root}/ekran-${start}-${end}.mp4','-frames:v','1','-f','image2pipe','-vcodec','png','-'],check=True,capture_output=True)
+ return Image.open(io.BytesIO(p.stdout)).convert('RGB').crop((0,150,1080,600))
+def fark(im):return max(b-a for a,b in im.getextrema())
+def beyaz(im):return sum(min(px)>210 for px in im.getdata())
+once=fark(bolge(${first}-2)) if ${first}>=2 else 0
+print(json.dumps([once,fark(bolge(${first}+1)),beyaz(bolge(${first}+6))]))`]);
+  const [once,ilk,tam]=JSON.parse(stdout);
+  expect(once).toBeLessThan(10);expect(ilk).toBeGreaterThan(20);expect(tam).toBeGreaterThan(100);
  }
 });
 test.each([3,4])('solmada hareketli kaynağa dönülmez, kaynak süresi %s',async duration=>{

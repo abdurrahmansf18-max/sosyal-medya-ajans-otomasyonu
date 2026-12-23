@@ -84,7 +84,7 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
       current=label;
     }
     let overlay='trim=end_frame='+plan.toplam_kare+',settb=1/30,setpts=N,format=yuv420p';
-    const fontPath='/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf';
+    const fontPath=fileURLToPath(new URL('../yazi-tipi/Montserrat-ExtraBold.ttf',import.meta.url));
     for(const [i,event] of events.entries()){
       const m=measured[i];
       const enable=":enable='gte(n,"+event.ilk+")*lt(n,"+event.son+")'";
@@ -108,13 +108,17 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
           overlay+=',drawtext=fontfile='+fontPath+':textfile='+textPath+
             ':expansion=none:fontsize='+m.font+':fontcolor=white'+
             ':borderw=6:bordercolor=0x090d16@0.95:shadowcolor=black@0.8:shadowx=0:shadowy=5'+
-            ':line_spacing=12:x=(w-text_w)/2:y='+m.y+enable;
+            ':line_spacing=0:x=(w-text_w)/2:y='+m.y+enable;
         } else {
+          // Ekran yazısı 6 karede yukarı kayarak belirir, son 4 karede söner; çok kısa yazıda ikisi de kısalır.
+          const sure=event.son-event.ilk,giris=Math.min(6,Math.ceil(sure/3)),cikis=Math.min(4,Math.floor(sure/3));
+          const belirme='min(1,(n-'+(event.ilk-1)+')/'+giris+')';
           overlay+=',drawtext=fontfile='+fontPath+':textfile='+textPath+
             ':expansion=none:fontsize='+m.font+':fontcolor=white'+
+            ":alpha='min("+belirme+",("+event.son+"-n)/"+(cikis+1)+")'"+
             ':box=1:boxcolor=0x0b1220@0.72:boxborderw=20:borderw=2:bordercolor=0x0b1220@0.5'+
             ':shadowcolor=black@0.45:shadowx=0:shadowy=3'+
-            ':line_spacing=10:x=(w-text_w)/2:y='+m.y+enable;
+            ":line_spacing=0:x=(w-text_w)/2:y='"+m.y+'+24*(1-'+belirme+")'"+enable;
         }
       }
     }

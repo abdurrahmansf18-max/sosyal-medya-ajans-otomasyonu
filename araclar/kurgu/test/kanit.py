@@ -63,7 +63,7 @@ def official(path):
     # Kanıtın tamamı ayrıca PNG olarak korunur; bu panel yalnızca inceleme için crop.
     words=['milimetrenin','disliyi','hassaslikla','yerlestiriyor','Sirri','kucuk','dort','guclu']
     panel=Image.new('RGB',(1080,len(words)*260),(245,245,245))
-    draw=ImageDraw.Draw(panel);font=ImageFont.truetype('/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf',28)
+    draw=ImageDraw.Draw(panel);font=ImageFont.truetype('/opt/kurgu/yazi-tipi/Montserrat-ExtraBold.ttf',28)
     for i,name in enumerate(words):
         draw.text((20,i*260+5),name+' / t='+str(times[name]),font=font,fill='black')
         panel.paste(images[name].crop((0,1480,1080,1700)),(0,i*260+40))

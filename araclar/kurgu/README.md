@@ -127,16 +127,19 @@ Ekran yazısı sadece kendi [başlangıç, bitiş) aralığındaki karelerde gö
 Yazı son video zaman çizelgesine kırpılır; sonu videoyu aşıyorsa son karede biter.
 Tam video sonunda başlayan, tamamen dışarıda veya örnekleme aralığı boş olan
 yazı atlanır; negatif/boş filtre aralığı üretilmez. Yazı video/ses süresini uzatmaz.
-Yazılar üstte y=180'den, altyazı altta y=1530'dan başlar. Örtüşen ekran yazıları
-270 piksel aralıklı en çok dört şeride yerleşir.
-Font beyaz/bold, arka kutu %78 opak siyah ve 18 piksel taşmalıdır.
-Pillow gerçek font metrikleriyle 900 piksele sarar; ekran yazısı 64, altyazı 58
+Yazılar üstte y=220'den, altyazı altta y=1520'den başlar. Örtüşen ekran yazıları
+240 piksel aralıklı en çok dört şeride yerleşir.
+Ekran yazısı 6 karede hafifçe yukarı kayarak belirir, son 4 karede söner; %72 opak koyu kutu
+üzerinde beyazdır. Altyazıda söylenen kelime sarı, diğerleri beyaz ve koyu konturludur.
+Pillow gerçek font metrikleriyle 900 piksele sarar; ekran yazısı 60, altyazı 66
 pikselden başlar, gerekirse en az 36'ya küçülür, en çok üç satır kullanır.
+drawtext y değerini kelimenin en üst noktasına koyduğu için her kelimenin y'si satır çizgisine
+göre düzeltilir; "su" ile "İki" aynı hizada durur.
 Böylece en uzun kabul edilen üst yazı ve alt yazı bölgeleri kesişmez.
 
-Font Liberation Sans Bold, **SIL Open Font License 1.1**:
- /usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf.
-Lisans /usr/share/doc/fonts-liberation2/copyright içinde korunur.
+Font **Montserrat ExtraBold**, SIL Open Font License 1.1: `yazi-tipi/Montserrat-ExtraBold.ttf`,
+lisansı `yazi-tipi/OFL.txt`. Kaynak: npm `@expo-google-fonts/montserrat` 0.4.2. Font depodadır;
+imajın işletim sistemi değişse de yazı aynı görünür.
 ç, ğ, ı, İ, ö, ş, ü glifleri ve gerçek render kareleri kontrol edilmiştir.
 
 Metin FFmpeg filtre ifadesine veya shell'e yerleştirilmez; benzersiz özel dizindeki
@@ -282,7 +285,7 @@ Yeni inceleme kopyası: `veri/b3-kanit/lider-denetimi/http/son-video.mp4` ve
 
 Node.js, Fastify, Ajv/ajv-formats ve Vitest MIT; TypeScript Apache-2.0.
 FFmpeg/libx264 Debian yapılandırmasının GPL ve bağlı kütüphane koşulları;
-Pillow'un HPND lisansı ve Liberation Fonts SIL OFL 1.1 bildirimleri imajda korunur.
+Pillow'un HPND lisansı ve Montserrat SIL OFL 1.1 bildirimleri imajda korunur.
 Python, resmî sözleşme doğrulayıcısı ve font metrikleri için kullanılır;
 kurgu ve filtre planı TypeScript'tir. Başka bileşenin koduna/imajına çalışma zamanı
 bağımlılığı yoktur. Node tabanı/npm önbelleği yeniden kullanılır; Chromium/CUDA/model indirilmez.
@@ -291,5 +294,5 @@ bağımlılığı yoktur. Node tabanı/npm önbelleği yeniden kullanılır; Chr
 [zoompan](https://ffmpeg.org/ffmpeg-filters.html#zoompan),
 [drawtext](https://ffmpeg.org/ffmpeg-filters.html#drawtext),
 [MP4 faststart](https://ffmpeg.org/ffmpeg-formats.html#mov_002c-mp4_002c-ismv),
-[Liberation Fonts](https://github.com/liberationfonts/liberation-fonts).
+[Montserrat](https://github.com/JulietaUla/Montserrat).
 Ağ/disk ölçümleri, ilk başarısız deneyler ve sınırlamalar test raporundadır.
