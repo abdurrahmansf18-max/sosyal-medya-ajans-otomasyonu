@@ -44,9 +44,13 @@ export interface Adim {
 export interface CalistirmaDurumu {
   calistirma_id: string;
   tur: "icerik" | "yayin" | "analiz";
+  /** Yürütmenin başladığı an; sırada beklerken sıraya alındığı an. */
   baslangic: string;
+  /** Yalnızca sırada beklemiş çalıştırmada: kuyruğa girdiği an. */
+  siraya_alinma?: string;
   bitis?: string;
-  durum: "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";
+  /** `sirada`: önceki iş bitene kadar kuyrukta bekliyor (sozlesme/README.md → "Çalıştırma kuyruğu"). */
+  durum: "sirada" | "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";
   adimlar: Adim[];
   video_id?: string;
   /** Panel görünümü için onay listesinden zenginleştirilen güncel video durumu (durum.json'a yazılmaz). */
@@ -54,6 +58,34 @@ export interface CalistirmaDurumu {
   /** Panel görünümü için eklenen video başlığı (durum.json'a yazılmaz). */
   video_basligi?: string;
   hata?: { kod: string; mesaj: string };
+}
+
+/** Henüz bitmemiş (sırada veya yürüyen) çalıştırma. */
+export const bitmedi = (c: Pick<CalistirmaDurumu, "durum">): boolean => c.durum === "calisiyor" || c.durum === "sirada";
+
+/** GET /kuyruk öğesi (şema `kuyruk`). */
+export interface KuyrukOgesi {
+  calistirma_id: string;
+  tur: CalistirmaDurumu["tur"];
+  serit: "uretim" | "yayin";
+  durum: "calisiyor" | "sirada";
+  /** 0: yürüyor; 1: sıradaki ilk iş… */
+  sira: number;
+  siraya_alinma: string;
+  baslangic?: string;
+  video_id?: string;
+  not?: string;
+  ozel_ayar?: string;
+  tahmini_baslama?: string;
+  tahmini_bitis?: string;
+}
+
+export interface KuyrukDurumu {
+  ogeler: KuyrukOgesi[];
+  bekletiliyor?: boolean;
+  en_fazla_sirada: number;
+  /** Panel ekler: çalıştırıcıya ulaşılamadıysa kuyruk çalıştırma kayıtlarından çıkarıldı (ilerlemez). */
+  dosyadan?: boolean;
 }
 
 export interface Olay {

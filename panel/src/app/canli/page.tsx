@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SiraEtiketi } from "@/bilesenler/CalismaSirasi";
 import { ModelHaritasi } from "@/bilesenler/canli/ModelHaritasi";
 import { kutuSimgesi, N8N_SINIRI, N8nHaritasi } from "@/bilesenler/canli/N8nHaritasi";
 import { Pencereler } from "@/bilesenler/canli/pencereler";
@@ -604,7 +605,10 @@ export default function CanliAkisSayfasi() {
     >
       <div className={`flex justify-between gap-x-6 gap-y-3 ${buyuk ? "items-start" : "flex-wrap items-end"}`}>
         <div className={buyuk ? "min-w-0 flex-1" : "min-w-0 flex-[1_1_24rem]"}>
-          <DurumSatiri c={c} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <DurumSatiri c={c} />
+            <SiraEtiketi kuyruk={c.kuyruk} />
+          </div>
           <h1
             className={`font-baslik font-bold leading-tight tracking-tight text-balance ${
               buyuk ? "line-clamp-2 text-[clamp(1.25rem,2.6vw,3rem)] kisa:line-clamp-1 kisa:text-lg" : "text-2xl sm:text-3xl"

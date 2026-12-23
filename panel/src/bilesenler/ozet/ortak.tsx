@@ -6,7 +6,7 @@ import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { VideoGorunum } from "@/bilesenler/Kapak";
 import { gunSaat } from "@/bilesenler/YayinTakvimi";
 import type { PlanSatiri, ZamanlamaDurumu } from "@/lib/ozet";
-import type { Adim, CalistirmaDurumu, VideoDurumu } from "@/lib/tipler";
+import type { Adim, CalistirmaDurumu, KuyrukDurumu, VideoDurumu } from "@/lib/tipler";
 import type { UretimTakvimiYaniti } from "@/lib/uretim-takvimi";
 import type { UrunOzeti } from "@/lib/urun";
 
@@ -14,6 +14,8 @@ import type { UrunOzeti } from "@/lib/urun";
 export interface OzetVerisi {
   videolar: VideoGorunum[] | null;
   aktif: CalistirmaDurumu | null;
+  /** Yürüyen ve sıradaki işler (sözleşme → "Çalıştırma kuyruğu"). */
+  kuyruk: KuyrukDurumu | null;
   urun: UrunOzeti | null;
   oneri?: { oneri: string; gerekce: string };
   plan: { satirlar: PlanSatiri[]; zamanlama: ZamanlamaDurumu };
@@ -165,11 +167,11 @@ export function Oneri({
       <button
         type="button"
         onClick={() => uret(oneri.oneri)}
-        disabled={mesgul || Boolean(aktif)}
+        disabled={mesgul}
         className="mt-auto inline-flex min-h-12 items-center justify-center gap-2 self-stretch rounded-xl bg-one-cikan-metin px-5 text-sm font-semibold text-one-cikan transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:self-start"
       >
-        <Simge ad={aktif ? "saat" : "calistir"} className="h-4 w-4" />
-        {aktif ? "Süren üretim bitince" : "Bu konuyla üret"}
+        <Simge ad={aktif ? "sira" : "calistir"} className="h-4 w-4" />
+        {aktif ? "Bu konuyu sıraya ekle" : "Bu konuyla üret"}
       </button>
     </section>
   );

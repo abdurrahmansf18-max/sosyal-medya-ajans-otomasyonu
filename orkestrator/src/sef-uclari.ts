@@ -63,7 +63,9 @@ export function sefUclariniKur(app: FastifyInstance, c: Calistirici, sohbetler?:
       if (g.tur !== "icerik" && g.tur !== "analiz") throw new AyarHatasi("GECERSIZ_ISTEK", "Konuşmada yalnızca içerik veya analiz başlatılır; yayın panelden yapılır.");
       const baslatilan = await c.baslat({ tur: g.tur, ...(g.not ? { not: g.not } : {}), ...(g.ayarlar ? { ayarlar: g.ayarlar } : {}) });
       const ozel = g.ayarlar ? secimMetni(await a.videoSecimleri(g.ayarlar)) : "";
-      await sohbetler!.islemYaz(g.sohbet_id, `${g.tur === "analiz" ? "Analiz" : "Video üretimi"} başlatıldı${ozel ? ` (${ozel})` : ""}`, { calistirma_id: baslatilan.calistirma_id });
+      const ne = g.tur === "analiz" ? "Analiz" : "Video üretimi";
+      const metin = baslatilan.sira > 0 ? `${ne} sıraya alındı (önünde ${baslatilan.sira} iş var)` : `${ne} başlatıldı`;
+      await sohbetler!.islemYaz(g.sohbet_id, `${metin}${ozel ? ` (${ozel})` : ""}`, { calistirma_id: baslatilan.calistirma_id });
       return yanit.code(202).send(baslatilan);
     } catch (e) {
       return hataYaniti(yanit, e);

@@ -295,6 +295,46 @@ describe("POST /calistir ve çalıştırma yaşam döngüsü", () => {
     expect(sirada).toHaveLength(1);
   });
 
+  it("aynı anda iki video: ikincisi 'sirada' bekler, kuyrukta görünür, sırası gelince başlar; süre beklemeyi saymaz", async () => {
+    vi.stubEnv("SAHTE_BEKLEME_MS", "150");
+    const { kok, app } = await kur();
+    const yanitlar = await Promise.all([baslat(app, { tur: "icerik", not: "Birinci" }), baslat(app, { tur: "icerik", not: "İkinci" })]);
+    const [ilk, ikinci] = yanitlar.sort((x, y) => x.govde.sira - y.govde.sira);
+    expect([ilk.govde.sira, ikinci.govde.sira]).toEqual([0, 1]);
+    const yanitDosyasi = join(kok, "yanit.json");
+    writeFileSync(yanitDosyasi, JSON.stringify(ikinci.govde));
+    semayaUygun("calistir-yaniti", yanitDosyasi);
+
+    const durumDosyasi = (id: string) => join(kok, "veri", "calistirmalar", id, "durum.json");
+    const bekleyen = oku(durumDosyasi(ikinci.govde.calistirma_id));
+    expect(bekleyen).toMatchObject({ durum: "sirada", siraya_alinma: expect.any(String) });
+    semayaUygun("calistirma-durumu", durumDosyasi(ikinci.govde.calistirma_id));
+    expect(oku(durumDosyasi(ilk.govde.calistirma_id)).durum).toBe("calisiyor");
+
+    const kuyruk = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    expect(kuyruk.ogeler.map((o: any) => [o.calistirma_id, o.durum, o.sira, o.serit])).toEqual([
+      [ilk.govde.calistirma_id, "calisiyor", 0, "uretim"],
+      [ikinci.govde.calistirma_id, "sirada", 1, "uretim"],
+    ]);
+    expect(kuyruk.ogeler.map((o: any) => o.not).sort()).toEqual(["Birinci", "İkinci"]);
+    const kuyrukDosyasi = join(kok, "kuyruk.json");
+    writeFileSync(kuyrukDosyasi, JSON.stringify(kuyruk));
+    semayaUygun("kuyruk", kuyrukDosyasi);
+
+    await bitmesiniBekle(kok, ilk.govde.calistirma_id);
+    const o = await bitmesiniBekle(kok, ikinci.govde.calistirma_id);
+    expect(o[0]).toMatchObject({ tur: "baslangic", mesaj: expect.stringContaining("sıraya alındı") });
+    expect(o.find((x) => x.tur === "uyari")).toMatchObject({ veri: { sira: 1 } });
+    expect(o.find((x) => x.tur === "ajan_mesaji" && x.mesaj.startsWith("Sıra geldi"))).toBeTruthy();
+    const [d1, d2] = [oku(durumDosyasi(ilk.govde.calistirma_id)), oku(durumDosyasi(ikinci.govde.calistirma_id))];
+    expect(d1.siraya_alinma).toBeUndefined(); // hiç beklemedi
+    expect(d2.durum).toBe("onay_bekliyor");
+    expect(Date.parse(d2.baslangic)).toBeGreaterThanOrEqual(Date.parse(d1.bitis) - 1000); // önceki bitince başladı
+    expect(Date.parse(d2.siraya_alinma)).toBeLessThan(Date.parse(d2.baslangic));
+    semayaUygun("calistirma-durumu", durumDosyasi(ikinci.govde.calistirma_id));
+    expect((await app.inject({ method: "GET", url: "/kuyruk" })).json().ogeler).toEqual([]);
+  });
+
   it("orkestratör hatayı kendisi yazarsa: durum hata, önce hata sonra bitis olayı", async () => {
     vi.stubEnv("SAHTE_SENARYO", "hata");
     const { kok, app } = await kur();
@@ -821,6 +861,104 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     expect(bitmis.statusCode).toBe(409);
     expect(bitmis.json().kod).toBe("CALISTIRMA_BITMIS");
     expect((await app.inject({ method: "POST", url: "/calistirmalar/2026-01-01-9/iptal" })).statusCode).toBe(404);
+  });
+
+  it("yeniden başlatmada sıradaki işler aynı sırayla ve notlarıyla geri alınır; yürüyen hata olarak kapanır", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "asili");
+    const { kok, y, c, app } = await kur();
+    const r1 = (await baslat(app, { tur: "icerik" })).govde;
+    const r2 = (await baslat(app, { tur: "icerik", not: "İkinci" })).govde;
+    const r3 = (await baslat(app, { tur: "analiz" })).govde;
+    expect([r1.sira, r2.sira, r3.sira]).toEqual([0, 1, 2]);
+    await c.durdur(); // konteyner duruyor
+    const durum = (id: string) => oku(join(kok, "veri", "calistirmalar", id, "durum.json"));
+    expect(durum(r1.calistirma_id).durum).toBe("hata");
+    expect([durum(r2.calistirma_id).durum, durum(r3.calistirma_id).durum]).toEqual(["sirada", "sirada"]);
+    semayaUygun("calistir-istegi", join(kok, "veri", "calistirmalar", r2.calistirma_id, "calistir-istegi.json"));
+
+    vi.stubEnv("SAHTE_SENARYO", "basarili");
+    const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
+    const yeni = new Calistirici(y, dogrulayici, sessiz);
+    const yeniApp = sunucuKur(yeni, dogrulayici);
+    kapatilacaklar.push(() => yeni.durdur(), () => yeniApp.close());
+    const ayarlar = oku(y.ayarlarDosyasi);
+    ayarlar.servisler.orkestrator = await dinle(yeniApp); // n8n akışları sonucu yeni sürece bildirir
+    writeFileSync(y.ayarlarDosyasi, JSON.stringify(ayarlar));
+    const geriAlinan: string[] = [];
+    expect(await yeni.kurtar(geriAlinan)).toEqual([]);
+    expect(geriAlinan).toEqual([r2.calistirma_id, r3.calistirma_id]);
+    const k = await yeni.kuyrukDurumu();
+    expect(k.ogeler.map((o) => [o.calistirma_id, o.not])).toEqual([[r2.calistirma_id, "İkinci"], [r3.calistirma_id, undefined]]);
+    expect(await yeni.kurtar()).toEqual([]); // ikinci kez çağrılınca yeniden eklenmez
+
+    const o2 = await bitmesiniBekle(kok, r2.calistirma_id);
+    await bitmesiniBekle(kok, r3.calistirma_id);
+    expect(o2.some((x) => x.tur === "uyari" && x.mesaj.includes("yeniden sıraya alındı"))).toBe(true);
+    expect(durum(r2.calistirma_id).durum).toBe("onay_bekliyor");
+    expect(durum(r3.calistirma_id).durum).toBe("tamamlandi");
+    expect(Date.parse(durum(r3.calistirma_id).baslangic)).toBeGreaterThanOrEqual(Date.parse(durum(r2.calistirma_id).bitis) - 1000);
+  });
+
+  it("isteği okunamayan sıradaki iş yeniden başlatmada hata olarak kapanır", async () => {
+    const { kok, c } = await kur();
+    const klasor = join(kok, "veri", "calistirmalar", "2026-12-02-4");
+    mkdirSync(klasor, { recursive: true });
+    writeFileSync(join(klasor, "durum.json"), JSON.stringify({ ...ilkDurum("2026-12-02-4", "icerik"), durum: "sirada", siraya_alinma: "2026-12-02T08:00:00Z" }));
+    const geriAlinan: string[] = [];
+    expect(await c.kurtar(geriAlinan)).toEqual(["2026-12-02-4"]);
+    expect(geriAlinan).toEqual([]);
+    expect(oku(join(klasor, "durum.json"))).toMatchObject({ durum: "hata", hata: { kod: "SIRA_GERI_ALINAMADI" } });
+    expect(olaylar(kok, "2026-12-02-4").at(-1).tur).toBe("bitis");
+  });
+
+  it("sırada en çok 10 iş bekler (409 KUYRUK_DOLU); sıradan çıkarılan iş kuyruktan düşer, arkasındakiler öne geçer", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "asili");
+    const { kok, app } = await kur();
+    const ids: string[] = [];
+    for (let i = 0; i < 11; i++) {
+      const r = await baslat(app, { tur: "icerik", not: `Video ${i + 1}` });
+      expect([r.kod, r.govde.sira]).toEqual([202, i]);
+      ids.push(r.govde.calistirma_id);
+    }
+    const dolu = await baslat(app, { tur: "icerik" });
+    expect([dolu.kod, dolu.govde.kod]).toEqual([409, "KUYRUK_DOLU"]);
+    // Yayın kendi şeridindedir; üretim kuyruğu dolu diye beklemez.
+    onayListesi(kok, (v) => Object.assign(v[0], { durum: "onaylandi", karar: { karar_veren: "lider-test", zaman: "2026-12-04T09:00:00Z" } }));
+    const yayin = await baslat(app, { tur: "yayin", video_id: "v-2026-12-04-1" });
+    expect([yayin.kod, yayin.govde.sira]).toEqual([202, 0]);
+
+    const iptal = await app.inject({ method: "POST", url: `/calistirmalar/${ids[2]}/iptal` });
+    expect(iptal.json()).toMatchObject({ durum: "hata", hata: { kod: "KULLANICI_IPTAL" } });
+    const k = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    const uretim = k.ogeler.filter((o: any) => o.serit === "uretim");
+    expect(uretim.map((o: any) => o.calistirma_id)).toEqual(ids.filter((_, i) => i !== 2));
+    expect(uretim.map((o: any) => o.sira)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(k.en_fazla_sirada).toBe(10);
+    expect((await baslat(app, { tur: "icerik" })).kod).toBe(202); // yer açıldı
+  });
+
+  it("kuyruk tahmini: son başarılı üretimlerin ortanca süresinden yaklaşık başlama saati", async () => {
+    vi.stubEnv("SAHTE_SENARYO", "asili");
+    const { kok, app } = await kur();
+    for (const [i, dk] of [[1, 30], [2, 40], [3, 20]] as const) {
+      const id = `2026-12-01-${i}`;
+      const klasor = join(kok, "veri", "calistirmalar", id);
+      mkdirSync(klasor, { recursive: true });
+      const bas = new Date(Date.UTC(2026, 11, 1, 8, 0, 0));
+      writeFileSync(join(klasor, "durum.json"), JSON.stringify({ ...ilkDurum(id, "icerik"), baslangic: bas.toISOString(), bitis: new Date(bas.getTime() + dk * 60_000).toISOString(), durum: "onay_bekliyor" }));
+    }
+    const once = Date.now();
+    await baslat(app, { tur: "icerik" });
+    await baslat(app, { tur: "icerik" });
+    await baslat(app, { tur: "analiz" }); // analizin geçmişi yok: tahmin yine verilir (öndekiler bilindiği için)
+    const k = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    const [yuruyen, ikinci, analiz] = k.ogeler;
+    const dk = (iso: string) => (Date.parse(iso) - once) / 60_000;
+    expect(dk(yuruyen.tahmini_bitis)).toBeGreaterThan(29);
+    expect(dk(yuruyen.tahmini_bitis)).toBeLessThan(31);
+    expect(dk(ikinci.tahmini_baslama)).toBeCloseTo(dk(yuruyen.tahmini_bitis), 1);
+    expect(dk(analiz.tahmini_baslama)).toBeGreaterThan(59);
+    expect(dk(analiz.tahmini_baslama)).toBeLessThan(61);
   });
 
   it("aynı video için çift yayın isteği 409 YAYIN_SURUYOR ile reddedilir", async () => {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SiradakiIsler } from "@/bilesenler/CalismaSirasi";
 import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { ADIM_ADI, dugme, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
@@ -88,7 +89,7 @@ function Gosteri({ videolar, izle }: { videolar: VideoGorunum[]; izle: OzetVeris
 }
 
 /** Süren üretim: soldan sağa ilerleyen adım hattı. */
-function UretimHatti({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
+function UretimHatti({ aktif: c, urun, uret, mesgul, kuyruk }: OzetVerisi) {
   if (!c) {
     return (
       <section className="kart flex flex-wrap items-center gap-x-6 gap-y-4 p-5 sm:p-6" data-testid="uretim">
@@ -97,6 +98,7 @@ function UretimHatti({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
             Şu an üretim yok
           </KartBasligi>
         </div>
+        <SiradakiIsler kuyruk={kuyruk} className="basis-full" />
         <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:[&>*]:flex-1">
           <button type="button" onClick={() => uret()} disabled={mesgul} className={`${dugme} min-h-12`}>
             <Simge ad="calistir" className="h-4 w-4" />
@@ -133,10 +135,16 @@ function UretimHatti({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
             {biten}/{c.adimlar.length} adım bitti{suren && ` · ${ADIM_ADI[suren.ad] ?? suren.ad} sürüyor`}
           </p>
         </div>
-        <Link href="/canli" className={`${ikincilDugme} min-h-12 max-sm:w-full`}>
-          <Simge ad="kivilcim" className="h-4 w-4" />
-          Canlı izle
-        </Link>
+        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:[&>*]:flex-1">
+          <Link href="/canli" className={`${ikincilDugme} min-h-12`}>
+            <Simge ad="kivilcim" className="h-4 w-4" />
+            Canlı izle
+          </Link>
+          <button type="button" onClick={() => uret()} disabled={mesgul} className={`${ikincilDugme} min-h-12`} data-testid="siraya-ekle">
+            <Simge ad="sira" className="h-4 w-4" />
+            {mesgul ? "Ekleniyor…" : "Sıraya ekle"}
+          </button>
+        </div>
       </div>
       <ol className="mt-5 flex" aria-label={`${c.adimlar.length} adımın ${biten} tanesi bitti`}>
         {c.adimlar.map((a, i) => {
@@ -154,6 +162,7 @@ function UretimHatti({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
           );
         })}
       </ol>
+      <SiradakiIsler kuyruk={kuyruk} className="mt-5" />
     </section>
   );
 }

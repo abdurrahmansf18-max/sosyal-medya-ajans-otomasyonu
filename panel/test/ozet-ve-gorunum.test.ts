@@ -94,6 +94,14 @@ describe("Özet: bugünün üretimleri", () => {
     expect(zamanlama).toBe("acik");
     expect(satirlar.map((s) => [s.saat, s.durum])).toEqual([["10:00", "bitti"], ["12:00", "hata"], ["13:30", "suruyor"], ["18:30", "sirada"]]);
   });
+  it("sırada bekleyen üretim 'sırada' görünür, 'sürüyor' değil", () => {
+    const { satirlar } = gununPlani(
+      [c("2026-12-22-3", "2026-12-22T10:45:00Z", "sirada"), c("2026-12-22-2", "2026-12-22T10:30:00Z", "calisiyor")],
+      null,
+      simdi,
+    );
+    expect(satirlar.map((s) => [s.saat, s.durum])).toEqual([["13:30", "suruyor"], ["13:45", "sirada"]]);
+  });
   it("gün, İstanbul saatine göre ayrılır", () => {
     const gece = c("2026-12-22-1", "2026-12-21T21:30:00Z", "hata"); // İstanbul 22 Aralık 00:30
     expect(gununPlani([gece], null, simdi).satirlar).toEqual([{ saat: "00:30", durum: "hata", calistirma_id: "2026-12-22-1" }]);

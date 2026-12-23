@@ -5,7 +5,7 @@ import { api } from "@/bilesenler/ortak";
 import { akisAc } from "@/lib/akis";
 import { adimlarAni, dugumDurumlari, etkinDugum, kareleriKur, kareSuresiMs, ORNEK_CALISTIRMA, ORNEK_KIMLIK, ORNEK_OLAYLAR } from "@/lib/canli";
 import { hareketleriKur, hazirSahneSayisi } from "@/lib/hareketler";
-import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
+import type { CalistirmaDurumu, KuyrukDurumu, Olay } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
 
 /** Bir çalıştırmanın olaylarını canlı dinler; bitmiş çalıştırmada bütün geçmiş gelir ve akış kapanır. */
@@ -68,6 +68,7 @@ export function useUrun(id: string | null, calisiyor: boolean): UrunOzeti | null
  */
 export function useCanli() {
   const [liste, setListe] = useState<CalistirmaDurumu[] | null>(null);
+  const [kuyruk, setKuyruk] = useState<KuyrukDurumu | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [secilen, setSecilen] = useState<string | null>(null);
   const [konum, setKonum] = useState<number | null>(null);
@@ -76,7 +77,10 @@ export function useCanli() {
 
   const denetle = useCallback(async () => {
     try {
-      setListe((await api<{ liste: CalistirmaDurumu[] }>("/api/calistirmalar")).liste);
+      const y = await api<{ liste: CalistirmaDurumu[]; kuyruk?: KuyrukDurumu }>("/api/calistirmalar");
+      // Sıradaki işler henüz başlamadı; izlenecek kayıtlar arasında değil, sıra etiketinde görünür.
+      setListe(y.liste.filter((c) => c.durum !== "sirada"));
+      setKuyruk(y.kuyruk ?? null);
       setHata(null);
     } catch (e: any) {
       setListe((l) => l ?? []);
@@ -145,6 +149,7 @@ export function useCanli() {
 
   return {
     liste: liste ?? [],
+    kuyruk,
     yuklendi: liste !== null,
     hata,
     setHata,

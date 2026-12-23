@@ -61,6 +61,9 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
 
   app.get("/calistirmalar", async () => c.liste());
 
+  /** Çalıştırma kuyruğu: yürüyen ve sıradaki işler, sırasıyla (şema `kuyruk`). */
+  app.get("/kuyruk", async () => c.kuyrukDurumu());
+
   app.post<{ Params: { id: string } }>("/calistirmalar/:id/iptal", async (istek, yanit) => {
     try {
       return await c.iptalEt(istek.params.id);

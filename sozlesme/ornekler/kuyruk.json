@@ -1,0 +1,37 @@
+{
+  "ogeler": [
+    {
+      "calistirma_id": "2026-12-04-1",
+      "tur": "icerik",
+      "serit": "uretim",
+      "durum": "calisiyor",
+      "sira": 0,
+      "siraya_alinma": "2026-12-04T06:00:00Z",
+      "baslangic": "2026-12-04T06:00:00Z",
+      "not": "Üretim takvimi (09:00).",
+      "tahmini_bitis": "2026-12-04T06:42:00Z"
+    },
+    {
+      "calistirma_id": "2026-12-04-2",
+      "tur": "icerik",
+      "serit": "uretim",
+      "durum": "sirada",
+      "sira": 1,
+      "siraya_alinma": "2026-12-04T06:05:12Z",
+      "not": "Kara deliklerin sesi",
+      "ozel_ayar": "Ses: Ava",
+      "tahmini_baslama": "2026-12-04T06:42:00Z"
+    },
+    {
+      "calistirma_id": "2026-12-04-3",
+      "tur": "analiz",
+      "serit": "uretim",
+      "durum": "sirada",
+      "sira": 2,
+      "siraya_alinma": "2026-12-04T06:30:00Z",
+      "not": "Üretim takvimi (09:30).",
+      "tahmini_baslama": "2026-12-04T07:24:00Z"
+    }
+  ],
+  "en_fazla_sirada": 10
+}

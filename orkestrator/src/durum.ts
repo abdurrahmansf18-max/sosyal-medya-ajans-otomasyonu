@@ -25,9 +25,13 @@ export interface CalistirmaDurumu {
   tur: CalistirmaTuru;
   /** İçerik çalıştırmasının içerik alanı (yoksa bilim); çalıştırıcı yürütme başlarken yazar. */
   icerik_alani?: string;
+  /** Yürütmenin başladığı an; sırada beklerken sıraya alındığı an (başlayınca güncellenir). */
   baslangic: string;
+  /** Yalnızca sırada beklemiş çalıştırmada: kuyruğa girdiği an. */
+  siraya_alinma?: string;
   bitis?: string;
-  durum: "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";
+  /** `sirada`: önceki çalıştırma bitene kadar kuyrukta bekliyor (sozlesme/README.md → "Çalıştırma kuyruğu"). */
+  durum: "sirada" | "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";
   adimlar: Adim[];
   video_id?: string;
   hata?: Hata;
@@ -58,6 +62,9 @@ export const TUR_ADLARI: Record<CalistirmaTuru, string> = {
   yayin: "Yayın",
   analiz: "Analiz",
 };
+
+/** Henüz bitmemiş (sırada veya yürüyen) çalıştırma. */
+export const bitmedi = (d: Pick<CalistirmaDurumu, "durum">): boolean => d.durum === "calisiyor" || d.durum === "sirada";
 
 export function ilkDurum(calistirmaId: string, tur: CalistirmaTuru, videoId?: string): CalistirmaDurumu {
   const durum: CalistirmaDurumu = {

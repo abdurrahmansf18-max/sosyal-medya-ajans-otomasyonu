@@ -24,7 +24,7 @@ export function gununPlani(calistirmalar: CalistirmaDurumu[], plan: UretimPlani 
     .filter((c) => c.tur === "icerik" && gun(new Date(c.baslangic)) === gun(simdi))
     .map((c) => ({
       saat: saat(new Date(c.baslangic)),
-      durum: c.durum === "calisiyor" ? "suruyor" : c.durum === "hata" ? "hata" : "bitti",
+      durum: c.durum === "calisiyor" ? "suruyor" : c.durum === "sirada" ? "sirada" : c.durum === "hata" ? "hata" : "bitti",
       calistirma_id: c.calistirma_id,
     }));
   const kalan: PlanSatiri[] = plan?.etkin

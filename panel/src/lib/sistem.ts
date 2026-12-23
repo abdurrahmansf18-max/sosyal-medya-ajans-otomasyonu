@@ -57,6 +57,8 @@ export interface SistemOzeti {
     reddedildi: number;
     toplam_video: number;
     aktif_calistirma: number;
+    /** Önceki iş bitince başlayacak, sırada bekleyen çalıştırmalar. */
+    sirada_calistirma: number;
     hatali_calistirma: number;
     toplam_calistirma: number;
     saglikli_servis: number;
@@ -254,6 +256,7 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
       reddedildi: sayVideo("reddedildi"),
       toplam_video: videolar.length,
       aktif_calistirma: calListe.filter((c) => c.durum === "calisiyor").length,
+      sirada_calistirma: calListe.filter((c) => c.durum === "sirada").length,
       hatali_calistirma: calListe.filter((c) => c.durum === "hata").length,
       toplam_calistirma: calListe.length,
       saglikli_servis: saglikli,

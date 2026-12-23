@@ -1,14 +1,18 @@
 /**
  * Sahte çalıştırıcı — YALNIZCA panel testleri için (gerçek orkestratör çalıştırıcısının yerine geçmez).
  *
- * sozlesme/README.md → "Panel ↔ orkestratör çalıştırıcısı" bölümündeki dört uç noktayı sunar:
+ * sozlesme/README.md → "Panel ↔ orkestratör çalıştırıcısı" bölümündeki uç noktaları sunar:
  *   POST /calistir                      calistir-istegi → 202 calistir-yaniti (gövde şemayla doğrulanır; 422 GECERSIZ_ISTEK)
  *   GET  /calistirmalar                 calistirma-durumu dizisi (veri/calistirmalar/*\/durum.json)
  *   GET  /calistirmalar/{id}            calistirma-durumu (404 CALISTIRMA_BULUNAMADI)
  *   GET  /calistirmalar/{id}/olaylar    SSE: "data: <olay>" satırları; geçmiş baştan, sonra yeni olaylar; "bitis" sonrası kapanır
+ *   POST /calistirmalar/{id}/iptal      yürüyen veya sıradaki çalıştırmayı KULLANICI_IPTAL ile bitirir
+ *   GET  /kuyruk                        kuyruk şeması: yürüyen ve sıradaki işler
  *
  * Aldığı her POST /calistir gövdesini ISTEK_KAYDI dosyasına (JSON satırları) yazar. Yeni çalıştırma için
- * klasör açar ve adımları SAHTE_OLAY_SN aralıklarla ilerletip olay yazar (Claude Code çağrılmaz).
+ * klasör açar ve adımları SAHTE_OLAY_SN aralıklarla ilerletip olay yazar (Claude Code çağrılmaz). Gerçek
+ * çalıştırıcı gibi iki şerit vardır (üretim: içerik + analiz; yayın): aynı şeritte yalnızca bir iş yürür,
+ * sonrakiler `sirada` bekler. Sıra yalnızca bu sürecin başlattığı işleri kapsar (hazır kayıtlar sıraya girmez).
  *
  * Node 22 tür ayıklamasıyla doğrudan çalışır: node sahte-calistirici/sunucu.ts
  */
@@ -99,20 +103,68 @@ function yeniKimlik(): Promise<string> {
   return sonuc;
 }
 
-/** Sahte ilerleme: her adım çalışıyor → tamamlandı; aralarda olay satırları yazılır. */
-async function ilerlet(id: string, istek: { tur: string; video_id?: string; not?: string }) {
+type Serit = "uretim" | "yayin";
+interface Is {
+  id: string;
+  tur: string;
+  serit: Serit;
+  not?: string;
+  video_id?: string;
+  siraya_alinma: string;
+  baslangic?: string;
+  iptal?: boolean;
+}
+const seritBul = (tur: string): Serit => (tur === "yayin" ? "yayin" : "uretim");
+const yuruyen = new Map<Serit, Is>();
+const kuyruk: Is[] = [];
+const EN_FAZLA_SIRADA = 10;
+
+const olayYaz = (id: string, o: Record<string, unknown>) =>
+  appendFile(join(CALISTIRMALAR, id, "olaylar.jsonl"), JSON.stringify({ zaman: simdi(), ...o }) + "\n");
+
+/** Şerit boşsa sıradaki işi başlatır. */
+function sonraki(serit: Serit) {
+  if (yuruyen.has(serit)) return;
+  const i = kuyruk.findIndex((x) => x.serit === serit);
+  if (i < 0) return;
+  const [is] = kuyruk.splice(i, 1);
+  yuruyen.set(serit, is);
+  void (async () => {
+    const durum = (await durumOku(is.id))!;
+    is.baslangic = simdi();
+    if (durum.durum === "sirada") {
+      Object.assign(durum, { durum: "calisiyor", baslangic: is.baslangic });
+      await atomikYaz(join(CALISTIRMALAR, is.id, "durum.json"), durum);
+      await olayYaz(is.id, { tur: "ajan_mesaji", ajan: "orkestrator", mesaj: "Sıra geldi; çalıştırma başladı (sahte)." });
+    }
+    await ilerlet(is);
+  })()
+    .catch((e) => console.error("ilerleme hatası", is.id, e))
+    .finally(() => {
+      yuruyen.delete(serit);
+      sonraki(serit);
+    });
+}
+
+/** Sahte ilerleme: her adım çalışıyor → tamamlandı; aralarda olay satırları yazılır. İptalde adım arasında durur. */
+async function ilerlet(is: Is) {
+  const id = is.id;
   const klasor = join(CALISTIRMALAR, id);
-  const olay = (o: Record<string, unknown>) => appendFile(join(klasor, "olaylar.jsonl"), JSON.stringify({ zaman: simdi(), ...o }) + "\n");
+  const olay = (o: Record<string, unknown>) => olayYaz(id, o);
   const durum = (await durumOku(id))!;
-  for (const adim of durum.adimlar) {
+  const bekleVeIptal = async () => {
     await bekle(OLAY_ARALIGI_MS);
+    return Boolean(is.iptal);
+  };
+  for (const adim of durum.adimlar) {
+    if (await bekleVeIptal()) return;
     adim.durum = "calisiyor";
     adim.baslangic = simdi();
     await atomikYaz(join(klasor, "durum.json"), durum);
     await olay({ tur: "adim", adim: adim.ad, ajan: "orkestrator", mesaj: `${adim.ad} adımı başladı (sahte).` });
-    await bekle(OLAY_ARALIGI_MS);
+    if (await bekleVeIptal()) return;
     await olay({ tur: "ajan_mesaji", adim: adim.ad, ajan: adim.ad, mesaj: `${adim.ad} ajanı çalışıyor (sahte çıktı).` });
-    await bekle(OLAY_ARALIGI_MS);
+    if (await bekleVeIptal()) return;
     adim.durum = "tamamlandi";
     adim.bitis = simdi();
     await atomikYaz(join(klasor, "durum.json"), durum);
@@ -124,19 +176,78 @@ async function ilerlet(id: string, istek: { tur: string; video_id?: string; not?
   await olay({ tur: "bitis", mesaj: `Sahte çalıştırma tamamlandı (${id}); onay listesine video eklenmedi.` });
 }
 
-async function calistir(govde: any) {
+const seritteki = (serit: Serit) => (yuruyen.has(serit) ? 1 : 0) + kuyruk.filter((x) => x.serit === serit).length;
+
+let calistirKilidi: Promise<unknown> = Promise.resolve();
+/** Aynı anda gelen istekler sırayla işlenir; böylece sıra numarası çakışmaz. */
+function calistir(govde: any) {
+  const sonuc = calistirKilidi.then(() => siraya(govde));
+  calistirKilidi = sonuc.catch(() => undefined);
+  return sonuc;
+}
+
+async function siraya(govde: any) {
+  const serit = seritBul(govde.tur);
+  if (kuyruk.filter((x) => x.serit === serit).length >= EN_FAZLA_SIRADA) {
+    return { kod: 409, govde: { kod: "KUYRUK_DOLU", mesaj: `Sırada zaten ${EN_FAZLA_SIRADA} iş var.` } };
+  }
   const id = await yeniKimlik();
   const klasor = join(CALISTIRMALAR, id);
-  const durum: any = { calistirma_id: id, tur: govde.tur, baslangic: simdi(), durum: "calisiyor", adimlar: ADIMLAR[govde.tur].map((ad) => ({ ad, durum: "bekliyor" })) };
+  const sira = seritteki(serit);
+  const an = simdi();
+  const durum: any = { calistirma_id: id, tur: govde.tur, baslangic: an, durum: sira ? "sirada" : "calisiyor", adimlar: ADIMLAR[govde.tur].map((ad) => ({ ad, durum: "bekliyor" })) };
+  if (sira) durum.siraya_alinma = an;
   if (govde.tur === "yayin") durum.video_id = govde.video_id;
+  await writeFile(join(klasor, "calistir-istegi.json"), JSON.stringify(govde, null, 2) + "\n");
   await atomikYaz(join(klasor, "durum.json"), durum);
   const tur = { icerik: "İçerik", yayin: "Yayın", analiz: "Analiz" }[govde.tur as string];
-  await appendFile(
-    join(klasor, "olaylar.jsonl"),
-    JSON.stringify({ zaman: simdi(), tur: "baslangic", mesaj: `${tur} çalıştırması başladı (${id}, sahte).${govde.not ? ` Not: ${govde.not}` : ""}` }) + "\n",
-  );
-  void ilerlet(id, govde).catch((e) => console.error("ilerleme hatası", id, e));
-  return { calistirma_id: id, calistirma_klasoru: `veri/calistirmalar/${id}` };
+  await olayYaz(id, { tur: "baslangic", mesaj: `${tur} çalıştırması ${sira ? "sıraya alındı" : "başladı"} (${id}, sahte).${govde.not ? ` Not: ${govde.not}` : ""}` });
+  if (sira) await olayYaz(id, { tur: "uyari", mesaj: `Önceki çalıştırma bitene kadar sırada bekliyor (önünde ${sira} iş var).`, veri: { sira } });
+  kuyruk.push({ id, tur: govde.tur, serit, not: govde.not, video_id: govde.video_id, siraya_alinma: an });
+  sonraki(serit);
+  return { kod: 202, govde: { calistirma_id: id, calistirma_klasoru: `veri/calistirmalar/${id}`, sira } };
+}
+
+async function iptalEt(id: string) {
+  const durum = await durumOku(id);
+  if (!durum) return { kod: 404, govde: { kod: "CALISTIRMA_BULUNAMADI", mesaj: `Çalıştırma bulunamadı: ${id}` } };
+  if (durum.durum !== "calisiyor" && durum.durum !== "sirada") {
+    return { kod: 409, govde: { kod: "CALISTIRMA_BITMIS", mesaj: `Bu çalıştırma zaten bitmiş (${durum.durum}).` } };
+  }
+  const i = kuyruk.findIndex((x) => x.id === id);
+  if (i >= 0) kuyruk.splice(i, 1);
+  const aktif = [...yuruyen.values()].find((is) => is.id === id);
+  if (aktif) aktif.iptal = true;
+  const bitis = simdi();
+  const mesaj = durum.durum === "sirada" ? "Çalıştırma sıradayken kullanıcı tarafından iptal edildi." : "Çalıştırma kullanıcı tarafından durduruldu.";
+  const hata = { kod: "KULLANICI_IPTAL", mesaj };
+  Object.assign(durum, { durum: "hata", hata, bitis });
+  for (const a of durum.adimlar) if (a.durum === "calisiyor") Object.assign(a, { durum: "hata", hata, bitis });
+  await atomikYaz(join(CALISTIRMALAR, id, "durum.json"), durum);
+  await olayYaz(id, { tur: "hata", mesaj, veri: hata });
+  await olayYaz(id, { tur: "bitis", mesaj: "Çalıştırma bitti (hata)." });
+  // Gerçek çalıştırıcı gibi: yürüyen iş şeritten çıkana kadar bekle (sonraki iş hemen başlayabilsin).
+  for (let n = 0; n < 60 && aktif && yuruyen.get(aktif.serit) === aktif; n++) await bekle(50);
+  return { kod: 200, govde: durum };
+}
+
+/** GET /kuyruk: yürüyen (sira 0) ve sıradaki (1, 2, …) işler; sahte sürelerle tahmin verilmez. */
+function kuyrukDurumu() {
+  const ogeler: any[] = [];
+  for (const serit of ["uretim", "yayin"] as Serit[]) {
+    const y = yuruyen.get(serit);
+    if (y) ogeler.push(oge(y, "calisiyor", 0));
+    kuyruk.filter((x) => x.serit === serit).forEach((x, n) => ogeler.push(oge(x, "sirada", n + 1)));
+  }
+  return { ogeler, en_fazla_sirada: EN_FAZLA_SIRADA };
+}
+function oge(x: Is, durum: "calisiyor" | "sirada", sira: number) {
+  return {
+    calistirma_id: x.id, tur: x.tur, serit: x.serit, durum, sira, siraya_alinma: x.siraya_alinma,
+    ...(x.baslangic && durum === "calisiyor" ? { baslangic: x.baslangic } : {}),
+    ...(x.video_id ? { video_id: x.video_id } : {}),
+    ...(x.not ? { not: x.not } : {}),
+  };
 }
 
 function json(y: ServerResponse, kod: number, govde: unknown) {
@@ -207,7 +318,13 @@ const sunucu = createServer(async (i, y) => {
       await appendFile(ISTEK_KAYDI, JSON.stringify({ zaman: simdi(), govde }) + "\n");
       const hata = await dogrula("calistir-istegi", govde);
       if (hata) return json(y, 422, { kod: "GECERSIZ_ISTEK", mesaj: `İstek şemaya uymuyor: ${hata}` });
-      return json(y, 202, await calistir(govde));
+      const sonuc = await calistir(govde);
+      return json(y, sonuc.kod, sonuc.govde);
+    }
+    if (i.method === "GET" && url.pathname === "/kuyruk") return json(y, 200, kuyrukDurumu());
+    if (i.method === "POST" && p[0] === "calistirmalar" && p.length === 3 && p[2] === "iptal") {
+      const sonuc = await iptalEt(decodeURIComponent(p[1]));
+      return json(y, sonuc.kod, sonuc.govde);
     }
     if (i.method === "GET" && p[0] === "calistirmalar") {
       if (p.length === 1) return json(y, 200, await liste());
