@@ -28,7 +28,7 @@ Issue #10. Türkçe seslendirme ve kelime zamanlamaları. Deneme tarihi: 2026-12
 
 ## Kadın sesi seçimi (22 Aralık 2026)
 
-Hoca Emel sesini beğenmediği için ücretsiz kadın sesleri aynı altı Türkçe metinle, videolarda kullanılan `+8%` hızda üretilip ölçüldü. Betik: `araclar/seslendir/betikler/ses_karsilastir.py`. Değerler altı metnin ortalamasıdır; hatalarda düşük, doğallık ve canlılıkta yüksek değer iyidir.
+Kullanıcı Emel sesini beğenmediği için ücretsiz kadın sesleri aynı altı Türkçe metinle, videolarda kullanılan `+8%` hızda üretilip ölçüldü. Betik: `araclar/seslendir/betikler/ses_karsilastir.py`. Değerler altı metnin ortalamasıdır; hatalarda düşük, doğallık ve canlılıkta yüksek değer iyidir.
 
 | Ses | Anlaşılma hatası | Telaffuz hatası | Doğallık (1–5) | Canlılık | Süre (sn) | Kelime zamanı |
 |---|---|---|---|---|---|---|

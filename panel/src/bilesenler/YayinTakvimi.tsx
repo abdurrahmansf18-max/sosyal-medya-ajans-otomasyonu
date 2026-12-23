@@ -125,7 +125,7 @@ export function YayinTakvimi() {
                   {DAKIKALAR.map((d) => <option key={d}>{d}</option>)}
                 </select>
               </span>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Günler">
+              <div className="flex gap-1.5 max-sm:w-full max-sm:gap-1 max-sm:*:min-w-0 max-sm:*:flex-1 max-sm:*:px-0" role="group" aria-label="Günler">
                 {GUNLER.map(([g, ad, kisa]) => {
                   const isaretli = secili.includes(g);
                   return (
@@ -144,7 +144,7 @@ export function YayinTakvimi() {
                   );
                 })}
               </div>
-              <button type="button" className={`${ikincilDugme} sm:ml-auto`} disabled={!secili.length} onClick={ekle}>
+              <button type="button" className={`${ikincilDugme} max-sm:w-full sm:ml-auto`} disabled={!secili.length} onClick={ekle}>
                 Saat ekle
               </button>
             </div>
@@ -158,15 +158,15 @@ export function YayinTakvimi() {
             </div>
           </div>
 
-          <ul className={`mt-4 grid gap-2 sm:grid-cols-7 ${taslak.etkin ? "" : "opacity-50"}`} aria-label="Haftalık paylaşım saatleri">
+          <ul className={`mt-4 grid gap-2 lg:grid-cols-7 ${taslak.etkin ? "" : "opacity-50"}`} aria-label="Haftalık paylaşım saatleri">
             {GUNLER.map(([g, ad]) => (
-              <li key={g} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2 sm:min-h-20 sm:flex-col sm:items-stretch dark:border-slate-700" data-testid={`takvim-${g}`}>
-                <span className="w-24 shrink-0 text-xs font-semibold text-slate-500 sm:w-auto sm:text-center">{ad}</span>
-                <span className="flex flex-wrap gap-1 sm:flex-col">
+              <li key={g} className="flex items-center gap-2 rounded-xl border border-slate-200 p-2 max-lg:min-h-15 lg:min-h-20 lg:flex-col lg:items-stretch dark:border-slate-700" data-testid={`takvim-${g}`}>
+                <span className="w-24 shrink-0 text-xs font-semibold text-slate-500 lg:w-auto lg:text-center">{ad}</span>
+                <span className="flex flex-wrap gap-1 lg:flex-col">
                   {taslak.gunler[g].map((s) => (
-                    <span key={s} className="flex items-center justify-between gap-1 rounded-lg bg-lacivert/10 px-2 py-1 text-xs font-semibold tabular-nums text-lacivert">
+                    <span key={s} className="flex items-center justify-between gap-1 rounded-lg bg-lacivert/10 px-2 py-1 text-xs font-semibold tabular-nums text-lacivert max-lg:py-0 max-lg:pl-3 max-lg:pr-0 max-lg:text-sm">
                       {s}
-                      <button type="button" onClick={() => cikar(g, s)} aria-label={`${ad} ${s} saatini kaldır`} className="rounded p-0.5 hover:bg-lacivert/15">
+                      <button type="button" onClick={() => cikar(g, s)} aria-label={`${ad} ${s} saatini kaldır`} className="grid place-items-center rounded p-0.5 hover:bg-lacivert/15 max-lg:min-w-11">
                         <Simge ad="carpi" className="h-3 w-3" />
                       </button>
                     </span>
@@ -185,7 +185,7 @@ export function YayinTakvimi() {
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
 
       {degisti && (
-        <div className="mt-4 flex items-center justify-end gap-2">
+        <div className="mt-4 flex items-center justify-end gap-2 max-sm:*:flex-1">
           <button type="button" className={ikincilDugme} onClick={() => { yerlestir(yanit); setDurum(null); }}>
             Vazgeç
           </button>

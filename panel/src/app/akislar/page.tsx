@@ -93,7 +93,7 @@ export default function Akislar() {
 
     // Sağ: Çıktılar & Araçlar
     { id: "medya", ad: "Medya Araçları", alt: "Wan · Görsel · 3B · FFmpeg", x: 792, y: 84, w: 192, h: 72, renk: "#10b981", durum: "etkin" },
-    { id: "onaykuyruk", ad: "Onay Ekranı", alt: "Hoca kararı", x: 792, y: 186, w: 192, h: 64, renk: "#8b5cf6", durum: "etkin" },
+    { id: "onaykuyruk", ad: "Onay Ekranı", alt: "Kullanıcı kararı", x: 792, y: 186, w: 192, h: 64, renk: "#8b5cf6", durum: "etkin" },
     { id: "instagram", ad: "Instagram Reels", alt: "Reels paylaşımı", x: 792, y: 278, w: 192, h: 64, renk: "#ec4899", durum: "etkin" },
     { id: "rapor", ad: "Analiz Raporu", alt: "Konu önerileri", x: 792, y: 372, w: 192, h: 64, renk: "#38bdf8", durum: "etkin" },
   ];
@@ -150,7 +150,7 @@ export default function Akislar() {
           <>
             <div className="flex items-center gap-2 text-xs font-semibold">
               <span className={`h-2 w-2 rounded-full ${veri?.n8n.erisilebilir ? "bg-emerald-400" : "bg-rose-400"}`} />
-              <span>Canlı 3B Akış Haritası</span>
+              <span>Canlı Akış Haritası</span>
               {veri?.n8n.erisilebilir && (
                 <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[11px] text-slate-300">
                   {etkinSayi}/{akislar.length} etkin
@@ -178,7 +178,7 @@ export default function Akislar() {
                   </>
                 )}
               </div>
-              <a className="font-semibold text-amber hover:underline" href={seciliAkis.baglanti} target="_blank" rel="noreferrer">
+              <a className="dokun font-semibold text-amber hover:underline" href={seciliAkis.baglanti} target="_blank" rel="noreferrer">
                 n8n&apos;de aç →
               </a>
             </div>
@@ -193,7 +193,7 @@ export default function Akislar() {
               )}
             </div>
           ) : (
-            <span className="text-slate-400">Akış yönünü incelemek için 3B sahnedeki herhangi bir kutuya tıklayın.</span>
+            <span className="text-slate-400">Bir kutuyu seçince işin nereden gelip nereye gittiği görünür.</span>
           )
         }
       />
@@ -233,7 +233,7 @@ export default function Akislar() {
               </div>
 
               {/* Son çalışma özet noktaları */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
                 {a.son_calismalar.slice(0, 3).map((c) => (
                   <a
                     key={c.id}
@@ -242,7 +242,7 @@ export default function Akislar() {
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
                     title={`${CALISMA[c.durum][0]} · ${zaman(c.baslangic)} · ${sure(c.baslangic, c.bitis)}`}
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CALISMA[c.durum][1]}`}
+                    className={`dokun rounded-full px-2 py-0.5 text-[11px] font-semibold max-lg:px-3.5 ${CALISMA[c.durum][1]}`}
                     data-testid="akis-calismasi"
                   >
                     {CALISMA[c.durum][0]}
@@ -253,7 +253,7 @@ export default function Akislar() {
                   target="_blank"
                   rel="noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="ml-2 text-xs font-semibold text-lacivert hover:underline"
+                  className="dokun ml-2 text-xs font-semibold text-lacivert hover:underline max-lg:min-w-11 max-lg:justify-center max-sm:ml-auto"
                   data-testid="akis-baglanti"
                 >
                   Aç →

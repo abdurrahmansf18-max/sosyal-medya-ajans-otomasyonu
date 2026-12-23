@@ -1,8 +1,8 @@
 # panel — yönetim ve onay paneli
 
-Hocanın ve ekibin sistemi tek ekrandan yönettiği web paneli: çalıştırma başlatma, ajanları canlı izleme, videoyu izleyip **onaylama / reddetme**, geçmiş ve ayarlar. Next.js 16 (App Router) + Tailwind CSS 4 + TypeScript; testler Vitest. Arayüz Türkçedir (fontlar: Inter ve Space Grotesk; Klasik görünümde Noto Sans. Üçü de OFL-1.1 lisanslıdır ve Türkçe harfleri içerir).
+Kullanıcının ve ekibin sistemi tek ekrandan yönettiği web paneli: çalıştırma başlatma, ajanları canlı izleme, videoyu izleyip **onaylama / reddetme**, geçmiş ve ayarlar. Next.js 16 (App Router) + Tailwind CSS 4 + TypeScript; testler Vitest. Arayüz Türkçedir (fontlar: Inter ve Space Grotesk; Klasik görünümde Noto Sans. Üçü de OFL-1.1 lisanslıdır ve Türkçe harfleri içerir).
 
-Panel giriş sistemi içermez (V1); bu yüzden yalnızca yerel bilgisayardan açılır: **http://127.0.0.1:3000**.
+Panel giriş sistemi içermez; bu yüzden portu yalnızca yerel bilgisayara açıktır: **http://127.0.0.1:3000**. Telefondan veya başka yerden, kullanıcı açtığı sürece, parola kapısının arkasından bir linkle açılır (**Ayarlar → Dışarıdan Erişim**, `dis-erisim/README.md`).
 
 ## Başlatma
 
@@ -54,7 +54,7 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 |---|---|---|
 | Özet | `/` | Süren üretim (halka, adımlar, hazır olan son sahne), ortada videolar (önce onay bekleyenler; oklarla veya kapağa tıklayarak gezilir), analiz ajanının sıradaki konu önerisi ve **Bu konuyla üret**, bugünün üretimleri (başlayanlar ve n8n "Zamanlama" akışının sıradaki saatleri) ve kapalı duran servis durumu. Onay burada verilmez; **İncele ve onayla** Onay ekranını açar. |
 | Canlı Akış | `/canli` | Ajanlar ve araçlar Şef'in çevresinde bir yörüngede durur; işi veren düğümden çalışan düğüme hareketli ışın gider. Ayrıntısı aşağıda. |
-| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`hoca`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
+| Onay | `/onay` | Yalnızca `bekliyor` videolar: 9:16 video oynatıcı, isteğe bağlı Reels güvenli alan rehberi, başlık, açıklama, etiketler, karar veren (`kullanici`, `lider-test`, diğer) ve isteğe bağlı not ile "Onayla" / "Reddet". Onaylanan video otomatik olarak yayına alınır; paylaşım zamanlaması açıksa sırasına girer. 8 sn'de bir otomatik yenilenir (yazarken duraklar). |
 | Paylaşım Zamanlaması | `/ayarlar` (en alttaki kart) | Otomatik paylaşımı açma/kapama, haftanın günleri ve saatleri, sıradaki paylaşımlar. Ayarlar formundan ayrı kaydedilir. |
 | Videolar (Geçmiş) | `/gecmis` | 2 sütunlu kompakt kart ızgarası, dönem (`Tüm zamanlar` / `Bugün` / `Son 7 gün`) ve durum süzgeci, arama, sayfalama (`12`/sayfa) ve 9:16 izleme modalı; karar veren, ret notu, Instagram bağlantısı, yayın hata mesajı. `onaylandi` → **Yayınla**, `yayin_hatasi` → **Yeniden dene** (yedek/elle tetikleme). |
 | Analiz | `/analiz` | Paylaşılan Instagram Reels performans verileri (izlenme, erişim, etkileşim, alan karşılaştırması), analiz ajanının özeti, öne çıkan gönderiler, sonraki video önerileri ve tek tıkla canlı **Analizi Güncelle** düğmesi. Ajanların okuduğu `veri/analiz/` ve `veri/istatistik/` dosyalarıyla birebir senkronizedir. |
@@ -62,6 +62,7 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
+| Dışarıdan Erişim | `/ayarlar` (Görünüm'ün altındaki kart) | Dış linkin parolası, ne kadar açık kalacağı, linki açma/kapatma, link ve telefonla okutulan kare kodu. Dış linkten bağlanan kişi linki kapatabilir, ama parolayı değiştiremez ve link açamaz. |
 | Ayarlar | `/ayarlar` | **Görünüm** (Gözlemevi / Klasik, koyu / aydınlık); video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`), fon müziği ve ses efektleri (`kurgu`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
 ### Görünüm ve mod
@@ -70,17 +71,26 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 
 Renkler `src/app/globals.css`'teki değişkenlerdedir (`.gozlemevi`, `.gozlemevi.dark`, `.klasik`, `.klasik.dark`). Yeni ekranlarda doğrudan renk yerine anlamlı sınıflar kullanılır: `bg-yuzey`, `text-metin`, `text-metin-ikincil`, `border-cizgi`, `bg-ana`, `bg-one-cikan`, `bg-canli`, `bg-tamam`, `bg-sirada`. `Ctrl+K` ekran araması bütün ekranlarda çalışır.
 
+### Telefon ve tablet
+
+Bütün ekranlar 360 piksel genişlikten itibaren yana taşmadan çalışır. Menü altta sabit çubuktur; ilk dört ekran çubukta, kalanlar ve koyu/aydınlık düğmesi **Diğer**'dedir (`src/bilesenler/menu.ts`). Dokunmatik ekranda düğme ve alanlar en az 44 piksel, yazılar en az 12 pikseldir. Bu kurallar `globals.css`'tedir; yeni ekranda ayrıca:
+
+- Düğme gibi görünen bağlantıya `dokun` sınıfı verilir (düğme ve form alanlarına gerekmez).
+- Yan yana sığmayan süzgeçler `serit` sınıfıyla tek satırda yana kayar.
+- `kisa:` öneki yan tutulan telefon içindir (yükseklik en çok 500 piksel).
+
 ### Canlı gösterim
 
-- **Büyüt:** Tam ekran; o anda ne yapıldığı büyük yazıyla okunur (sergi ekranı için). Tarayıcı tam ekrana izin vermezse sayfayı kaplar. `Esc` veya **Küçült** ile çıkılır.
-- **Yakınlaştırma:** `−` / `+`, büyük ekranda fare tekerleği (sayfa içinde `Ctrl` + tekerlek); yakınken sürüklenir, **Sığdır** ilk haline döner.
+- **Büyüt:** Tam ekran; o anda ne yapıldığı büyük yazıyla okunur (sergi ekranı için). Tarayıcı tam ekrana izin vermezse sayfayı kaplar. `Esc` veya **Küçült** ile çıkılır. Telefonda **Ajanlar / Görüntü / Bilgi** sekmeleriyle gezilir.
+- **Yakınlaştırma:** `−` / `+`, telefonda iki parmak, büyük ekranda fare tekerleği (sayfa içinde `Ctrl` + tekerlek); yakınken sürüklenir, **Sığdır** ilk haline döner.
+- **Son hareketler:** Olay kaydının tamamı değil, izleyene anlamlı gelen kısmı: adımlar, şefin kararları, uyarılar ve hatalar (`src/lib/hareketler.ts`). Dosya yazma, komut ve ham sonuçlar çalıştırma ayrıntısındadır.
 - **Zaman çubuğu:** Süren işte geri sarılır (**Canlıya dön** son ana getirir), biten iş baştan oynatılır (1×, 2×, 4×), adıma tıklanınca o ana gidilir.
 - **Pencereler:** Hareketler, Süreler, Metin, Servisler, Kayıtlar; açık olanlar tarayıcıda hatırlanır. Yeni pencere eklemek için `src/bilesenler/canli/pencereler.tsx` içindeki `PENCERELER` listesine bir satır eklenir.
 - **Kayıtlar → Örnek akış:** Çalışan sistem olmadan bir videonun nasıl hazırlandığını gösterir.
 
 Olaylar ve adımlar `src/lib/canli.ts`'te karelere çevrilir; canlı izleme, geri sarma ve oynatma aynı kareleri kullanır.
 
-Görünüşleri: `panel/ekran/ozet-koyu.png`, `ozet-aydinlik.png`, `canli-koyu.png`, `canli-aydinlik.png`, `canli-buyuk.png`, `ayarlar-gorunum.png`.
+Görünüşleri: `panel/ekran/ozet-koyu.png`, `ozet-aydinlik.png`, `canli-koyu.png`, `canli-aydinlik.png`, `canli-buyuk.png`, `ayarlar-gorunum.png`, `telefon.png`.
 
 ## n8n bağlantısı ("Akışlar" ekranı)
 
@@ -103,7 +113,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 - **`veri/yayin-takvimi.json`** (şema `yayin-takvimi`): Paylaşım gün ve saatleri; tek yazıcısı paneldir, atomik yazılır. Saatler sıralanır ve tekilleştirilir; saatsiz takvim açılamaz (`GECERSIZ_TAKVIM`). Kurallar: `sozlesme/README.md` → "Yayın takvimi".
 - **Paylaşım uyarısı:** Paylaşılamayan video ve çalışmayan zamanlayıcı her sayfanın üstünde gösterilir (30 sn'de bir yenilenir). Otomatik yeniden denenecekse zamanı, denenmeyecekse nedeni yazar; "Şimdi dene" yayını hemen başlatır. İzin verilirse masaüstü bildirimi de gönderilir (panel açıkken).
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
-- **`gizli/.env`** (`gizli/README.md`): Yalnızca "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
+- **`gizli/.env`** (`gizli/README.md`): "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları ve "Dışarıdan Erişim" parolasının özeti; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
 
 ## Yapılandırma
 
@@ -111,7 +121,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 |---|---|---|
 | `AYARLAR_DOSYASI` | `/app/ayarlar.json` | Ayar dosyası (panel için yazılabilir bağlanır). Test: `/app/veri/ayarlar.test.json`. `compose.yml`'da sabit yazılmaz. |
 | Veri klasörü | `/app/veri` | Kökteki `veri/` (çalışma dizini `/app`; `veri/...` yolları buna görelidir). `CALISMA_DIZINI` ile değiştirilebilir. |
-| `GIZLI_DOSYASI` | `/app/gizli/.env` | Panelden girilen hesap anahtarları (`gizli/` yazılabilir bağlanır). |
+| `GIZLI_DOSYASI` | `/app/gizli/.env` | Panelden girilen hesap anahtarları ve dış link parolasının özeti (`gizli/` yazılabilir bağlanır). |
+| `DIS_ERISIM_ADRESI` | `http://dis-erisim:8000` | Dış linki yürüten servis (Docker ağı). |
 | Çalıştırıcı adresi | `ayarlar.json` → `servisler.orkestrator` | Her istekte yeniden okunur. |
 | `SOZLESME_KLASORU` | `/app/sozlesme` | Şemalar (salt okunur bağlanır). |
 | `CALISTIRICI_ZAMAN_ASIMI_MS` | `2500` | Çalıştırıcıya istek zaman aşımı. |
@@ -127,7 +138,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/analiz` | Paylaşılan Instagram Reels istatistikleri, alan bazlı performans, en güncel analiz ajanı raporu, konu önerileri ve geçmiş raporlar |
 | `GET /api/calistirmalar` | `{liste, calistirici: {erisilebilir, adres, hata?}}` (çalıştırıcı, yoksa veri klasörü) |
 | `GET /api/calistirmalar/{id}` | `durum.json` (veri klasöründen) |
-| `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`) |
+| `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`). `?bicim=liste&atla=<n>` ile JSON: `n` olaydan sonrası `{olaylar, bitti}`, yeni olay yoksa en çok 20 sn bekler. SSE taşımayan dış linkte panel bunu kullanır (`src/lib/akis.ts`); sohbet akışında da vardır |
 | `GET /api/calistirmalar/{id}/urun` | Çalıştırmanın o ana kadar ürettikleri: başlık, sahneler (görüntüsü hazır olanın adresi), bitmiş videonun adresi |
 | `GET /api/calistirmalar/{id}/sahne/{no}` | Sahne planındaki sahnenin görüntüsü (Range destekli). Yalnızca çalıştırma klasöründeki görüntü ve video dosyaları sunulur; yoksa `SAHNE_BULUNAMADI` (404) |
 | `POST /api/calistir` | `{tur, not?}` (`tur`: `icerik` veya `analiz`) → çalıştırıcı `POST /calistir` |
@@ -140,7 +151,9 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/baglantilar` | ElevenLabs ve Higgsfield bağlantı durumu (servislerin `GET /baglanti` yanıtı; servis kapalıysa `hata`) |
 | `PUT`/`DELETE /api/baglantilar/{elevenlabs\|higgsfield}` | Anahtarı kaydeder / kaldırır; yanıtta anahtar yoktur |
 | `POST /api/baglantilar/{…}/test` | Servisin `POST /baglanti/test` sonucu |
+| `GET`/`POST`/`DELETE /api/dis-erisim` | Dış linkin durumu (`dis-erisim-durumu` + `parola_var`, `disaridan`) / `{sure_saat}` ile aç (1–168, `null`: kapatılana kadar) / kapat |
+| `PUT /api/dis-erisim/parola` | `{parola}` (en az 10 karakter); açık linki kapatır, yalnızca özet saklanır |
 | `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |
 
-Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `GECERSIZ_ANAHTAR` / `GECERSIZ_SAGLAYICI` (422), `KOKEN_REDDEDILDI` (403), `SERVIS_ULASILAMIYOR` (503), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).
+Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `GECERSIZ_ANAHTAR` / `GECERSIZ_SAGLAYICI` (422), `KOKEN_REDDEDILDI` / `YALNIZCA_YEREL` (403), `PAROLA_YOK` / `GECERSIZ_PAROLA` (422), `ZATEN_ACIK` (409), `SERVIS_ULASILAMIYOR` (503), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).

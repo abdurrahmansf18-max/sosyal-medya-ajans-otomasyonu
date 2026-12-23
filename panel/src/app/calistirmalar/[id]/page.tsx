@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ADIM_ADI, api, Baslik, DurumRozeti, girdi, Ilerleme, kart, sure, sureSn, TUR_ADI, TurEtiketi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { akisAc } from "@/lib/akis";
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
 import { gorunurCalistirmaDurumu, type CalistirmaDurumu, type Olay } from "@/lib/tipler";
 
@@ -98,7 +99,7 @@ export default function CalistirmaAyrintisi() {
   }, [id]);
 
   useEffect(() => {
-    const es = new EventSource(`/api/calistirmalar/${encodeURIComponent(id)}/olaylar`);
+    const es = akisAc(`/api/calistirmalar/${encodeURIComponent(id)}/olaylar`);
     let bitti = false;
     es.onopen = () => {
       setOlaylar([]);
@@ -163,7 +164,7 @@ export default function CalistirmaAyrintisi() {
       <div>
         <Baslik>Çalıştırma {id}</Baslik>
         <Uyari tur="hata">{durumHata}</Uyari>
-        <Link className="text-lacivert underline" href="/calistirmalar">
+        <Link className="dokun text-lacivert underline" href="/calistirmalar">
           ← Çalıştırmalar
         </Link>
       </div>
@@ -173,7 +174,7 @@ export default function CalistirmaAyrintisi() {
   return (
     <div className="space-y-6">
       <div>
-        <Link className="inline-flex items-center gap-1 text-xs font-semibold text-lacivert hover:underline" href="/calistirmalar">
+        <Link className="dokun inline-flex items-center gap-1 text-xs font-semibold text-lacivert hover:underline" href="/calistirmalar">
           <Simge ad="ok" className="h-3.5 w-3.5" />
           Çalıştırmalar
         </Link>
@@ -198,7 +199,7 @@ export default function CalistirmaAyrintisi() {
                   const onayBekliyor = gorunur === "onay_bekliyor";
                   return (
                     <Link
-                      className="inline-flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-lacivert shadow-xs transition hover:bg-slate-50"
+                      className="dokun inline-flex items-center gap-2 rounded-xl border bg-white px-3.5 py-2 text-xs font-semibold text-lacivert shadow-xs transition hover:bg-slate-50"
                       href={onayBekliyor ? "/onay" : `/gecmis?video=${durum.video_id}`}
                     >
                       <Simge ad="video" className="h-4 w-4 text-amber" />
@@ -261,7 +262,7 @@ export default function CalistirmaAyrintisi() {
             </div>
 
             <div className="mt-5">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <span>Boru Hattı İlerlemesi (Tıklayarak adım olaylarını süzün)</span>
                 {seciliAdim && (
                   <button type="button" onClick={() => setSeciliAdim(null)} className="text-lacivert hover:underline">
@@ -340,8 +341,9 @@ export default function CalistirmaAyrintisi() {
               <span className="text-xs text-slate-500">{durum.adimlar.length} adım</span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
-                <thead className="yuzey-alt border-b text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {/* Telefonda her adım kendi bloğudur: ad ve durum üstte, ayrıntılar altta. */}
+              <table className="w-full text-left text-sm max-md:block md:min-w-[780px]">
+                <thead className="yuzey-alt border-b max-md:hidden text-xs font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="w-12 px-5 py-2.5">#</th>
                     <th className="px-3 py-2.5">Adım</th>
@@ -352,17 +354,17 @@ export default function CalistirmaAyrintisi() {
                     <th className="px-5 py-2.5">Çıktı / hata</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 max-md:block">
                   {durum.adimlar.map((a, i) => {
                     const s = sureSn(a.baslangic, a.bitis);
                     const yuzde = s !== null ? Math.max(6, Math.round((s / enUzunAdimSn) * 100)) : 0;
                     return (
                       <tr
                         key={`${a.ad}-${i}`}
-                        className={`align-top ${a.durum === "calisiyor" ? "bg-amber-50/40 dark:bg-amber-500/10" : a.durum === "hata" ? "bg-rose-50/40 dark:bg-rose-500/10" : ""}`}
+                        className={`align-top max-md:grid max-md:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:p-4 ${a.durum === "calisiyor" ? "bg-amber-50/40 dark:bg-amber-500/10" : a.durum === "hata" ? "bg-rose-50/40 dark:bg-rose-500/10" : ""}`}
                         data-testid={`adim-${a.ad}`}
                       >
-                        <td className="px-5 py-3">
+                        <td className="px-5 py-3 max-md:p-0">
                           <span
                             className={`grid h-6 w-6 place-items-center rounded-full text-xs font-bold ${
                               a.durum === "tamamlandi"
@@ -377,15 +379,15 @@ export default function CalistirmaAyrintisi() {
                             {i + 1}
                           </span>
                         </td>
-                        <td className="px-3 py-3 font-semibold text-slate-800">{ADIM_ADI[a.ad] ?? a.ad}</td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3 font-semibold text-slate-800 max-md:p-0">{ADIM_ADI[a.ad] ?? a.ad}</td>
+                        <td className="px-3 py-3 max-md:p-0">
                           <DurumRozeti durum={a.durum} />
                         </td>
-                        <td className="px-3 py-3" data-testid={`yuruten-${a.ad}`}>
+                        <td className={`px-3 py-3 max-md:col-span-2 max-md:col-start-2 max-md:p-0 ${yurutenler[a.ad] ? "" : "max-md:hidden"}`} data-testid={`yuruten-${a.ad}`}>
                           {yurutenler[a.ad] ? <KaynakRozeti k={yurutenler[a.ad]} /> : <span className="text-slate-400">—</span>}
                         </td>
-                        <td className="px-3 py-3 text-xs tabular-nums text-slate-600">{zaman(a.baslangic)}</td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3 text-xs tabular-nums text-slate-600 max-md:col-span-2 max-md:col-start-2 max-md:p-0">{zaman(a.baslangic)}</td>
+                        <td className="px-3 py-3 max-md:col-span-2 max-md:col-start-2 max-md:p-0">
                           <div className="flex items-center gap-2">
                             <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-slate-600">
                               {a.durum === "calisiyor" ? "sürüyor…" : sure(a.baslangic, a.bitis)}
@@ -400,8 +402,8 @@ export default function CalistirmaAyrintisi() {
                             )}
                           </div>
                         </td>
-                        <td className="px-5 py-3">
-                          {a.cikti && <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{a.cikti}</span>}
+                        <td className={`px-5 py-3 max-md:col-span-2 max-md:col-start-2 max-md:p-0 ${a.cikti || a.hata ? "" : "max-md:hidden"}`}>
+                          {a.cikti && <span className="break-all rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{a.cikti}</span>}
                           {a.hata && (
                             <div className="text-xs text-rose-700 dark:text-rose-300">
                               <strong>{a.hata.kod}:</strong> {a.hata.mesaj}
@@ -438,7 +440,7 @@ export default function CalistirmaAyrintisi() {
           >
             {{ baglaniyor: "bağlanıyor…", canli: "● canlı", bitti: "akış bitti", kopuk: "bağlantı koptu, yeniden deneniyor…" }[akis]}
           </span>
-          <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-slate-500">
+          <label className="dokun ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-slate-500">
             <input type="checkbox" checked={otoKaydir} onChange={(e) => setOtoKaydir(e.target.checked)} className="accent-lacivert" />
             Otomatik takip
           </label>
@@ -450,7 +452,7 @@ export default function CalistirmaAyrintisi() {
         {/* Kaynak & tür süzgeçleri + metin araması */}
         <div className="mb-4 flex flex-col gap-2.5 border-b pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5 text-xs" role="group" aria-label="Olay kaynağı">
+            <div className="serit flex flex-wrap gap-1.5 text-xs" role="group" aria-label="Olay kaynağı">
               {(["hepsi", "sef", "alt_ajan", "n8n", "calistirici"] as const).map((t) => (
                 <button
                   key={t}
@@ -480,7 +482,7 @@ export default function CalistirmaAyrintisi() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="serit flex flex-wrap items-center gap-1.5 text-[11px]">
             <span className="font-semibold text-slate-400">Tür:</span>
             {(
               [

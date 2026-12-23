@@ -1,6 +1,6 @@
 # instagram-yayinla
 
-Hocanın onayladığı videoyu Instagram'a **Reels** olarak paylaşır ve sonucu onay listesine yazar. Proje kuralı kodla uygulanır: onay listesinde durumu `onaylandi` veya `yayin_hatasi` (daha önce onaylanmış, yeniden deneme) olmayan video **`ONAY_YOK`** ile reddedilir; bu durumda Instagram'a istek gitmez, tünel açılmaz, onay listesi değişmez.
+Kullanıcının onayladığı videoyu Instagram'a **Reels** olarak paylaşır ve sonucu onay listesine yazar. Proje kuralı kodla uygulanır: onay listesinde durumu `onaylandi` veya `yayin_hatasi` (daha önce onaylanmış, yeniden deneme) olmayan video **`ONAY_YOK`** ile reddedilir; bu durumda Instagram'a istek gitmez, tünel açılmaz, onay listesi değişmez.
 
 - TypeScript + Fastify, Docker'da **8000** portu. Docker ağında: `http://instagram-yayinla:8000`; ana bilgisayarda yalnızca `127.0.0.1:8106` (`INSTAGRAM_YAYINLA_PORT` ile değiştirilebilir).
 - API ve dosya biçimleri: `sozlesme/README.md` → "Araçların ortak HTTP API'si", "Onay kuralı". İstek şeması `instagram-yayinla-istegi`, sonuç şeması `yayin-sonucu`.

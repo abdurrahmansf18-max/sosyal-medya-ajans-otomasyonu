@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { GORUNUM_CEREZI, kokSinifi, TEMA_CEREZI, type Gorunum, type Tema } from "@/lib/gorunum";
+import { GORUNUM_CEREZI, kokSinifi, TEMA_CEREZI, zeminRengi, type Gorunum, type Tema } from "@/lib/gorunum";
 import { Simge, type SimgeAdi } from "./simgeler";
 
 interface PanelBaglam {
@@ -66,6 +66,7 @@ export function PanelSaglayici({
 
   useEffect(() => {
     document.documentElement.className = kokSinifi(secim);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", zeminRengi(secim));
   }, [secim]);
 
   const degistir = useCallback((yeni: Partial<typeof baslangic>) => {
@@ -113,7 +114,7 @@ export function PanelSaglayici({
       {children}
       {komutAcik && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 px-4 pt-[14vh] backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/60 px-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur-xs sm:pt-[14vh]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setKomutAcik(false);
           }}
@@ -143,12 +144,15 @@ export function PanelSaglayici({
                     git(filtreli[secili].yol);
                   }
                 }}
-                placeholder="Ekran veya işlem ara… (ESC kapatır)"
-                className="flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
+                placeholder="Ekran veya işlem ara…"
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"
               />
-              <kbd className="rounded border px-1.5 py-0.5 font-mono text-[10px] text-slate-400">ESC</kbd>
+              <kbd className="rounded border px-1.5 py-0.5 font-mono text-[10px] text-slate-400 max-lg:hidden">ESC</kbd>
+              <button type="button" aria-label="Kapat" onClick={() => setKomutAcik(false)} className="-mr-2 grid w-11 place-items-center text-metin-soluk lg:hidden">
+                <Simge ad="carpi" className="h-5 w-5" />
+              </button>
             </div>
-            <ul className="max-h-80 overflow-y-auto p-2">
+            <ul className="max-h-[50dvh] overflow-y-auto p-2 lg:max-h-80">
               {filtreli.map((k, i) => (
                 <li key={k.id}>
                   <button
@@ -173,7 +177,7 @@ export function PanelSaglayici({
               {filtreli.length === 0 && <li className="py-8 text-center text-sm text-slate-500">Eşleşen ekran bulunamadı.</li>}
             </ul>
             <div className="yuzey-alt flex items-center justify-between border-t px-4 py-2 text-[11px] text-slate-500">
-              <span>↑↓ seç · Enter aç</span>
+              <span className="max-lg:hidden">↑↓ seç · Enter aç</span>
               <button type="button" onClick={temaDegistir} className="inline-flex items-center gap-1.5 font-semibold hover:underline">
                 <Simge ad={tema === "dark" ? "gunes" : "ay"} className="h-3.5 w-3.5" />
                 {tema === "dark" ? "Aydınlık moda geç" : "Koyu moda geç"}

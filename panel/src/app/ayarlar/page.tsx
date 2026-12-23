@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
+import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
@@ -120,6 +121,7 @@ export default function Ayarlar() {
     <div className="space-y-5">
       <Baslik>Ayarlar</Baslik>
       <GorunumSecimi />
+      <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
 
       {form && secenekler && (
@@ -196,7 +198,14 @@ export default function Ayarlar() {
             </div>
           </details>
 
-          <div className="flex items-center justify-end gap-2">
+          {/* Telefonda değişiklik varken Kaydet hep görünür: alt çubuğun üstünde durur. */}
+          <div
+            className={`flex items-center justify-end gap-2 max-sm:*:flex-1 ${
+              degisti
+                ? "max-lg:sticky max-lg:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-lg:z-20 max-lg:rounded-2xl max-lg:bg-yuzey-uzeri max-lg:p-2.5 max-lg:shadow-xl"
+                : ""
+            }`}
+          >
             {degisti && (
               <button
                 type="button"

@@ -7,9 +7,9 @@ Bu dosya ajans hafızasının ana haritasıdır: Hangi bilginin nerede olduğunu
 | Katman | Yer | İçerik | Kim yönetir | Şef |
 |---|---|---|---|---|
 | **Temel hafıza** (ana yapı) | `context/` (bu klasör, depoda) | Ajans kim, kurallar ve sınırlar, görev haritası, içerik kuralları, sistem kararları | Ekip; değişiklik PR ile yapılır | Salt okur, değiştiremez |
-| **Yaşayan hafıza** (içerik ayrıntıları) | `veri/hafiza/` (depoya girmez; haritası `veri/hafiza/README.md`) | Hocanın hedefleri, tercihleri ve kararları, konu geçmişi, hocanın verdiği kaynaklar, ekip talepleri | Şef; hocayla konuşmalar ve çalıştırmalarla dolar | Okur ve günceller |
+| **Yaşayan hafıza** (içerik ayrıntıları) | `veri/hafiza/` (depoya girmez; haritası `veri/hafiza/README.md`) | Kullanıcının hedefleri, tercihleri ve kararları, konu geçmişi, kullanıcının verdiği kaynaklar, ekip talepleri | Şef; kullanıcıyla konuşmalar ve çalıştırmalarla dolar | Okur ve günceller |
 
-Hocanın ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kuralını değiştirmek, yeni araç, n8n akışlarının yapısı) şefte uygulanmaz: `veri/hafiza/ekip-talepleri.md`'ye yazılır ve ekip tarafından ele alınır.
+Kullanıcının ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kuralını değiştirmek, yeni araç, n8n akışlarının yapısı) şefte uygulanmaz: `veri/hafiza/ekip-talepleri.md`'ye yazılır ve ekip tarafından ele alınır.
 
 ## Okuma düzeni
 
@@ -21,9 +21,9 @@ Hocanın ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kural
 ### Göreve göre oku
 
 - `context/gorev-haritasi.md`: Bir işin hangi ajanda veya akışta olduğu belirsizse, bir talep değerlendirilirken veya talep biçimi gerektiğinde (alt ajanların girdileri ayrıca `CLAUDE.md`'dedir).
-- `context/ajans-ozeti.md`: Hocayla konuşurken veya ajansın kime ve ne için içerik ürettiği gerektiğinde.
+- `context/ajans-ozeti.md`: Kullanıcıyla konuşurken veya ajansın kime ve ne için içerik ürettiği gerektiğinde.
 - `context/icerik-kurallari.md`: İçerik üreten veya denetleyen işlerde (şefin içerik denetimi; konu, senaryo, doğrulama ve yayın ajanları).
-- `context/kararlar.md`: Bir kuralın gerekçesi gerektiğinde, iki bilgi çelişir göründüğünde veya hocanın bir isteğinin ana yapıya dokunup dokunmadığına karar verirken.
+- `context/kararlar.md`: Bir kuralın gerekçesi gerektiğinde, iki bilgi çelişir göründüğünde veya kullanıcının bir isteğinin ana yapıya dokunup dokunmadığına karar verirken.
 
 Alt ajanlar yalnızca `context/gorev-haritasi.md`'de kendileri için yazılı dosyaları okur.
 
@@ -41,6 +41,6 @@ Alt ajanlar yalnızca `context/gorev-haritasi.md`'de kendileri için yazılı do
 
 - Değişiklik yalnızca PR ile yapılır. Dosya eklenir, taşınır, yeniden adlandırılır, amacı değişir veya silinirse bu harita aynı PR'da güncellenir. Yalnızca içerik değiştiyse harita değişmez.
 - Her dosyanın başında amacı yazılır ve her dosya bu haritadan ulaşılabilir olur.
-- Yalnızca kesinleşmiş ve kalıcı bilgi yazılır. Çalıştırma kayıtları ve hocanın içerik tercihleri buraya değil, `veri/hafiza/`'ya girer.
+- Yalnızca kesinleşmiş ve kalıcı bilgi yazılır. Çalıştırma kayıtları ve kullanıcının içerik tercihleri buraya değil, `veri/hafiza/`'ya girer.
 - Kararlar `kararlar.md`'ye tarih, gerekçe ve durumla eklenir; eski karar silinmez, durumu değiştirilir.
 - Gizli bilgi (parola, anahtar, token) ve kişisel veri yazılmaz.

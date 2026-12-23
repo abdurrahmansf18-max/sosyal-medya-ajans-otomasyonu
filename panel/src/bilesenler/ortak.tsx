@@ -157,7 +157,7 @@ export function IstatistikKarti({
 
 export const kart = "yuzey rounded-2xl border p-4 shadow-xs sm:p-5";
 const dugmeTemeli =
-  "inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition max-lg:min-h-11 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan disabled:cursor-not-allowed disabled:opacity-50";
 export const dugme = `${dugmeTemeli} bg-ana px-4 py-2.5 text-ana-metin hover:bg-ana-uzeri`;
 export const basariDugme = `${dugmeTemeli} bg-onay px-5 py-2.5 text-onay-metin hover:bg-onay-uzeri`;
 export const tehlikeDugme = `${dugmeTemeli} border border-rose-400 px-5 py-2.5 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300`;

@@ -65,8 +65,13 @@ export interface Olay {
 
 /** Yayın isteği yalnızca bu durumlarda gönderilebilir (sözleşme → "Onay kuralı"). */
 export const YAYINLANABILIR: VideoDurumu[] = ["onaylandi", "yayin_hatasi"];
-/** Karar veren seçenekleri (issue: varsayılan hoca; test hesabı için lider-test). */
-export const KARAR_VERENLER = ["hoca", "lider-test"];
+/** Karar veren seçenekleri (varsayılan kullanici; test hesabı için lider-test). */
+export const KARAR_VERENLER = ["kullanici", "lider-test"];
+
+/** Karar verenin ekranda görünen adı. 2026-12-23'ten önceki kayıtlarda kullanıcı "hoca" olarak yazılıdır. */
+export function kararVerenAdi(kararVeren: string): string {
+  return kararVeren === "kullanici" || kararVeren === "hoca" ? "Kullanıcı" : kararVeren;
+}
 
 /**
  * Çalıştırmanın ekranda gösterilecek güncel durumu: içerik çalıştırması `onay_bekliyor`

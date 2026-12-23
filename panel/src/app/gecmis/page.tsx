@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, Baslik, dugme, DURUMLAR, DurumRozeti, girdi, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { VideoPenceresi } from "@/bilesenler/VideoPenceresi";
 import { donemIcindeMi, sayfala, type DonemFiltresi } from "@/lib/liste";
-import { YAYINLANABILIR, type OnayKaydi, type VideoDurumu } from "@/lib/tipler";
+import { kararVerenAdi, YAYINLANABILIR, type OnayKaydi, type VideoDurumu } from "@/lib/tipler";
 
 type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
@@ -67,6 +68,8 @@ export default function Gecmis() {
   const [hata, setHata] = useState<string | null>(null);
   const [sonuc, setSonuc] = useState<{ tur: "basari" | "hata"; m: React.ReactNode } | null>(null);
   const [vurgu, setVurgu] = useState<string | null>(null);
+
+  const onizlemeKapat = useCallback(() => setOnizleme(null), []);
 
   const yukle = useCallback(async () => {
     try {
@@ -132,7 +135,7 @@ export default function Gecmis() {
 
       {/* Durum sekmeleri, dönem ve arama */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5" role="tablist">
+        <div className="serit flex flex-wrap gap-1.5" role="tablist">
           {FILTRELER.map((f) => (
             <button
               key={f.deger}
@@ -154,8 +157,8 @@ export default function Gecmis() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="yuzey-alt flex rounded-full border p-0.5 text-xs" role="group" aria-label="Dönem süzgeci">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          <div className="yuzey-alt flex rounded-full border p-0.5 text-xs max-sm:w-full max-sm:*:flex-1" role="group" aria-label="Dönem süzgeci">
             {DONEMLER.map((d) => (
               <button
                 key={d.deger}
@@ -205,7 +208,7 @@ export default function Gecmis() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                   <div className="flex flex-wrap items-center gap-2">
                     <DurumRozeti durum={v.durum} />
-                    {v.karar && <span>{v.karar.karar_veren}</span>}
+                    {v.karar && <span>{kararVerenAdi(v.karar.karar_veren)}</span>}
                   </div>
                   <span className="tabular-nums">{zaman(v.olusturma_zamani)}</span>
                 </div>
@@ -251,7 +254,7 @@ export default function Gecmis() {
                     {v.yayin ? (
                       v.yayin.permalink ? (
                         <a
-                          className="inline-flex items-center gap-1 font-semibold text-lacivert hover:underline"
+                          className="dokun inline-flex items-center gap-1 font-semibold text-lacivert hover:underline"
                           href={v.yayin.permalink}
                           target="_blank"
                           rel="noreferrer"
@@ -317,29 +320,7 @@ export default function Gecmis() {
         </nav>
       )}
 
-      {onizleme && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setOnizleme(null);
-          }}
-        >
-          <div className="yuzey flex w-full max-w-sm flex-col gap-3 rounded-2xl border p-4 shadow-2xl">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="truncate text-sm font-bold text-slate-900">{onizleme.baslik}</h3>
-              <button type="button" onClick={() => setOnizleme(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
-                <Simge ad="carpi" className="h-4 w-4" />
-              </button>
-            </div>
-            <video
-              controls
-              autoPlay
-              className="mx-auto aspect-[9/16] max-h-[68vh] rounded-2xl bg-black"
-              src={`/api/video/${encodeURIComponent(onizleme.video_id)}`}
-            />
-          </div>
-        </div>
-      )}
+      {onizleme && <VideoPenceresi v={onizleme} kapat={onizlemeKapat} />}
     </div>
   );
 }

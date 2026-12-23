@@ -6,14 +6,14 @@ import { api, Baslik, basariDugme, girdi, kart, tehlikeDugme, Uyari, zaman } fro
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
 import { gunSaat } from "@/bilesenler/YayinTakvimi";
-import { KARAR_VERENLER, type OnayKaydi } from "@/lib/tipler";
+import { KARAR_VERENLER, kararVerenAdi, type OnayKaydi } from "@/lib/tipler";
 import type { YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 
 type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
 const DIGER = "__diger__";
 const KARAR_VEREN_ACIKLAMA: Record<string, string> = {
-  hoca: "Asıl hesap onayı",
+  kullanici: "Asıl hesap onayı",
   "lider-test": "Test hesabı",
 };
 
@@ -34,7 +34,7 @@ function VideoKarti({
   bitti: (tur: "basari" | "uyari", mesaj: React.ReactNode) => void;
   yaziyorDegisti: (aktif: boolean) => void;
 }) {
-  const [secim, setSecim] = useState<string>("hoca");
+  const [secim, setSecim] = useState<string>("kullanici");
   const [digerAd, setDigerAd] = useState("");
   const [not, setNot] = useState("");
   const [guvenliAlan, setGuvenliAlan] = useState(false);
@@ -101,7 +101,7 @@ function VideoKarti({
 
   return (
     <article
-      className="yuzey grid gap-6 rounded-2xl border p-5 shadow-xs lg:grid-cols-[290px_1fr] lg:gap-8"
+      className="yuzey grid gap-6 rounded-2xl border p-4 sm:p-5 shadow-xs lg:grid-cols-[290px_1fr] lg:gap-8"
       data-testid={`onay-${v.video_id}`}
     >
       <div className="flex flex-col items-center gap-2">
@@ -109,9 +109,11 @@ function VideoKarti({
           <div className="relative w-full max-w-[280px] overflow-hidden rounded-[1.75rem] border-[5px] border-slate-900 bg-black shadow-lg">
             <video
               controls
+              playsInline
               preload="metadata"
               className="aspect-[9/16] w-full bg-black object-cover"
-              src={`/api/video/${encodeURIComponent(v.video_id)}`}
+              // iPhone ilk kareyi ancak bir başlangıç anı verilince çizer; yoksa kutu siyah kalır.
+              src={`/api/video/${encodeURIComponent(v.video_id)}#t=0.001`}
               data-testid="video-oynatici"
             />
             {guvenliAlan && (
@@ -173,7 +175,7 @@ function VideoKarti({
               deger={secim}
               degistir={setSecim}
               secenekler={[
-                ...KARAR_VERENLER.map((k) => ({ deger: k, aciklama: KARAR_VEREN_ACIKLAMA[k] })),
+                ...KARAR_VERENLER.map((k) => ({ deger: k, etiket: kararVerenAdi(k), aciklama: KARAR_VEREN_ACIKLAMA[k] })),
                 { deger: DIGER, etiket: "Diğer", aciklama: "Ad yazın" },
               ]}
             />
@@ -202,7 +204,7 @@ function VideoKarti({
 
         {hata && <Uyari tur="hata">{hata}</Uyari>}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-2">
           <button className={basariDugme} disabled={gonderiliyor || !karar_veren} onClick={() => kararVer("onaylandi")} data-testid="onayla">
             <Simge ad="tamam" className="h-4 w-4" />
             Onayla
@@ -211,7 +213,7 @@ function VideoKarti({
             <Simge ad="carpi" className="h-4 w-4" />
             Reddet
           </button>
-          <span className="text-xs text-slate-400" data-testid="yayin-bilgisi">
+          <span className="text-xs text-slate-400 max-sm:col-span-2" data-testid="yayin-bilgisi">
             {takvimAcik ? "Onaylanan video, paylaşım takvimindeki sırasında paylaşılır." : "Onaylanan video otomatik olarak yayına alınır."}
           </span>
         </div>
@@ -274,7 +276,7 @@ export default function Onay() {
           <div className={`${kart} flex flex-col items-center gap-3 py-14 text-center`}>
             <Simge ad="onay" className="h-9 w-9 text-emerald-500" />
             <p className="font-semibold text-slate-700">Onay bekleyen video yok.</p>
-            <Link href="/gecmis" className="text-xs font-semibold text-lacivert hover:underline">
+            <Link href="/gecmis" className="dokun text-xs font-semibold text-lacivert hover:underline">
               Onaylı videolara git →
             </Link>
           </div>

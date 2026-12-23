@@ -47,7 +47,7 @@ const DIS_HALKA: Tanim[] = [
   arac("n8n", "n8n", "Sabit işler", "akis", "Araçları sırayla çalıştırır.", "n8n sıradaki işi başlatıyor", "sef"),
   arac("kurgu", "Kurgu", "Araç", "makas", "Görüntüyü, sesi ve altyazıyı birleştirir.", "Görüntü, ses ve altyazı birleşiyor", "n8n"),
   arac("medya", "Sahne üretimi", "Araç", "video", "Video, görsel ve animasyon sahnelerini üretir.", "Sahneler üretiliyor", "n8n"),
-  arac("panel", "Hoca onayı", "Panel", "kisi", "Videonun paylaşılıp paylaşılmayacağına hoca karar verir.", "Video hocanın onayına sunuluyor", "n8n"),
+  arac("panel", "Kullanıcı onayı", "Panel", "kisi", "Videonun paylaşılıp paylaşılmayacağına kullanıcı karar verir.", "Video kullanıcı onayına sunuluyor", "n8n"),
   arac("instagram", "Instagram", "Yayın", "telefon", "Yalnızca onaylanan videoyu paylaşır.", "Onaylanan video Instagram'da paylaşılıyor", "n8n"),
   arac("orkestrator", "Orkestratör", "Kuyruk", "kenar", "Çalıştırmaları başlatır ve kaydeder.", "Orkestratör çalıştırmayı hazırlıyor", null),
 ];
@@ -84,7 +84,7 @@ const ARAC_DUGUMU: Record<string, DugumId> = {
 
 const AKIS_DUGUMU: Record<string, DugumId> = { "onaya-sunma": "panel", yayin: "instagram", istatistik: "instagram" };
 
-const ADIM_DUGUMU: Record<string, DugumId> = {
+export const ADIM_DUGUMU: Record<string, DugumId> = {
   konu: "konu",
   senaryo: "senaryo",
   dogrulama: "dogrulama",
@@ -232,7 +232,7 @@ const ORNEK_OLAY: [number, Olay["tur"], string, string | undefined, string, Reco
   [172, "arac_cagrisi", "n8n", "uretim", "Sahneler üretiliyor.", { akis: "uretim-ve-kurgu", arac: "wan-uret" }],
   [784, "arac_cagrisi", "n8n", "kurgu", "Görüntü, ses ve altyazı birleştiriliyor.", { akis: "uretim-ve-kurgu", arac: "kurgu" }],
   [852, "ajan_mesaji", "yayin", undefined, "Yayın ajanı açıklamayı ve etiketleri yazıyor."],
-  [860, "arac_cagrisi", "n8n", "onaya_sunma", "Video hocanın onayına sunuluyor.", { akis: "onaya-sunma" }],
+  [860, "arac_cagrisi", "n8n", "onaya_sunma", "Video kullanıcı onayına sunuluyor.", { akis: "onaya-sunma" }],
   [864, "bitis", "calistirici", undefined, "Video onay bekliyor."],
 ];
 
