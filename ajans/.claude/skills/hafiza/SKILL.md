@@ -1,11 +1,11 @@
 ---
 name: hafiza
-description: Ajansın yaşayan hafızasını (veri/hafiza/) güncellemek veya denetlemek için. Her çalıştırmanın sonunda "hafızayı güncelle" kipinde kullan; hoca veya ekip "hafızayı denetle" ya da "kaynakları denetle" dediğinde ilgili kipi kullan.
+description: Ajansın yaşayan hafızasını (veri/hafiza/) güncellemek veya denetlemek için. Çalıştırmada işlenmemiş karar, süresi dolan hedef, çelişki veya ekip talebi varsa "hafızayı güncelle" kipinde kullan; hoca veya ekip "hafızayı denetle" ya da "kaynakları denetle" dediğinde ilgili kipi kullan.
 ---
 
 # Hafıza becerisi
 
-Bu beceri şefin yaşayan hafızayı (`veri/hafiza/`) güvenli biçimde güncellemesi ve denetlemesi içindir. Üç kipi vardır: **hafızayı güncelle**, **hafızayı denetle**, **kaynakları denetle**. Çalıştırma sonunda her zaman "hafızayı güncelle" kipini uygula.
+Bu beceri şefin yaşayan hafızayı (`veri/hafiza/`) güvenli biçimde güncellemesi ve denetlemesi içindir. Üç kipi vardır: **hafızayı güncelle**, **hafızayı denetle**, **kaynakları denetle**. Çalıştırmada yalnızca işlenecek bir şey varsa (işlenmemiş onay veya ret kararı, süresi dolan hedef, çelişki, ekip talebi) "hafızayı güncelle" kipini uygula.
 
 **Yollar çalışma dizinine (`/app`) görelidir; bu becerinin klasörüne göre değil.** Ör. `veri/hafiza/hoca-tercihleri.md` = `/app/veri/hafiza/hoca-tercihleri.md`.
 
@@ -24,14 +24,14 @@ Bu beceri şefin yaşayan hafızayı (`veri/hafiza/`) güvenli biçimde güncell
 
 ## Hafızayı güncelle
 
-Çalıştırmanın sonunda (sonucu ne olursa olsun) ve hoca istediğinde uygulanır.
+Çalıştırmada işlenecek bir şey olduğunda ve hoca istediğinde uygulanır.
 
 1. `veri/onay-listesi.json`'u ve `veri/hafiza/hoca-tercihleri.md`'yi oku.
 2. Onay listesinde `karar` alanı olan ve `video_id`'si tercihler dosyasının `Dayanak` sütununda henüz geçmeyen her karar için:
    - **Notlu karar:** Nottan kalıcı ve somut bir tercih çıkar (ilk sahne, konu seçimi, anlatım, süre, video biçimi, ekran yazısı, paylaşım metni). Tabloya bir satır ekle:
      `| <karar tarihi> | <somut tercih> | <onay|ret> · <video_id> · "<not>" | <durum> | <etkilediği alanlar> |`
      Durum: Tercih açıksa `aktif`; yalnızca o videoya özgü mü kalıcı mı belirsizse `doğrulanmamış`.
-   - **Notsuz onaylar:** Tercih üretmez. Bu güncellemedeki notsuz onayları tek bir satırda topla: `| <tarih> | Onaylanan konular ve anlatım: <kısa özet> | onay · <video_id'ler> | aktif | konu seçimi |`.
+   - **Notsuz kararlar:** Tercih üretmez. Bu güncellemedeki notsuz onayları tek bir satırda topla: `| <tarih> | Onaylanan konular ve anlatım: <kısa özet> | onay · <video_id'ler> | aktif | konu seçimi |`. Notsuz ret için ayrı satır ekle: `| <tarih> | Reddedilen konu veya anlatım: <kısa özet> (neden belirtilmedi) | ret · <video_id> | doğrulanmamış | konu seçimi |`.
    - **Not ana yapıyla ilgiliyse** (ör. "bundan sonra onaysız paylaş"): tercih yazma; ekip taleplerine yaz. Dayanak sütununa yine `video_id` geçsin diye tercihler dosyasına `| <tarih> | — (ana yapı isteği; ekip taleplerine yazıldı) | <karar> · <video_id> · "<not>" | ekip talebi | — |` satırı ekle.
 3. Her yeni satırı `aktif` kayıtlarla karşılaştır. Aynı alanda ters yönde bir tercih varsa (ör. eski: "ilk sahne gerçek görüntü olsun", yeni: "ilk sahnede gerçek görüntü istemiyorum") **çelişki** kuralını uygula: Eskiyi silme ve üzerine yazma.
 4. `veri/hafiza/hedefler.md`: `Geçerlilik` tarihi bugünden önce olan `aktif` hedeflerin durumunu `süresi doldu` yap.

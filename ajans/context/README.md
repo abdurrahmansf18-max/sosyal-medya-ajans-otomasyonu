@@ -15,13 +15,13 @@ Hocanın ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kural
 
 ### Her çalıştırmada oku (şef)
 
-- `context/ajans-ozeti.md`: Ajansın ne olduğunu, kime ve ne için içerik ürettiğini bilmek için.
 - `context/kurallar-ve-sinirlar.md`: Değişmez kuralları, yazma yetkilerini ve katmanların sınırını uygulamak için.
-- `context/gorev-haritasi.md`: Hangi işin hangi alt ajanda veya n8n akışında olduğunu, alt ajanlara hangi girdilerin verileceğini ve ajanlar arası taleplerin biçimini bilmek için.
-- `veri/hafiza/README.md` ve orada "Her çalıştırmada oku" olarak yazılı dosyalar.
+- Yaşayan hafızanın "Her çalıştırmada oku" dosyaları: Çalıştırıcının istemdeki **Hazır Bağlam Özeti** bunların yerine geçer; özet yetmezse ilgili dosya açılır.
 
 ### Göreve göre oku
 
+- `context/gorev-haritasi.md`: Bir işin hangi ajanda veya akışta olduğu belirsizse, bir talep değerlendirilirken veya talep biçimi gerektiğinde (alt ajanların girdileri ayrıca `CLAUDE.md`'dedir).
+- `context/ajans-ozeti.md`: Hocayla konuşurken veya ajansın kime ve ne için içerik ürettiği gerektiğinde.
 - `context/icerik-kurallari.md`: İçerik üreten veya denetleyen işlerde (şefin içerik denetimi; konu, senaryo, doğrulama ve yayın ajanları).
 - `context/kararlar.md`: Bir kuralın gerekçesi gerektiğinde, iki bilgi çelişir göründüğünde veya hocanın bir isteğinin ana yapıya dokunup dokunmadığına karar verirken.
 
@@ -31,9 +31,9 @@ Alt ajanlar yalnızca `context/gorev-haritasi.md`'de kendileri için yazılı do
 
 | Dosya | İçerik | Kim okur | Ne zaman |
 |---|---|---|---|
-| `ajans-ozeti.md` | Ajans kim, kime içerik üretir, amaç, ekip ve akış | Şef | Her çalıştırmada |
+| `ajans-ozeti.md` | Ajans kim, kime içerik üretir, amaç, ekip ve akış | Şef | Göreve göre |
 | `kurallar-ve-sinirlar.md` | Değişmez kurallar, yazma yetkileri, katmanların sınırı | Şef | Her çalıştırmada |
-| `gorev-haritasi.md` | Alt ajanların, n8n akışlarının ve çalıştırıcının işleri; girdiler, çıktılar ve okunan hafıza dosyaları; ajanlar arası talep biçimi | Şef; alt ajanlar talep biçimi için | Her çalıştırmada |
+| `gorev-haritasi.md` | Alt ajanların, n8n akışlarının ve çalıştırıcının işleri; girdiler, çıktılar ve okunan hafıza dosyaları; ajanlar arası talep biçimi | Şef; alt ajanlar talep biçimi için | Göreve göre |
 | `icerik-kurallari.md` | Konu, video, senaryo, seslendirme, ekran yazısı, açıklama ve etiket kuralları | Şef; konu, senaryo, doğrulama ve yayın ajanları | İçerik işlerinde |
 | `kararlar.md` | Sistem kararları: tarih, karar, gerekçe, durum, etkilediği alanlar | Şef | Gerekçe veya çelişki durumunda |
 

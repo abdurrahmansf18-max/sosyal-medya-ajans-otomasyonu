@@ -21,7 +21,7 @@
 
 - Türkçe, sade, konuşma dilinde.
 - **Sayılar, formüller ve birimler kelimeyle yazılır**; seslendirme metninde rakam ve sembol bulunmaz (ör. "dört tur", "metrenin onda biri", "pi sayısı").
-- Seslendirme videoya sığar: Bütün sahnelerin toplam kelime sayısı en fazla `toplam_sure × 2,5` (Türkçe ses saniyede yaklaşık iki kelime okur). Ses tek parça aktığı için sahne başına küçük taşmalar sorun değildir; her sahnenin metni kabaca kendi süresine denk gelmelidir.
+- Seslendirme videoya sığar: Bütün sahnelerin toplam kelime sayısı en fazla `toplam_sure × 2,5` ve hiçbir videoda 52'yi geçmez; hedef `toplam_sure × 2,1` (Türkçe ses saniyede yaklaşık iki kelime okur). Ses tek parça aktığı için sahne başına küçük taşmalar sorun değildir; her sahnenin metni kabaca kendi süresine denk gelmelidir.
 
 ## Fon müziği
 

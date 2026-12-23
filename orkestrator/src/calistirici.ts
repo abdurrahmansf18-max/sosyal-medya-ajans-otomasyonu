@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type AjanModelleri, type AjanSecimi } from "./ajan-modelleri.js";
 import { AkisCevirici } from "./akis.js";
+import { hedefleriOku, islenmemisKararlar, tercihleriOku } from "./baglam-ozeti.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import {
   ADIM_ADLARI, TUR_ADLARI, ilkDurum,
@@ -12,7 +13,7 @@ import {
 } from "./durum.js";
 import { KIMLIK_DESENI, yeniCalistirma } from "./kimlik.js";
 import { type AkisIsi, N8nHatasi, N8nKoprusu } from "./n8n.js";
-import { OlayYazici, type OlayGirdisi } from "./olaylar.js";
+import { kisalt, OlayYazici, type OlayGirdisi } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
 import { claudeOrtam, type Yapilandirma } from "./yapilandirma.js";
 import { hafizaFarki, Yardimci } from "./yardimci.js";
@@ -54,19 +55,6 @@ export function gunlukVideoPlanla(
     hedefTur = bugunGercek <= bugunAnimasyon * 2 ? "gercek" : "animasyon";
   }
   return { hedefTur, kalanAlanlar, bugunGercek, bugunAnimasyon };
-}
-
-function aktifTabloSatirlari(md: string): string[] {
-  const satirlar: string[] = [];
-  for (const ham of md.split("\n")) {
-    const s = ham.trim();
-    if (!s.startsWith("|") || !s.endsWith("|")) continue;
-    const h = s.slice(1, -1).split("|").map((x) => x.trim());
-    if (h.length < 3 || h[0] === "Tarih" || h.every((x) => /^:?-{2,}:?$/.test(x))) continue;
-    const durum = (h[3] ?? h[h.length - 1] ?? "").toLowerCase();
-    if (durum.includes("aktif")) satirlar.push(h[1] || h[0]);
-  }
-  return satirlar;
 }
 
 export interface CalistirIstegi {
@@ -322,14 +310,13 @@ export class Calistirici {
       ? await jsonOku<any>(join(this.y.veriKlasoru, "analiz", sonAnalizAd)).catch(() => null)
       : null;
 
-    const hedefler = aktifTabloSatirlari(hedefMd);
-    const tercihler = aktifTabloSatirlari(tercihMd);
+    const hedefler = hedefleriOku(hedefMd, bugun);
+    const tercihler = tercihleriOku(tercihMd);
     const sonKonular = (Array.isArray(konuGecmisi?.konular) ? konuGecmisi.konular : [])
       .slice(-10)
       .map((k: any) => `${k.alan}: ${k.baslik}`);
-    const islenmemisKarar = (Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : []).filter(
-      (v: any) => v?.karar && v?.video_id && !tercihMd.includes(String(v.video_id)),
-    ).length;
+    const kararlar = islenmemisKararlar(Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : [], tercihMd);
+    const retler = await this.sonRetNedenleri(is.id);
     const analizOnerileri = (Array.isArray(sonAnaliz?.konu_onerileri) ? sonAnaliz.konu_onerileri : [])
       .slice(0, 6)
       .map((o: any) => `${o.alan}: ${o.oneri}`);
@@ -338,16 +325,38 @@ export class Calistirici {
       "--- Hazır Bağlam Özeti (çalıştırıcı tarafından 0 token ile üretildi) ---",
       `Ayar video_turu=${ayarVideoTuru} | Bugünkü üretim: ${plan.bugunGercek} gerçek, ${plan.bugunAnimasyon} animasyon | Bu video için hedef tür: ${plan.hedefTur} (${plan.hedefTur === "gercek" ? "insanlı gerçekçi Wan+Görsel" : "3B Three.js animasyon"}).`,
       `Bugün kullanılmayan alanlar (öncelikli seç): ${plan.kalanAlanlar.join(", ")}.`,
-      `Aktif hoca hedefleri: ${hedefler.length ? hedefler.join(" ; ") : "yok"}.`,
-      `Aktif hoca tercihleri: ${tercihler.length ? tercihler.join(" ; ") : "yok"}.`,
-      `İşlenmemiş onay/ret kararı: ${islenmemisKarar} (0 ise hafiza becerisini çağırmana gerek yok).`,
+      `Aktif hoca hedefleri: ${hedefler.gecerli.length ? hedefler.gecerli.join(" ; ") : "yok"}.`,
+      ...(hedefler.suresiDolan.length ? [`Süresi dolmuş ama hâlâ aktif görünen hedefler (uygulama; hafiza becerisiyle kapat): ${hedefler.suresiDolan.join(" ; ")}.`] : []),
+      `Aktif hoca tercihleri: ${tercihler.aktif.length ? tercihler.aktif.join(" ; ") : "yok"}.`,
+      ...(tercihler.celiskili.length ? [`Çelişkili tercihler (uygulama): ${tercihler.celiskili.join(" ; ")}.`] : []),
+      `İşlenmemiş onay/ret kararı: ${kararlar.length}${kararlar.length ? ` → ${kararlar.slice(0, 10).join(" ; ")}` : " (hafiza becerisini çağırmana gerek yok)"}.`,
       `Son işlenen konular (tekrar etme): ${sonKonular.length ? sonKonular.join(" | ") : "yok"}.`,
       sonAnaliz
         ? `Son analiz raporu (veri/analiz/${sonAnalizAd}, dönem ${sonAnaliz.donem ?? "-"}): ${sonAnaliz.ozet ?? ""}`
         : "Son analiz raporu: henüz yok.",
       ...(analizOnerileri.length ? [`Analiz konu önerileri (konu ajanına ilet): ${analizOnerileri.join(" | ")}.`] : []),
+      ...(retler.length ? [`Son senaryoların doğrulamada reddedilme nedenleri (senaryo ajanına ilet, aynı hata yinelenmesin): ${retler.join(" | ")}.`] : []),
     ];
     return satirlar.join("\n");
+  }
+
+  /** Son içerik çalıştırmalarında doğrulamanın ret gerekçeleri (yeniden eskiye, en fazla 5). */
+  private async sonRetNedenleri(haricId: string): Promise<string[]> {
+    const adlar = (await readdir(this.calistirmalarKlasoru).catch(() => []))
+      .filter((a) => KIMLIK_DESENI.test(a) && a !== haricId)
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+      .slice(0, 12);
+    const nedenler: string[] = [];
+    for (const id of adlar) {
+      const raporlar = (await readdir(this.klasor(id)).catch(() => [])).filter((d) => /^dogrulama-\d+\.json$/.test(d)).sort();
+      for (const dosya of raporlar) {
+        const r = await jsonOku<any>(join(this.klasor(id), dosya), 1).catch(() => null);
+        if (r?.sonuc !== "reddedildi" || !Array.isArray(r.gerekceler)) continue;
+        for (const g of r.gerekceler) if (g?.sorun) nedenler.push(kisalt(String(g.sorun), 160));
+      }
+      if (nedenler.length >= 5) break;
+    }
+    return nedenler.slice(0, 5);
   }
 
   private sefIstemi(is: Is, ozet?: string): string {

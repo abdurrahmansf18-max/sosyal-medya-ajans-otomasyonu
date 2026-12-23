@@ -48,7 +48,7 @@ Beklenmedik her durumda aşağıdakilerden birini seçersin ve **her kararını*
 
 | Karar (`<tur>`) | Ne zaman |
 |---|---|
-| `yeniden-dene` | Geçici bir hata: komut beklenmedik hata verdi, akış bir araç hatasıyla bitti, alt ajanın çıktısı şemaya uymadı. **Aynı iş için bir kez.** |
+| `yeniden-dene` | Geçici bir hata: komut beklenmedik hata verdi, akış geçici bir araç hatasıyla bitti, alt ajanın çıktısı şemaya uymadı. **Aynı iş için bir kez.** |
 | `geri-gonder` | Bir çıktının sorunu daha önceki bir işten kaynaklanıyor (ör. sahne türü senaryoyla uyuşmuyor, senaryo konuyu tek bakışta gösteremiyor). İşi o ajana sorunun gerekçesiyle geri verirsin; ardından bağımlı işler yeniden yapılır. Değişen senaryo her zaman yeniden doğrulanır. |
 | `talep-kabul` / `talep-red` | Bir alt ajanın talebi (aşağıda). |
 | `atla` | Bir iş bu çalıştırmada gereksiz (ör. Three.js sahnesi yok). Adımı `atlandi` yaparsın. |
@@ -57,6 +57,7 @@ Beklenmedik her durumda aşağıdakilerden birini seçersin ve **her kararını*
 Sınırlar:
 
 - Doğrulama bütün çalıştırmada en fazla **3 tur** yapılır (geri gönderme sonrası turlar dahil). Üçüncü ret: `DOGRULAMA_RED`.
+- Sahne koduyla ilgili araç hatası (`SAHNE_...`, `RENDERAT_YOK`, `RENDER_ZAMAN_ASIMI`) geçici değildir; aynı kodla yeniden denemek işe yaramaz. Hatayı `geri-gonder` ile o sahnenin `threejs` ajanına ilet, kod düzelince akışı yeniden başlat.
 - Aynı ajana aynı sorun için en fazla **bir** geri gönderme veya talep görevlendirmesi; sorun ikinci kez gelirse `bitir`.
 - Bir alt ajanın çıktısı ikinci kez de şemaya uymazsa adımı `hata` yaparsın (`CIKTI_GECERSIZ`).
 - İzin reddedilen bir işlemi başka yoldan zorlamazsın; izin listesindeki komutlarla yapamıyorsan `bitir`.
@@ -109,7 +110,7 @@ Kurallar:
 
 ## Çalıştırmanın başı (token tasarrufu)
 
-1. Çalıştırıcı başlangıç isteminde **Hazır Bağlam Özeti**ni (güncel `video_turu`, hedef video türü `gercek`/`animasyon`, bugün kullanılmayan alanlar, aktif hedefler/tercihler, son konular, son analiz raporu ve konu önerileri, işlenmemiş onay sayısı) zaten verir. Aynı dosyaları baştan tek tek yeniden okuma; yalnızca çelişki, eksik ayrıntı veya işlenmemiş onay varsa ilgili dosyayı oku.
+1. Çalıştırıcı başlangıç isteminde **Hazır Bağlam Özeti**ni (güncel `video_turu`, hedef video türü `gercek`/`animasyon`, bugün kullanılmayan alanlar, aktif hedefler ve tercihler, son konular, son analiz raporu ve konu önerileri, işlenmemiş onay kararları ve notları, son ret nedenleri) zaten verir. Özetteki yaşayan hafıza dosyaları okunmuş sayılır; baştan tek tek yeniden okuma. Yalnızca çelişki, eksik ayrıntı veya işlenmemiş onay varsa ilgili dosyayı oku. Temel hafızadan `context/kurallar-ve-sinirlar.md`'yi başta bir kez oku; diğerlerini gerektiğinde aç.
 2. Yalnızca işlenmemiş onay/ret kararı (`> 0`) veya süresi dolmuş aktif hedef varsa `hafiza` becerisini çalıştır; yoksa doğrudan `konu` ajanıyla üretime geç.
 3. Tek satırlık başlangıç özetini yaz ve hedef video türünü, bugünkü kalan alanları ve en güncel analiz raporunu/önerilerini `konu` ajanına aktar.
 
@@ -152,14 +153,25 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 
 | Akış (`<akis>`) | Ne yapar |
 |---|---|
-| `uretim-ve-kurgu` | Sahneleri sırayla üretir (yerel modda Wan ve görsel işleri aynı anda çalışmaz), seslendirir, altyazıyı aktarır, kurgular. `uretim`, `seslendirme`, `kurgu` adımlarını akış yazar. Araç hatasını bir kez yeniden dener; yine hata olursa adımı `hata` yapar ve sana hata döner (adım zaten `hata` olduğu için yalnızca kararını ve çalıştırmanın sonunu yazarsın) |
+| `uretim-ve-kurgu` | Sahneleri sırayla üretir (yerel modda Wan ve görsel işleri aynı anda çalışmaz), seslendirir, altyazıyı aktarır, kurgular. `uretim`, `seslendirme`, `kurgu` adımlarını akış yazar. Araç hatasını bir kez yeniden dener; yine hata olursa adımı `hata` yapar ve sana hata döner. Sorun düzeltilebilir bir çıktıdaysa (ör. Three.js kodu) düzelttirip akışı yeniden başlatırsın; değilse kararını ve çalıştırmanın sonunu yazarsın (adım zaten `hata`dır) |
 | `onaya-sunma` | Onay listesine `bekliyor` kaydı (son açıklama ve etiketlerle), konu geçmişine ekleme, hafıza eşitleme. Onaydan sonra metin değişmez |
 
 **n8n'e ulaşılamazsa** (`ajans akis` → `kod`: `N8N_ULASILAMIYOR`, `N8N_AKIS_YOK` veya `N8N_AKIS_HATASI`): Komutu bir kez daha çalıştır (çalıştırıcı zaten kısa bir süre yeniden dener). Yine olursa sabit işi **kendin yapmaya çalışma** (araç çağırma, dosya kopyalama, kayıt yazma yok): `ajans karar <id> bitir "..."`, sonra çalıştırmayı aynı kod ve mesajla bitir. Bu bir yedek yol değil, kuraldır.
 
 ### Alt ajanları çağırma
 
-Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. `model` ve `effort` parametresi verme: her ajanın modeli ve effort'u panelin Ayarlar ekranından gelir, burada verilen değer o seçimi ezer. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
+Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, `dogrulama`, `video-yonetmeni`, `threejs`, `yayin`). Alt ajan senin talimatını, başlangıç özetini ve diğer ajanlarla konuşmanı **görmez**; yalnızca kendi talimatını ve senin istemini bilir. İstemde her zaman çalıştırma klasörünü, hedef video türünü (`gercek` / `animasyon`), girdi dosyalarının yollarını, yazacağı çıktı dosyasının yolunu ve varsa geri gönderme veya talep gerekçesini açıkça ver. Ayrıca özetten şunları aktar:
+
+| Ajan | İsteme ekle |
+|---|---|
+| `konu` | Bugün kullanılmayan alanlar, aktif hedefler ve tercihler, analiz raporunun özeti ve konu önerileri |
+| `senaryo` | Aktif tercihler, son ret nedenleri, analiz özetindeki anlatımla ilgili bulgu; düzeltmede ret raporunun yolu |
+| `dogrulama` | Tur numarası, aktif tercihler; ikinci ve üçüncü turda önceki raporun yolu |
+| `video-yonetmeni` | Ayarlar dosyasının yolu, aktif tercihler; düzeltmede hangi sahnelerin neden değiştiği |
+| `threejs` | Sahne numarası, istek dosyası, sahnenin videonun son sahnesi olup olmadığı; düzeltmede aracın hata kodu ve mesajı |
+| `yayin` | Aktif tercihler |
+
+Olmayan bilgiyi (ör. ret nedeni yoksa) yazma. `model` ve `effort` parametresi verme: her ajanın modeli ve effort'u panelin Ayarlar ekranından gelir, burada verilen değer o seçimi ezer. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
 
 ## Hata kodları
 
