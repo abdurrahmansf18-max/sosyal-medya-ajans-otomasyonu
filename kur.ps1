@@ -4,7 +4,7 @@ Sosyal Medya Ajans Otomasyonu — Tek Komutla Kurulum Betiği (Windows PowerShel
 
 .EXAMPLE
 .\kur.ps1
-.\kur.ps1 -Model FastWan2.2-TI2V-5B
+.\kur.ps1 -Model LTX-2.5-Fast
 .\kur.ps1 -Cpu
 #>
 param(
