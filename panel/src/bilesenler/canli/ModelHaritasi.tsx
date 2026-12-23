@@ -36,7 +36,7 @@ export function ModelHaritasi({
 
   useEffect(() => {
     if (!sahne.current) return;
-    const olcer = new ResizeObserver(([o]) => setDar(o.contentRect.width < o.contentRect.height * 1.15));
+    const olcer = new ResizeObserver(([o]) => setDar(o.contentRect.width < o.contentRect.height * 0.9));
     olcer.observe(sahne.current);
     return () => olcer.disconnect();
   }, [sahne]);
@@ -79,6 +79,8 @@ export function ModelHaritasi({
               sec={() => sec(x.id)}
               testId={`model-kutu-${x.id}`}
               style={{ left: `${k.x}%`, top: `${k.y}%` }}
+              // Yazı komşu kutunun yazısına taşmasın: dar alanda iki satıra kırılır.
+              sinif={dar ? "[&>span:last-child]:max-w-[min(13em,44cqw)]" : "[&>span:last-child]:max-w-[min(13em,21cqw)]"}
             />
           );
         })}

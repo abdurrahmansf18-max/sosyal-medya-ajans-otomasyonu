@@ -74,19 +74,20 @@ export default function Akislar() {
         <Uyari tur="uyari">
           <span data-testid="n8n-uyari">
             n8n şu an çalışmıyor veya panel ona bağlanamıyor. Üretim ve paylaşım başlatılamaz.
-            {veri.n8n.hata && <span className="mt-1 block text-metin-ikincil">{veri.n8n.hata}</span>}
+            {veri.n8n.hata && <span className="mt-1 block text-metin-ikincil">{n8nSorunu(veri.n8n.hata)}</span>}
           </span>
         </Uyari>
       )}
 
-      {veri && (
+      {veri && !veri.n8n.erisilebilir && (
+        <BosKart simge="akis" alt="n8n açılınca akışlar, son çalışmaları ve adımları burada görünür.">
+          Akışlar şu an okunamıyor
+        </BosKart>
+      )}
+
+      {veri?.n8n.erisilebilir && (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" data-testid="akis-ozeti">
-          <OzetKarti
-            simge="sunucu"
-            ad="n8n"
-            deger={veri.n8n.erisilebilir ? "Çalışıyor" : "Ulaşılamıyor"}
-            ton={veri.n8n.erisilebilir ? "tamam" : "hata"}
-          />
+          <OzetKarti simge="sunucu" ad="n8n" deger="Çalışıyor" ton="tamam" />
           <OzetKarti simge="akis" ad="Açık akış" deger={`${ozet.acik} / ${ozet.toplam}`} />
           <OzetKarti
             simge="gecmis"
@@ -163,6 +164,13 @@ export default function Akislar() {
       })}
     </div>
   );
+}
+
+/** n8n'e ulaşılamama nedeni: düzeltmesi kullanıcıda olan (anahtar) olduğu gibi, gerisi sade cümleyle. */
+function n8nSorunu(hata: string): string {
+  if (/N8N_API_KEY|anahtar/i.test(hata)) return hata;
+  if (/ulaşılamıyor/.test(hata)) return "n8n kapalı veya yeniden başlıyor olabilir.";
+  return hata;
 }
 
 function OzetKarti({

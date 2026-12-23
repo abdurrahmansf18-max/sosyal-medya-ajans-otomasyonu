@@ -204,3 +204,14 @@ describe("Model ilerlemesi (GET /api/model/ilerleme)", () => {
     expect(await iste("arac=gorsel-uret&is_id=is-1")).toEqual({ kod: 200, veri: { erisilemedi: true } });
   });
 });
+
+describe("n8n görünümü: eski biçim kayıt", () => {
+  it("n8n adımı başlamış ama olaylar akış adı taşımıyorsa kayıt izlenemez", async () => {
+    const { n8nKaydiVar } = await import("../src/lib/n8nCanli");
+    const uretimde = [{ ad: "konu", durum: "tamamlandi" }, { ad: "uretim", durum: "calisiyor" }];
+    expect(n8nKaydiVar([olay("arac_cagrisi", { arac: "wan-uret", is_id: "a" })], uretimde)).toBe(false);
+    expect(n8nKaydiVar(ORNEK_OLAYLAR, uretimde)).toBe(true);
+    // n8n'in sırası henüz gelmediyse kayıt uygundur ("n8n beklemede").
+    expect(n8nKaydiVar([], [{ ad: "konu", durum: "calisiyor" }, { ad: "uretim", durum: "bekliyor" }])).toBe(true);
+  });
+});

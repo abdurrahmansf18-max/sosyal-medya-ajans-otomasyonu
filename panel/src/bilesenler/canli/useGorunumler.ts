@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/bilesenler/ortak";
-import { calistirmaAkislari, n8nAni, simdikiAkis, surenAkis, type N8nCizimYaniti } from "@/lib/n8nCanli";
+import { calistirmaAkislari, n8nAni, n8nKaydiVar, simdikiAkis, surenAkis, type N8nCizimYaniti } from "@/lib/n8nCanli";
 import { modelAni, modelTanimi, planliSahneSayisi, sahneIsleri, type IsDurumu, type SahneIsi } from "@/lib/modelCanli";
 import type { CanliDurum } from "./useCanli";
 
@@ -41,7 +41,9 @@ export function useN8nGorunumu(c: CanliDurum, secilen: string | null) {
   const cizim = yanit?.cizim ?? null;
   const toplam = planliSahneSayisi(c.olaylar) ?? (c.urun?.sahneler.length || undefined);
   const an = useMemo(() => (cizim ? n8nAni(cizim, c.olaylar, !c.bitti, toplam) : null), [cizim, c.olaylar, c.bitti, toplam]);
-  return { akis, akislar, suren, yanit, cizim, an };
+  // Eski biçim kayıtta (n8n olayları akış adı taşımaz) kutular izlenemez; ekranda söylenir.
+  const kayitsiz = useMemo(() => !n8nKaydiVar(c.olaylar, c.calistirma?.adimlar ?? []), [c.olaylar, c.calistirma]);
+  return { akis, akislar, suren, yanit, cizim, an, kayitsiz };
 }
 
 interface Ilerleme {

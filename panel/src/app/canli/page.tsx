@@ -462,7 +462,9 @@ export default function CanliAkisSayfasi() {
       ? { simge: "saat", metin: "Akışın kutuları yükleniyor…" }
       : !n8n.cizim
         ? { simge: "uyari", metin: `${akisAdi} akışı bulunamadı` }
-        : an?.durum === "calisiyor" && an.etkin
+        : n8n.kayitsiz
+          ? { simge: "uyari", metin: "Bu kayıt eski biçimde; n8n kutuları izlenemiyor. Sistem görünümüne bakın." }
+          : an?.durum === "calisiyor" && an.etkin
           ? { simge: "calistir", metin: `${akisAdi} · Şu an: ${an.etkin}${an.rozet[an.etkin] ? ` (${an.rozet[an.etkin]})` : ""}`, canli: true }
           : an?.durum === "hata"
             ? { simge: "uyari", metin: `${akisAdi} akışı hata verdi` }

@@ -159,6 +159,18 @@ export function olayKutusu(o: Olay): OlayKutusu | null {
   return null;
 }
 
+/** n8n'in yürüttüğü adımlar. */
+const N8N_ADIMLARI = new Set(["seslendirme", "uretim", "kurgu", "onaya_sunma", "yayin", "analiz"]);
+
+/**
+ * Kayıt n8n görünümüne uygun mu: n8n adımı başlamamışsa (henüz sıra gelmedi) evet; başlamışsa
+ * olaylardan en az biri bir akışın kutusuna düşmeli. Eski biçim kayıtlarda olaylar akış adı taşımaz.
+ */
+export function n8nKaydiVar(olaylar: Olay[], adimlar: { ad: string; durum: string }[]): boolean {
+  const basladi = adimlar.some((a) => N8N_ADIMLARI.has(a.ad) && a.durum !== "bekliyor" && a.durum !== "atlandi");
+  return !basladi || olaylar.some((o) => olayKutusu(o) !== null);
+}
+
 /** Olaylarda geçen ve çalıştırma türünün beklediği akışlar, sırasıyla. */
 export function calistirmaAkislari(olaylar: Olay[], tur: string): string[] {
   const liste = [...(AKIS_SIRASI[tur] ?? [])];

@@ -102,7 +102,7 @@ function UstMenulu({ ozet, etkinMi, genis, children }: CerceveOzellikleri) {
                     <Link
                       href={b.yol}
                       aria-current={etkin ? "page" : undefined}
-                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition xl:max-2xl:px-2 ${ODAK} ${
+                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition lg:max-2xl:px-2 ${ODAK} ${
                         etkin ? "bg-metin text-zemin" : "text-metin hover:bg-yuzey-uzeri"
                       }`}
                     >

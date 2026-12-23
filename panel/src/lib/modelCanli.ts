@@ -63,14 +63,14 @@ function difuzyon(o: {
     ad: o.ad,
     alt: o.alt,
     kutular: [
-      k("istem", "İstem", "Sahnenin İngilizce tarifi", "kalem", "Yönetmenin sahne için yazdığı tarif. Model yalnızca bunu okur.", 0, [8, 27], [22, 7], true),
-      k("dosyalar", "Model dosyaları", o.ad, "dosya", "Modelin eğitilmiş ağırlıkları diskten belleğe yüklenir.", 0, [8, 73], [78, 7]),
+      k("istem", "İstem", "Sahnenin İngilizce tarifi", "kalem", "Yönetmenin sahne için yazdığı tarif. Model yalnızca bunu okur.", 0, [10, 27], [22, 7], true),
+      k("dosyalar", "Model dosyaları", o.ad, "dosya", "Modelin eğitilmiş ağırlıkları diskten belleğe yüklenir.", 0, [10, 73], [78, 7]),
       k("kodlayici", "Metin kodlayıcı", o.kodlayici, "sohbet", "İstemi modelin anlayacağı sayılara (gömmelere) çevirir.", 0, [30, 27], [22, 30]),
       k("gurultu", "Gürültü", video ? "704×1280, rastgele" : "Rastgele başlangıç", "kivilcim", `Başlangıçta ${video ? "video" : "görsel"} yalnızca rastgele gürültüdür; tohum aynıysa sonuç da aynı olur.`, 1, [30, 73], [78, 30], true),
       k("ana", "Difüzyon modeli", o.ana, "beyin", "Her adımda gürültünün bir kısmını siler; istemdeki sahne yavaş yavaş belirir.", 1, [54, 50], [40, 53]),
       k("zamanlayici", "Zamanlayıcı", o.zamanlayici, "yenile", "Kaç adımda ve ne kadar gürültü silineceğini belirler; ana modeli adım adım yeniden çağırır.", 1, [54, 12], [80, 53]),
       k("cozucu", "VAE çözücü", o.cozucu, "katman", "Modelin sıkıştırılmış (gizli) çıktısını gerçek piksellere açar.", 2, [76, 50], [40, 74]),
-      k("cikti", video ? "Video" : "Görsel", video ? "MP4, 24 kare/sn" : "PNG", video ? "video" : "goz", video ? "Kareler videoya yazılır, süresi ve boyutu ölçülür." : "Görsel dosyaya yazılır ve boyutu denetlenir.", 3, [93, 50], [40, 93]),
+      k("cikti", video ? "Video" : "Görsel", video ? "MP4, 24 kare/sn" : "PNG", video ? "video" : "goz", video ? "Kareler videoya yazılır, süresi ve boyutu ölçülür." : "Görsel dosyaya yazılır ve boyutu denetlenir.", 3, [90, 50], [40, 93]),
     ],
     baglar: [
       ["istem", "kodlayici"], ["dosyalar", "kodlayici"], ["dosyalar", "ana"], ["kodlayici", "ana"], ["gurultu", "ana"],
@@ -90,12 +90,12 @@ function difuzyon(o: {
 function uzak(o: { tur: ModelTuru; ad: string; alt: string; servis: string; servisAlt: string; cikti: "video" | "gorsel"; esikler: [number, number, number, number] }): ModelTanimi {
   const video = o.cikti === "video";
   const kutular = [
-    k("istem", "İstem", "Sahnenin İngilizce tarifi", "kalem", "Yönetmenin sahne için yazdığı tarif.", 0, [8, 50], [50, 7], true),
+    k("istem", "İstem", "Sahnenin İngilizce tarifi", "kalem", "Yönetmenin sahne için yazdığı tarif.", 0, [10, 50], [50, 7], true),
     k("servis", o.servis, o.servisAlt, "sunucu", "İstek kullanıcının kendi hesabıyla uzaktaki servise gönderilir.", 0, [26, 30], [24, 26]),
     k("sira", "Sıra", "Serviste bekleme", "saat", "Servis yoğunsa iş sırasını bekler; bu süre modelin çalışması değildir.", 1, [44, 70], [76, 40]),
     k("ana", "Uzak model", o.ad, "beyin", "Video uzaktaki ekran kartında üretilir; ara adımlar servisten okunamaz.", 2, [62, 30], [24, 56]),
     k("indir", "İndirme", "Video bu bilgisayara alınır", "asagi", "Bitmiş dosya indirilir, süresi ve boyutu sözleşmeye göre düzeltilir.", 3, [80, 70], [76, 72]),
-    k("cikti", video ? "Video" : "Görsel", video ? "MP4" : "PNG", video ? "video" : "goz", "Sahnenin dosyası kaydedilir.", 4, [94, 50], [50, 92]),
+    k("cikti", video ? "Video" : "Görsel", video ? "MP4" : "PNG", video ? "video" : "goz", "Sahnenin dosyası kaydedilir.", 4, [90, 50], [50, 92]),
   ];
   return {
     tur: o.tur,
@@ -118,11 +118,11 @@ const THREEJS: ModelTanimi = {
   ad: "Three.js",
   alt: "3B animasyon · kodla çizilir, model yok",
   kutular: [
-    k("kod", "Sahne kodu", "Three.js ajanının yazdığı", "kup", "Animasyon bir yapay zekâ modeliyle değil, ajanın yazdığı Three.js koduyla çizilir.", 0, [9, 50], [50, 7], true),
+    k("kod", "Sahne kodu", "Three.js ajanının yazdığı", "kup", "Animasyon bir yapay zekâ modeliyle değil, ajanın yazdığı Three.js koduyla çizilir.", 0, [10, 50], [50, 7], true),
     k("tarayici", "Tarayıcı", "Chromium · WebGL", "panel", "Görünmez bir tarayıcı açılır, kod güvenli bir sayfada çalıştırılır.", 0, [31, 50], [50, 29]),
     k("kareler", "Kareler", "Kare kare çizim", "klaket", "Her kare ayrı ayrı çizilip yakalanır; süre ve kare hızı sabittir.", 1, [53, 50], [50, 51]),
     k("kodlayici", "Video kodlayıcı", "FFmpeg · H.264", "makas", "Yakalanan kareler videoya dönüştürülür.", 2, [75, 50], [50, 72]),
-    k("cikti", "Video", "MP4, 24 kare/sn", "video", "Video ölçülür; boyutu veya süresi tutmazsa sahne reddedilir.", 3, [93, 50], [50, 92]),
+    k("cikti", "Video", "MP4, 24 kare/sn", "video", "Video ölçülür; boyutu veya süresi tutmazsa sahne reddedilir.", 3, [90, 50], [50, 92]),
   ],
   baglar: [["kod", "tarayici"], ["tarayici", "kareler"], ["kareler", "kodlayici"], ["kodlayici", "cikti"]],
   asamalar: [
