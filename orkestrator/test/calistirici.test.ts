@@ -16,6 +16,8 @@ import { claudeOrtam, yapilandirmaOku, type Yapilandirma } from "../src/yapiland
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SAHTE_CLAUDE = join(BURASI, "sahte-claude.mjs");
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const PYTHON = process.env.PYTHON ?? "python3";
 const CLI = resolve(BURASI, "../dist/ajans-cli.js");
 const sessiz = { log: () => {}, warn: () => {}, error: () => {} };
@@ -118,6 +120,7 @@ async function dinle(app: ReturnType<typeof sunucuKur>): Promise<string> {
 
 async function kur(ek: Partial<Yapilandirma> = {}, secenek: { n8n?: boolean } = {}) {
   const kok = mkdtempSync(join(tmpdir(), "calistirici-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   mkdirSync(join(kok, "veri"));
   const n8n = secenek.n8n === false ? undefined : await sahteN8n(kok);
   // Analiz çalıştırmasında yalnızca analiz ajanı başlatılır; tanımı buradan okunur.
@@ -404,6 +407,7 @@ describe("canlı olay akışı (SSE)", () => {
 describe("çalıştırma kimliği", () => {
   it("aynı anda 20 başlatma 20 farklı, sıralı kimlik alır", async () => {
     const kok = mkdtempSync(join(tmpdir(), "kimlik-"));
+    cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
     const sonuc = await Promise.all(Array.from({ length: 20 }, () => yeniCalistirma(kok, "2026-12-04")));
     const kimlikler = sonuc.map((s) => s.id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     expect(new Set(kimlikler).size).toBe(20);

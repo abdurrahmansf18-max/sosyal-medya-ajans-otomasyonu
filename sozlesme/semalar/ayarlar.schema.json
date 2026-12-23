@@ -221,6 +221,13 @@
       "default": "otomatik",
       "description": "Üretilecek video biçimi: otomatik (ajanlar günde 2 insanlı gerçek + 1 animasyon seçer), gercek veya animasyon."
     },
+    "icerik_alani": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 30,
+      "default": "bilim",
+      "description": "Üretilecek içeriğin alanı: açık bir alan kartının alan_id'si (sozlesme/README.md → \"İçerik alanları\"). Varsayılan bilim (matematik, robotik, bilim)."
+    },
     "ajan_modelleri": {
       "type": "object",
       "description": "Ajanların dil modeli ve effort seçimi. Yoksa sozlesme/ajan-mimarileri.json içindeki varsayilan geçerlidir.",

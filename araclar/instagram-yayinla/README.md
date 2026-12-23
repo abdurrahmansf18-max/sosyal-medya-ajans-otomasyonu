@@ -45,7 +45,7 @@ AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up -d instagram-yayin
 
 ## Bir işin adımları
 
-1. **Onay kontrolü:** Onay listesi okunur ve `onay-listesi` şemasıyla doğrulanır. Video listede yoksa veya durumu `onaylandi` / `yayin_hatasi` değilse (`bekliyor`, `reddedildi`, `yayinlandi`) → `ONAY_YOK`. Aynı video için başka bir iş sürüyorsa → `YAYIN_SURUYOR` (çift gönderi olmaz). Bu adımlarda hiçbir dosya yazılmaz.
+1. **Onay kontrolü:** Onay listesi okunur ve `onay-listesi` şemasıyla doğrulanır. Video listede yoksa veya durumu `onaylandi` / `yayin_hatasi` değilse (`bekliyor`, `reddedildi`, `yayinlandi`) → `ONAY_YOK`. Videonun içerik alanı bu hesaba bağlı değilse → `HESAP_YOK` (şimdilik yalnızca Bilim alanı ve `hesap: "ana"` kayıtları paylaşılır). Aynı video için başka bir iş sürüyorsa → `YAYIN_SURUYOR` (çift gönderi olmaz). Bu adımlarda hiçbir dosya yazılmaz.
 2. **Mod** belirlenir (aşağıda).
 3. **Video ve parametreler:** `<calistirma_klasoru>/<video_dosyasi>` yoksa → `VIDEO_BULUNAMADI`. Gönderi açıklaması, onay kaydındaki `aciklama_metni` **olduğu gibi** + boş satır + `etiketler` (boşlukla). Videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan sahne varsa **`is_ai_generated=true`** (yapay zekâ etiketi) eklenir; yoksa eklenmez. `sahne-plani.json` okunamazsa güvenli taraf seçilir: etiket eklenir ve kayda uyarı yazılır.
 4. **Yayın** (gerçek modda, aşağıda) veya sahte sonuç.
@@ -130,6 +130,7 @@ Instagram'da yayınlandıktan **sonra** kayıt yazılamazsa (ör. kilit alınama
 | `GECERSIZ_ISTEK` | HTTP 422 | Gövde JSON değil veya şemaya uymuyor (ör. `video_id` yok); iş oluşturulmaz | değişmez |
 | `IS_BULUNAMADI` | HTTP 404 | Bilinmeyen `is_id` | — |
 | `ONAY_YOK` | iş hatası | Video listede yok veya durumu `onaylandi` / `yayin_hatasi` değil; Instagram'a istek yok, tünel yok | **değişmez** |
+| `HESAP_YOK` | iş hatası | Videonun içerik alanının bağlı hesabı yok: kayıttaki `hesap` `ana` değil veya `hesap` yok ve `icerik_alani` `bilim` değil (`sozlesme/README.md` → "Hesap kuralı"); Instagram'a istek yok, tünel yok | **değişmez** |
 | `YAYIN_SURUYOR` | iş hatası | Aynı video için başka bir yayın işi sürüyor | değişmez |
 | `ONAY_LISTESI_OKUNAMADI` | iş hatası | Onay listesi yok, JSON değil veya `onay-listesi` şemasına uymuyor | değişmez |
 | `GECERSIZ_YOL` | iş hatası | `onay_listesi_dosyasi` / `calistirma_klasoru` `veri/` dışında veya `video_dosyasi` çalıştırma klasörü dışında | liste yolu için değişmez; kayıttaki yol için `yayin_hatasi` |

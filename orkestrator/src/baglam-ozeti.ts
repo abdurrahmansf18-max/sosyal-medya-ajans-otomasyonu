@@ -59,11 +59,14 @@ export function videoGeciyor(metin: string, videoId: string): boolean {
   return new RegExp(`(?<![\\w-])${videoId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(metin);
 }
 
-/** Onay listesinde kararı olup tercihler dosyasına henüz işlenmemiş videolar; şef listeyi okumadan işleyebilsin diye notuyla. */
+/**
+ * Onay listesinde kararı olup tercihler dosyasına henüz işlenmemiş videolar; şef listeyi okumadan işleyebilsin diye notuyla.
+ * Bilim dışındaki alanların videoları "[Alan: <kimlik>]" ile başlar: şef o karardan çıkan tercihi aynı etiketle yazar.
+ */
 export function islenmemisKararlar(videolar: any[], tercihMd: string): string[] {
   return videolar
     .filter((v) => v?.karar && v?.video_id && !videoGeciyor(tercihMd, String(v.video_id)))
-    .map((v) => `${v.video_id} ${v.durum === "reddedildi" ? "ret" : "onay"} (${String(v.karar.zaman ?? "").slice(0, 10)}) "${v.baslik ?? ""}"${v.karar.not ? ` not: "${v.karar.not}"` : " notsuz"}`);
+    .map((v) => `${v.icerik_alani && v.icerik_alani !== "bilim" ? `[Alan: ${v.icerik_alani}] ` : ""}${v.video_id} ${v.durum === "reddedildi" ? "ret" : "onay"} (${String(v.karar.zaman ?? "").slice(0, 10)}) "${v.baslik ?? ""}"${v.karar.not ? ` not: "${v.karar.not}"` : " notsuz"}`);
 }
 
 /** Kullanıcıya sorulacak kayıtlar: `doğrulanmamış` ve `çelişki` durumlu hedef ve tercihler. */

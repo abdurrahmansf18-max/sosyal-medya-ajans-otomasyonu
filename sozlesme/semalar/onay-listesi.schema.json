@@ -18,6 +18,18 @@
             "minLength": 1,
             "description": "Çalıştırma klasörü (ör. veri/calistirmalar/2026-12-04-1); araçlar bu klasörün altına yazar"
           },
+          "icerik_alani": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 30,
+            "description": "Videonun içerik alanı (alan kartının alan_id'si); yoksa bilim. Onaya sunulurken çalıştırıcı yazar."
+          },
+          "hesap": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 30,
+            "description": "Videonun paylaşılacağı Instagram hesabı (alan kartındaki hesap; ana: .env'deki hesap). Kayıtta yoksa ve içerik alanı bilim değilse instagram-yayinla yayınlamaz (HESAP_YOK)."
+          },
           "video_dosyasi": {
             "type": "string",
             "minLength": 1,

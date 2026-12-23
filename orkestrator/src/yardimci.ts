@@ -6,6 +6,7 @@ import { atomikYaz, jsonOku, jsonYaz, kilitle, simdi, yerelTarih } from "./dosya
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
 import { arsivlenecekler } from "./baglam-ozeti.js";
+import { AlanYonetimi, VARSAYILAN_ALAN } from "./alanlar.js";
 import { Dogrulayici } from "./sema.js";
 
 /**
@@ -164,9 +165,11 @@ export class YardimciHatasi extends Error {}
 
 export class Yardimci {
   private readonly dogrulayici: Dogrulayici;
+  private readonly alanlar: AlanYonetimi;
 
   constructor(readonly y: Yollar) {
     this.dogrulayici = new Dogrulayici(join(y.sozlesme, "semalar"));
+    this.alanlar = new AlanYonetimi({ veriKlasoru: y.veri, ajansKlasoru: y.kok }, this.dogrulayici);
   }
 
   /** "2026-12-04-1" veya "veri/calistirmalar/2026-12-04-1" kabul eder. */
@@ -188,6 +191,19 @@ export class Yardimci {
   private async durumYaz(id: string, durum: CalistirmaDurumu): Promise<void> {
     this.dogrulaVeyaHata("calistirma-durumu", durum, "durum.json");
     await jsonYaz(join(this.klasor(id), "durum.json"), durum);
+  }
+
+  /** Çalıştırmanın içerik alanını durum.json'a yazar (çalıştırıcı, yürütme başlarken). */
+  async icerikAlaniYaz(girdi: string, alanId: string): Promise<void> {
+    const id = this.kimlik(girdi);
+    const durum = await jsonOku<CalistirmaDurumu>(join(this.klasor(id), "durum.json"));
+    await this.durumYaz(id, { ...durum, icerik_alani: alanId });
+  }
+
+  /** Çalıştırmanın içerik alanı (durum.json; eski çalıştırmalarda bilim). */
+  private async icerikAlaniOku(id: string): Promise<string> {
+    const durum = await jsonOku<CalistirmaDurumu>(join(this.klasor(id), "durum.json")).catch(() => undefined);
+    return durum?.icerik_alani ?? VARSAYILAN_ALAN;
   }
 
   async adim(girdi: string, ad: string, yeni: AdimDurumu, ek: { cikti?: string; hata?: Hata } = {}): Promise<CalistirmaDurumu> {
@@ -448,9 +464,14 @@ export class Yardimci {
     this.dogrulaVeyaHata("paylasim-metni", metin, "paylasim-metni.json");
     const senaryo = await jsonOku<any>(join(klasor, "senaryo.json")).catch(() => undefined);
     const konu = await jsonOku<any>(join(klasor, "konu.json")).catch(() => undefined);
+    // Alan ve hesap onaya sunulduğu anki karttan yazılır; yayın aracı hesabı olmayan kaydı yayınlamaz.
+    const icerikAlani = await this.icerikAlaniOku(id);
+    const hesap = (await this.alanlar.kartBul(icerikAlani).catch(() => undefined))?.hesap;
     const kayit = {
       video_id: `v-${id}`,
       calistirma_klasoru: `veri/calistirmalar/${id}`,
+      icerik_alani: icerikAlani,
+      ...(hesap ? { hesap } : {}),
       video_dosyasi: sonVideo.dosya,
       baslik: senaryo?.baslik ?? konu?.baslik ?? `Video ${id}`,
       aciklama_metni: metin.aciklama_metni,
@@ -722,7 +743,7 @@ export class Yardimci {
     const konu = await jsonOku<any>(join(this.klasor(id), "konu.json"));
     this.dogrulaVeyaHata("konu", konu, "konu.json");
     const { dosya, gecmis } = await this.konuGecmisi();
-    const kayit: any = { konu_id: konu.konu_id, alan: konu.alan, baslik: konu.baslik, tarih: yerelTarih() };
+    const kayit: any = { konu_id: konu.konu_id, icerik_alani: await this.icerikAlaniOku(id), alan: konu.alan, baslik: konu.baslik, tarih: yerelTarih() };
     if (videoId) Object.assign(kayit, { video_id: videoId, onay_durumu: "bekliyor" });
     const i = gecmis.konular.findIndex((k) => k.konu_id === konu.konu_id);
     if (i >= 0) gecmis.konular[i] = { ...gecmis.konular[i], ...kayit };

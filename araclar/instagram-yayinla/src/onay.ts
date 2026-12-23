@@ -14,6 +14,10 @@ export interface OnayKaydi {
   olusturma_zamani: string;
   yayin?: { medya_id: string; permalink?: string; zaman: string };
   hata?: { kod: string; mesaj: string };
+  /** Videonun içerik alanı (yoksa Bilim). */
+  icerik_alani?: string;
+  /** Videonun paylaşılabileceği hesap (alan kartından). */
+  hesap?: string;
   [alan: string]: unknown;
 }
 
@@ -23,6 +27,18 @@ export interface OnayListesi {
 
 /** Yayınlanabilir durumlar: onaylandi ve yayin_hatasi (daha önce onaylanmış, yeniden deneme). */
 export const YAYINLANABILIR = new Set(["onaylandi", "yayin_hatasi"]);
+
+/** Bu aracın paylaştığı tek hesap (`INSTAGRAM_USER_ID`). */
+export const ANA_HESAP = "ana";
+
+/**
+ * Kaydın paylaşılacağı hesap: kayıttaki `hesap`; yoksa eski (alansız) ve Bilim kayıtları ana hesaba gider, başka içerik
+ * alanının kaydı hiçbir hesaba gitmez (sozlesme/README.md → "Hesap kuralı").
+ */
+export function kayitHesabi(kayit: Pick<OnayKaydi, "hesap" | "icerik_alani">): string | undefined {
+  if (kayit.hesap) return kayit.hesap;
+  return (kayit.icerik_alani ?? "bilim") === "bilim" ? ANA_HESAP : undefined;
+}
 
 export interface KilitAyari {
   /** Kilit varsa yeniden deneme aralığı */

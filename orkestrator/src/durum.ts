@@ -23,6 +23,8 @@ export interface Adim {
 export interface CalistirmaDurumu {
   calistirma_id: string;
   tur: CalistirmaTuru;
+  /** İçerik çalıştırmasının içerik alanı (yoksa bilim); çalıştırıcı yürütme başlarken yazar. */
+  icerik_alani?: string;
   baslangic: string;
   bitis?: string;
   durum: "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";

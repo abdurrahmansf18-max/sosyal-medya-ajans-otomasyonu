@@ -16,6 +16,12 @@
         "analiz"
       ]
     },
+    "icerik_alani": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 30,
+      "description": "İçerik çalıştırmasının içerik alanı (çalıştırıcı yürütme başlarken yazar); yoksa bilim."
+    },
     "baslangic": {
       "type": "string",
       "format": "date-time"

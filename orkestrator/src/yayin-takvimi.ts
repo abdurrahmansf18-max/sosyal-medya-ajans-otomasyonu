@@ -1,13 +1,14 @@
 import { join } from "node:path";
 import { CalistirmaHatasi, type Calistirici } from "./calistirici.js";
 import { jsonOku, jsonYaz, simdi } from "./dosya.js";
+import { hesapBagliMi } from "./alanlar.js";
 import type { CalistirmaDurumu, Hata } from "./durum.js";
 import type { Dogrulayici } from "./sema.js";
 
 /**
  * Otomatik paylaşım takvimi ve yeniden deneme. Zamanlama n8n'dedir: "Yayın takvimi" akışı her dakika
  * tetikler, neyin paylaşılacağına burası karar verir. Kurallar (sozlesme/README.md → "Yayın takvimi"):
- * - Yalnızca durumu `onaylandi` olan videolar sıraya girer; önce onaylanan önce, her saatte bir video.
+ * - Yalnızca durumu `onaylandi` olan ve içerik alanı bağlı hesaba giden videolar sıraya girer; önce onaylanan önce, her saatte bir video.
  * - Aynı saat iki kez işlenmez: saat, yayın başlatılmadan önce işlendi diye yazılır.
  * - Geçici hata alan yayın kendiliğinden yeniden denenir; ikinci gönderiyi instagram-yayinla önler.
  */
@@ -200,7 +201,8 @@ export class YayinTakvimcisi {
 
   /** Onaylı videolar: hiç yayınlanmaya çalışılmamış olanlar takvim sırasında, hata alanlar sorunlarda. */
   private async videolar(an: Date): Promise<{ sira: any[]; sorunlar: YayinSorunu[] }> {
-    const onayli = (await this.onayListesi()).filter((v) => v.durum === "onaylandi" || v.durum === "yayin_hatasi");
+    // Bağlı hesabı olmayan içerik alanının videosu paylaşılmaz; sıraya da sorunlara da girmez.
+    const onayli = (await this.onayListesi()).filter((v) => (v.durum === "onaylandi" || v.durum === "yayin_hatasi") && hesapBagliMi(v));
     if (!onayli.length) return { sira: [], sorunlar: [] };
     const yayinlar = new Map<string, CalistirmaDurumu[]>();
     for (const d of await this.c.liste()) {

@@ -24,7 +24,9 @@ COPY orkestrator/test ./test
 COPY sozlesme /opt/sozlesme
 # Yaşayan hafızanın başlangıç şablonu (çalışmada /app/hafiza-sablonu; testlerde buradan).
 COPY ajans/hafiza-sablonu /opt/hafiza-sablonu
-ENV SOZLESME_KLASORU=/opt/sozlesme HAFIZA_SABLONU=/opt/hafiza-sablonu TZ=Europe/Istanbul
+# Ekibin varsayılan içerik alanı kartı (çalışmada /app/alanlar; testlerde buradan).
+COPY ajans/alanlar /opt/alanlar
+ENV SOZLESME_KLASORU=/opt/sozlesme HAFIZA_SABLONU=/opt/hafiza-sablonu ALANLAR_KLASORU=/opt/alanlar TZ=Europe/Istanbul
 RUN chown -R node:node /opt/calistirici
 USER node
 CMD ["npx", "vitest", "run"]
