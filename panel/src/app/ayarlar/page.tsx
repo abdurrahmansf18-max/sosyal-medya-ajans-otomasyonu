@@ -20,6 +20,8 @@ const DEGER_ACIKLAMA: Record<string, string> = {
   "edge-tts": "Ücretsiz Türkçe ses",
   elevenlabs: "Kendi hesabınız (Hesap Bağlantıları)",
   azure: "Azure yedeği",
+  emma: "Kadın sesi (önerilen)",
+  ava: "Kadın sesi, daha hızlı konuşur",
   emel: "Kadın sesi",
   ahmet: "Erkek sesi",
   "fon_muzigi.kapali": "Yalnızca anlatım",

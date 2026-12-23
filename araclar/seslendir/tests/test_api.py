@@ -80,7 +80,7 @@ def test_sahte_mod_ornek_dosyalari_kopyalar(ortam, istemci, ornek_istek, tmp_pat
 
 # ---------- edge-tts (taklit) ----------
 
-@pytest.mark.parametrize("ses,hiz", [("emel", "+0%"), ("ahmet", "+20%")])
+@pytest.mark.parametrize("ses,hiz", [("emma", "+8%"), ("ava", "+0%"), ("emel", "+0%"), ("ahmet", "+20%")])
 def test_edge_tts_kelime_zamanlari_ve_dosyalar(ortam, istemci, ornek_istek, sahte_edge_tts, tmp_path, ses, hiz):
     ortam("edge-tts")
     durum = is_bitir(istemci, {**ornek_istek, "ses": ses, "hiz": hiz})

@@ -1,4 +1,5 @@
 # Yalnızca ses_karsilastir.py içindir; servis imajına girmez.
+av<18  # 18 sürümü faster-whisper 1.2.1 ile çalışmıyor
 edge-tts==7.4.2
 faster-whisper==1.2.1
 jiwer==4.0.0

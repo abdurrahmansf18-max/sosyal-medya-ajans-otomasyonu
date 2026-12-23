@@ -6,7 +6,7 @@ Issue #10. Türkçe seslendirme ve kelime zamanlamaları. Deneme tarihi: 2026-12
 
 - **Ne:** [edge-tts](https://github.com/rany2/edge-tts) 7.4.2. Microsoft Edge'in "Sesli oku" özelliğinin kullandığı çevrimiçi sinir ağı seslerini çağıran açık kaynaklı Python kütüphanesi.
 - **Maliyet ve hesap:** Ücretsiz; hesap ve anahtar gerekmez. Yalnızca internet gerekir.
-- **Sesler:** `tr-TR-EmelNeural` (kadın, `emel`) ve `tr-TR-AhmetNeural` (erkek, `ahmet`). Hız `rate` parametresiyle (ör. `+20%`).
+- **Sesler:** `en-US-EmmaMultilingualNeural` (kadın, `emma`, varsayılan), `en-US-AvaMultilingualNeural` (kadın, `ava`), `tr-TR-EmelNeural` (kadın, `emel`) ve `tr-TR-AhmetNeural` (erkek, `ahmet`). Hız `rate` parametresiyle (ör. `+20%`).
 - **Risk:** Resmî bir Microsoft API'si değildir; servis haber vermeden değişebilir veya kapanabilir. Bu yüzden araçta sağlayıcı `ayarlar.json` → `seslendir.saglayici` ile değiştirilebilir ve `sahte` modu internetsiz çalışır.
 
 ## T5 — Türkçe ses kalitesi
@@ -25,6 +25,29 @@ Issue #10. Türkçe seslendirme ve kelime zamanlamaları. Deneme tarihi: 2026-12
   > Merhaba, bugün hava çok güzel. Bir, iki, üç, dört, beş, altı, yedi, sekiz, dokuz, on. Çiçekler bahçede açıyor, kuşlar ağaçta şarkı söylüyor. Öğretmenimiz bize matematik ve robotik anlatıyor. Işık, saniyede yaklaşık üç yüz bin kilometre yol alır. İstanbul, Türkiye'nin en kalabalık şehridir.
 
   Bu metinde de kelime zamanlaması eksiksizdi (42/42 kelime; Emel 24,384 sn, Ahmet 26,088 sn).
+
+## Kadın sesi seçimi (22 Aralık 2026)
+
+Hoca Emel sesini beğenmediği için ücretsiz kadın sesleri aynı altı Türkçe metinle, videolarda kullanılan `+8%` hızda üretilip ölçüldü. Betik: `araclar/seslendir/betikler/ses_karsilastir.py`. Değerler altı metnin ortalamasıdır; hatalarda düşük, doğallık ve canlılıkta yüksek değer iyidir.
+
+| Ses | Anlaşılma hatası | Telaffuz hatası | Doğallık (1–5) | Canlılık | Süre (sn) | Kelime zamanı |
+|---|---|---|---|---|---|---|
+| **Emma** (çok dilli) | **0,033** | **0,012** | 4,064 | **4,319** | 11,59 | tam |
+| Ava (çok dilli) | 0,041 | 0,021 | 3,733 | 3,632 | 10,10 | tam |
+| Emel (önceki varsayılan) | 0,082 | 0,028 | 3,705 | 4,121 | 12,24 | tam |
+| Supertonic F1 | 0,042 | 0,015 | 4,131 | 3,174 | — | yok |
+| Supertonic F2 | 0,075 | 0,023 | 4,105 | 4,312 | — | yok |
+| Supertonic F3 | 0,037 | 0,022 | 4,160 | 3,676 | — | yok |
+| Supertonic F4 | 0,085 | 0,028 | 3,937 | 2,277 | — | yok |
+| Supertonic F5 | 0,037 | 0,019 | 4,034 | 2,664 | — | yok |
+
+**Seçilen: Emma.** Seçim kuralı sonuçlardan önce yazıldı: kelime zamanı tam olmalı (altyazı buna bağlı), hatalar Emel'i en çok 0,03 aşabilir, kalanlarda doğallığı en yüksek olan seçilir. Supertonic sesleri kelime zamanı vermediği için elendi. Microsoft'un listesindeki çok dilli kadın sesleri bu tarihte yalnızca Emma ve Ava'dır.
+
+Ölçünün sınırları:
+
+- **Sesler bu ölçümde dinlenmedi**; sayılar yalnızca karşılaştırmadır, kulakla değerlendirmenin yerini tutmaz.
+- Anlaşılma hatası Whisper'ın yazdığı metinle hesaplanır. "Yüzde iki" yerine "%2" yazması da hata sayılır; bu yüzden fark olduğundan büyük görünür. Telaffuz hatası bundan etkilenmez ve o da Emma'yı öne koyar.
+- Doğallık (UTMOS22) Türkçe ile eğitilmemiş bir modelin tahminidir; yalnızca sıralama için kullanıldı.
 
 ## T12 — Kelime zamanlaması
 

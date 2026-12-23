@@ -75,7 +75,7 @@ def hata(http: int, kod: str = "", alan: str = "code") -> httpx.Response:
 
 # ---------- Üretim ----------
 
-@pytest.mark.parametrize("ses,kimlik,hiz,carpan", [("emel", EMEL, "+8%", 1.08), ("ahmet", AHMET, "+50%", 1.2), ("emel", EMEL, "-40%", 0.7)])
+@pytest.mark.parametrize("ses,kimlik,hiz,carpan", [("emel", EMEL, "+8%", 1.08), ("emma", EMEL, "+8%", 1.08), ("ava", EMEL, "+8%", 1.08), ("ahmet", AHMET, "+50%", 1.2), ("emel", EMEL, "-40%", 0.7)])
 def test_uretim_istek_bicimi_ve_kelime_zamanlari(servis, istemci, ornek_istek, tmp_path, ses, kimlik, hiz, carpan):
     durum = is_bitir(istemci, {**ornek_istek, "ses": ses, "hiz": hiz})
     assert durum["durum"] == "tamamlandi", durum.get("hata")

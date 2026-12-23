@@ -19,7 +19,7 @@ describe("Ayarlar", () => {
       wan_uret_yerel_model: ["LTX-2.5-Fast", "FastWan2.2-TI2V-5B", "Wan2.2-TI2V-5B"],
       gorsel_uret_mod: ["yerel", "uzak"],
       seslendir_saglayici: ["edge-tts", "elevenlabs", "azure"],
-      seslendir_varsayilan_ses: ["emel", "ahmet"],
+      seslendir_varsayilan_ses: ["emma", "ava", "emel", "ahmet"],
       kurgu_fon_muzigi: ["kapali", "az", "orta", "cok"],
       kurgu_ses_efektleri: ["acik", "kapali"],
       video_turu: ["otomatik", "gercek", "animasyon"],
