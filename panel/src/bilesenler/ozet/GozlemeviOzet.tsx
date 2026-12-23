@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { ADIM_ADI, dugme, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { adimSimgesi } from "@/lib/canli";
 import { useYanaKaydirma } from "@/lib/kaydirma";
 import { kapakSirasi } from "@/lib/ozet";
-import { ADIM_HALI, GununPlani, Kapak, Oneri, VideoDurumEtiketi, VideoEylemleri, type OzetVerisi, type VideoGorunum } from "./ortak";
+import { ADIM_HALI, GununPlani, Oneri, VideoDurumEtiketi, VideoEylemleri, type OzetVerisi } from "./ortak";
 
 function Uretim({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
   if (!c) {

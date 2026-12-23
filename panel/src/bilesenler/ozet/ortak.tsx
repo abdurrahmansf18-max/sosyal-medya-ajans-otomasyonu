@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { dugme, DURUMLAR, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
+import type { VideoGorunum } from "@/bilesenler/Kapak";
 import type { AkislarYaniti } from "@/lib/n8n";
 import type { PlanSatiri } from "@/lib/ozet";
-import type { Adim, CalistirmaDurumu, OnayKaydi, VideoDurumu } from "@/lib/tipler";
+import type { Adim, CalistirmaDurumu, VideoDurumu } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
 
-export type VideoGorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
 
 /** Özet ekranının verisi; iki tasarım da aynı veriyi farklı düzende gösterir. */
 export interface OzetVerisi {
@@ -65,35 +64,6 @@ const PLAN_DURUMU: Record<PlanSatiri["durum"], [renk: string, simge: SimgeAdi, a
   hata: ["bg-rose-500 text-white", "uyari", "Hata"],
   sirada: ["bg-sirada text-sirada-metin", "saat", "Sırada"],
 };
-
-/** Videonun kendi karesi; dosya yoksa veya açılamazsa başlıktan yapılmış kapak. */
-export function Kapak({ v, yazisiz = false }: { v: VideoGorunum; yazisiz?: boolean }) {
-  const [bozuk, setBozuk] = useState(false);
-  if (v.video_var && !bozuk) {
-    return (
-      <video
-        key={v.video_id}
-        src={`/api/video/${encodeURIComponent(v.video_id)}#t=1`}
-        preload="metadata"
-        muted
-        playsInline
-        tabIndex={-1}
-        onError={() => setBozuk(true)}
-        className="pointer-events-none h-full w-full scale-[1.02] object-cover"
-      />
-    );
-  }
-  return (
-    <span className="flex h-full w-full flex-col justify-between bg-linear-to-br from-one-cikan to-[color-mix(in_oklab,var(--ikinci)_60%,var(--ana-2))] p-[13%] text-left text-one-cikan-metin [container-type:inline-size]">
-      {!yazisiz && (
-        <>
-          <Simge ad="video" className="h-7 w-7" />
-          <span className="line-clamp-6 break-words font-baslik text-[clamp(0.75rem,15cqw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
-        </>
-      )}
-    </span>
-  );
-}
 
 export function VideoEylemleri({ v, izle }: { v: VideoGorunum; izle: () => void }) {
   const izleDugmesi = (sinif: string) =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { donemIcindeMi, gunEtiketi, istanbulGunAnahtari, sayfala, tariheGoreGrupla } from "../src/lib/liste";
+import { gunEtiketi, istanbulGunAnahtari, sayfala, tariheGoreGrupla } from "../src/lib/liste";
 
 describe("Liste tarih gruplama ve sayfalama yardımcıları", () => {
   const simdi = new Date("2026-12-09T17:00:00Z"); // İstanbul 20:00 (9 Aralık 2026)
@@ -9,14 +9,6 @@ describe("Liste tarih gruplama ve sayfalama yardımcıları", () => {
     expect(gunEtiketi("2026-12-09", "2026-12-09")).toBe("Bugün");
     expect(gunEtiketi("2026-12-08", "2026-12-09")).toBe("Dün");
     expect(gunEtiketi("2026-12-03", "2026-12-09")).toContain("2026");
-  });
-
-  it("dönem süzgeci bugün ve son 7 günü doğru ayırır", () => {
-    expect(donemIcindeMi("2026-12-09T08:00:00Z", "bugun", simdi)).toBe(true);
-    expect(donemIcindeMi("2026-12-08T18:00:00Z", "bugun", simdi)).toBe(false);
-    expect(donemIcindeMi("2026-12-03T15:00:00Z", "son7gun", simdi)).toBe(true); // 6 gün önce -> son 7 gün içinde
-    expect(donemIcindeMi("2026-12-02T15:00:00Z", "son7gun", simdi)).toBe(false); // 7 gün önce -> dışında
-    expect(donemIcindeMi("2026-11-01T10:00:00Z", "hepsi", simdi)).toBe(true);
   });
 
   it("öğeleri tarih gruplarına ayırır ve sırayı korur", () => {

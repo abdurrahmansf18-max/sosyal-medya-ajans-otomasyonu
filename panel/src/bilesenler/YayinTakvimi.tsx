@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Gun, GunSaatleri, YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
-import { api, dugme, girdi, ikincilDugme, kart, Uyari } from "./ortak";
+import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
 
 const GUNLER: [Gun, string, string][] = [
@@ -88,16 +88,14 @@ export function YayinTakvimi() {
   return (
     <section className={kart} aria-labelledby="takvim-baslik" data-testid="yayin-takvimi">
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 id="takvim-baslik" className="flex items-center gap-2 font-semibold text-slate-900">
-            <Simge ad="saat" className="h-4 w-4 text-lacivert" />
+        <div className="min-w-0 flex-1">
+          <KartBasligi
+            id="takvim-baslik"
+            simge="takvim"
+            alt={taslak.etkin ? "Onaylanan videolar seçtiğiniz gün ve saatlerde, her saatte bir tane paylaşılır." : "Kapalı: onaylanan video hemen paylaşılır."}
+          >
             Paylaşım Zamanlaması
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {taslak.etkin
-              ? "Yalnızca onaylanmış videolar, seçtiğiniz gün ve saatlerde paylaşılır. Her saatte bir video, önce onaylanan önce."
-              : "Kapalı: Onaylanan video hemen paylaşılır."}
-          </p>
+          </KartBasligi>
         </div>
         <button
           type="button"
@@ -145,6 +143,7 @@ export function YayinTakvimi() {
                 })}
               </div>
               <button type="button" className={`${ikincilDugme} max-sm:w-full sm:ml-auto`} disabled={!secili.length} onClick={ekle}>
+                <Simge ad="arti" className="h-4 w-4" />
                 Saat ekle
               </button>
             </div>
@@ -198,7 +197,10 @@ export function YayinTakvimi() {
 
       {takvim.etkin && !degisti && (
         <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-700" data-testid="yayin-sirasi">
-          <h3 className="text-sm font-semibold text-slate-800">Sıradaki paylaşımlar</h3>
+          <h3 className="flex items-center gap-2 font-semibold">
+            <Simge ad="yayin" className="h-4 w-4 text-vurgu" />
+            Sıradaki paylaşımlar
+          </h3>
           {!plan ? (
             <p className="mt-1 text-sm text-slate-500">Sıra şu an okunamıyor: {yanit.plan_hatasi}</p>
           ) : sira.length === 0 ? (

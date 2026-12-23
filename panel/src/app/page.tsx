@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, Uyari } from "@/bilesenler/ortak";
 import { GozlemeviOzet } from "@/bilesenler/ozet/GozlemeviOzet";
-import type { VideoGorunum } from "@/bilesenler/ozet/ortak";
+import type { VideoGorunum } from "@/bilesenler/Kapak";
 import { SahneOzet } from "@/bilesenler/ozet/SahneOzet";
 import { usePanel } from "@/bilesenler/TemaSaglayici";
 import { VideoPenceresi } from "@/bilesenler/VideoPenceresi";

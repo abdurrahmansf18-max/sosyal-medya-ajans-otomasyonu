@@ -33,7 +33,6 @@ export function ayarSecenekleri() {
     kurgu_ses_efektleri: p.kurgu.properties.ses_efektleri.enum as string[],
     video_turu: (p.video_turu?.enum ?? ["otomatik", "gercek", "animasyon"]) as string[],
     instagram_yayin_modu: sunulan(p.instagram.properties.yayin_modu.enum),
-    servisler: Object.keys(p.servisler.properties) as string[],
   };
 }
 

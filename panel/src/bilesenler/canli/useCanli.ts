@@ -9,7 +9,7 @@ import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
 
 /** Bir çalıştırmanın olaylarını canlı dinler; bitmiş çalıştırmada bütün geçmiş gelir ve akış kapanır. */
-function useOlaylar(id: string | null): Olay[] {
+export function useOlaylar(id: string | null): Olay[] {
   const [olaylar, setOlaylar] = useState<Olay[]>([]);
   useEffect(() => {
     setOlaylar([]);
@@ -42,7 +42,7 @@ function useOlaylar(id: string | null): Olay[] {
   return olaylar;
 }
 
-function useUrun(id: string | null, calisiyor: boolean): UrunOzeti | null {
+export function useUrun(id: string | null, calisiyor: boolean): UrunOzeti | null {
   const [urun, setUrun] = useState<UrunOzeti | null>(null);
   useEffect(() => {
     setUrun(null);

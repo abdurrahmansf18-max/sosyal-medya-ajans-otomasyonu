@@ -8,6 +8,9 @@
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Eski ekranlardaki bg-lacivert, text-amber gibi sınıflar; değerleri .palet içinde paletten gelir. */
+  --color-lacivert: var(--vurgu);
+  --color-amber: var(--ana);
 }
 
 /* Anlamlı renk adları (ör. bg-ana, text-vurgu). Değerleri seçilen palete göre aşağıda hesaplanır. */
@@ -235,6 +238,10 @@ body {
     box-shadow:
       0 0 calc(var(--isilti) * 16px) color-mix(in oklab, var(--hale, var(--ana)) calc(var(--isilti) * 55%), transparent),
       0 0 calc(var(--isilti) * 56px) color-mix(in oklab, var(--hale, var(--ana)) calc(var(--isilti) * 45%), transparent);
+  }
+  /* Kaydırılan şeritteki öğeler için kısa hale: geniş ışık şeridin kenarında kesilirdi. */
+  .hale-kisa {
+    box-shadow: 0 0 calc(var(--isilti) * 14px) color-mix(in oklab, var(--hale, var(--ana)) calc(var(--isilti) * 70%), transparent);
   }
   /* Öneri gibi tek bir şeyi öne çıkaran renkli kart. */
   .renkli-kart {

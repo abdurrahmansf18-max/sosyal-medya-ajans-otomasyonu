@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { encode } from "uqr";
 import type { DisErisimYaniti } from "@/lib/dis-erisim";
-import { api, dugme, girdi, ikincilDugme, kart, tehlikeDugme, Uyari } from "./ortak";
+import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, tehlikeDugme, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
 import { gunSaat } from "./YayinTakvimi";
 
@@ -65,17 +65,19 @@ export function DisErisim() {
 
   return (
     <section className={kart} aria-labelledby="dis-erisim-baslik" data-testid="dis-erisim">
-      <h2 id="dis-erisim-baslik" className="flex items-center gap-2 font-semibold text-metin">
-        <Simge ad="telefon" className="h-4 w-4 text-vurgu" />
+      <KartBasligi
+        id="dis-erisim-baslik"
+        simge="telefon"
+        alt={
+          veri?.disaridan
+            ? "Panele şu an dış linkten bağlısınız."
+            : veri?.durum === "acik"
+              ? "Panel bu linkle her yerden açılır. Açan kişi parolayı girmek zorundadır."
+              : "Paneli telefondan veya başka bir yerden açmak için parolalı bir link oluşturur. Siz açana kadar kapalıdır."
+        }
+      >
         Dışarıdan Erişim
-      </h2>
-      <p className="mt-1 text-sm text-metin-ikincil">
-        {veri?.disaridan
-          ? "Panele şu an dış linkten bağlısınız."
-          : veri?.durum === "acik"
-            ? "Panel bu linkle her yerden açılır. Açan kişi parolayı girmek zorundadır."
-            : "Paneli telefondan veya başka bir yerden açmak için parolalı bir link oluşturur. Siz açana kadar kapalıdır."}
-      </p>
+      </KartBasligi>
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       {veri?.durum === "kapali" && veri.hata && !hata && <Uyari tur="uyari">{veri.hata}</Uyari>}

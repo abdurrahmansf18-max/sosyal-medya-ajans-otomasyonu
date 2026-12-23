@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { ADIM_ADI, dugme, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
 import { adimSimgesi } from "@/lib/canli";
 import { useYanaKaydirma } from "@/lib/kaydirma";
-import { ADIM_HALI, GununPlani, Kapak, Oneri, VideoDurumEtiketi, VideoDurumSimgesi, VideoEylemleri, type OzetVerisi, type VideoGorunum } from "./ortak";
+import { ADIM_HALI, GununPlani, Oneri, VideoDurumEtiketi, VideoDurumSimgesi, VideoEylemleri, type OzetVerisi } from "./ortak";
 
 /** Seçili video bütün genişliği kaplar; altındaki film şeridinden başka video seçilir. */
 function Gosteri({ videolar, izle }: { videolar: VideoGorunum[]; izle: OzetVerisi["izle"] }) {
@@ -70,7 +71,7 @@ function Gosteri({ videolar, izle }: { videolar: VideoGorunum[]; izle: OzetVeris
                 aria-current={i === s}
                 onClick={() => setSeciliId(k.video_id)}
                 className={`relative block aspect-[9/14] w-24 overflow-hidden rounded-xl border-2 transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-one-cikan sm:w-28 ${
-                  i === s ? "hale border-ana" : "border-transparent opacity-70 hover:opacity-100"
+                  i === s ? "hale-kisa border-ana" : "border-transparent opacity-70 hover:opacity-100"
                 }`}
               >
                 <Kapak v={k} />

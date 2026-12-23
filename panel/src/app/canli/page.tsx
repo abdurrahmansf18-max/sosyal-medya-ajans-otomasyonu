@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pencereler, saat } from "@/bilesenler/canli/pencereler";
+import { Pencereler } from "@/bilesenler/canli/pencereler";
 import { UrunOnizleme } from "@/bilesenler/canli/UrunOnizleme";
 import { useCanli, type CanliDurum } from "@/bilesenler/canli/useCanli";
 import { Yorunge } from "@/bilesenler/canli/Yorunge";
-import { ADIM_ADI, api, dugme, ikincilDugme, KartBasligi, Uyari } from "@/bilesenler/ortak";
+import { ADIM_ADI, api, dugme, ikincilDugme, KartBasligi, TUR_ADI, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import { usePanel } from "@/bilesenler/TemaSaglayici";
 import { ILK_BAKIS, yakinlastir, type Bakis } from "@/lib/bakis";
@@ -14,7 +14,6 @@ import { adimKaresi, adimSimgesi, DUGUM, type DugumId } from "@/lib/canli";
 import type { Hareket } from "@/lib/hareketler";
 import { gorunurCalistirmaDurumu, type Adim } from "@/lib/tipler";
 
-const TUR_BASLIGI: Record<string, string> = { icerik: "Yeni video", yayin: "Video paylaşımı", analiz: "İzlenme analizi" };
 const BITIS_CUMLESI: Record<string, string> = {
   onay_bekliyor: "Video kullanıcı onayını bekliyor",
   onaylandi: "Video onaylandı, paylaşılmaya hazır",
@@ -128,7 +127,7 @@ function DurumSatiri({ c }: { c: CanliDurum }) {
   return (
     <span className="flex items-center gap-2 font-semibold text-metin-ikincil" data-testid="canli-durum">
       <Simge ad="gecmis" className="h-4 w-4" />
-      {c.ornek ? "Örnek akış" : c.calistirma.durum === "calisiyor" ? `Geri sarıldı · ${saat(c.kare?.zaman)}` : `Kayıt · ${saat(c.calistirma.baslangic, true)}`}
+      {c.ornek ? "Örnek akış" : c.calistirma.durum === "calisiyor" ? `Geri sarıldı · ${zaman(c.kare?.zaman)}` : `Kayıt · ${zaman(c.calistirma.baslangic)}`}
     </span>
   );
 }
@@ -258,7 +257,7 @@ export default function CanliAkisSayfasi() {
       : c.kare.hata
         ? "Bir hata oluştu"
         : DUGUM[simdiki].cumle;
-  const baslik = c.urun?.baslik ?? (c.ornek ? "Bir video nasıl hazırlanıyor?" : TUR_BASLIGI[c.calistirma?.tur ?? "icerik"]);
+  const baslik = c.urun?.baslik ?? (c.ornek ? "Bir video nasıl hazırlanıyor?" : TUR_ADI[c.calistirma?.tur ?? "icerik"]);
 
   async function yap(istek: () => Promise<unknown>) {
     setMesgul(true);
