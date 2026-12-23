@@ -2,7 +2,8 @@ import { basename } from "node:path";
 import { dosyaVarMi, jsonOku, atomikJsonYaz, kilitle, klasorIcinde, veriYolu, type KilitAyari } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
-import type { OnayKaydi } from "./tipler";
+import { hesapBagliMi, type OnayKaydi } from "./tipler";
+import { alanAdlari } from "./alanlar";
 import { ONAY_LISTESI, yapilandirma } from "./yapilandirma";
 import { yayinBaslat } from "./yayin";
 import { takvimOku, yayinPlani } from "./yayin-takvimi";
@@ -33,11 +34,18 @@ export function videoYolu(k: Pick<OnayKaydi, "calistirma_klasoru" | "video_dosya
 
 /** Ekranda gösterilecek liste: her kayda videonun bulunup bulunmadığı ve çalıştırma kimliği eklenir. */
 export async function onayListesiGorunumu() {
-  const liste = await onayListesiOku();
+  const [liste, adlar] = await Promise.all([onayListesiOku(), alanAdlari()]);
   return Promise.all(
     liste.videolar.map(async (k) => {
       const yol = videoYolu(k);
-      return { ...k, video_var: yol ? await dosyaVarMi(yol) : false, calistirma_id: basename(k.calistirma_klasoru) };
+      const alan = k.icerik_alani ?? "bilim";
+      return {
+        ...k,
+        video_var: yol ? await dosyaVarMi(yol) : false,
+        calistirma_id: basename(k.calistirma_klasoru),
+        alan_adi: adlar[alan] ?? alan,
+        paylasilabilir: hesapBagliMi(k),
+      };
     }),
   );
 }
@@ -88,6 +96,8 @@ export type KararYayinSonucu = OnayKaydi & {
   yayin_hatasi?: string;
   /** Paylaşım takvimi açık: video hemen değil, sırası gelince paylaşılır. */
   takvimde?: { zaman?: string };
+  /** İçerik alanının bağlı hesabı yok: onaylandı ama paylaşılmaz. */
+  hesap_yok?: true;
 };
 
 /**
@@ -102,6 +112,7 @@ export async function kararVerVeYayinla(
 ): Promise<KararYayinSonucu> {
   const kayit = await kararVer(istek, simdi, kilit);
   if (istek.karar !== "onaylandi") return kayit;
+  if (!hesapBagliMi(kayit)) return { ...kayit, hesap_yok: true };
   try {
     if ((await takvimOku()).etkin) {
       const plan = await yayinPlani().catch(() => null); // zaman yalnızca bilgi içindir

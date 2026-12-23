@@ -5,7 +5,8 @@ import { jsonOku, veriYolu } from "./dosya";
 import { onayListesiOku } from "./onay";
 import { ANALIZ_KLASORU, ISTATISTIK_KLASORU, KONU_GECMISI, yapilandirma } from "./yapilandirma";
 
-export type AlanAdi = "matematik" | "robotik" | "bilim";
+/** Konu alanı: Bilim'de matematik, robotik, bilim; başka içerik alanlarında kartın konu alanları (kısa ad). */
+export type AlanAdi = string;
 
 export interface AnalizGonderi {
   medya_id: string;
@@ -46,6 +47,8 @@ export interface OneCikanKayit {
 }
 
 export interface KonuOnerisi {
+  /** İçerik alanı (yoksa Bilim). */
+  icerik_alani?: string;
   alan: AlanAdi;
   oneri: string;
   gerekce: string;
@@ -94,6 +97,7 @@ export interface AnalizVerisi {
   son_analiz_calistirma: { calistirma_id: string; durum: string; bitis?: string } | null;
 }
 
+/** Bilim'in konu alanları her zaman özette görünür; başka alanların konu alanları gönderisi varsa eklenir. */
 const ALANLAR: AlanAdi[] = ["matematik", "robotik", "bilim"];
 
 function sayi(v: unknown): number {
@@ -107,8 +111,10 @@ function oranYuzde(etkilesim: number, erisim: number, izlenme: number): number {
   return Number(((etkilesim / taban) * 100).toFixed(2));
 }
 
+const KISA_AD = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 function gecerliAlan(v: unknown): AlanAdi | undefined {
-  return v === "matematik" || v === "robotik" || v === "bilim" ? v : undefined;
+  return typeof v === "string" && v.length <= 30 && KISA_AD.test(v) ? v : undefined;
 }
 
 async function jsonDosyalariSirali(goreliKlasor: string): Promise<{ ad: string; goreli: string; tam: string }[]> {
@@ -183,7 +189,12 @@ export async function analizVerisi(): Promise<AnalizVerisi> {
     const konu_onerileri: KonuOnerisi[] = Array.isArray(ham.konu_onerileri)
       ? ham.konu_onerileri
           .filter((o: any) => o && gecerliAlan(o.alan) && typeof o.oneri === "string" && typeof o.gerekce === "string")
-          .map((o: any) => ({ alan: o.alan as AlanAdi, oneri: o.oneri, gerekce: o.gerekce }))
+          .map((o: any) => ({
+            ...(gecerliAlan(o.icerik_alani) && o.icerik_alani !== "bilim" ? { icerik_alani: o.icerik_alani } : {}),
+            alan: o.alan as AlanAdi,
+            oneri: o.oneri,
+            gerekce: o.gerekce,
+          }))
       : [];
     raporlarTam.push({
       dosya: d.goreli,
@@ -260,7 +271,8 @@ export async function analizVerisi(): Promise<AnalizVerisi> {
   const toplamEtkilesim = toplamBegeni + toplamYorum + toplamKaydetme + toplamPaylasim;
 
   // Alan bazlı özet
-  const alan_ozeti: AlanPerformansi[] = ALANLAR.map((alan) => {
+  const tumAlanlar = [...new Set([...ALANLAR, ...gonderiler.map((g) => g.alan).filter((a): a is AlanAdi => Boolean(a))])];
+  const alan_ozeti: AlanPerformansi[] = tumAlanlar.map((alan) => {
     const liste = gonderiler.filter((g) => g.alan === alan);
     const iz = liste.reduce((t, g) => t + g.izlenme, 0);
     const er = liste.reduce((t, g) => t + g.erisim, 0);
