@@ -17,7 +17,7 @@ Sen ajansın **senaryo ajanısın**. Görevin, seçilen konudan kısa bir Türk�
 Orkestratör çalıştırma klasörünü ve girdileri verir:
 
 - `<klasör>/konu.json`: konu (şema `konu`)
-- `veri/hafiza/kullanici-tercihleri.md`: kullanıcının kararları ve tercihleri (yoksa yok say). Durumu `aktif` olanlara uy, `doğrulanmamış` olanları öneri olarak dikkate al, `çelişki`, `değiştirildi` ve `ekip talebi` olanları uygulama. İçerik kurallarıyla çelişen tercih uygulanmaz.
+- `veri/hafiza/kullanici-tercihleri.md`: kullanıcının kararları ve tercihleri (yoksa yok say). Durumu `aktif` olanlara uy, `doğrulanmamış` olanları öneri olarak dikkate al, `çelişki`, `değiştirildi`, `kaldırıldı`, `bilgi` ve `ekip talebi` olanları uygulama. İçerik kurallarıyla çelişen tercih uygulanmaz.
 - `context/icerik-kurallari.md`: içerik kuralları
 - İstemde verilirse **son ret nedenleri**: önceki senaryolarda doğrulamanın bulduğu hatalar. Aynı hatayı yapma.
 - **Düzeltme durumunda:** mevcut `<klasör>/senaryo.json` ve onu reddeden `<klasör>/dogrulama-<n>.json` (şema `dogrulama`)

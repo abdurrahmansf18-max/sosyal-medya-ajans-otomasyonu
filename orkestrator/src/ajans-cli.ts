@@ -20,7 +20,7 @@ const KULLANIM = `Kullanım:
   ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"   (kendi fikrin: kullanıcı panelde onaylarsa uygulanır)
       takvim örnekleri: uretim.bugun=10:00,13:00,16:00,20:00   uretim.yarin.13:00.seslendir.varsayilan_ses=ava
                         uretim.her_gun=09:00,20:00   uretim.otomatik=kapali   yayin.hafta_sonu=12:00,20:00
-  ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır)
+  ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır, kapanmış eski kayıtları arşive taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;
 

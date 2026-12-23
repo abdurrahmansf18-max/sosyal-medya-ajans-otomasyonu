@@ -116,17 +116,23 @@ export default function SohbetSayfasi() {
 
   const listeyiYukle = useCallback(async () => {
     try {
-      setListe(await api<Sohbet[]>("/api/sohbetler"));
+      const l = await api<Sohbet[]>("/api/sohbetler");
+      setListe(l);
       setHata(null);
+      return l;
     } catch (e: any) {
       setHata(e.message);
+      return [];
     }
   }, []);
 
   useEffect(() => {
-    listeyiYukle();
     const id = new URLSearchParams(window.location.search).get("id");
     if (id) setSecili(id);
+    void listeyiYukle().then((l) => {
+      // Menüden açılınca son konuşma açılır (konuşma kaldığı yerden sürer); yenisi için "Yeni konuşma".
+      if (!id && l.length) setSecili((onceki) => onceki ?? l[0].sohbet_id);
+    });
   }, [listeyiYukle]);
 
   useEffect(() => {

@@ -13,6 +13,9 @@ export interface Sohbet {
   durum: "hazir" | "yanit_yaziliyor";
   son_mesaj_zamani?: string;
   mesaj_sayisi: number;
+  /** Konuşma sessiz kalınca şefin yazdığı kısa özet (kayıt turu). */
+  ozet?: string;
+  ozet_zamani?: string;
 }
 
 export interface SohbetMesaji {

@@ -1,13 +1,13 @@
 {
   "id": "Zamanlama",
   "name": "Zamanlama",
-  "description": "Panelde ya da şefe söylenerek seçilen saatlerde video üretimini ve analizi başlatır; aynı saat iki kez başlatılmaz.",
+  "description": "Panelde ya da şefe söylenerek seçilen saatlerde video üretimini ve analizi başlatır; aynı saat iki kez başlatılmaz. Sessiz kalan şef konuşmalarının hafıza kaydını da başlatır.",
   "active": true,
   "nodes": [
     {
       "parameters": {
-        "content": "## Zamanlama\nPanelde ya da şefe söylenerek seçilen saatlerde video üretimini ve analizi başlatır; aynı saat iki kez başlatılmaz.\n\nHer dakika çalıştırıcıya \"vakti gelen üretim var mı?\" diye sorar. Hangi saatte kaç video üretileceğine ve hangi ayarla üretileceğine çalıştırıcı karar verir: her saat bir video. Analiz, aynısı sürüyorsa başlatılmaz.\n\n**Saatler burada değil, panelde seçilir:** Ayarlar → Üretim Zamanlaması. Kullanıcı şefe söyleyerek de değiştirebilir (ör. \"bugün 4 video olsun: 10:00, 13:00, 16:00, 20:00\").\n\n**Kapatırsanız (Unpublish):** otomatik üretim ve analiz durur; panel bunu bildirir. Geçici olarak durdurmak için paneldeki \"Otomatik üretim\" anahtarını kullanın.\n\nBaşarılı çalışmalar kaydedilmez (günde 1440 kayıt geçmişi doldurmasın).\n\n**Dokunmayın:** \"Her dakika\" kutusu ve \"Ayarlar\" → `orkestrator` adresi.",
-        "height": 420,
+        "content": "## Zamanlama\nPanelde ya da şefe söylenerek seçilen saatlerde video üretimini ve analizi başlatır; aynı saat iki kez başlatılmaz.\n\nHer dakika çalıştırıcıya \"vakti gelen üretim var mı?\" diye sorar. Hangi saatte kaç video üretileceğine ve hangi ayarla üretileceğine çalıştırıcı karar verir: her saat bir video. Analiz, aynısı sürüyorsa başlatılmaz.\n\n**Saatler burada değil, panelde seçilir:** Ayarlar → Üretim Zamanlaması. Kullanıcı şefe söyleyerek de değiştirebilir (ör. \"bugün 4 video olsun: 10:00, 13:00, 16:00, 20:00\").\n\n**Kapatırsanız (Unpublish):** otomatik üretim ve analiz durur; panel bunu bildirir. Geçici olarak durdurmak için paneldeki \"Otomatik üretim\" anahtarını kullanın.\n\nAynı dakikada **Sohbetleri kaydet** de sorulur: 30 dakikadır sessiz kalan bir şef konuşması varsa şef, konuşmada istenip hafızaya işlenmemiş kalanları kaydeder ve konuşmanın kısa özetini yazar (konuşma başına bir kez; kullanıcıya bir şey sorulmaz).\n\nBaşarılı çalışmalar kaydedilmez (günde 1440 kayıt geçmişi doldurmasın).\n\n**Dokunmayın:** \"Her dakika\" kutusu ve \"Ayarlar\" → `orkestrator` adresi.",
+        "height": 500,
         "width": 640
       },
       "id": "6c93a809-5153-516b-a970-c68d2a7c35e4",
@@ -87,6 +87,32 @@
         0
       ],
       "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.orkestrator }}/n8n/sohbet-kaydi/tetikle",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}"
+      },
+      "id": "28f8f2c2-8407-59f4-a08e-1ea85387f872",
+      "name": "Sohbetleri kaydet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -106,6 +132,11 @@
         [
           {
             "node": "Vakti gelen üretimi başlat",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sohbetleri kaydet",
             "type": "main",
             "index": 0
           }

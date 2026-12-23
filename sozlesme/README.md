@@ -45,6 +45,7 @@ veri/
 ├── uretim-takvimi-durumu.json         uretim-takvimi-durumu (en son işlenen üretim ve analiz saati; tek yazıcısı çalıştırıcı)
 ├── oneriler.json                      oneriler (şefin ayar önerileri ve kullanıcının kararı; tek yazıcısı çalıştırıcı)
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
+├── hafiza/arsiv/                      kapanmış ve 90 günden eski hafıza kayıtları (çalıştırıcı taşır; dosya adları aynı)
 │   ├── README.md                      yaşayan hafızanın haritası
 │   ├── konu-gecmisi.json              konu-gecmisi (çalıştırıcı ve n8n akışları `ajans` uçlarıyla yazar; her içerik çalıştırmasının başında onay-listesi'ndeki durumlarla eşitlenir)
 │   ├── kullanici-tercihleri.md        Markdown tablo: Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar (şef yazar; konu, senaryo, video yönetmeni ve yayın ajanları okur)
@@ -54,8 +55,8 @@ veri/
 │   └── eski/                          biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
-├── sohbetler/<sohbet_id>/             şefle konuşma (ör. s-2026-12-05-1): sohbet.json (sohbet), mesajlar.jsonl (sohbet-mesaji), claude-akisi.jsonl
-├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için)
+├── sohbetler/<sohbet_id>/             şefle konuşma (ör. s-2026-12-05-1): sohbet.json (sohbet), mesajlar.jsonl (sohbet-mesaji), claude-akisi.jsonl, kayit-turu-akisi.jsonl
+├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için; kullanılmayan 90 gün saklanır, settings.json)
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
     ├── ayarlar.json                   ayarlar (yalnızca bu videoya özel ayar seçildiyse; genel ayarın yerine geçer; çalıştırıcı yazar)
     ├── durum.json                     calistirma-durumu   (çalıştırıcı oluşturur, orkestratör günceller, panel okur)
@@ -215,7 +216,11 @@ Kullanıcı (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: du
 Kurallar:
 
 - `mesajlar.jsonl` ve `sohbet.json`'un tek yazıcısı çalıştırıcıdır. Her yanıt ayrı bir `claude -p` sürecidir (aynı kilitli izin modu ve `ajans/CLAUDE.md` → "Konuşma"); ikinci mesajdan itibaren aynı Claude Code oturumu `--resume <oturum_id>` ile sürer. Oturum kayıtları `veri/sohbetler/.claude/` altındadır, konteyner yeniden başlasa da konuşma kaldığı yerden sürer. Yeniden başlatmada yarım kalan yanıt `uyari` + `bitti` ile kapatılır.
-- `tur: islem` satırını çalıştırıcı yazar: bu yanıt sırasında gerçekten yapılan iş (değişen ayar, kaydedilen öneri, başlatılan çalıştırma). Kullanıcı sonucu şefin sözünden değil bu satırdan görür.
+- `tur: islem` satırını çalıştırıcı yazar: bu yanıt sırasında gerçekten yapılan iş (değişen ayar, kaydedilen öneri, başlatılan çalıştırma, hafızadaki değişiklik). Kullanıcı sonucu şefin sözünden değil bu satırdan görür.
+- **Hafıza değişikliği:** Çalıştırıcı her yanıttan önce ve sonra `hedefler.md`, `kullanici-tercihleri.md` ve `ekip-talepleri.md`'yi karşılaştırır. Şef bu yanıtta `veri/hafiza/` altına yazdıysa ve kayıt değiştiyse `islem` satırı yazılır: `Hafızaya kaydedildi: Tercih eklendi: «…»; Hedef kaldırıldı: «…»` (`veri.hafiza`: aynı cümleler). Kayıt, tarih ve kayıt metniyle tanınır. Şef hafızaya kaydettiğini söylediği hâlde dosyalar değişmediyse `uyari` yazılır.
+- **Yeni konuşmada bağlam:** Oturumu olmayan konuşmanın ilk istemine çalıştırıcı `--- Hazır bağlam ---` bloğu ekler (en çok 4000 karakter): geçerli hedefler ve tercihler, kullanıcıya sorulacaklar (`doğrulanmamış`, `çelişki`), son üç konuşmanın `ozet`i. Konuşma sürerken eklenmez; bağlam oturumdadır.
+- **Oturum kaydı bulunamazsa** (`--resume` süreci oturum açamadan biter; ör. silinmiş kayıt): çalıştırıcı `islem` satırı yazar ve yanıtı yeni oturumda yeniden başlatır; hazır bağlama bu konuşmanın `ozet`i ve son 10 mesajı da eklenir. Yeni oturum konuşmanın `oturum_id`'si olur. Oturum kayıtları 90 gün saklanır (`cleanupPeriodDays`); uzun konuşmada Claude Code 150.000 tokende eski mesajları özetler (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
+- **Kayıt turu:** n8n "Zamanlama" akışı her dakika `POST /n8n/sohbet-kaydi/tetikle` çağırır; uç hemen döner (`{"tamam": true, "baslatilan"?: <sohbet_id>, "suren"?: <sohbet_id>}`). Aday: `hazir`, `oturum_id`'si olan, en az 30 dakika sessiz, son mesajı 7 günden yeni ve `ozet_zamani` son mesajdan eski konuşma (en eskisi önce). Aynı anda en çok bir tur yürür. Şef konuşmanın kopyasında (`--resume <oturum_id> --fork-session`, en çok 15 tur, yetkisiz: ayar değiştiremez) istenip hafızaya işlenmemiş kalanları `hafiza` becerisiyle işler ve son yanıt olarak konuşmanın özetini yazar; çalıştırıcı bunu `ozet` / `ozet_zamani` olarak saklar. Hafıza değiştiyse konuşmaya `Kayıt turu: Hafızaya kaydedildi: …` satırı eklenir. Tur sürerken gelen mesajın yanıtı turun bitmesini bekler. Başarısız tur aynı son mesaj için en çok 3 kez, arası açılarak denenir.
 - Bir konuşmada aynı anda tek yanıt yazılır; konuşmalar birbirinden ayrıdır. Konuşma, çalıştırmalarla aynı anda sürebilir; konuşmada başlatılan çalıştırma (`ajans calistir`) çalıştırıcıda sıraya girer (tek giriş noktası ve sıralı çalıştırma kuralı).
 - Terminalden: `docker compose exec -it orkestrator sohbet` (yeni), `sohbet --devam <sohbet_id>`, `sohbet --liste`. Panelden: "Sohbet" ekranı.
 
@@ -283,7 +288,7 @@ Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayı
 | Onaya sunma | `onaya-sunma` | şef: `ajans akis onaya-sunma <id>` (paylaşım metninden sonra) | Onay listesine `bekliyor` kaydı (kilit kuralıyla), konu geçmişine ekleme, hafıza eşitleme | `{"video_id": "v-<id>"}` |
 | Yayın | `yayin` | çalıştırıcı (`yayin` çalıştırması; **Claude başlatılmaz**) | Onay kontrolü, `istekler/instagram-yayinla.json`, `instagram-yayinla` işi, `yayin` adımı, hafıza eşitleme | `{"medya_id": "...", "yayin_modu": "..."}` |
 | İstatistik | `istatistik` | çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) | Yayınlanmış kimlikler, `istekler/istatistik-al.json`, `istatistik-al` işi; uygun kayıt yoksa `analiz` adımı `atlandi` | `{"istatistik_dosyasi": "veri/istatistik/<tarih>.json"}` ya da `{"atlandi": true}` |
-| Zamanlama | — (n8n zamanlayıcısı, her dakika) | n8n | `POST /n8n/uretim-takvimi/tetikle`: vakti gelen içerik ve analiz çalıştırmasını çalıştırıcı başlatır ("Üretim takvimi") | — |
+| Zamanlama | — (n8n zamanlayıcısı, her dakika) | n8n | `POST /n8n/uretim-takvimi/tetikle`: vakti gelen içerik ve analiz çalıştırmasını çalıştırıcı başlatır ("Üretim takvimi"); `POST /n8n/sohbet-kaydi/tetikle`: sessiz konuşmanın kayıt turu ("Şefle konuşma") | — |
 | Yayın takvimi | — (n8n zamanlayıcısı, her dakika) | n8n | `POST /n8n/yayin-takvimi/tetikle`: vakti gelen paylaşımı ve yeniden denemeleri çalıştırıcı başlatır ("Yayın takvimi") | — |
 
 Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, bitene kadar sorar, hata olursa bir kez yeniden dener; diğer akışlar çağırır) ve **Akış hatası** (n8n hata akışı; bir akış kutusu çökerse çalıştırıcıya `yurutme_id` ile `durum: hata` bildirir). Çalıştırıcının kendi zamanlayıcısı yoktur; zamanlama yalnızca n8n'dedir.
