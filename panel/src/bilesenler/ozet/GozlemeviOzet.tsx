@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SiradakiIsler } from "@/bilesenler/CalismaSirasi";
+import { ClaudeKullanimi } from "@/bilesenler/ClaudeKullanimi";
 import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { ADIM_ADI, dugme, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
@@ -206,6 +207,7 @@ export function GozlemeviOzet(o: OzetVerisi) {
       <div className="flex min-w-0 flex-col gap-5">
         <Oneri {...o} />
         <GununPlani {...o} className="flex-1" />
+        <ClaudeKullanimi />
       </div>
     </div>
   );

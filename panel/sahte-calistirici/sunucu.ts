@@ -10,6 +10,8 @@
  *   GET  /kuyruk                        kuyruk şeması: yürüyen ve sıradaki işler
  *   GET  /alanlar                       içerik alanları (salt okunur): kısa bir Bilim kartı + varsa veri/alanlar.json
  *   GET  /kaynaklar[?alan=]             kullanıcının kaynakları (salt okunur): varsa veri/hafiza/kaynaklar/kaynaklar.json
+ *   GET  /claude-kota                   Claude kullanım kotası: varsa veri/claude-kota.json, yoksa boş (gerçek çalıştırıcı bunu
+ *                                       Claude'un akışından yazar; burada elle konur)
  *
  * Aldığı her POST /calistir gövdesini ISTEK_KAYDI dosyasına (JSON satırları) yazar. Yeni çalıştırma için
  * klasör açar ve adımları SAHTE_OLAY_SN aralıklarla ilerletip olay yazar (Claude Code çağrılmaz). Gerçek
@@ -443,6 +445,10 @@ const sunucu = createServer(async (i, y) => {
       return json(y, sonuc.kod, sonuc.govde);
     }
     if (i.method === "GET" && url.pathname === "/alanlar") return json(y, 200, await alanlar());
+    if (i.method === "GET" && url.pathname === "/claude-kota") {
+      const kota = await readFile(join(VERI, "claude-kota.json"), "utf8").then(JSON.parse, () => ({ pencereler: {} }));
+      return json(y, 200, kota);
+    }
     if (i.method === "GET" && url.pathname === "/kaynaklar") return json(y, 200, await kaynaklar(url.searchParams.get("alan")));
     if (i.method === "GET" && p[0] === "calistirmalar") {
       if (p.length === 1) return json(y, 200, await liste());

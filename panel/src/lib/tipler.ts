@@ -126,6 +126,23 @@ export interface KuyrukDurumu {
   dosyadan?: boolean;
 }
 
+/** Claude aboneliğinin bir kullanım penceresi (sözleşme → `claude-kota`). */
+export interface ClaudeKotaPenceresi {
+  /** Kullanılan pay, 0-100. */
+  kullanim_yuzde: number;
+  /** Pencerenin yenileneceği an. */
+  yenilenme: string;
+  durum: "normal" | "yaklasti" | "dolu";
+  /** Değerin okunduğu an. */
+  okunma: string;
+}
+
+/** GET /claude-kota: son okunan 5 saatlik ve haftalık kullanım. Claude çalışmadıkça eskir. */
+export interface ClaudeKota {
+  pencereler: { bes_saat?: ClaudeKotaPenceresi; haftalik?: ClaudeKotaPenceresi };
+  son_okuma?: string;
+}
+
 export interface Olay {
   zaman: string;
   tur: "baslangic" | "adim" | "ajan_mesaji" | "arac_cagrisi" | "arac_sonucu" | "uyari" | "hata" | "bitis";

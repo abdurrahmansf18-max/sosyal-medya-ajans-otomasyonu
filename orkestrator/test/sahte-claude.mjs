@@ -5,6 +5,8 @@
 //   | sinir: Claude kullanım sınırı doldu (gerçek Claude Code'un çıktısıyla aynı satırlar, çıkış kodu 1). SAHTE_SINIR_DOSYASI
 //     verilirse sınır yalnızca dosya yokken dolar ve dosya yazılır (ikinci çağrı başarılı: yeniden deneme).
 //     SAHTE_SINIR_ACILIS: sınırın açılacağı an (saniye, varsayılan şimdi + 1 sn).
+// Her oturum init'ten sonra gerçek Claude Code gibi bir kota olayı yazar (rate_limit_event, unifiedWindows; 2.1.314'ün
+//   satırıyla aynı alanlar). SAHTE_KOTA: "<5 saatlik oran>,<haftalık oran>" (varsayılan "0.54,0.24").
 // SAHTE_ARG_DOSYASI: verilirse aldığı argümanları bu dosyaya JSON olarak yazar.
 // SAHTE_KOMUT: verilirse (JSON dizi: ["<ajans-cli.js>", "ayar-degistir", ...]) şefin Bash'te çalıştıracağı `ajans`
 // komutu gibi, bu sürecin ortamıyla çalıştırılır; çıktısı metin olarak yazılır.
@@ -40,6 +42,21 @@ const durumYaz = (d) => {
   renameSync(durumDosyasi + ".tmp", durumDosyasi);
 };
 const modeller = { opus: "claude-opus-5-5", sonnet: "claude-sonnet-5-5", haiku: "claude-haiku-5-5" };
+
+/** Gerçek Claude Code'un kota olayı (2026-12-23, 2.1.314): sınır dolmadan da gelir; oran 0-1, resetsAt saniye. */
+const kotaOlayi = (status = "allowed", resetsAt = Math.floor(Date.now() / 1000) + 3 * 3600) => {
+  const [bes, hafta] = (process.env.SAHTE_KOTA ?? "0.54,0.24").split(",").map(Number);
+  const haftaSonu = Math.floor(Date.now() / 1000) + 4 * 86400;
+  return {
+    type: "rate_limit_event",
+    rate_limit_info: {
+      status, resetsAt, rateLimitType: "five_hour", overageStatus: "rejected", overageDisabledReason: "out_of_credits", isUsingOverage: false,
+      unifiedWindows: { five_hour: { utilization: status === "rejected" ? 1 : bes, resetsAt, status }, seven_day: { utilization: hafta, resetsAt: haftaSonu, status: "allowed" } },
+    },
+    uuid: "00000000-0000-4000-8000-000000000000",
+    session_id: "sahte",
+  };
+};
 
 /** SAHTE_KOMUT'u çalıştırır ve çıktısını şefin sözü olarak yazar. */
 const komutCalistir = () => {
@@ -95,6 +112,7 @@ if (istem.startsWith("Sohbet modu:")) {
   const gecmis = oturumGecmisi(oturum, dosya);
   const mesaj = /Mesaj: ([\s\S]*)$/.exec(istem)?.[1] ?? "";
   yaz({ type: "system", subtype: "init", session_id: oturum, model: modeller[deger("--model")] ?? deger("--model"), permissionMode: deger("--permission-mode"), claude_code_version: "sahte" });
+  yaz(kotaOlayi());
   await uyu(bekleme);
   yaz({ type: "assistant", message: { content: [{ type: "tool_use", id: "t-oku", name: "Read", input: { file_path: "/app/veri/onay-listesi.json" } }] } });
   yaz({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t-oku", content: "{}" }] } });
@@ -117,7 +135,7 @@ if (senaryo === "sinir" && !(process.env.SAHTE_SINIR_DOSYASI && existsSync(proce
   if (process.env.SAHTE_SINIR_DOSYASI) writeFileSync(process.env.SAHTE_SINIR_DOSYASI, "doldu\n");
   const resetsAt = Number(process.env.SAHTE_SINIR_ACILIS ?? Math.floor(Date.now() / 1000) + 1);
   const metin = "You've hit your 5-hour limit · resets 2:50pm (Europe/Istanbul)";
-  yaz({ type: "rate_limit_event", rate_limit_info: { status: "rejected", resetsAt, rateLimitType: "five_hour", overageStatus: "rejected", isUsingOverage: false } });
+  yaz(kotaOlayi("rejected", resetsAt));
   yaz({ type: "assistant", message: { content: [{ type: "text", text: metin }] } });
   yaz({ type: "result", subtype: "success", is_error: true, api_error_status: 429, api_error: "usage_limit_reached", terminal_reason: "api_error", num_turns: 1, duration_ms: 755, total_cost_usd: 0, result: metin });
   process.exit(1);
@@ -127,6 +145,7 @@ const anaAjan = deger("--agent");
 if (argv.includes("--agent")) {
   const tanim = JSON.parse(deger("--agents") ?? "{}")[anaAjan] ?? {};
   yaz({ type: "system", subtype: "init", model: modeller[tanim.model] ?? tanim.model, permissionMode: deger("--permission-mode"), agents: [anaAjan, "claude", "general-purpose"], claude_code_version: "sahte" });
+  yaz(kotaOlayi());
   const cikti = /Çıktı yolu: (\S+)/.exec(istem)?.[1];
   if (senaryo !== "rapor-yok" && cikti) {
     const ornek = JSON.parse(readFileSync(join(process.env.SOZLESME_KLASORU ?? join(process.cwd(), "sozlesme"), "ornekler", "analiz-raporu.json"), "utf8"));
@@ -147,6 +166,7 @@ yaz({
   agents: ["claude", "general-purpose", "konu", "senaryo"],
   claude_code_version: "sahte",
 });
+yaz(kotaOlayi());
 
 komutCalistir();
 let d = durumOku();
