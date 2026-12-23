@@ -225,7 +225,7 @@ Ajanlar tek bir Claude aboneliğiyle çalışır. Anahtar kurulumda kökteki `.e
 - **`PUT /claude-hesap`** `{"anahtar": "..."}`: Boşluk ve satır sonları atılır (terminalden bölünmüş kopyalama). Çalıştırıcı anahtarı en küçük istekle dener (`claude -p`, Haiku, araçsız, tek tur, boş klasörde, oturum saklanmadan; en çok 90 sn). Sonuç `result.is_error: false` ise ya da kullanım sınırı satırı geldiyse (sınır yalnızca giriş yapmış hesaba döner) anahtar `gizli/claude/hesap.json`'a (0600) atomik yazılır ve `claude-hesap` + `mesaj` (+ yeni hesabın sınırı doluysa `sinir_acilis`) döner. Sonraki her Claude süreci bu anahtarı kullanır; süren süreç eski anahtarla biter.
 - **Hatalar:** `422 ANAHTAR_CALISMADI` (deneme başarısız; `mesaj` sade neden: geçersiz/süresi dolmuş, abonelik yok, Claude'a ulaşılamadı, zaman aşımı), `422 API_ANAHTARI` (`sk-ant-api…` verildi), `422 GECERSIZ_ANAHTAR` / `GECERSIZ_ISTEK`, `409 DENEME_SURUYOR` (aynı anda ikinci deneme), `409 API_MODU` (`CLAUDE_KIMLIK_MODU=api`), `500 HESAP_YAZILAMADI`. Hata durumunda kayıt değişmez, çalışan hesap bozulmaz.
 - **Kuyruk:** Hesap değişince eski hesabın kullanım sınırı için bekleyen şerit ve işler beklemez (`durum.json` → `en_erken_baslama` silinir, olay akışına not düşülür). Yeni hesabın da sınırı doluysa üretim şeridi onun açılışını (+ `CLAUDE_SINIR_PAYI_SN`) bekler. Değişimden önce başlamış süreç sonradan eski hesabın sınırına takılırsa iş yeni hesapla beklemeden bir kez yeniden denenir.
-- **Panel:** Değiştirme yalnızca panelin kendi sayfasından (`sec-fetch-site`) ve dış linkten gelmeyen istekle yapılır (dış linkte `403 YALNIZCA_YEREL`). Panel anahtarı saklamaz, yalnızca çalıştırıcıya iletir.
+- **Panel:** Değiştirme yalnızca panelin kendi sayfasından (`sec-fetch-site`) ve bu bilgisayardan gelen istekle yapılır: adresin adı yerel değilse (tünel, paylaşım linki; `panel/src/lib/yerel.ts`) `403 YALNIZCA_YEREL`. Panel anahtarı saklamaz, yalnızca çalıştırıcıya iletir.
 
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 
@@ -362,19 +362,6 @@ Videodaki her bilgi bir kaynağa dayanır. Örnekler: `ornekler/kaynaklar.json`,
 - `taslak` hızlıdır ve konuşma sürerken canlı yazı için istenir; `kesin` daha yavaş ve dikkatlidir, gösterilecek son metin budur. Taslak yanıtındaki `kesme_sn`, konuşmacının durakladığı yerdir; panel o noktaya kadarki sesi `kesin` ile yazıya döker ve sonrasıyla devam eder (`onceki`: önceki parçanın metni).
 - Hata kodları: `SES_OKUNAMADI`, `SES_UZUN`, `GECERSIZ_ISTEK` (422), `MESGUL` (409, yalnızca taslak), `MODEL_HAZIR_DEGIL` (503). Ayrıntı: `araclar/yaziya-dok/README.md`.
 - Ses dosyaya yazılmaz ve `veri/` altına hiçbir şey kaydedilmez; servis `veri/` ve `ayarlar.json` bağlamaz.
-
-## Panel ↔ dış erişim
-
-`dis-erisim` servisi paneli, kullanıcı istediğinde, internetten parolalı bir linkle açar. Uçlarını yalnızca panel kullanır (Docker ağında `http://dis-erisim:8000`; adres `ayarlar.json`'da değildir). Link servis her başladığında kapalıdır.
-
-| Uç nokta | Gövde / yanıt |
-|---|---|
-| `GET /durum` | `dis-erisim-durumu` |
-| `POST /ac` | `{parola_ozeti, sure_saat}` (`sure_saat`: 1–168 veya `null`) → HTTP 202; sonuç `GET /durum` ile sorulur. Özet yoksa veya geçersizse HTTP 422 `GECERSIZ_ISTEK`, zaten açıksa HTTP 409 `ZATEN_ACIK` |
-| `POST /kapat` | Linki kapatır, bütün oturumları bitirir → `dis-erisim-durumu` |
-
-- Parolanın kendisi hiçbir dosyada ve bu isteklerde bulunmaz; panel `scrypt:<N>:<r>:<p>:<tuz>:<özet>` biçiminde özetini `gizli/.env`'de saklar.
-- Linkten gelen isteklere kapı `x-dis-erisim: 1` başlığını ekler. Panel bu başlık varken parola değiştirmeyi ve link açmayı reddeder (`YALNIZCA_YEREL`).
 
 ## Orkestratör ↔ n8n
 

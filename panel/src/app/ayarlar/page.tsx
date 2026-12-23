@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { UretimTakvimi } from "@/bilesenler/UretimTakvimi";
 import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
-import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { IcerikAlanlari } from "@/bilesenler/IcerikAlanlari";
@@ -227,7 +226,7 @@ export default function Ayarlar() {
           setSurum((s) => s + 1);
         }}
       />
-      {/* Sıra: en sık değişenler üstte (zamanlama, video, ses); az kullanılanlar (hesaplar, disk, dış erişim) kapalı gelir. */}
+      {/* Sıra: en sık değişenler üstte (zamanlama, video, ses); az kullanılanlar (hesaplar, disk) kapalı gelir. */}
       <UretimTakvimi surum={surum} />
       <YayinTakvimi surum={surum} />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
@@ -298,7 +297,6 @@ export default function Ayarlar() {
 
       <IcerikAlanlari degisti={yukle} />
       <GorunumSecimi />
-      <DisErisim />
     </div>
   );
 }

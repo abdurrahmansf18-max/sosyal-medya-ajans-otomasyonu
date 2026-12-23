@@ -449,7 +449,7 @@ html.dark .ring-lacivert\/20 {
   }
 }
 
-/* Panel dış linkten açıldığında yalnızca bu bilgisayarda çalışan bağlantılar (n8n editörü) gösterilmez. */
+/* Panel başka bir adla (tünel, paylaşım linki) açıldığında yalnızca bu bilgisayarda çalışan bağlantılar (n8n editörü) gösterilmez. */
 html[data-disaridan] a[href^="http://127.0.0.1"] {
   display: none;
 }

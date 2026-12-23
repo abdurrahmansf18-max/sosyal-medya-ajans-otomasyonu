@@ -194,7 +194,7 @@ export function IstatistikKarti({ ad, deger, alt, simge }: { ad: string; deger: 
 }
 
 /**
- * Kapalı gelen kart: başlığa dokununca açılır. Az kullanılan bölümler (hesaplar, disk, dış erişim, hafıza ayrıntısı)
+ * Kapalı gelen kart: başlığa dokununca açılır. Az kullanılan bölümler (hesaplar, disk, hafıza ayrıntısı)
  * sayfayı uzatmasın diye. `acik` verilirse açık başlar (ör. bir hata ya da açık link varken).
  */
 export function AcilirKart({

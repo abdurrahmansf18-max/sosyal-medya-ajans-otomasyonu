@@ -1,11 +1,11 @@
-/** Tarayıcıda canlı akış: normalde SSE (EventSource), SSE taşımayan dış linkte uzun yoklama. */
+import { yerelAdMi } from "./yerel";
+
+/** Tarayıcıda canlı akış: bu bilgisayarda SSE (EventSource), başka bir adla (tünel, paylaşım linki) açılınca uzun yoklama. */
 export type Akis = Pick<EventSource, "onopen" | "onmessage" | "onerror" | "close">;
 
-/** Cloudflare Quick Tunnel SSE'yi desteklemez (developers.cloudflare.com → Quick Tunnels → Limitations). */
-const SSE_TASIMAYAN = /\.trycloudflare\.com$/;
-
+/** Tünellerin bir kısmı SSE'yi taşımaz veya yanıtı biriktirir (ör. Cloudflare Quick Tunnel); uzun yoklama her yerde çalışır. */
 export function akisAc(yol: string): Akis {
-  return SSE_TASIMAYAN.test(location.hostname) ? new YoklamaAkisi(yol) : new EventSource(yol);
+  return yerelAdMi(location.hostname) ? new EventSource(yol) : new YoklamaAkisi(yol);
 }
 
 /**

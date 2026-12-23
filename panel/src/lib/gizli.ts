@@ -12,11 +12,6 @@ async function dosyaOku(): Promise<string> {
   });
 }
 
-export async function gizliOku(ad: string): Promise<string | null> {
-  const satir = (await dosyaOku()).split("\n").findLast((s) => s.split("=", 1)[0].trim() === ad);
-  return satir?.slice(satir.indexOf("=") + 1).trim() || null;
-}
-
 let sira: Promise<unknown> = Promise.resolve();
 
 /** gizli/.env içinde verilen adları yazar (null: siler); diğer satırlara dokunmaz. Atomik, izin 0600. */

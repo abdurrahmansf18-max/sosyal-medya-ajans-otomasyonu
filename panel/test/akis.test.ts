@@ -34,7 +34,7 @@ describe("akistanTopla", () => {
   });
 });
 
-it("dış linkte canlı olaylar yoklamayla eksiksiz ve yinelenmeden gelir", async () => {
+it("tünel veya paylaşım linkinde canlı olaylar yoklamayla eksiksiz ve yinelenmeden gelir", async () => {
   const o = ortamKur();
   const id = "2026-12-04-1";
   const dosya = join(o.dizin, `veri/calistirmalar/${id}/olaylar.jsonl`);

@@ -97,5 +97,5 @@ Bu servis "iş başlat, durumunu sor" düzenini kullanmaz: tek istek en çok 120
 
 - Ses dosyası diske yazılmaz, yalnızca istek süresince bellekte tutulur.
 - Erişim kaydı kapalıdır (`--no-access-log`); servis günlüğüne konuşma içeriği düşmez.
-- Port yalnızca `127.0.0.1`'e açılır. Panel dışarıdan linkle açıldığında (`dis-erisim`) mikrofon isteği de parolalı kapıdan geçer.
-- Tarayıcılar mikrofonu yalnızca güvenli adreste açar: bilgisayarda `http://127.0.0.1:3000` veya `http://localhost:3000`, telefonda dış erişim linki (`https://…`). Yerel ağdaki `http://192.168…` adresinde mikrofon açılmaz.
+- Port yalnızca `127.0.0.1`'e açılır; mikrofon isteği her zaman panelin üzerinden gelir.
+- Tarayıcılar mikrofonu yalnızca güvenli adreste açar: bilgisayarda `http://127.0.0.1:3000` veya `http://localhost:3000`, telefonda yalnızca `https://` ile açılan bir paylaşım linki. Yerel ağdaki `http://192.168…` adresinde mikrofon açılmaz.
