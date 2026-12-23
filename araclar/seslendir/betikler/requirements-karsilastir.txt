@@ -6,6 +6,7 @@ jiwer==4.0.0
 librosa==0.11.0
 soundfile
 supertonic==1.3.1
-torch
+torch>=2.10
 torchaudio
 transformers<5
+yazgi-tts-safe @ https://huggingface.co/muhammedekinci/yazgi-tts-1-safe/resolve/3a1333b771391e97c443466a1fb5c73954518bbb/dist/yazgi_tts_safe-0.1.0.post3-py3-none-any.whl  # yalnızca Türkçe, Apache-2.0
