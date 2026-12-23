@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Sosyal Medya Ajans Otomasyonu — Tek Komutla Kurulum Betiği (Linux / WSL2 / macOS)
 # Kullanım:
-#   ./kur.sh                          # Otomatik GPU tespiti + LTX-2.5-Fast ile tam kurulum
-#   ./kur.sh --model FastWan2.2-TI2V-5B   # 8 GB ekran kartı için FastWan2.2 ile kurulum
+#   ./kur.sh                          # Otomatik GPU tespiti + FastWan2.2 (8 GB) ile tam kurulum
+#   ./kur.sh --model LTX-2.5-Fast     # 24 GB ekran kartı (RTX 3090) için LTX-2.5 ile kurulum
 #   ./kur.sh --cpu                    # Ekran kartsız kurulum (uzak/sahte mod)
 #   ./kur.sh --model-atla             # Model indirmeyi atla (modeller zaten önbellekteyse)
 #   ./kur.sh --claude-atla            # Claude giriş adımını atla (.env sonradan doldurulacaksa)
@@ -21,8 +21,8 @@ kullanim() {
 Kullanım: ./kur.sh [seçenekler]
 
 Seçenekler:
-  --model <ad>     Video modeli: LTX-2.5-Fast (varsayılan, RTX 3090 24 GB),
-                   FastWan2.2-TI2V-5B (8 GB GPU) veya Wan2.2-TI2V-5B
+  --model <ad>     Video modeli: FastWan2.2-TI2V-5B (varsayılan, 8 GB GPU),
+                   LTX-2.5-Fast (RTX 3090 24 GB) veya Wan2.2-TI2V-5B
   --gpu            NVIDIA GPU katmanlarını zorla etkinleştir
   --cpu            GPU olmadan kur (uzak veya sahte mod için)
   --model-atla     Yerel model indirme adımını atla
@@ -143,7 +143,7 @@ if [ -n "$MODEL_SECIMI" ]; then
 fi
 
 AKTIF_MODEL="$(sed -nE 's/.*"yerel_model"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' ayarlar.json | head -n 1)"
-AKTIF_MODEL="${AKTIF_MODEL:-LTX-2.5-Fast}"
+AKTIF_MODEL="${AKTIF_MODEL:-FastWan2.2-TI2V-5B}"
 echo "Seçili yerel video modeli: $AKTIF_MODEL (mod: $GPU_MODU)"
 
 bilgi "3/7 — Kimlik bilgileri kontrol ediliyor"
