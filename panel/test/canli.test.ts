@@ -7,6 +7,7 @@ import {
   dugumDurumlari,
   DUGUMLER,
   etkinDugum,
+  izlenecekCalistirma,
   kareleriKur,
   kareSuresiMs,
   olayDugumu,
@@ -15,7 +16,7 @@ import {
 } from "../src/lib/canli";
 import { hareketleriKur, sinirAyrintisi } from "../src/lib/hareketler";
 import { dogrula } from "../src/lib/sema";
-import type { CalistirmaDurumu, Olay } from "../src/lib/tipler";
+import { gorunurCalistirmaDurumu, hataliMi, hicBaslamadi, type Adim, type CalistirmaDurumu, type Olay } from "../src/lib/tipler";
 import { ornek, PANEL, SOZLESME } from "./yardimci";
 
 const oku = (klasor: string): { c: CalistirmaDurumu; olaylar: Olay[] } => ({
@@ -150,6 +151,44 @@ describe("Canlı gösterim: izlenme analizi paylaşım gibi anlatılmaz", () => 
     expect(kur([sirada, geriAlindi, geldi])).toEqual([expect.objectContaining({ hal: "tamam", baslik: "Sırada bekledi", baslangic: sirada.zaman, zaman: geldi.zaman })]);
   });
 
+  it("Canlı Akış hiç başlamamış işi (sırada veya sıradan çıkarılmış) kendiliğinden açmaz", () => {
+    const k = (id: string, durum: CalistirmaDurumu["durum"], ek: Partial<CalistirmaDurumu> = {}): CalistirmaDurumu => ({
+      calistirma_id: id, tur: "icerik", baslangic: "2026-12-23T12:00:00Z", durum, adimlar: [{ ad: "konu", durum: "bekliyor" }], ...ek,
+    });
+    const cikarilan = k("2026-12-23-4", "hata", { hata: { kod: "KULLANICI_IPTAL", mesaj: "Çalıştırma sıradayken kullanıcı tarafından iptal edildi." } });
+    const sirada = k("2026-12-23-3", "sirada");
+    const son = k("2026-12-23-2", "onay_bekliyor", { adimlar: [{ ad: "konu", durum: "tamamlandi" }] });
+    const durdurulan = k("2026-12-23-5", "hata", { hata: { kod: "KULLANICI_IPTAL", mesaj: "Çalıştırma kullanıcı tarafından durduruldu." }, adimlar: [{ ad: "konu", durum: "hata" }] });
+    expect(izlenecekCalistirma([cikarilan, sirada, son])?.calistirma_id).toBe("2026-12-23-2");
+    // Yarıda durdurulan iş gerçekten yürümüştür; son kayıt olarak açılır.
+    expect(izlenecekCalistirma([durdurulan, cikarilan, son])?.calistirma_id).toBe("2026-12-23-5");
+    expect(izlenecekCalistirma([cikarilan, son], "2026-12-23-4")?.calistirma_id).toBe("2026-12-23-4"); // elle seçilirse açılır
+    expect(izlenecekCalistirma([cikarilan])?.calistirma_id).toBe("2026-12-23-4");
+    expect(izlenecekCalistirma([])).toBeUndefined();
+  });
+
+  it("Son hareketler: sıradan çıkarılan iş 'Sıradan çıkarıldı', durdurulan adım 'durduruldu' olur; ikisi de kırmızı hata değildir", () => {
+    const sirada: Olay = { zaman: "2026-12-23T12:00:00Z", tur: "uyari", ajan: "calistirici", mesaj: "Önceki çalıştırma bitene kadar sırada bekliyor (önünde 1 iş var).", veri: { sira: 1 } };
+    const hata: Olay = { zaman: "2026-12-23T12:05:00Z", tur: "hata", mesaj: "Çalıştırma sıradayken kullanıcı tarafından iptal edildi.", veri: { kod: "KULLANICI_IPTAL" } };
+    const bitis: Olay = { zaman: "2026-12-23T12:05:00Z", tur: "bitis", mesaj: "Çalıştırma bitti (hata)." };
+    const iptal = { kod: "KULLANICI_IPTAL", mesaj: "Çalıştırma sıradayken kullanıcı tarafından iptal edildi." };
+    expect(hareketleriKur({ calistirma: { hata: iptal }, adimlar: [{ ad: "konu", durum: "bekliyor" }], olaylar: [sirada, hata, bitis], urun: null, hazirSahne: 0 })).toEqual([
+      expect.objectContaining({ hal: "sira", baslik: "Sıradan çıkarıldı", ayrinti: "Hiç başlamadı.", zaman: bitis.zaman }),
+    ]);
+    // Sıra satırı olmasa da (ör. eski kayıt) aynı.
+    expect(hareketleriKur({ calistirma: { hata: iptal }, adimlar: [], olaylar: [bitis], urun: null, hazirSahne: 0 })).toEqual([
+      expect.objectContaining({ hal: "sira", baslik: "Sıradan çıkarıldı" }),
+    ]);
+    const durdu = { kod: "KULLANICI_IPTAL", mesaj: "Çalıştırma kullanıcı tarafından durduruldu." };
+    const adimlar: Adim[] = [
+      { ad: "konu", durum: "tamamlandi", baslangic: "2026-12-23T12:00:00Z", bitis: "2026-12-23T12:02:00Z" },
+      { ad: "senaryo", durum: "hata", baslangic: "2026-12-23T12:02:00Z", bitis: "2026-12-23T12:04:00Z", hata: durdu },
+    ];
+    const l = hareketleriKur({ calistirma: { hata: durdu }, adimlar, olaylar: [bitis], urun: null, hazirSahne: 0 });
+    expect(l.some((h) => h.hal === "hata")).toBe(false);
+    expect(l).toContainEqual(expect.objectContaining({ hal: "uyari", baslik: "Senaryo durduruldu" }));
+  });
+
   it("Son hareketler: Claude kullanım sınırı sade yazılır; uyarı ile bitiş tek satırdır, yeniden deneme ne zaman başlayacağını söyler", () => {
     const mesaj = "Claude kullanım sınırı doldu; 14:50'de açılıyor. Bu video 14:52'de kendiliğinden bir kez yeniden başlayacak.";
     const limit: Olay = { zaman: "2026-12-23T11:30:01Z", tur: "uyari", ajan: "orkestrator", mesaj: "Claude aboneliği kullanım limiti: rejected (five_hour, yenilenme: 1798026600).", veri: { limit: { status: "rejected", resetsAt: 1798026600 } } };
@@ -173,5 +212,17 @@ describe("Canlı gösterim: izlenme analizi paylaşım gibi anlatılmaz", () => 
     expect(kur([yeniden])).toEqual([expect.objectContaining({ hal: "sira", baslik: "Sırada bekliyor", ayrinti: "Claude kullanım sınırı doldu; 14:52'de başlar." })]);
     const arkada: Olay = { ...yeniden, veri: { sira: 2, en_erken_baslama: "2026-12-23T11:52:00Z" } };
     expect(kur([arkada])[0].ayrinti).toBe("Claude kullanım sınırı doldu; önünde 2 iş var, en erken 14:52'de başlar.");
+  });
+});
+
+describe("Kullanıcının iptali arıza sayılmaz", () => {
+  const k = (ek: Partial<CalistirmaDurumu>): CalistirmaDurumu => ({ calistirma_id: "2026-12-23-4", tur: "icerik", baslangic: "2026-12-23T12:00:00Z", durum: "hata", adimlar: [{ ad: "konu", durum: "bekliyor" }], ...ek });
+  it("sıradan çıkarılan 'iptal', yarıda durdurulan 'durduruldu', diğer hatalar 'hata'", () => {
+    const iptal = k({ hata: { kod: "KULLANICI_IPTAL", mesaj: "" } });
+    const durdu = k({ hata: { kod: "KULLANICI_IPTAL", mesaj: "" }, adimlar: [{ ad: "konu", durum: "hata" }] });
+    const ariza = k({ hata: { kod: "ORKESTRATOR_DURDU", mesaj: "" } });
+    expect([iptal, durdu, ariza].map(gorunurCalistirmaDurumu)).toEqual(["iptal", "durduruldu", "hata"]);
+    expect([iptal, durdu, ariza].map(hataliMi)).toEqual([false, false, true]);
+    expect([iptal, durdu, ariza, k({ durum: "sirada" })].map(hicBaslamadi)).toEqual([true, false, false, true]);
   });
 });
