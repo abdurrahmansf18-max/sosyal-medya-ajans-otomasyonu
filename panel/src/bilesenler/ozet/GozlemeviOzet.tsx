@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SiradakiIsler } from "@/bilesenler/CalismaSirasi";
 import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { ADIM_ADI, dugme, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
@@ -10,13 +11,14 @@ import { useYanaKaydirma } from "@/lib/kaydirma";
 import { kapakSirasi } from "@/lib/ozet";
 import { ADIM_HALI, GununPlani, Oneri, VideoDurumEtiketi, VideoEylemleri, type OzetVerisi } from "./ortak";
 
-function Uretim({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
+function Uretim({ aktif: c, urun, uret, mesgul, kuyruk }: OzetVerisi) {
   if (!c) {
     return (
       <section className={`kart flex flex-col justify-between gap-6 p-5 sm:p-6`} data-testid="uretim">
         <div>
           <KartBasligi simge="klaket">Şu an üretim yok</KartBasligi>
           <p className="mt-3 text-metin-ikincil">Başlattığında konu, metin, sahneler ve kurgu sırayla hazırlanır.</p>
+          <SiradakiIsler kuyruk={kuyruk} className="mt-4" />
         </div>
         <div className="flex flex-col gap-2">
           <button type="button" onClick={() => uret()} disabled={mesgul} className={`${dugme} min-h-12`}>
@@ -89,10 +91,17 @@ function Uretim({ aktif: c, urun, uret, mesgul }: OzetVerisi) {
           </li>
         ))}
       </ul>
-      <Link href="/canli" className={`${ikincilDugme} mt-auto min-h-12`}>
-        <Simge ad="kivilcim" className="h-4 w-4" />
-        Canlı izle
-      </Link>
+      <SiradakiIsler kuyruk={kuyruk} />
+      <div className="mt-auto flex flex-col gap-2">
+        <Link href="/canli" className={`${ikincilDugme} min-h-12`}>
+          <Simge ad="kivilcim" className="h-4 w-4" />
+          Canlı izle
+        </Link>
+        <button type="button" onClick={() => uret()} disabled={mesgul} className={`${ikincilDugme} min-h-12`} data-testid="siraya-ekle">
+          <Simge ad="sira" className="h-4 w-4" />
+          {mesgul ? "Ekleniyor…" : "Sıraya video ekle"}
+        </button>
+      </div>
     </section>
   );
 }

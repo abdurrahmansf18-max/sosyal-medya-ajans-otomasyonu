@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ADIM_ADI, api, Baslik, Bilgi, BosKart, calistirmaAdi, dugme, DurumRozeti, girdi, ikincilDugme, Ilerleme, kart, sure, SuzgecDugmesi, TUR_ADI, TUR_SIMGE, Uyari } from "@/bilesenler/ortak";
+import { CalismaSirasi, seritOgeleri, siraSaati } from "@/bilesenler/CalismaSirasi";
+import { api, Baslik, Bilgi, BosKart, calistirmaAdi, dugme, DurumRozeti, girdi, ikincilDugme, kart, sure, SuzgecDugmesi, TUR_ADI, TUR_SIMGE, Uyari } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import { tariheGoreGrupla } from "@/lib/liste";
-import { gorunurCalistirmaDurumu, type CalistirmaDurumu } from "@/lib/tipler";
+import { bitmedi, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu } from "@/lib/tipler";
 
 interface ListeYaniti {
   liste: CalistirmaDurumu[];
   calistirici: { erisilebilir: boolean; hata?: string };
+  kuyruk?: KuyrukDurumu;
 }
 
 type Suzgec = "hepsi" | "hatali" | CalistirmaDurumu["tur"];
@@ -51,32 +53,6 @@ function Satir({ c }: { c: CalistirmaDurumu }) {
   );
 }
 
-function SurenIs({ c }: { c: CalistirmaDurumu }) {
-  const adim = c.adimlar.find((a) => a.durum === "calisiyor");
-  return (
-    <section className={`${kart} flex flex-wrap items-center gap-4`}>
-      <span className="hale grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-canli text-canli-metin [--hale:var(--canli)]">
-        <Simge ad={TUR_SIMGE[c.tur] ?? "calistir"} className="h-6 w-6" />
-      </span>
-      <div className="min-w-0 flex-[1_1_16rem]">
-        <span className="flex items-center gap-2 text-sm font-semibold text-canli-yazi">
-          <span className="nabiz h-2.5 w-2.5 rounded-full bg-canli" />
-          Şu an çalışıyor
-        </span>
-        <h2 className="text-lg font-bold leading-snug text-balance">{calistirmaAdi(c)}</h2>
-        <div className="mt-2 flex max-w-md items-center gap-3">
-          <Ilerleme adimlar={c.adimlar} genis />
-          {adim && <span className="shrink-0 text-sm font-semibold">{ADIM_ADI[adim.ad] ?? adim.ad}</span>}
-        </div>
-      </div>
-      <Link href="/canli" className={`${dugme} max-sm:w-full`}>
-        <Simge ad="kivilcim" className="h-4 w-4" />
-        Canlı izle
-      </Link>
-    </section>
-  );
-}
-
 export default function Calistirmalar() {
   const [veri, setVeri] = useState<ListeYaniti | null>(null);
   const [yukHata, setYukHata] = useState<string | null>(null);
@@ -84,6 +60,7 @@ export default function Calistirmalar() {
   const [not, setNot] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+  const [eklendi, setEklendi] = useState<{ sira: number; tahmini?: string } | null>(null);
   const [suzgec, setSuzgec] = useState<Suzgec>("hepsi");
   const [gunDurumu, setGunDurumu] = useState<Record<string, boolean>>({});
   const [gunSayisi, setGunSayisi] = useState(YENI_GUN);
@@ -107,10 +84,13 @@ export default function Calistirmalar() {
     e.preventDefault();
     setGonderiliyor(true);
     setHata(null);
+    setEklendi(null);
     try {
-      await api("/api/calistir", { method: "POST", body: JSON.stringify({ tur, ...(not.trim() ? { not: not.trim() } : {}) }) });
+      const y = await api<{ calistirma_id: string; sira?: number }>("/api/calistir", { method: "POST", body: JSON.stringify({ tur, ...(not.trim() ? { not: not.trim() } : {}) }) });
       setNot("");
-      await yukle();
+      const v = await api<ListeYaniti>("/api/calistirmalar").catch(() => null);
+      if (v) setVeri(v);
+      setEklendi({ sira: y.sira ?? 0, tahmini: v?.kuyruk?.ogeler.find((o) => o.calistirma_id === y.calistirma_id)?.tahmini_baslama });
     } catch (e: any) {
       setHata(`Başlatılamadı: ${e.message}`);
     } finally {
@@ -118,10 +98,13 @@ export default function Calistirmalar() {
     }
   }
 
-  const { surenler, bitenler } = useMemo(() => {
+  const { bitenler } = useMemo(() => {
     const liste = veri?.liste ?? [];
-    return { surenler: liste.filter((c) => c.durum === "calisiyor"), bitenler: liste.filter((c) => c.durum !== "calisiyor") };
+    return { bitenler: liste.filter((c) => !bitmedi(c)) };
   }, [veri]);
+  const uretimSirasi = seritOgeleri(veri?.kuyruk);
+  // Yeni içerik/analiz işi, şeritte iş varsa sıraya girer.
+  const mesgulSerit = uretimSirasi.yuruyen !== null || uretimSirasi.sirada.length > 0;
   const gruplar = useMemo(
     () => tariheGoreGrupla(bitenler.filter((c) => suzgec === "hepsi" || (suzgec === "hatali" ? hatali(c) : c.tur === suzgec)), (c) => c.baslangic),
     [bitenler, suzgec],
@@ -167,16 +150,33 @@ export default function Calistirmalar() {
             className={`${girdi} min-h-11 min-w-52 flex-1 max-sm:basis-full`}
           />
         )}
-        <button type="submit" className={`${dugme} ml-auto min-h-11 max-sm:w-full`} disabled={gonderiliyor}>
-          <Simge ad="calistir" className="h-4 w-4" />
-          {gonderiliyor ? "Başlatılıyor…" : "Başlat"}
+        <button type="submit" className={`${dugme} ml-auto min-h-11 max-sm:w-full`} disabled={gonderiliyor} data-testid="baslat">
+          <Simge ad={mesgulSerit ? "sira" : "calistir"} className="h-4 w-4" />
+          {gonderiliyor ? (mesgulSerit ? "Ekleniyor…" : "Başlatılıyor…") : mesgulSerit ? "Sıraya ekle" : "Başlat"}
         </button>
+        {mesgulSerit && !gonderiliyor && (
+          <p className="basis-full text-sm text-metin-soluk">Şu an bir iş sürüyor; yenisi sıraya girer ve önceki bitince kendiliğinden başlar.</p>
+        )}
       </form>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
+      {eklendi && (
+        <Uyari tur="basari">
+          {eklendi.sira > 0 ? (
+            <>
+              <b>Sıraya alındı.</b> Önünde {eklendi.sira} iş var{eklendi.tahmini ? `; tahmini başlama ${siraSaati(eklendi.tahmini)}` : ""}.
+            </>
+          ) : (
+            <>
+              <b>Başladı.</b>{" "}
+              <Link href="/canli" className="font-semibold underline">
+                Canlı izle
+              </Link>
+            </>
+          )}
+        </Uyari>
+      )}
 
-      {surenler.map((c) => (
-        <SurenIs key={c.calistirma_id} c={c} />
-      ))}
+      <CalismaSirasi kuyruk={veri?.kuyruk} liste={veri?.liste ?? []} yenile={yukle} />
 
       {suzgecler.length > 2 && (
         <div className="serit flex flex-wrap gap-2" role="group" aria-label="Çalıştırmaları süz">

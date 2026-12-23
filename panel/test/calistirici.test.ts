@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { calistir, calistirmaIptal, calistirmalar, durumDosyadan, gorunurCalistirmaDurumu, olayAkisi, videoBilgileriEkle } from "../src/lib/calistirici";
+import { calistir, calistirmaIptal, calistirmalar, durumDosyadan, gorunurCalistirmaDurumu, kuyrukKayitlardan, kuyrukOku, olayAkisi, videoBilgileriEkle } from "../src/lib/calistirici";
+import type { CalistirmaDurumu, KuyrukDurumu } from "../src/lib/tipler";
 import { dogrula } from "../src/lib/sema";
 import { kararVerVeYayinla } from "../src/lib/onay";
 import { yayinBaslat } from "../src/lib/yayin";
@@ -42,9 +43,53 @@ describe("Çalıştırmalar ve başlatma (sahte çalıştırıcı açık)", () =
     const y1 = await calistir({ tur: "icerik", not: "robotik olsun" });
     const y2 = await calistir({ tur: "analiz" });
     for (const y of [y1, y2]) expect(dogrula("calistir-yaniti", y)).toBeNull();
+    // Analiz de üretim şeridindedir: içerik bitene kadar sırada bekler.
+    expect([y1.sira, y2.sira]).toEqual([0, 1]);
     const yeni = kayitlar().slice(once);
     expect(yeni).toEqual([{ tur: "icerik", not: "robotik olsun" }, { tur: "analiz" }]);
     for (const g of yeni) expect(dogrula("calistir-istegi", g)).toBeNull();
+    for (const y of [y2, y1]) await calistirmaIptal(y.calistirma_id);
+  });
+
+  it("aynı anda iki üretim: ikincisi sırada bekler, kuyruk sırayı verir, sıradan çıkarılan iş KULLANICI_IPTAL ile biter", async () => {
+    const [a, b] = await Promise.all([calistir({ tur: "icerik", not: "Kara delikler" }), calistir({ tur: "icerik" })]);
+    const [ilk, ikinci] = a.sira === 0 ? [a, b] : [b, a];
+    expect([ilk.sira, ikinci.sira]).toEqual([0, 1]);
+
+    const bekleyen = await durumDosyadan(ikinci.calistirma_id);
+    expect(bekleyen?.durum).toBe("sirada");
+    expect(bekleyen?.siraya_alinma).toBeTruthy();
+    expect(dogrula("calistirma-durumu", bekleyen)).toBeNull();
+    // Yalnızca gerçekten yürüyen iş "çalışıyor" görünür.
+    expect((await durumDosyadan(ilk.calistirma_id))?.durum).toBe("calisiyor");
+
+    const k = await kuyrukOku();
+    expect(dogrula("kuyruk", k)).toBeNull();
+    expect(k.ogeler.filter((x) => x.serit === "uretim").map((x) => [x.calistirma_id, x.durum, x.sira])).toEqual([
+      [ilk.calistirma_id, "calisiyor", 0],
+      [ikinci.calistirma_id, "sirada", 1],
+    ]);
+
+    const cikan = await calistirmaIptal(ikinci.calistirma_id);
+    expect(cikan.durum).toBe("hata");
+    expect(cikan.hata).toMatchObject({ kod: "KULLANICI_IPTAL", mesaj: expect.stringMatching(/sıradayken/) });
+    expect((await kuyrukOku()).ogeler.map((x) => x.calistirma_id)).toEqual([ilk.calistirma_id]);
+
+    await calistirmaIptal(ilk.calistirma_id);
+    expect((await kuyrukOku()).ogeler).toEqual([]);
+  });
+
+  it("sıradaki iş öncekinin bitmesiyle kendiliğinden başlar ve biter", async () => {
+    const ilk = await calistir({ tur: "analiz" });
+    const ikinci = await calistir({ tur: "analiz" });
+    expect(ikinci.sira).toBe(1);
+    const olaylar = await sseOku(await olayAkisi(ikinci.calistirma_id, new AbortController().signal), 10_000);
+    expect(olaylar.map((x) => x.mesaj).join("\n")).toMatch(/sıraya alındı[\s\S]*sırada bekliyor[\s\S]*Sıra geldi/);
+    const [d1, d2] = await Promise.all([durumDosyadan(ilk.calistirma_id), durumDosyadan(ikinci.calistirma_id)]);
+    expect([d1?.durum, d2?.durum]).toEqual(["tamamlandi", "tamamlandi"]);
+    // İkinci iş ancak birincisi bittikten sonra başladı.
+    expect(d2!.baslangic >= d1!.bitis!).toBe(true);
+    expect(d2!.siraya_alinma! <= d2!.baslangic).toBe(true);
   });
 
   it("şemaya uymayan istek çalıştırıcıya gönderilmez (422)", async () => {
@@ -154,7 +199,43 @@ describe("Sahte çalıştırıcı kapalıyken", () => {
     expect(calistirici.hata).toMatch(/Çalıştırıcıya ulaşılamıyor/);
     expect(liste.map((c) => c.calistirma_id)).toEqual(expect.arrayContaining(TEST_CALISTIRMALARI));
     await expect(calistir({ tur: "icerik" })).rejects.toMatchObject({ kod: "CALISTIRICI_ERISILEMIYOR", http: 502 });
+    // Kuyruk kayıtlardan çıkarılır: yürüyen iş başta.
+    const k = await kuyrukOku(liste, false);
+    expect(k.dosyadan).toBe(true);
+    expect(k.ogeler.find((x) => x.serit === "uretim")).toMatchObject({ durum: "calisiyor", sira: 0 });
     const olaylar = await sseOku(await olayAkisi("2026-12-03-1", new AbortController().signal));
     expect(olaylar.map((x) => x.tur)).toEqual(["baslangic", "adim", "ajan_mesaji", "arac_cagrisi", "uyari", "hata", "bitis"]);
+  });
+});
+
+describe("Kuyruk kayıtlardan (çalıştırıcıya ulaşılamadığında)", () => {
+  const c = (id: string, tur: CalistirmaDurumu["tur"], durum: CalistirmaDurumu["durum"], baslangic: string, ek: Partial<CalistirmaDurumu> = {}): CalistirmaDurumu => ({
+    calistirma_id: id, tur, durum, baslangic, adimlar: [], ...ek,
+  });
+  const semaya = (k: KuyrukDurumu) => {
+    const { dosyadan, ...geri } = k;
+    return geri;
+  };
+
+  it("şeritlere ayırır, sıradakileri sıraya alınma zamanına göre numaralar; bitenleri almaz", () => {
+    const k = kuyrukKayitlardan([
+      c("2026-12-23-4", "icerik", "sirada", "2026-12-23T08:02:00Z", { siraya_alinma: "2026-12-23T08:02:00Z" }),
+      c("2026-12-23-3", "analiz", "sirada", "2026-12-23T08:01:00Z", { siraya_alinma: "2026-12-23T08:01:00Z" }),
+      c("2026-12-23-2", "icerik", "calisiyor", "2026-12-23T08:00:00Z"),
+      c("2026-12-23-5", "yayin", "sirada", "2026-12-23T08:03:00Z", { siraya_alinma: "2026-12-23T08:03:00Z", video_id: "v-2026-12-22-1" }),
+      c("2026-12-23-1", "icerik", "tamamlandi", "2026-12-23T07:00:00Z"),
+    ]);
+    expect(dogrula("kuyruk", semaya(k))).toBeNull();
+    expect(k.ogeler.map((x) => [x.calistirma_id, x.serit, x.durum, x.sira])).toEqual([
+      ["2026-12-23-2", "uretim", "calisiyor", 0],
+      ["2026-12-23-3", "uretim", "sirada", 1],
+      ["2026-12-23-4", "uretim", "sirada", 2],
+      ["2026-12-23-5", "yayin", "sirada", 1],
+    ]);
+    expect(k.ogeler[3].video_id).toBe("v-2026-12-22-1");
+  });
+
+  it("hiç bitmemiş iş yoksa kuyruk boştur", () => {
+    expect(kuyrukKayitlardan([c("2026-12-23-1", "icerik", "onay_bekliyor", "2026-12-23T07:00:00Z")]).ogeler).toEqual([]);
   });
 });

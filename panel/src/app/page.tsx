@@ -11,7 +11,7 @@ import { VideoPenceresi } from "@/bilesenler/VideoPenceresi";
 import type { AnalizVerisi } from "@/lib/analiz";
 import { gununPlani } from "@/lib/ozet";
 import type { SistemOzeti } from "@/lib/sistem";
-import type { CalistirmaDurumu } from "@/lib/tipler";
+import type { CalistirmaDurumu, KuyrukDurumu } from "@/lib/tipler";
 import type { UretimTakvimiYaniti } from "@/lib/uretim-takvimi";
 import type { UrunOzeti } from "@/lib/urun";
 
@@ -23,6 +23,7 @@ export default function OzetSayfasi() {
   const [ozet, setOzet] = useState<SistemOzeti | null>(null);
   const [videolar, setVideolar] = useState<VideoGorunum[] | null>(null);
   const [calistirmalar, setCalistirmalar] = useState<CalistirmaDurumu[]>([]);
+  const [kuyruk, setKuyruk] = useState<KuyrukDurumu | null>(null);
   const [uretimPlani, setUretimPlani] = useState<UretimTakvimiYaniti | null>(null);
   const [analiz, setAnaliz] = useState<AnalizVerisi | null>(null);
   const [urun, setUrun] = useState<UrunOzeti | null>(null);
@@ -40,7 +41,7 @@ export default function OzetSayfasi() {
     try {
       const [v, c] = await Promise.all([
         api<{ videolar: VideoGorunum[] }>("/api/onay-listesi"),
-        api<{ liste: CalistirmaDurumu[] }>("/api/calistirmalar"),
+        api<{ liste: CalistirmaDurumu[]; kuyruk?: KuyrukDurumu }>("/api/calistirmalar"),
       ]);
       // Önce onay bekleyenler, sonra en yeniler.
       const sirali = [...v.videolar].sort(
@@ -48,6 +49,7 @@ export default function OzetSayfasi() {
       );
       setVideolar(sirali.slice(0, KAPAK_SAYISI));
       setCalistirmalar(c.liste);
+      setKuyruk(c.kuyruk ?? null);
       const calisan = c.liste.find((x) => x.durum === "calisiyor" && x.tur === "icerik");
       setUrun(calisan ? await api<UrunOzeti>(`/api/calistirmalar/${calisan.calistirma_id}/urun`).catch(() => null) : null);
       setHata(null);
@@ -65,8 +67,9 @@ export default function OzetSayfasi() {
   async function uret(not?: string) {
     setMesgul(true);
     try {
-      await api("/api/calistir", { method: "POST", body: JSON.stringify({ tur: "icerik", ...(not ? { not } : {}) }) });
-      router.push("/canli");
+      const y = await api<{ sira?: number }>("/api/calistir", { method: "POST", body: JSON.stringify({ tur: "icerik", ...(not ? { not } : {}) }) });
+      // Sıraya girdiyse sırası görünsün; hemen başladıysa canlı izlensin.
+      router.push(y.sira ? "/calistirmalar#uretim-sirasi" : "/canli");
     } catch (e: any) {
       setHata(e.message);
       setMesgul(false);
@@ -89,7 +92,7 @@ export default function OzetSayfasi() {
           <b>{kapaliServisler.length > 3 ? `${kapaliServisler.length} servis çalışmıyor.` : `${kapaliServisler.map((s) => s.ad).join(", ")} çalışmıyor.`}</b> Yeni üretim hata verebilir.
         </Uyari>
       )}
-      <Ozet {...{ videolar, aktif, urun, oneri, plan, uretimPlani, mesgul, uret }} izle={setOnizleme} />
+      <Ozet {...{ videolar, aktif, urun, oneri, plan, uretimPlani, mesgul, uret, kuyruk }} izle={setOnizleme} />
       {onizleme && <VideoPenceresi v={onizleme} kapat={onizlemeKapat} />}
     </div>
   );

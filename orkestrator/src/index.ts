@@ -12,8 +12,10 @@ const dogrulayici = new Dogrulayici(join(y.sozlesmeKlasoru, "semalar"));
 const calistirici = new Calistirici(y, dogrulayici);
 
 await mkdir(calistirici.calistirmalarKlasoru, { recursive: true });
-const kapatilan = await calistirici.kurtar();
+const geriAlinan: string[] = [];
+const kapatilan = await calistirici.kurtar(geriAlinan);
 if (kapatilan.length > 0) console.warn(`Yarım kalan çalıştırmalar hata olarak kapatıldı: ${kapatilan.join(", ")}`);
+if (geriAlinan.length > 0) console.log(`Sıradaki çalıştırmalar yeniden sıraya alındı (n8n hazır olunca başlar): ${geriAlinan.join(", ")}`);
 
 // Sohbet, içerik çalıştırmasından önce de açılabilir; hafıza dosyaları o ana kadar hazır olmalıdır.
 try {

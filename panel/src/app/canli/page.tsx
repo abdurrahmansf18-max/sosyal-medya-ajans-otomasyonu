@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SiraEtiketi } from "@/bilesenler/CalismaSirasi";
 import { ModelHaritasi } from "@/bilesenler/canli/ModelHaritasi";
 import { kutuSimgesi, N8N_SINIRI, N8nHaritasi } from "@/bilesenler/canli/N8nHaritasi";
 import { Pencereler } from "@/bilesenler/canli/pencereler";
@@ -36,7 +37,7 @@ const ADIM_RENGI: Record<Adim["durum"], string> = {
   hata: "bg-rose-500 text-white",
   atlandi: "bg-sirada text-sirada-metin line-through",
 };
-const HAREKET_SIMGESI: Record<Hareket["hal"], SimgeAdi> = { suruyor: "saat", tamam: "tamam", karar: "beyin", uyari: "uyari", hata: "uyari" };
+const HAREKET_SIMGESI: Record<Hareket["hal"], SimgeAdi> = { suruyor: "saat", tamam: "tamam", karar: "beyin", uyari: "uyari", hata: "uyari", sira: "sira" };
 const MODEL_ADI: Record<string, string> = { opus: "Opus", sonnet: "Sonnet", haiku: "Haiku" };
 const HIZLAR = [1, 2, 4];
 const kareDugme = `${ikincilDugme} h-11 w-11 shrink-0 !p-0`;
@@ -604,7 +605,10 @@ export default function CanliAkisSayfasi() {
     >
       <div className={`flex justify-between gap-x-6 gap-y-3 ${buyuk ? "items-start" : "flex-wrap items-end"}`}>
         <div className={buyuk ? "min-w-0 flex-1" : "min-w-0 flex-[1_1_24rem]"}>
-          <DurumSatiri c={c} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <DurumSatiri c={c} />
+            <SiraEtiketi kuyruk={c.kuyruk} />
+          </div>
           <h1
             className={`font-baslik font-bold leading-tight tracking-tight text-balance ${
               buyuk ? "line-clamp-2 text-[clamp(1.25rem,2.6vw,3rem)] kisa:line-clamp-1 kisa:text-lg" : "text-2xl sm:text-3xl"

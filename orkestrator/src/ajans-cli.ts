@@ -17,6 +17,7 @@ const KULLANIM = `Kullanım:
   ajans onaya-sun <calistirma_id>
   ajans karar <calistirma_id> <yeniden-dene|geri-gonder|talep-kabul|talep-red|atla|bitir> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]
   ajans calistir <icerik|analiz> [<ayar>=<değer> ...] --dayanak "<kullanıcının sözü>" [--not <metin>]   (yalnızca konuşmada; ayarlar yalnızca o videoya)
+  ajans kuyruk   (yürüyen ve sırada bekleyen çalıştırmalar, sırasıyla ve yaklaşık başlama saatiyle)
   ajans ayarlar   (değiştirilebilen ayarlar, geçerli değerleri ve seçenekleri; üretim ve paylaşım takvimi)
   ajans ayar-degistir <ayar>=<değer> ... --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
   ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"   (kendi fikrin: kullanıcı panelde onaylarsa uygulanır)
@@ -146,6 +147,11 @@ async function main(): Promise<number> {
       yaz({ tamam: true, ...(await calistiriciya("/sef/calistir", {
         ...konusma(), tur: k[0], dayanak: s.dayanak, ...(s.not ? { not: s.not } : {}), ...(k.length > 1 ? { ayarlar } : {}),
       })) });
+      return 0;
+    }
+    case "kuyruk": {
+      if (k.length) break;
+      yaz(await calistiriciya("/kuyruk"));
       return 0;
     }
     case "ayarlar": {
