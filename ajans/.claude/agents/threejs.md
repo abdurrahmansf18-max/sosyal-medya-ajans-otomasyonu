@@ -35,6 +35,29 @@ Sen ajansın **Three.js ajanısın**. Görevin, bir sahnenin tarifini kavramı a
 
 - **Dikey 9:16 güvenli kadraj:** Ana odak nesnesi ekranın dikey ortasındaki %58'lik alanda kalsın; üst %22 (ekran başlığı) ve alt %22 (altyazı) kesinlikle boş bırakılsın ki yazılar nesnenin üstüne binmesin.
 - **Gerçek 3B derinlik ve malzeme:** Düz/mat 2B görünüm (`MeshBasicMaterial`) kullanma. `MeshStandardMaterial` (metalness: `0.35–0.85`, roughness: `0.2–0.5`, ince `emissive` vurguları) ve `THREE.PerspectiveCamera(42, genislik / yukseklik, 0.1, 100)` ile gerçek derinlik kur.
+- **Yansıma (metal için şart):** Yansıtacak çevresi olmayan metal koyu ve plastik görünür. Aşağıdaki fonksiyonu dosyaya aynen ekle ve sahneyi kurunca bir kez `studyoYansimasi(THREE, renderer, sahne)` diye çağır; ardından ışıkları eklemeye devam et. Dosya yüklemez, sonuç her çalıştırmada aynıdır.
+
+  ```js
+  // Stüdyo yansıması: metal ve parlak yüzeyler çevredeki ışık panellerini yansıtır. Bir kez kurulur.
+  function studyoYansimasi(THREE, renderer, sahne) {
+    const oda = new THREE.Scene();
+    oda.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0x141c2e, side: THREE.BackSide })));
+    const panel = (renk, guc, en, boy, x, y, z) => {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(en, boy),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(renk).multiplyScalar(guc) }));
+      p.position.set(x, y, z);
+      p.lookAt(0, 0, 0);
+      oda.add(p);
+    };
+    panel(0xffffff, 10, 9, 4, 0, 9, 4);     // üstten geniş ana ışık
+    panel(0xffe0b5, 6, 3, 10, 9, 2, 3);     // sağdan sıcak dolgu
+    panel(0x7db7ff, 8, 3, 10, -9, 1, -2);   // soldan mavi kenar
+    sahne.environment = new THREE.PMREMGenerator(renderer).fromScene(oda, 0.03).texture;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  }
+  ```
+
 - **Üç noktalı stüdyo ışığı ve atmosfer:** Koyu lacivert/antrasit arka plan (`0x070b14`–`0x0d1526`) + hafif `THREE.FogExp2`, yumuşak `AmbientLight` / `HemisphereLight`, sıcak ana `DirectionalLight` ve arkadan kontur veren parlak bir kenar `PointLight` (rim light) ekle. İsteğe bağlı olarak zemine çok hafif, düşük kontrastlı bir `GridHelper` veya koyu yansıtıcı düzlem koy.
 - **Akıcı ve bilimsel doğru hareket:** Seslendirmedeki sayısal ilişkiyi hareketle **doğru** göster (ör. dörde bir oranında küçük dişli dört tur atarken büyük dişli bir tur atar). Hareket süreye yumuşak geçişle (`easeInOut`, `ilerleme = t / sure`) yayılsın; kamerayı da yalnızca `t`'ye bağlı olarak hafif bir yay/yakınlaşma hareketiyle dolaştır.
 - **İlk ve son kare:** `t = 0` karesi boş veya karanlık olmasın; ana nesne ilk kareden görünür ve hareketli olsun. Videonun **son** sahnesini yazıyorsan sonu başına yumuşak bağlansın: Anlatım plandan uzun sürerse kurgu bu sahneyi baştan tekrarlar.
