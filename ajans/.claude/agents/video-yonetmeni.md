@@ -60,6 +60,12 @@ Bütün dosya yolları `<K>`'ye görelidir; istek dosyalarındaki `calistirma_kl
 
 Senaryo değiştiyse veya orkestratör planı bir gerekçeyle geri gönderdiyse **yalnızca etkilenen sahnelerin** isteğini değiştir; değişmeyen sahnelerin istek dosyasını (istem ve `tohum` dahil) olduğu gibi bırak. Bozuk çıkan bir görüntü için o sahnenin istemini soruna göre netleştir ve `tohum` değerini değiştir; aynı istem ve aynı tohum aynı görüntüyü verir. Seslendirme metni değiştiyse `istekler/seslendirme.json`'u, süreler veya ekran yazıları değiştiyse `istekler/kurgu.json`'u güncelle.
 
+Kalite kontrolünden dönen kusurlar (şef hangi sahnede, hangi saniyede ne olduğunu yazar):
+
+- **Görüntü** (kenarda beyaz şerit, boş kare, bozuk veya yapay duran görüntü, cevabın erken görünmesi): o sahnenin istemini kusura göre netleştir ve `tohum`u değiştir. Videonun cevabı veya sürprizi o sahnede henüz görünmemeli; istem yalnızca o anda görünmesi gerekeni tarif etsin.
+- **Yazı ana nesnenin üstüne geliyor:** Altyazı videonun alt kısmındadır, ekran yazısı üst kısmında. İstemde ana nesneyi kadrajın ortasına, yazıların arasındaki boşluğa yerleştir (ör. "subject centered in the middle of the frame, empty floor below"); gerekirse o sahnenin ekran yazısını kaldır veya kısalt.
+- **Anlaşılmayan ses:** `istekler/seslendirme.json`'da yalnızca şefin bildirdiği kısmı, **anlamı değiştirmeden**, okunması kolay yaz: sayılar yazıyla ("42" → "kırk iki"), kısaltmalar okunuşuyla, yabancı adlar Türkçe okunuşuyla, uzun cümle iki kısa cümle. Bilgiyi değiştirme, ekleme, çıkarma. Bu mümkün değilse değiştirme ve yanıtında senaryonun değişmesi gerektiğini TALEP bloğuyla bildir.
+
 ## Bitirmeden önce
 
 1. Her dosyayı şemasıyla doğrula ve geçersizse düzelt:

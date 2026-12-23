@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kalite raporu",
+  "description": "Bitmiş videonun kalite denetimi (<K>/kalite-raporu.json). Otomatik bölümü kurgu aracı yazar; şefin incelemesini (`sef_incelemesi`) çalıştırıcı `ajans kalite` ile ekler. Onay listesine yalnızca otomatik denetimde hatası olmayan ve şefin `gecti` dediği video girer.",
+  "type": "object",
+  "properties": {
+    "surum": {
+      "const": 1
+    },
+    "video_dosyasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Denetlenen video; çalıştırma klasörüne göreli"
+    },
+    "video_ozeti": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Denetlenen videonun SHA-256 özeti; rapor ancak aynı videoya aitse geçerlidir"
+    },
+    "zaman": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sonuc": {
+      "enum": [
+        "gecti",
+        "kaldi"
+      ],
+      "description": "Otomatik denetimin sonucu: `hata` düzeyinde bulgu varsa kaldi"
+    },
+    "goruntu": {
+      "type": "object",
+      "properties": {
+        "denetlendi": {
+          "type": "boolean"
+        },
+        "incelenen_kare": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "denetlendi",
+        "incelenen_kare"
+      ],
+      "additionalProperties": false
+    },
+    "ses": {
+      "type": "object",
+      "properties": {
+        "denetlendi": {
+          "type": "boolean"
+        },
+        "neden": {
+          "type": "string",
+          "description": "Denetlenmediyse nedeni"
+        },
+        "dogruluk": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Anlatımın sözcüklerinden duyulanların oranı"
+        },
+        "duyulan": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Konuşma tanımanın videodan duyduğu metin"
+        }
+      },
+      "required": [
+        "denetlendi"
+      ],
+      "additionalProperties": false
+    },
+    "bulgular": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "properties": {
+          "tur": {
+            "enum": [
+              "beyaz_serit",
+              "bos_kare",
+              "ani_sicrama",
+              "anlasilmayan_ses",
+              "dusuk_anlasilirlik",
+              "ses_denetlenemedi",
+              "goruntu_denetlenemedi"
+            ]
+          },
+          "seviye": {
+            "enum": [
+              "hata",
+              "uyari"
+            ],
+            "description": "hata: video bu hâliyle onaya gidemez; uyari: kullanıcıya gösterilir, engellemez"
+          },
+          "sahne_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "baslangic": {
+            "type": "number",
+            "minimum": 0
+          },
+          "bitis": {
+            "type": "number",
+            "minimum": 0
+          },
+          "mesaj": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "tur",
+          "seviye",
+          "mesaj"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kontrol_kareleri": {
+      "type": "array",
+      "description": "Şefin bakacağı sahne kareleri (her sahneden üç kare yan yana); çalıştırma klasörüne göreli",
+      "maxItems": 12,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sef_incelemesi": {
+      "type": "object",
+      "description": "Şefin kareleri ve bulguları inceleyip verdiği karar (ajans kalite)",
+      "properties": {
+        "sonuc": {
+          "enum": [
+            "gecti",
+            "kaldi"
+          ]
+        },
+        "not": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Ne görüldüğü; kaldi ise hangi sahnede hangi kusur"
+        },
+        "zaman": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sonuc",
+        "not",
+        "zaman"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "surum",
+    "video_dosyasi",
+    "video_ozeti",
+    "zaman",
+    "sonuc",
+    "goruntu",
+    "ses",
+    "bulgular",
+    "kontrol_kareleri"
+  ],
+  "additionalProperties": false
+}

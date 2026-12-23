@@ -3,6 +3,7 @@ import { AyarHatasi, farkMetni, secimMetni, type AyarSecimleri } from "./ayar-yo
 import { saatte } from "./claude-siniri.js";
 import { CalistirmaHatasi, type Calistirici } from "./calistirici.js";
 import type { Sohbetler } from "./sohbet.js";
+import { YardimciHatasi } from "./yardimci.js";
 
 /**
  * Şefin `ajans` komutlarıyla kullandığı uçlar ve önerilere kullanıcının kararı (sozlesme/README.md →
@@ -73,6 +74,29 @@ export function sefUclariniKur(app: FastifyInstance, c: Calistirici, sohbetler?:
       await sohbetler!.islemYaz(g.sohbet_id, `${metin}${ozel ? ` (${ozel})` : ""}`, { calistirma_id: baslatilan.calistirma_id });
       return yanit.code(202).send(baslatilan);
     } catch (e) {
+      return hataYaniti(yanit, e);
+    }
+  });
+
+  // Şefin bitmiş videoya kalite incelemesi (ajans kalite): rapora yazılır, olay akışında görünür.
+  app.post("/sef/kalite", async (istek, yanit) => {
+    const g: any = istek.body ?? {};
+    try {
+      const id = c.yardimci.kimlik(String(g.calistirma_id ?? ""));
+      const s = await c.yardimci.kaliteIncele(id, String(g.sonuc ?? ""), String(g.not ?? ""));
+      await c.olayYaz(id, {
+        tur: "ajan_mesaji",
+        ajan: "orkestrator",
+        adim: "onaya_sunma",
+        mesaj: `Kalite incelemesi: ${s.sonuc === "gecti" ? "geçti" : "kaldı"}. ${String(g.not).trim()}`,
+        veri: { kalite: s },
+      });
+      return { calistirma_id: id, ...s };
+    } catch (e) {
+      if (e instanceof YardimciHatasi) {
+        const [, kod, mesaj] = /^([A-Z][A-Z0-9_]+): ([^]*)$/.exec(e.message) ?? [undefined, "KALITE_INCELEMESI", e.message];
+        return yanit.code(422).send({ kod, mesaj });
+      }
       return hataYaniti(yanit, e);
     }
   });

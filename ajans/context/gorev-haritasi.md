@@ -28,7 +28,7 @@ Alt ajanlar `veri/hafiza/`'ya yazmaz.
 
 | Akış | Kim başlatır | Ne yapar | Hafızaya etkisi |
 |---|---|---|---|
-| `uretim-ve-kurgu` | Şef (`ajans akis`) | Seslendirir ve süreyi denetler, sahneleri sırayla üretir (değişmeyen sahneyi yeniden üretmez), altyazıyı aktarır, kurgular ve kontrol karelerini çıkarır; `seslendirme`, `uretim`, `kurgu` adımlarını yazar | — |
+| `uretim-ve-kurgu` | Şef (`ajans akis`) | Seslendirir ve süreyi denetler, sahneleri sırayla üretir (değişmeyen sahneyi yeniden üretmez), altyazıyı aktarır, kurgular; kurgu aracı bitmiş videoyu otomatik denetler (görüntü ve ses; `kalite-raporu.json`) ve şefin sahne karelerini çıkarır; `seslendirme`, `uretim`, `kurgu` adımlarını yazar | — |
 | `onaya-sunma` | Şef (`ajans akis`) | Onay listesine `bekliyor` kaydı | Konuyu konu geçmişine ekler, eşitler |
 | `yayin` | Çalıştırıcı (yayın çalıştırması) | Onaylı videoyu yayınlar | Konu geçmişini eşitler |
 | `istatistik` | Çalıştırıcı (analiz çalıştırması) | İstatistikleri toplar | — |

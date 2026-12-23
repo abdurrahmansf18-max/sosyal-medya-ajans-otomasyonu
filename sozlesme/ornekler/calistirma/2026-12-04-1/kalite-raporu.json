@@ -1,0 +1,27 @@
+{
+  "surum": 1,
+  "video_dosyasi": "son-video.mp4",
+  "video_ozeti": "4e300a98192573959d1d619dc0bb0e68438d9c550950e8b1ed1eda04c0066647",
+  "zaman": "2026-12-04T09:21:40.000Z",
+  "sonuc": "gecti",
+  "goruntu": {
+    "denetlendi": true,
+    "incelenen_kare": 489
+  },
+  "ses": {
+    "denetlendi": true,
+    "dogruluk": 0.971,
+    "duyulan": "Bu robot kol bir dişliyi milimetrenin onda biri hassaslıkla yerleştiriyor. Sırrı dişli oranında. Küçük dişli dört tur dönerken büyük dişli yalnızca bir tur döner. Böylece motor hızlı döner, kol ise yavaş ve güçlü hareket eder."
+  },
+  "bulgular": [],
+  "kontrol_kareleri": [
+    "kontrol/sahne-1.jpg",
+    "kontrol/sahne-2.jpg",
+    "kontrol/sahne-3.jpg"
+  ],
+  "sef_incelemesi": {
+    "sonuc": "gecti",
+    "not": "Üç sahnede de robot kol ve dişliler kadrajda; altyazı dişlilerin altında kalıyor, ilk kare cevabı açık etmiyor.",
+    "zaman": "2026-12-04T09:22:05.000Z"
+  }
+}

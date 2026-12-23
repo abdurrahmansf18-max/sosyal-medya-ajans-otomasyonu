@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,6 +98,72 @@ describe("altyazı aktarımı", () => {
     expect(sonra.altyazi.kelimeler[1]).toEqual({ kelime: ses.kelimeler[1].kelime, baslangic: ses.kelimeler[1].baslangic, bitis: ses.kelimeler[1].bitis });
     expect(sonra.altyazi.en_fazla_kelime).toBe(3);
     semayaUygun("kurgu-istegi", join(klasor, "istekler", "kurgu.json"));
+  });
+});
+
+describe("kalite kapısı: onaya yalnızca kontrolden geçen video", () => {
+  /** Gerçek araçlarla üretilmiş gibi: örnekteki sahte görsel sonucu gerçek modele çevrilir. */
+  function gercek(klasor: string) {
+    const yol = join(klasor, "sahneler", "sahne-3.png.json");
+    writeFileSync(yol, JSON.stringify({ ...oku(yol), uretici: "Z-Image-Turbo" }));
+  }
+  const raporYaz = (klasor: string, degis: (r: any) => void) => {
+    const r = oku(join(klasor, "kalite-raporu.json"));
+    degis(r);
+    writeFileSync(join(klasor, "kalite-raporu.json"), JSON.stringify(r));
+  };
+
+  it("rapor yoksa, otomatik denetimde hata varsa ya da şef incelemediyse onaya sunulmaz; şef geçti deyince sunulur", async () => {
+    const { klasor, veri, yardimci } = kur();
+    gercek(klasor);
+    const rapor = readFileSync(join(klasor, "kalite-raporu.json"), "utf8");
+    rmSync(join(klasor, "kalite-raporu.json"));
+    await expect(yardimci.onayaSun("2026-12-05-1")).rejects.toThrow(/^KALITE_KONTROLU: .*kalite raporu yok/);
+
+    writeFileSync(join(klasor, "kalite-raporu.json"), rapor);
+    raporYaz(klasor, (r) => {
+      delete r.sef_incelemesi;
+      r.sonuc = "kaldi";
+      r.bulgular = [{ tur: "beyaz_serit", seviye: "hata", sahne_no: 3, baslangic: 10, bitis: 16.3, mesaj: "3. sahnede görüntünün kenarında beyaz şerit var (sağ kenarda %25)." }];
+    });
+    await expect(yardimci.onayaSun("2026-12-05-1")).rejects.toThrow(/otomatik denetimde hata var: 3\. sahnede/);
+    await expect(yardimci.kaliteIncele("2026-12-05-1", "gecti", "Bence iyi.")).rejects.toThrow(/^KALITE_KONTROLU: Otomatik denetimde hata var, "gecti" denemez/);
+    expect(await yardimci.kaliteIncele("2026-12-05-1", "kaldi", "3. sahnede sağda beyaz şerit.")).toMatchObject({ sonuc: "kaldi", otomatik: "kaldi" });
+    semayaUygun("kalite-raporu", join(klasor, "kalite-raporu.json"));
+
+    // Düzeltilmiş video: otomatik denetim temiz ama şef henüz bakmadı.
+    raporYaz(klasor, (r) => {
+      delete r.sef_incelemesi;
+      r.sonuc = "gecti";
+      r.bulgular = [{ tur: "ses_denetlenemedi", seviye: "uyari", mesaj: "Ses kontrol edilemedi: konuşma tanıma servisine ulaşılamadı." }];
+    });
+    await expect(yardimci.onayaSun("2026-12-05-1")).rejects.toThrow(/şef kontrol karelerine bakıp "ajans kalite 2026-12-05-1 gecti/);
+    await expect(yardimci.kaliteIncele("2026-12-05-1", "gecti", " ")).rejects.toThrow(/--not/);
+    expect(await yardimci.kaliteIncele("2026-12-05-1", "gecti", "Altyazı tekerleklerin altında; ilk kare cevabı vermiyor.")).toMatchObject({
+      sonuc: "gecti", otomatik: "gecti", hatalar: [], uyarilar: ["Ses kontrol edilemedi: konuşma tanıma servisine ulaşılamadı."],
+    });
+    expect(oku(join(klasor, "kalite-raporu.json")).sef_incelemesi).toMatchObject({ sonuc: "gecti", not: "Altyazı tekerleklerin altında; ilk kare cevabı vermiyor." });
+    expect(await yardimci.onayaSun("2026-12-05-1")).toMatchObject({ video_id: "v-2026-12-05-1", durum: "bekliyor" });
+    expect(oku(join(veri, "onay-listesi.json")).videolar).toHaveLength(1);
+  });
+
+  it("şef kaldı dediyse veya video rapordan sonra değiştiyse sunulmaz; sahte araçlarla denemede kapı yok", async () => {
+    const { klasor, yardimci } = kur();
+    gercek(klasor);
+    raporYaz(klasor, (r) => {
+      r.sef_incelemesi = { sonuc: "kaldi", not: "1. sahnede altyazı tekerleklerin üstüne geliyor.", zaman: "2026-12-23T15:00:00.000Z" };
+    });
+    await expect(yardimci.onayaSun("2026-12-05-1")).rejects.toThrow(/şefin incelemesinde kaldı: 1\. sahnede altyazı/);
+    raporYaz(klasor, (r) => {
+      r.sef_incelemesi.sonuc = "gecti";
+    });
+    writeFileSync(join(klasor, "son-video.mp4"), Buffer.concat([readFileSync(join(klasor, "son-video.mp4")), Buffer.from([0])]));
+    await expect(yardimci.onayaSun("2026-12-05-1")).rejects.toThrow(/şimdiki videoya ait değil/);
+    await expect(yardimci.kaliteIncele("2026-12-05-1", "gecti", "iyi")).rejects.toThrow(/^KALITE_RAPORU_ESKI/);
+
+    const { klasor: k2, yardimci: y2 } = kur("2026-12-05-2");
+    rmSync(join(k2, "kalite-raporu.json")); // örnekteki görsel sahte modda üretildi
+    expect(await y2.onayaSun("2026-12-05-2")).toMatchObject({ durum: "bekliyor" });
   });
 });
 

@@ -8,8 +8,9 @@ import {calistir} from './process.js';
 import {girdiBicimi,inputOptions,probe,medyaKontrol,ciktiKontrol,kontrolKareleri} from './media.js';
 import {zamanPlani,metinPlani} from './timeline.js';
 import {sesHazirla,muzikSec,VARSAYILAN_SES_AYARI,type SesAyari,type Efekt} from './ses.js';
+import {kaliteDenetle} from './kalite.js';
 
-export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options:{tani?:boolean;ses?:SesAyari}={}){
+export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options:{tani?:boolean;ses?:SesAyari;kalite?:boolean}={}){
   const started=performance.now(),files=new GuvenliDosyalar();
   const temp=await mkdtemp(join(tmpdir(),'b3-'));
   const controller=new AbortController();
@@ -147,12 +148,16 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
     const checked=await ciktiKontrol(output,plan.toplam_kare,karisim.sure,signal);
     const kontrol=join(temp,'kontrol-kareleri.jpg');
     await kontrolKareleri(output,plan.toplam_kare,kontrol,signal);
+    progress(0.95);
+    // Kalite denetimi kurgunun zaman sınırına bağlı değildir (ses yazıya dökülürken kurgu süresi dolabilir); kendi sınırları var.
+    const kalite=options.kalite===false?undefined:await kaliteDenetle({video:output,videoDosyasi:r.cikti_dosyasi,plan,
+      parcalar:r.parcalar,olaylar:events,kelimeler:r.altyazi.kelimeler,temp});
     Object.assign(checked.result,{dosya:r.cikti_dosyasi,...(muzik&&{fon_muzigi:muzik.ad}),
       ...(karisim.duzey!==null&&{ses_seviyesi:karisim.duzey})});
     // Kalıcı kanıt yazılmaz. Yalnız açık test çağrısı sınırlı plan/metaveriyi bellekte alır.
     const diagnostic=options.tani?{plan,events:events.map((e,i)=>({...e,...measured[i]})),graph,
       ffprobe:checked.raw,faststart:checked.boxes}:undefined;
-    return {output,kontrol,result:checked.result,diagnostic,files,temp,cleanup:async()=>{
+    return {output,kontrol,kalite,result:checked.result,diagnostic,files,temp,cleanup:async()=>{
       clearTimeout(timer);await files.kapat();await rm(temp,{recursive:true,force:true});
     },started};
   }catch(e:any){

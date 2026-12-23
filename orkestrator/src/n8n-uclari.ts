@@ -51,6 +51,24 @@ export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici
   const n8nOlayi = (g: any, mesaj: string, veri: Record<string, unknown> = {}) =>
     c.olayYaz(g.calistirma_id, { tur: "arac_sonucu", ajan: "n8n", adim: g.adim, mesaj, veri: { arac: "defter", ...(g.akis ? { akis: g.akis } : {}), ...veri } });
 
+  /** Kurgunun otomatik kalite denetiminin özeti (kalite-raporu.json); rapor yoksa veya okunamazsa yazılmaz. */
+  async function kaliteOlayi(g: any): Promise<void> {
+    const k = await y.kaliteRaporu(g.calistirma_id).catch(() => undefined);
+    if (!k) return;
+    const hatalar = k.rapor.bulgular.filter((b: any) => b.seviye === "hata").map((b: any) => b.mesaj);
+    const uyarilar = k.rapor.bulgular.filter((b: any) => b.seviye === "uyari").map((b: any) => b.mesaj);
+    const ses = k.rapor.ses.denetlendi ? `ses %${Math.round((k.rapor.ses.dogruluk ?? 0) * 100)} anlaşıldı` : "ses denetlenmedi";
+    await c.olayYaz(g.calistirma_id, {
+      tur: hatalar.length ? "uyari" : "arac_sonucu",
+      ajan: "n8n",
+      adim: "kurgu",
+      mesaj: hatalar.length
+        ? `Otomatik kalite denetimi: ${hatalar.length} sorun. ${hatalar.join(" ")}`
+        : `Otomatik kalite denetimi: sorun bulunmadı (${ses}${uyarilar.length ? `; ${uyarilar.join(" ")}` : ""}).`,
+      veri: { arac: "kurgu", ...(g.akis ? { akis: g.akis } : {}), kalite: { sonuc: k.rapor.sonuc, bulgular: k.rapor.bulgular } },
+    });
+  }
+
   /** Defter veya hazırlık ucu: şema denetimi + iş + hata eşlemesi. */
   function uc(yol: string, gereken: string[], is: (g: any) => Promise<unknown>) {
     app.post(yol, async (istek, yanit) => {
@@ -90,6 +108,7 @@ export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici
   uc("/n8n/defter/adim", ["calistirma_id", "adim", "durum"], async (g) => {
     c.adimKaynagi(g.calistirma_id, g.adim, "n8n", g.akis ? { akis: g.akis } : undefined);
     const d = await y.adim(g.calistirma_id, g.adim, g.durum as AdimDurumu, { cikti: g.cikti, hata: g.hata });
+    if (g.adim === "kurgu" && g.durum === "tamamlandi") await kaliteOlayi(g);
     return { tamam: true, adim: d.adimlar.find((a) => a.ad === g.adim) };
   });
   uc("/n8n/defter/durum", ["calistirma_id", "durum"], async (g) => {

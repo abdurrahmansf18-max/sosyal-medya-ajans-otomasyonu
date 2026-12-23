@@ -15,7 +15,7 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `POST /calistirmalar/{id}/iptal` | Çalışan veya sıradaki çalıştırmayı `KULLANICI_IPTAL` koduyla durdurur; olay akışı `bitis` ile kapanır |
 | `POST /sohbetler`, `GET /sohbetler`, `GET /sohbetler/{id}`, `POST /sohbetler/{id}/mesajlar`, `GET /sohbetler/{id}/akis` | Şefle konuşma (`sozlesme/README.md` → "Şefle konuşma"): konuşmalar `veri/sohbetler/` altında, her yanıt aynı Claude Code oturumunu `--resume` ile sürdürür. Yeni konuşmaya hafıza özeti verilir, oturum kaydı kaybolursa konuşma özetinden sürer, hafızadaki değişiklik konuşmaya `islem` satırıyla yazılır (`src/sohbet.ts`) |
 | `POST /n8n/sohbet-kaydi/tetikle` | Kayıt turu: 30 dakikadır sessiz konuşmada şef atlanan istekleri hafızaya işler ve konuşmanın özetini yazar; n8n "Zamanlama" her dakika çağırır, uç hemen döner |
-| `/sef/...`, `POST /oneriler/{id}/karar` | Şefin `ajans ayarlar`, `ajans ayar-degistir` ve `ajans calistir` komutları; kullanıcının şefin önerisine kararı (`sozlesme/README.md` → "Şefin ayar değiştirmesi"; `src/ayar-yonetimi.ts`, `src/sef-uclari.ts`) |
+| `/sef/...`, `POST /oneriler/{id}/karar` | Şefin `ajans ayarlar`, `ajans ayar-degistir`, `ajans calistir` ve `ajans kalite` komutları; kullanıcının şefin önerisine kararı (`sozlesme/README.md` → "Şefin ayar değiştirmesi"; `src/ayar-yonetimi.ts`, `src/sef-uclari.ts`) |
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar (`sozlesme/README.md` → "Yayın takvimi"; `src/yayin-takvimi.ts`) |
 | `GET /uretim-plani` | Bugünün üretim saatleri, başlatılanlar ve sıradaki saat (`sozlesme/README.md` → "Üretim takvimi"; `src/uretim-takvimi.ts`). n8n "Zamanlama" akışı her dakika `POST /n8n/uretim-takvimi/tetikle` çağırır |
 | `GET /saglik` | `{"durum":"ok","arac":"orkestrator",...}` |
@@ -47,7 +47,8 @@ Orkestratör (Claude Code), liderin bilgisayarında izole bir Docker konteynerin
 | `ajans akis <akis> <id> [--bekle-sn N]` | n8n akışını çalıştırıcı üzerinden başlatır (`POST /n8n/akis-baslat`), bitene veya süre dolana kadar (varsayılan 540 sn) bekler. n8n'e ulaşılamazsa `{"tamam": false, "kod": "N8N_ULASILAMIYOR"}` |
 | `ajans akis-bekle <akis_is_id> [--bekle-sn N]` | Süren akışı beklemeye devam eder |
 | `ajans altyazi-aktar <id>` | `ses/anlatim.json` kelimelerini `istekler/kurgu.json` → `altyazi.kelimeler` alanına aktarır |
-| `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan) |
+| `ajans kalite <id> <gecti\|kaldi> --not "<ne gördün>"` | Şefin kalite incelemesini `kalite-raporu.json` → `sef_incelemesi` alanına yazar (`POST /sef/kalite`). Otomatik denetimde `hata` bulgusu varken `gecti` reddedilir; rapor yoksa `KALITE_RAPORU_YOK`, video sonradan değiştiyse `KALITE_RAPORU_ESKI` |
+| `ajans onaya-sun <id>` | Onay listesine `bekliyor` kaydı ekler (açıklama ve etiketler `paylasim-metni.json`'dan). Önce kalite kapısı: rapor güncel değilse, `hata` bulgusu varsa veya şef geçirmediyse `KALITE_KONTROLU` ile reddeder (sahte üretim muaf; `sozlesme/README.md` → "Kalite denetimi") |
 | `ajans karar <id> <tur> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]` | Şefin kararını denetler (çalıştırma var mı, tür geçerli mi: `yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`). Dosyaya yazmaz; çalıştırıcı komutu olay akışına `ajan_mesaji` + `veri.karar` olarak yazar |
 | `ajans calistir <icerik\|analiz> [--not <metin>]` | Yalnızca konuşmada (şef, kullanıcının isteğiyle): çalıştırıcıya `POST /calistir`; çalıştırma sıraya girer |
 | `ajans kuyruk` | Yürüyen ve sıradaki işler (`GET /kuyruk`); şef "sırada ne var?" sorusunu bununla yanıtlar |

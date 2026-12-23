@@ -1,9 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { GET as sahneGet } from "../src/app/api/calistirmalar/[id]/sahne/[no]/route";
 import { GET as urunGet } from "../src/app/api/calistirmalar/[id]/urun/route";
-import { sahneYaniti, urunOzeti } from "../src/lib/urun";
+import { GET as videoGet } from "../src/app/api/calistirmalar/[id]/video/route";
+import { kaliteOzetiKur } from "../src/lib/kalite";
+import { calistirmaVideoYaniti, sahneYaniti, urunOzeti } from "../src/lib/urun";
 import { ortamKur } from "./yardimci";
 
 const ID = "2026-12-04-1";
@@ -67,5 +69,57 @@ describe("Çalıştırmanın ürettikleri", () => {
     expect((await urunGet(istek, { params: Promise.resolve({ id: ID }) })).status).toBe(200);
     expect((await sahneGet(istek, { params: Promise.resolve({ id: ID, no: "99" }) })).status).toBe(404);
     expect((await sahneGet(istek, { params: Promise.resolve({ id: ID, no: "abc" }) })).status).toBe(404);
+  });
+});
+
+describe("Kalite kontrolünden geçmeyen video", () => {
+  /** Çalıştırmayı KALITE_KONTROLU ile bitmiş, onaya gitmemiş hâle getirir. */
+  const kaldir = () => {
+    const yol = join(klasor, "durum.json");
+    const d = JSON.parse(readFileSync(yol, "utf8"));
+    Object.assign(d, { durum: "hata", hata: { kod: "KALITE_KONTROLU", mesaj: "1. sahnede beyaz şerit var." } });
+    delete d.video_id;
+    writeFileSync(yol, JSON.stringify(d));
+    const r = JSON.parse(readFileSync(join(klasor, "kalite-raporu.json"), "utf8"));
+    r.sonuc = "kaldi";
+    r.bulgular = [
+      { tur: "ses_denetlenemedi", seviye: "uyari", mesaj: "Ses kontrol edilemedi: zaman aşımı" },
+      { tur: "beyaz_serit", seviye: "hata", sahne_no: 1, baslangic: 0, bitis: 4, mesaj: "1. sahnede görüntünün kenarında beyaz şerit var (sağ kenarda %25)." },
+    ];
+    r.sef_incelemesi = { sonuc: "kaldi", not: "Düzeltme turundan sonra şerit sürüyor.", zaman: "2026-12-04T07:40:00Z" };
+    writeFileSync(join(klasor, "kalite-raporu.json"), JSON.stringify(r));
+  };
+
+  it("özet: video kendi klasöründen sunulur, kalite raporunun bulguları önce hatalar gelecek şekilde döner", async () => {
+    kaldir();
+    const u = await urunOzeti(ID);
+    expect(u.video_url).toBe(`/api/calistirmalar/${ID}/video`);
+    expect(u.kalite).toMatchObject({ sonuc: "kaldi", sef: { sonuc: "kaldi" } });
+    expect(u.kalite!.bulgular.map((b) => [b.tur, b.seviye, b.sahne_no])).toEqual([
+      ["beyaz_serit", "hata", 1],
+      ["ses_denetlenemedi", "uyari", undefined],
+    ]);
+    const y = await videoGet(new Request("http://panel/", { headers: { range: "bytes=0-3" } }), { params: Promise.resolve({ id: ID }) });
+    expect(y.status).toBe(206);
+    expect(y.headers.get("content-type")).toBe("video/mp4");
+  });
+
+  it("uç yalnızca onaya gitmemiş, hata ile bitmiş çalıştırmanın videosunu verir", async () => {
+    // Onay bekleyen video kendi ucundan sunulur; bu uç vermez.
+    await expect(calistirmaVideoYaniti(ID, null)).rejects.toMatchObject({ kod: "VIDEO_DOSYASI_YOK", http: 404 });
+    expect((await urunOzeti(ID)).video_url).toBe("/api/video/v-2026-12-04-1");
+    for (const id of ["..", "2026-01-01-1", "../../etc"]) await expect(calistirmaVideoYaniti(id, null)).rejects.toMatchObject({ http: 404 });
+    kaldir();
+    rmSync(join(klasor, "son-video.mp4"));
+    expect((await urunOzeti(ID)).video_url).toBeUndefined();
+    await expect(calistirmaVideoYaniti(ID, null)).rejects.toMatchObject({ http: 404 });
+  });
+
+  it("rapor özeti beklenmeyen alanları ve geçersiz bulguları atar", () => {
+    expect(kaliteOzetiKur(null)).toBeUndefined();
+    expect(kaliteOzetiKur({ sonuc: "belki", bulgular: [] })).toBeUndefined();
+    expect(
+      kaliteOzetiKur({ sonuc: "gecti", ses: { denetlendi: false }, bulgular: [{ seviye: "kritik", mesaj: "x" }, { tur: "t", seviye: "uyari", mesaj: "y", gizli: 1 }] }),
+    ).toEqual({ sonuc: "gecti", ses: { denetlendi: false }, bulgular: [{ tur: "t", seviye: "uyari", mesaj: "y" }] });
   });
 });
