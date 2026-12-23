@@ -106,7 +106,16 @@ function Uretim({ aktif: c, urun, uret, mesgul, kuyruk }: OzetVerisi) {
   );
 }
 
-const KAPAK_ENI = ["w-[min(16rem,46%)]", "w-[min(10.5rem,30%)]", "w-[min(7rem,20%)]"];
+/*
+ * Kapakların eni sütunun yüzdesidir ve toplamı %100'ü geçmez; yoksa kapaklar yandaki kartların üstüne biner,
+ * telefonda da sayfayı yana taşırır. Dar sütunda (32rem altı) üç kapak (%50 + 2 × %25), genişte beş kapak
+ * (%38 + 2 × %20 + 2 × %11) görünür. "@lg" sütunun kendi enine bakar, ekranın enine değil.
+ */
+const KAPAK_ENI = [
+  "w-[min(16rem,50%)] @lg:w-[min(16rem,38%)]",
+  "w-[min(10.5rem,25%)] @lg:w-[min(10.5rem,20%)]",
+  "hidden w-[min(7rem,11%)] @lg:block",
+];
 const KAPAK_SOLUKLUGU = ["", "opacity-75", "opacity-45"];
 
 function Kapaklar({ videolar, izle }: { videolar: VideoGorunum[]; izle: OzetVerisi["izle"] }) {
@@ -119,8 +128,8 @@ function Kapaklar({ videolar, izle }: { videolar: VideoGorunum[]; izle: OzetVeri
   const ok = "grid h-11 w-11 place-items-center rounded-xl bg-sirada text-sirada-metin transition hover:bg-one-cikan hover:text-one-cikan-metin focus-visible:outline-3 focus-visible:outline-one-cikan";
 
   return (
-    <section aria-label="Videolar" className="flex min-w-0 flex-col items-center gap-5 md:col-span-2 md:row-start-1 xl:col-span-1 xl:col-start-2" data-testid="kapaklar">
-      <div {...kaydirma} className="relative flex h-[24rem] w-full touch-pan-y items-center justify-center sm:h-[30rem]">
+    <section aria-label="Videolar" className="@container flex min-w-0 flex-col items-center gap-5 md:col-span-2 md:row-start-1 xl:col-span-1 xl:col-start-2" data-testid="kapaklar">
+      <div {...kaydirma} className="relative flex h-[24rem] w-full touch-pan-y items-center justify-center overflow-x-clip sm:h-[30rem]">
         <svg aria-hidden viewBox="0 0 760 520" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full overflow-hidden">
           <g fill="none" stroke="var(--halka-cizgi)" strokeWidth="1.5" opacity="0.7">
             <circle cx="380" cy="260" r="250" />

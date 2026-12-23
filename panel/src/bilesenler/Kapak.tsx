@@ -30,7 +30,8 @@ export function Kapak({ v, yazisiz = false }: { v: VideoGorunum; yazisiz?: boole
       {!yazisiz && (
         <>
           <Simge ad="video" className="h-7 w-7" />
-          <span className="line-clamp-6 break-words font-baslik text-[clamp(0.75rem,15cqw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
+          {/* Çok dar kapakta (yandaki uzak kapaklar) başlık sığmaz; yalnız simge kalır. */}
+          <span className="line-clamp-6 break-words font-baslik text-[clamp(0.75rem,15cqw,1.6rem)] font-bold leading-tight @max-[4rem]:hidden">{v.baslik}</span>
         </>
       )}
     </span>
