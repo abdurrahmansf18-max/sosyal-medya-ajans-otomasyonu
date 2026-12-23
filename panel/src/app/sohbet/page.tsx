@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, Baslik, dugme, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { type Akis, akisAc } from "@/lib/akis";
 import type { Sohbet, SohbetMesaji } from "@/lib/sohbet";
 
 const ORNEKLER = [
@@ -74,14 +75,14 @@ export default function SohbetSayfasi() {
   useEffect(() => {
     if (!secili) return;
     window.history.replaceState(null, "", `/sohbet?id=${encodeURIComponent(secili)}`);
-    let es: EventSource | null = null;
+    let es: Akis | null = null;
     let iptal = false;
     (async () => {
       try {
         const { mesajlar: gecmis } = await api<{ mesajlar: SohbetMesaji[] }>(`/api/sohbetler/${encodeURIComponent(secili)}`);
         if (iptal) return;
         setMesajlar(gecmis);
-        es = new EventSource(`/api/sohbetler/${encodeURIComponent(secili)}/akis?sira=${gecmis.length}`);
+        es = akisAc(`/api/sohbetler/${encodeURIComponent(secili)}/akis?sira=${gecmis.length}`);
         es.onmessage = (e) => {
           const m = JSON.parse(e.data) as SohbetMesaji;
           setMesajlar((onceki) => [...onceki, m]);

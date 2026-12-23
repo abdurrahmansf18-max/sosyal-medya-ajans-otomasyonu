@@ -4,6 +4,7 @@ include:
   - orkestrator/compose.yml
   - n8n/compose.yml
   - panel/compose.yml
+  - dis-erisim/compose.yml
   - araclar/threejs-render/compose.yml
   - araclar/wan-uret/compose.yml
   - araclar/gorsel-uret/compose.yml

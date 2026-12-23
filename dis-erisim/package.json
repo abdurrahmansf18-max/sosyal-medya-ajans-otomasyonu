@@ -1,0 +1,22 @@
+{
+  "name": "dis-erisim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Paneli internetten açan parolalı kapı: istek üzerine Cloudflare Quick Tunnel başlatır, girişsiz hiçbir isteği panele geçirmez.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

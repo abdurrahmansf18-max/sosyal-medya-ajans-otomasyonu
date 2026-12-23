@@ -199,6 +199,19 @@ Kurallar:
 - Bir konuşmada aynı anda tek yanıt yazılır; konuşmalar birbirinden ayrıdır. Konuşma, çalıştırmalarla aynı anda sürebilir; konuşmada başlatılan çalıştırma (`ajans calistir`) çalıştırıcıda sıraya girer (tek giriş noktası ve sıralı çalıştırma kuralı).
 - Terminalden: `docker compose exec -it orkestrator sohbet` (yeni), `sohbet --devam <sohbet_id>`, `sohbet --liste`. Panelden: "Sohbet" ekranı.
 
+## Panel ↔ dış erişim
+
+`dis-erisim` servisi paneli, kullanıcı istediğinde, internetten parolalı bir linkle açar. Uçlarını yalnızca panel kullanır (Docker ağında `http://dis-erisim:8000`; adres `ayarlar.json`'da değildir). Link servis her başladığında kapalıdır.
+
+| Uç nokta | Gövde / yanıt |
+|---|---|
+| `GET /durum` | `dis-erisim-durumu` |
+| `POST /ac` | `{parola_ozeti, sure_saat}` (`sure_saat`: 1–168 veya `null`) → HTTP 202; sonuç `GET /durum` ile sorulur. Özet yoksa veya geçersizse HTTP 422 `GECERSIZ_ISTEK`, zaten açıksa HTTP 409 `ZATEN_ACIK` |
+| `POST /kapat` | Linki kapatır, bütün oturumları bitirir → `dis-erisim-durumu` |
+
+- Parolanın kendisi hiçbir dosyada ve bu isteklerde bulunmaz; panel `scrypt:<N>:<r>:<p>:<tuz>:<özet>` biçiminde özetini `gizli/.env`'de saklar.
+- Linkten gelen isteklere kapı `x-dis-erisim: 1` başlığını ekler. Panel bu başlık varken parola değiştirmeyi ve link açmayı reddeder (`YALNIZCA_YEREL`).
+
 ## Orkestratör ↔ n8n
 
 Sabit işler (araçları çağırmak, bitmelerini beklemek, kayıt tutmak, yayın, istatistik) **n8n akışlarıyla** yapılır. Düşünme gerektiren işler (konu, senaryo, doğrulama, sahne planı, Three.js kodu, paylaşım metni, analiz yorumu) şefte (orkestratör, Claude Code) ve alt ajanlardadır. n8n şefin emri altındadır: Akışları şef (içerik çalıştırması) veya çalıştırıcı (yayın ve analiz çalıştırmaları) başlatır. **n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz**: Çalıştırıcı kısa bir süre yeniden dener (`N8N_DENEME_SAYISI`, varsayılan 3 × 5 sn), yine ulaşamazsa çalıştırma gerekçeli `hata` ile biter (`N8N_ULASILAMIYOR`). n8n içinde yapay zekâ kutucuğu ve API anahtarı kullanılmaz. n8n kurulumu: `n8n/README.md`.

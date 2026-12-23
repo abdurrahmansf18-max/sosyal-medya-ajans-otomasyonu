@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/bilesenler/ortak";
+import { akisAc } from "@/lib/akis";
 import { adimlarAni, dugumDurumlari, etkinDugum, kareleriKur, kareSuresiMs, ORNEK_CALISTIRMA, ORNEK_KIMLIK, ORNEK_OLAYLAR } from "@/lib/canli";
 import type { CalistirmaDurumu, Olay } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
 
-/** Bir çalıştırmanın olaylarını SSE ile dinler; bitmiş çalıştırmada bütün geçmiş gelir ve akış kapanır. */
+/** Bir çalıştırmanın olaylarını canlı dinler; bitmiş çalıştırmada bütün geçmiş gelir ve akış kapanır. */
 function useOlaylar(id: string | null): Olay[] {
   const [olaylar, setOlaylar] = useState<Olay[]>([]);
   useEffect(() => {
@@ -18,7 +19,7 @@ function useOlaylar(id: string | null): Olay[] {
       bekleyen = null;
       setOlaylar(tampon);
     };
-    const es = new EventSource(`/api/calistirmalar/${encodeURIComponent(id)}/olaylar`);
+    const es = akisAc(`/api/calistirmalar/${encodeURIComponent(id)}/olaylar`);
     // Bağlantı koparsa tarayıcı yeniden bağlanır ve sunucu geçmişi baştan gönderir.
     es.onopen = () => {
       tampon = [];

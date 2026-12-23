@@ -2,7 +2,7 @@
 
 Hocanın ve ekibin sistemi tek ekrandan yönettiği web paneli: çalıştırma başlatma, ajanları canlı izleme, videoyu izleyip **onaylama / reddetme**, geçmiş ve ayarlar. Next.js 16 (App Router) + Tailwind CSS 4 + TypeScript; testler Vitest. Arayüz Türkçedir (fontlar: Inter ve Space Grotesk; Klasik görünümde Noto Sans. Üçü de OFL-1.1 lisanslıdır ve Türkçe harfleri içerir).
 
-Panel giriş sistemi içermez (V1); bu yüzden yalnızca yerel bilgisayardan açılır: **http://127.0.0.1:3000**.
+Panel giriş sistemi içermez; bu yüzden portu yalnızca yerel bilgisayara açıktır: **http://127.0.0.1:3000**. Telefondan veya başka yerden, kullanıcı açtığı sürece, parola kapısının arkasından bir linkle açılır (**Ayarlar → Dışarıdan Erişim**, `dis-erisim/README.md`).
 
 ## Başlatma
 
@@ -62,6 +62,7 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
 | Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
+| Dışarıdan Erişim | `/ayarlar` (Görünüm'ün altındaki kart) | Dış linkin parolası, ne kadar açık kalacağı, linki açma/kapatma, link ve telefonla okutulan kare kodu. Dış linkten bağlanan kişi linki kapatabilir, ama parolayı değiştiremez ve link açamaz. |
 | Ayarlar | `/ayarlar` | **Görünüm** (Gözlemevi / Klasik, koyu / aydınlık); video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`), fon müziği ve ses efektleri (`kurgu`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
 ### Görünüm ve mod
@@ -103,7 +104,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 - **`veri/yayin-takvimi.json`** (şema `yayin-takvimi`): Paylaşım gün ve saatleri; tek yazıcısı paneldir, atomik yazılır. Saatler sıralanır ve tekilleştirilir; saatsiz takvim açılamaz (`GECERSIZ_TAKVIM`). Kurallar: `sozlesme/README.md` → "Yayın takvimi".
 - **Paylaşım uyarısı:** Paylaşılamayan video ve çalışmayan zamanlayıcı her sayfanın üstünde gösterilir (30 sn'de bir yenilenir). Otomatik yeniden denenecekse zamanı, denenmeyecekse nedeni yazar; "Şimdi dene" yayını hemen başlatır. İzin verilirse masaüstü bildirimi de gönderilir (panel açıkken).
 - **Yayın isteği:** Panel `{"tur": "yayin", "video_id": ...}` isteğini yalnızca `onaylandi` ve `yayin_hatasi` durumundaki video için gönderir; sunucu tarafında da kontrol edilir (`YAYINLANAMAZ`).
-- **`gizli/.env`** (`gizli/README.md`): Yalnızca "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
+- **`gizli/.env`** (`gizli/README.md`): "Hesap Bağlantıları"nda girilen ElevenLabs / Higgsfield anahtarları ve "Dışarıdan Erişim" parolasının özeti; atomik ve `0600` izniyle yazılır. Kaydedilen anahtar tarayıcıya geri gönderilmez, yalnızca son dört karakteri gösterilir. Anahtarı değiştiren istekler başka sitelerden kabul edilmez (`KOKEN_REDDEDILDI`). Görünüş: `panel/ekran/hesap-baglantilari.png` (taklit yanıtlarla).
 
 ## Yapılandırma
 
@@ -111,7 +112,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 |---|---|---|
 | `AYARLAR_DOSYASI` | `/app/ayarlar.json` | Ayar dosyası (panel için yazılabilir bağlanır). Test: `/app/veri/ayarlar.test.json`. `compose.yml`'da sabit yazılmaz. |
 | Veri klasörü | `/app/veri` | Kökteki `veri/` (çalışma dizini `/app`; `veri/...` yolları buna görelidir). `CALISMA_DIZINI` ile değiştirilebilir. |
-| `GIZLI_DOSYASI` | `/app/gizli/.env` | Panelden girilen hesap anahtarları (`gizli/` yazılabilir bağlanır). |
+| `GIZLI_DOSYASI` | `/app/gizli/.env` | Panelden girilen hesap anahtarları ve dış link parolasının özeti (`gizli/` yazılabilir bağlanır). |
+| `DIS_ERISIM_ADRESI` | `http://dis-erisim:8000` | Dış linki yürüten servis (Docker ağı). |
 | Çalıştırıcı adresi | `ayarlar.json` → `servisler.orkestrator` | Her istekte yeniden okunur. |
 | `SOZLESME_KLASORU` | `/app/sozlesme` | Şemalar (salt okunur bağlanır). |
 | `CALISTIRICI_ZAMAN_ASIMI_MS` | `2500` | Çalıştırıcıya istek zaman aşımı. |
@@ -127,7 +129,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/analiz` | Paylaşılan Instagram Reels istatistikleri, alan bazlı performans, en güncel analiz ajanı raporu, konu önerileri ve geçmiş raporlar |
 | `GET /api/calistirmalar` | `{liste, calistirici: {erisilebilir, adres, hata?}}` (çalıştırıcı, yoksa veri klasörü) |
 | `GET /api/calistirmalar/{id}` | `durum.json` (veri klasöründen) |
-| `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`) |
+| `GET /api/calistirmalar/{id}/olaylar` | SSE (çalıştırıcıdan aktarılır; yoksa `olaylar.jsonl`). `?bicim=liste&atla=<n>` ile JSON: `n` olaydan sonrası `{olaylar, bitti}`, yeni olay yoksa en çok 20 sn bekler. SSE taşımayan dış linkte panel bunu kullanır (`src/lib/akis.ts`); sohbet akışında da vardır |
 | `GET /api/calistirmalar/{id}/urun` | Çalıştırmanın o ana kadar ürettikleri: başlık, sahneler (görüntüsü hazır olanın adresi), bitmiş videonun adresi |
 | `GET /api/calistirmalar/{id}/sahne/{no}` | Sahne planındaki sahnenin görüntüsü (Range destekli). Yalnızca çalıştırma klasöründeki görüntü ve video dosyaları sunulur; yoksa `SAHNE_BULUNAMADI` (404) |
 | `POST /api/calistir` | `{tur, not?}` (`tur`: `icerik` veya `analiz`) → çalıştırıcı `POST /calistir` |
@@ -140,7 +142,9 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET /api/baglantilar` | ElevenLabs ve Higgsfield bağlantı durumu (servislerin `GET /baglanti` yanıtı; servis kapalıysa `hata`) |
 | `PUT`/`DELETE /api/baglantilar/{elevenlabs\|higgsfield}` | Anahtarı kaydeder / kaldırır; yanıtta anahtar yoktur |
 | `POST /api/baglantilar/{…}/test` | Servisin `POST /baglanti/test` sonucu |
+| `GET`/`POST`/`DELETE /api/dis-erisim` | Dış linkin durumu (`dis-erisim-durumu` + `parola_var`, `disaridan`) / `{sure_saat}` ile aç (1–168, `null`: kapatılana kadar) / kapat |
+| `PUT /api/dis-erisim/parola` | `{parola}` (en az 10 karakter); açık linki kapatır, yalnızca özet saklanır |
 | `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |
 
-Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `GECERSIZ_ANAHTAR` / `GECERSIZ_SAGLAYICI` (422), `KOKEN_REDDEDILDI` (403), `SERVIS_ULASILAMIYOR` (503), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).
+Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `GECERSIZ_ANAHTAR` / `GECERSIZ_SAGLAYICI` (422), `KOKEN_REDDEDILDI` / `YALNIZCA_YEREL` (403), `PAROLA_YOK` / `GECERSIZ_PAROLA` (422), `ZATEN_ACIK` (409), `SERVIS_ULASILAMIYOR` (503), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).

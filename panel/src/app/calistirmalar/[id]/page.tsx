@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ADIM_ADI, api, Baslik, DurumRozeti, girdi, Ilerleme, kart, sure, sureSn, TUR_ADI, TurEtiketi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { akisAc } from "@/lib/akis";
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
 import { gorunurCalistirmaDurumu, type CalistirmaDurumu, type Olay } from "@/lib/tipler";
 
@@ -98,7 +99,7 @@ export default function CalistirmaAyrintisi() {
   }, [id]);
 
   useEffect(() => {
-    const es = new EventSource(`/api/calistirmalar/${encodeURIComponent(id)}/olaylar`);
+    const es = akisAc(`/api/calistirmalar/${encodeURIComponent(id)}/olaylar`);
     let bitti = false;
     es.onopen = () => {
       setOlaylar([]);
