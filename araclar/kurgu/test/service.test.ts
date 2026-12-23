@@ -209,6 +209,19 @@ print(json.dumps({'ayni_faz':diff(r+'.2.png',r+'1.2.png'),'farkli_faz':diff(r+'2
   const d=JSON.parse(stdout);await save('dongu-olcum.json',d);
   expect(d.ayni_faz).toBeLessThan(5);expect(d.farkli_faz).toBeGreaterThan(2);
 });
+test('anlatım son klipten uzunsa klip başa sarmaz, son karesi tutulur',async()=>{
+  await success(small({parcalar:[{sahne_no:1,dosya:'motion.mp4',tur:'video',sure:1}]}));
+  const file=run+'/out.mp4';
+  for(const time of [.2,.9,1.2,2.7])
+    await exec('ffmpeg',['-v','error','-ss',String(time),'-i',file,'-frames:v','1','-y',root+'/son-'+time+'.png']);
+  const {stdout}=await exec('python3',['-c',`from PIL import Image,ImageChops,ImageStat
+import json
+def diff(a,b):
+ x,y=[Image.open('veri/b3-kanit/son-'+t+'.png').convert('RGB') for t in (a,b)];return sum(ImageStat.Stat(ImageChops.difference(x,y)).mean)/3
+print(json.dumps({'tutulan':diff('1.2','2.7'),'basa_donus':diff('0.2','1.2'),'hareket':diff('0.2','0.9')}))`]);
+  const d=JSON.parse(stdout);
+  expect(d.hareket).toBeGreaterThan(2);expect(d.tutulan).toBeLessThan(1);expect(d.basa_donus).toBeGreaterThan(2);
+});
 test('uzun video istenen sürede kesilir, sonraki parça vaktinde başlar',async()=>{
   const req=small({parcalar:[{sahne_no:1,dosya:'motion.mp4',tur:'video',sure:.5},
     {sahne_no:2,dosya:'green.png',tur:'gorsel',sure:2.5}]});
