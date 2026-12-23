@@ -73,8 +73,6 @@
   --guc-2: 30%;
   --guc-3: 36%;
   --kart-kenar: transparent;
-  /* 3B akış haritasının zemini iki modda da koyudur. */
-  --sahne-zemin: color-mix(in oklab, var(--m) 85%, black);
 
   /* Eski ekranların kullandığı Tailwind renkleri de paletin tonlarına döner. */
   --acik-uc: var(--z);
@@ -109,7 +107,6 @@
   --guc-1: 26%;
   --guc-2: 15%;
   --guc-3: 14%;
-  --sahne-zemin: color-mix(in oklab, var(--z) 85%, black);
 
   --acik-uc: var(--m);
   --koyu-uc: var(--z);
@@ -274,7 +271,7 @@ body {
  * daha küçük alana dokununca sayfayı yakınlaştırır. Bağlantılar için aynı boyu "dokun" sınıfı verir.
  */
 @media (max-width: 1023px), (pointer: coarse) {
-  button:not([role="switch"], .kutu3d),
+  button:not([role="switch"]),
   summary,
   select:not(.sr-only),
   input:not([type="checkbox"], [type="radio"], [type="range"], .sr-only),
@@ -419,66 +416,6 @@ html.dark .ring-lacivert\/20 {
   background: rgba(148, 163, 184, 0.55);
 }
 
-/* 3B Canlı Akış & n8n İzometrik Sahne */
-.sahne3d-dunya {
-  transform-style: preserve-3d;
-  transition: transform 180ms ease-out;
-}
-
-.sahne3d-dunya.surukleniyor {
-  transition: none;
-}
-
-.kutu3d {
-  position: absolute;
-  transform-style: preserve-3d;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease;
-}
-
-.kutu3d-yuz {
-  position: absolute;
-  backface-visibility: visible;
-}
-
-@keyframes akis-hizli {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: 32px;
-  }
-}
-
-@keyframes akis-yavas {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: 24px;
-  }
-}
-
-.hat3d {
-  position: absolute;
-  transform-origin: 0 50%;
-  border-radius: 9999px;
-}
-
-.hat3d-akan {
-  background: repeating-linear-gradient(90deg, var(--hat-renk) 0 12px, transparent 12px 24px);
-  animation: akis-yavas 1.3s linear infinite;
-}
-
-.hat3d-canli {
-  background: repeating-linear-gradient(90deg, #ffffff 0 8px, var(--hat-renk) 8px 20px, transparent 20px 32px);
-  animation: akis-hizli 0.55s linear infinite;
-  box-shadow: 0 0 14px var(--hat-renk);
-}
-
-.hat3d-durgun {
-  background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.38) 0 6px, transparent 6px 14px);
-}
-
 /* Canlı gösterim (yörünge) ve canlı durum noktaları */
 @keyframes nabiz {
   50% {
@@ -490,9 +427,10 @@ html.dark .ring-lacivert\/20 {
   animation: nabiz 1.4s ease-in-out infinite;
 }
 
+/* --isin-boy: kesik çizginin bir turu; n8n görünümünde yakınlığa göre küçülür (bilesenler/canli/harita.tsx). */
 @keyframes isin {
   to {
-    stroke-dashoffset: -30;
+    stroke-dashoffset: var(--isin-boy, -30);
   }
 }
 
@@ -502,9 +440,7 @@ html.dark .ring-lacivert\/20 {
 
 @media (prefers-reduced-motion: reduce) {
   .nabiz,
-  .isin,
-  .hat3d-akan,
-  .hat3d-canli {
+  .isin {
     animation: none;
   }
 }
