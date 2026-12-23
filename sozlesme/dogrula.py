@@ -21,6 +21,7 @@ ESLESME = {
     "instagram-yayinla-istegi.json": "instagram-yayinla-istegi", "yayin-sonucu.json": "yayin-sonucu",
     "istatistik-al-istegi.json": "istatistik-al-istegi", "istatistik.json": "istatistik", "analiz-raporu.json": "analiz-raporu",
     "calistir-istegi-icerik.json": "calistir-istegi", "calistir-istegi-yayin.json": "calistir-istegi",
+    "calistir-istegi-ozel-ayar.json": "calistir-istegi", "oneriler.json": "oneriler",
     "calistir-yaniti.json": "calistir-yaniti", "onay-listesi.json": "onay-listesi",
     "yayin-denemesi.json": "yayin-denemesi",
     "yayin-takvimi.json": "yayin-takvimi", "yayin-takvimi-durumu.json": "yayin-takvimi-durumu",

@@ -33,5 +33,6 @@ services:
     volumes:
       - ../ajans:/app
       - ../veri:/app/veri
-      - ../ayarlar.json:/app/ayarlar.json:ro
+      # Yazılabilir: kullanıcının sohbette istediği ayarı çalıştırıcı yazar (şefin kendisi yazamaz: ajans/.claude/settings.json).
+      - ../ayarlar.json:/app/ayarlar.json
       - ../sozlesme:/app/sozlesme:ro

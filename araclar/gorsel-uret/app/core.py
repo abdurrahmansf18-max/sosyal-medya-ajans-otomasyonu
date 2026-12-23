@@ -30,9 +30,19 @@ def dogrula(ad, veri):
     validator(ad).validate(veri)
 
 
-def etkin_mod():
+def ayar_dosyasi(calistirma_klasoru=None):
+    """Videoya özel ayar (<calistirma_klasoru>/ayarlar.json) varsa o, yoksa genel ayarlar (sözleşme → "Videoya özel ayar")."""
+    if calistirma_klasoru:
+        ozel = Path.cwd() / goreli(calistirma_klasoru) / "ayarlar.json"
+        if ozel.is_file():
+            return ozel
+    return Path(os.getenv("AYARLAR_DOSYASI", "/app/ayarlar.json"))
+
+
+def etkin_mod(calistirma_klasoru=None):
+    dosya = ayar_dosyasi(calistirma_klasoru)
     try:
-        ayarlar = json.loads(Path(os.getenv("AYARLAR_DOSYASI", "/app/ayarlar.json")).read_text("utf-8-sig"))
+        ayarlar = json.loads(dosya.read_text("utf-8-sig"))
         dogrula("ayarlar", ayarlar)
         return ayarlar["gorsel_uret"]["mod"]
     except Exception:

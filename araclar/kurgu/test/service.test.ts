@@ -1,5 +1,5 @@
 import {beforeAll,afterAll,test,expect} from 'vitest';
-import {mkdir,readFile,writeFile,readdir,symlink,unlink,stat} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,readdir,symlink,unlink,rm,stat} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {uygulama} from '../dist/app.js';
@@ -310,6 +310,10 @@ test('müzik ayardan gelir: bölüm yoksa açık, isteğin seçtiği parça kull
   try{expect((await success(req)).final.sonuc).toMatchObject({fon_muzigi:'sakin',ses_seviyesi:expect.any(Number)});}
   finally{await writeFile(process.env.AYARLAR_DOSYASI!,settings);}
   expect((await success(req)).final.sonuc.fon_muzigi).toBeUndefined();
+  // Videoya özel ayar genel ayarın yerine geçer; silinince genel ayara dönülür.
+  const ozel=req.calistirma_klasoru+'/ayarlar.json';
+  await writeFile(ozel,JSON.stringify(ayar));
+  try{expect((await success(req)).final.sonuc.fon_muzigi).toBe('sakin');}finally{await rm(ozel);}
   expect((await app.inject({method:'POST',url:'/isler',payload:small({fon_muzigi:'yok-boyle'})})).statusCode).toBe(422);
 });
 test('FIFO, ara ilerleme ve HTTP sağlık yanıtı render sırasında sürer',async()=>{

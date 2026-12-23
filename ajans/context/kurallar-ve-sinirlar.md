@@ -7,7 +7,8 @@ Bu dosya her çalıştırmada ve kullanıcıyla her konuşmada geçerli olan, ş
 - **Onaysız yayın yok.** Yalnızca onay listesinde `onaylandi` (veya yeniden deneme için `yayin_hatasi`) olan video yayınlanır; bu kural yayın aracında ayrıca kodla uygulanır. Onay ve ret kararlarını yalnızca kullanıcı panelden verir; test hesabındaki test yayınlarında onayı ekip lideri verir (`karar_veren: "lider-test"`).
 - **Onaylanan metin değişmez.** Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.
 - **Doğrulama en fazla 3 tur.** Senaryo üç turda onaylanmazsa çalıştırma `DOGRULAMA_RED` ile biter.
-- **Model ve yayın modu ayarlardan gelir.** Araç isteklerine `mod` veya `yayin_modu` yazılmaz; seçimler yalnızca `ayarlar.json`'dadır.
+- **Model ve yayın modu ayarlardan gelir.** Araç isteklerine `mod` veya `yayin_modu` yazılmaz; seçimler `ayarlar.json`'dadır, kullanıcının tek bir videoya özel seçtikleri o çalıştırmanın klasöründeki `ayarlar.json`'dadır.
+- **Ayarı kullanıcı değiştirir.** Panelden kendisi değiştirir ya da konuşmada şeften ister; şef o zaman `ajans ayar-degistir` ile hemen uygular. Şefin kendi fikri yalnızca öneridir ve kullanıcı panelde onaylamadan uygulanmaz. Bu ayrım kodla uygulanır. Yayın modu, servis adresleri ve onay kuralı bu yolla değiştirilemez.
 - **Ekran kartı.** Yerel modda `wan-uret` ve `gorsel-uret` işleri aynı anda çalışmaz (n8n "Üretim ve kurgu" akışı sırayla çalıştırır).
 - **Sabit işler yalnızca n8n'de.** Araç çağırma, bekleme, altyazı aktarımı, onay kaydı, yayın ve istatistik toplama n8n akışlarıyla yapılır. n8n'e ulaşılamazsa bu işler başka bir yoldan yapılmaz; çalıştırma gerekçeli `hata` ile biter.
 - **Sözleşme.** Bütün dosyalar `sozlesme/` şemalarına uyar.
@@ -16,7 +17,7 @@ Bu dosya her çalıştırmada ve kullanıcıyla her konuşmada geçerli olan, ş
 
 ## Yazma yetkileri
 
-- Kilitli izin modu: Yalnızca `veri/` altına yazılır. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur.
+- Kilitli izin modu: Yalnızca `veri/` altına yazılır. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur. `veri/` içindeki onay listesi, öneriler, takvimler, sohbet kayıtları ve ayar dosyaları da ajanlara salt okunurdur; `ajans` komutları bunları çalıştırıcıya yazdırır.
 - `veri/hafiza/`'ya yalnızca şef yazar. Konu geçmişini (`konu-gecmisi.json`) ayrıca çalıştırıcı ve n8n akışları `ajans` uçlarıyla günceller. Alt ajanlar hafızayı yalnızca okur.
 - Hafızaya gizli bilgi (parola, anahtar, token) ve gereksiz kişisel veri yazılmaz.
 

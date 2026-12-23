@@ -39,6 +39,7 @@ async function yanitiBekle(id: string, sira: number): Promise<void> {
         if (m.tur === "kullanici") continue;
         if (m.tur === "sef") console.log(`\nŞef: ${m.metin}\n`);
         else if (m.tur === "arac") console.log(`  · ${m.metin}`);
+        else if (m.tur === "islem") console.log(`  ✓ ${m.metin}`);
         else if (m.tur === "uyari") console.log(`  ! ${m.metin}`);
         else if (m.tur === "bitti") return;
       }

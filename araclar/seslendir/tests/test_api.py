@@ -164,3 +164,16 @@ def test_goreli_yol_calisma_dizinine_gore_cozulur(ortam, istemci, ornek_istek, t
     assert durum["durum"] == "tamamlandi"
     assert durum["sonuc"]["dosya"] == "ses/alt/deneme.mp3"
     assert Path(tmp_path / "veri/calistirmalar/2026-12-04-1/ses/alt/deneme.json").is_file()
+
+
+# ---------- Videoya özel ayar ----------
+
+def test_videoya_ozel_ayar_genel_ayarin_yerine_gecer(ortam, istemci, ornek_istek, sahte_edge_tts, tmp_path):
+    ortam("sahte")
+    ayar = json.loads((tmp_path / "ayarlar.json").read_text(encoding="utf-8"))
+    ayar["seslendir"]["saglayici"] = "edge-tts"
+    ozel = tmp_path / ornek_istek["calistirma_klasoru"] / "ayarlar.json"
+    ozel.write_text(json.dumps(ayar), encoding="utf-8")
+    assert is_bitir(istemci, ornek_istek)["sonuc"]["saglayici"] == "edge-tts"
+    ozel.unlink()  # başka video: genel ayar geçerli
+    assert is_bitir(istemci, ornek_istek)["sonuc"]["saglayici"] == "sahte"

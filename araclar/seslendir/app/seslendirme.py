@@ -64,18 +64,18 @@ async def _edge_tts(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict]]:
     return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
 
 
-async def _elevenlabs(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict]]:
-    ses_verisi, sinirlar = await elevenlabs.seslendir(istek["metin"], istek["ses"], istek.get("hiz", "+0%"))
+async def _elevenlabs(istek: dict, klasor: Path, mp3_yolu: Path) -> tuple[float, list[dict]]:
+    ses_verisi, sinirlar = await elevenlabs.seslendir(istek["metin"], istek["ses"], istek.get("hiz", "+0%"), klasor)
     eslesen = kelimeler.eslestir(istek["metin"], sinirlar)
     dosyalar.atomik_yaz(mp3_yolu, ses_verisi)
     sure = mp3_suresi(mp3_yolu)
     return sure, kelimeler.sureye_gore_duzelt(eslesen, sure)
 
 
-async def _elevenlabs_veya_ucretsiz(istek: dict, mp3_yolu: Path) -> tuple[float, list[dict], dict | None]:
+async def _elevenlabs_veya_ucretsiz(istek: dict, klasor: Path, mp3_yolu: Path) -> tuple[float, list[dict], dict | None]:
     """ElevenLabs kullanılamazsa iş durmaz: ücretsiz edge-tts ile üretilir, neden sonuca yazılır."""
     try:
-        return *await _elevenlabs(istek, mp3_yolu), None
+        return *await _elevenlabs(istek, klasor, mp3_yolu), None
     except AracHatasi as e:
         if e.kod == "DOSYA_YAZILAMADI":  # disk sorunu; başka sağlayıcı çözmez
             raise
@@ -114,15 +114,15 @@ def _azure() -> tuple[float, list[dict]]:
 
 
 async def seslendir(istek: dict) -> dict:
-    saglayici = ayarlar.saglayici()
     klasor = dosyalar.calistirma_klasoru(istek["calistirma_klasoru"])
+    saglayici = ayarlar.saglayici(klasor)
     mp3_yolu = dosyalar.cikti_yolu(klasor, istek["cikti_dosyasi"])
 
     yedek = None
     if saglayici == "edge-tts":
         sure, kelime_listesi = await _edge_tts(istek, mp3_yolu)
     elif saglayici == "elevenlabs":
-        sure, kelime_listesi, yedek = await _elevenlabs_veya_ucretsiz(istek, mp3_yolu)
+        sure, kelime_listesi, yedek = await _elevenlabs_veya_ucretsiz(istek, klasor, mp3_yolu)
         saglayici = "edge-tts" if yedek else saglayici  # sonuca sesi gerçekten üreten yazılır
     elif saglayici == "sahte":
         sure, kelime_listesi = _sahte(mp3_yolu)

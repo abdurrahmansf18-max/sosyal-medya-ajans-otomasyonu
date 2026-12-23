@@ -20,7 +20,7 @@ function yaz(ajan_modelleri: unknown) {
 const oku = async () => (await GET()).json();
 async function kaydet(ajan_modelleri: unknown) {
   const { ayarlar } = await oku();
-  return PUT(new Request("http://panel/api/ayarlar", { method: "PUT", body: JSON.stringify({ ...ayarlar, ajan_modelleri }) }));
+  return PUT(new Request("http://panel/api/ayarlar", { method: "PUT", body: JSON.stringify({ ayarlar: { ...ayarlar, ajan_modelleri } }) }));
 }
 
 describe("Ajan modelleri", () => {
