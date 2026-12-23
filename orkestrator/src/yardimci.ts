@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { copyFile, mkdir, readdir, readFile, rename, rmdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, stat } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
-import { atomikYaz, jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
+import { atomikYaz, jsonOku, jsonYaz, kilitle, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
 import { Dogrulayici } from "./sema.js";
@@ -239,8 +239,15 @@ export class Yardimci {
     return durum;
   }
 
-  private async ayarlar(): Promise<any> {
-    return JSON.parse(await readFile(this.y.ayarlar, "utf8"));
+  /** Geçerli ayar dosyası: çalıştırmanın videoya özel ayarı varsa <K>/ayarlar.json, yoksa genel ayarlar. */
+  async ayarDosyasi(id?: string): Promise<string> {
+    if (!id) return this.y.ayarlar;
+    const ozel = join(this.klasor(id), "ayarlar.json");
+    return stat(ozel).then(() => ozel, () => this.y.ayarlar);
+  }
+
+  private async ayarlar(id?: string): Promise<any> {
+    return jsonOku(await this.ayarDosyasi(id));
   }
 
   async servisAdresi(ad: string): Promise<string> {
@@ -284,7 +291,7 @@ export class Yardimci {
     const klasor = this.klasor(id);
     const plan = await jsonOku<any>(join(klasor, "sahne-plani.json"));
     this.dogrulaVeyaHata("sahne-plani", plan, "sahne-plani.json");
-    const ayarlar = await this.ayarlar();
+    const ayarlar = await this.ayarlar(id);
     const ozetYolu = join(klasor, "istekler", "uretim-ozeti.json");
     const eski = await jsonOku<UretimOzeti>(ozetYolu, 1).catch((): UretimOzeti => ({}));
     const yeni: UretimOzeti = {};
@@ -407,36 +414,10 @@ export class Yardimci {
     return kurgu.altyazi.kelimeler.length;
   }
 
-  /** Sözleşmedeki kilit kuralı: veri/<ad>.kilit klasörünü oluşturabilen yazar (süreçler arası). */
-  private async kilitle<T>(ad: string, neyin: string, is: () => Promise<T>): Promise<T> {
-    const kilit = join(this.y.veri, `${ad}.kilit`);
-    const sinir = Date.now() + 60_000;
-    for (;;) {
-      try {
-        await mkdir(kilit);
-        break;
-      } catch (hata) {
-        if ((hata as NodeJS.ErrnoException).code !== "EEXIST") throw hata;
-        const bilgi = await stat(kilit).catch(() => undefined);
-        if (bilgi && Date.now() - bilgi.mtimeMs > 30_000) {
-          await rmdir(kilit).catch(() => undefined); // bayat kilit
-          continue;
-        }
-        if (Date.now() > sinir) throw new YardimciHatasi(`${neyin} kilidi 60 sn içinde alınamadı.`);
-        await new Promise((r) => setTimeout(r, 200));
-      }
-    }
-    try {
-      return await is();
-    } finally {
-      await rmdir(kilit).catch(() => undefined);
-    }
-  }
-
   /** veri/onay-listesi.json'u sözleşmedeki kilit kuralıyla değiştirir. */
   async onayListesiniDegistir<T>(degistir: (liste: { videolar: any[] }) => T): Promise<T> {
     const dosya = join(this.y.veri, "onay-listesi.json");
-    return this.kilitle("onay-listesi", "Onay listesi", async () => {
+    return kilitle(this.y.veri, "onay-listesi", "Onay listesi", async () => {
       let liste: { videolar: any[] };
       try {
         liste = await jsonOku(dosya); // kilit alındıktan sonra yeniden okunur
@@ -644,7 +625,7 @@ export class Yardimci {
 
   /** Konu geçmişini kilitle değiştirir: yayın, üretimle aynı anda yürüyebilir ve ikisi de bu dosyayı yazar. */
   private konuGecmisiKilidi<T>(is: () => Promise<T>): Promise<T> {
-    return this.kilitle("konu-gecmisi", "Konu geçmişi", is);
+    return kilitle(this.y.veri, "konu-gecmisi", "Konu geçmişi", is);
   }
 
   /** Konu geçmişindeki onay durumlarını onay listesiyle eşitler (her çalıştırmanın başında). */

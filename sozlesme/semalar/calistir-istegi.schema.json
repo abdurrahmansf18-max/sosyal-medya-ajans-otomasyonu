@@ -19,6 +19,14 @@
     },
     "not": {
       "type": "string"
+    },
+    "ayarlar": {
+      "type": "object",
+      "description": "tur=icerik: yalnızca bu videoya özel seçimler, ör. {\"seslendir.varsayilan_ses\": \"ava\"}. Anahtarlar ve değerler: GET /sef/ayarlar. Genel ayarı değiştirmez.",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1
     }
   },
   "required": [

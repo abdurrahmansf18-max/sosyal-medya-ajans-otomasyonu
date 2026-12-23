@@ -3,10 +3,13 @@
 // davranışını (olay akışı, durum.json, çökme, zorla durdurma) sınamaya yarar.
 // SAHTE_SENARYO: basarili (varsayılan) | hata | cokme | asili | rapor-yok (analiz ajanı raporu yazmaz)
 // SAHTE_ARG_DOSYASI: verilirse aldığı argümanları bu dosyaya JSON olarak yazar.
+// SAHTE_KOMUT: verilirse (JSON dizi: ["<ajans-cli.js>", "ayar-degistir", ...]) şefin Bash'te çalıştıracağı `ajans`
+// komutu gibi, bu sürecin ortamıyla çalıştırılır; çıktısı metin olarak yazılır.
 // --agent verilirse (analiz çalıştırması) yalnızca o ajan gibi davranır: örnek analiz raporunu
 // istemdeki "Çıktı yolu"na yazar, durum.json'a dokunmaz.
 // İstem "Sohbet modu:" ile başlarsa şefle konuşma gibi davranır: oturumu CLAUDE_CONFIG_DIR altında
 // tutar (--resume ile sürer) ve önceki mesajları sayarak bağlamın korunduğunu gösterir.
+import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -30,6 +33,13 @@ const durumYaz = (d) => {
 };
 const modeller = { opus: "claude-opus-5-5", sonnet: "claude-sonnet-5-5", haiku: "claude-haiku-5-5" };
 
+/** SAHTE_KOMUT'u çalıştırır ve çıktısını şefin sözü olarak yazar. */
+const komutCalistir = () => {
+  if (!process.env.SAHTE_KOMUT) return;
+  const s = spawnSync(process.execPath, JSON.parse(process.env.SAHTE_KOMUT), { env: process.env, encoding: "utf8" });
+  yaz({ type: "assistant", message: { content: [{ type: "text", text: `KOMUT ${(s.stdout || s.stderr).trim()}` }] } });
+};
+
 if (istem.startsWith("Sohbet modu:")) {
   const { randomUUID } = await import("node:crypto");
   const oturum = deger("--resume") ?? randomUUID();
@@ -47,6 +57,7 @@ if (istem.startsWith("Sohbet modu:")) {
     yaz({ type: "result", subtype: "error_during_execution", is_error: true, result: "Sahte hata.", num_turns: 1, duration_ms: 100, permission_denials: [] });
     process.exit(1);
   }
+  komutCalistir();
   yaz({ type: "assistant", message: { content: [{ type: "text", text: `Sahte şef: "${mesaj}" aldım. Bu oturumda önceki mesaj sayısı: ${gecmis.length}${gecmis.length ? ` (ilk: "${gecmis[0]}")` : ""}.` }] } });
   mkdirSync(dirname(dosya), { recursive: true });
   writeFileSync(dosya, JSON.stringify([...gecmis, mesaj]));
@@ -79,6 +90,7 @@ yaz({
   claude_code_version: "sahte",
 });
 
+komutCalistir();
 let d = durumOku();
 d.adimlar[0].durum = "calisiyor";
 d.adimlar[0].baslangic = zaman();

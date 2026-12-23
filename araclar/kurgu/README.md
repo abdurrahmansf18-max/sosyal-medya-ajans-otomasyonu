@@ -38,7 +38,8 @@ Servis anahtar istemez ve .env.example değiştirilmez.
 
 Şemalar salt okunur /app/sozlesme'den Draft 2020-12 ve biçim denetimiyle yüklenir.
 AYARLAR_DOSYASI (varsayılan /app/ayarlar.json) her sağlık/iş kabulünde yeniden
-okunur ve tüm ayarlar şemasıyla doğrulanır. Geçersiz ayar HTTP 503 verir.
+okunur ve tüm ayarlar şemasıyla doğrulanır. Geçersiz ayar HTTP 503 verir. Çalıştırma
+klasöründe ayarlar.json varsa (videoya özel ayar) o iş için onun değerleri geçerlidir.
 Ağır model ayarları B3'ün modunu değiştirmez; sağlık daima yok'tur.
 
 Tek FIFO işçisi, en çok 32 bekleyen iş vardır. Biten iş geçmişi bellekte yaklaşık
@@ -97,7 +98,8 @@ videolar istenen kareye kesilir. Döngü sayısı, nominal kare süresi/kaynak s
 üzerinden sonlu hesaplanır. **Solma için yeni bir döngü başlatılmaz**: kalan
 kaynak kareleri sırayla kullanılır; kaynak bu ek payda biterse yalnız son karesi
 `tpad=stop_mode=clone` ile geçişin sonuna kadar tutulur. Böylece solmada klip
-başına dönülmez. Nominal parça içinde gereken normal döngü davranışı korunur.
+başına dönülmez. Son parça anlatım sonuna kadar uzadığında da yeni döngü açılmaz, son kare tutulur.
+Nominal parça içinde gereken normal döngü davranışı korunur.
 Statik görsel image2 üzerinden döngülenir.
 
 Kaynak SAR önce kare piksele çevrilir; sonra oranı koruyan scale/crop ile çerçeve

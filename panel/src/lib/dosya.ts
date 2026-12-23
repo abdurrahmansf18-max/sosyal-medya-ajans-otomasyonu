@@ -43,7 +43,7 @@ export interface KilitAyari {
 }
 
 /**
- * Sözleşmenin kilit kuralı (veri/onay-listesi.json): `<ad>.kilit` klasörü oluşturulur
+ * Sözleşmenin kilit kuralı (birden çok yazıcısı olan dosyalar, ör. veri/onay-listesi.json): `<ad>.kilit` klasörü oluşturulur
  * (atomik; varsa kısa aralıklarla yeniden denenir, 30 sn'den eski kilit bayat sayılıp kaldırılır),
  * iş yapılır, kilit klasörü silinir.
  */
@@ -67,7 +67,7 @@ export async function kilitle<T>(dosyaYolu: string, is: () => Promise<T>, a: Kil
       continue;
     }
     if (Date.now() - baslangic > bekleme) {
-      throw new PanelHatasi("KILIT_ALINAMADI", "Onay listesi başka bir yazıcı tarafından kilitli; biraz sonra yeniden deneyin.", 503);
+      throw new PanelHatasi("KILIT_ALINAMADI", "Kayıt şu anda başka bir işlem tarafından yazılıyor; biraz sonra yeniden deneyin.", 503);
     }
     await new Promise((r) => setTimeout(r, aralik));
   }

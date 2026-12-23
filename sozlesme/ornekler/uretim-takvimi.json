@@ -1,0 +1,41 @@
+{
+  "etkin": true,
+  "gunluk": [
+    {
+      "saat": "09:00"
+    },
+    {
+      "saat": "14:30"
+    },
+    {
+      "saat": "20:00"
+    }
+  ],
+  "gunler": {
+    "2026-12-24": [
+      {
+        "saat": "10:00"
+      },
+      {
+        "saat": "13:00",
+        "ayarlar": {
+          "seslendir.varsayilan_ses": "ava",
+          "wan_uret.yerel_model": "fastwan"
+        },
+        "not": "Kış gündönümü konusu olsun."
+      },
+      {
+        "saat": "16:00"
+      },
+      {
+        "saat": "20:00"
+      }
+    ],
+    "pazar": []
+  },
+  "analiz": {
+    "saat": "09:30",
+    "gun_araligi": 2
+  },
+  "guncelleme_zamani": "2026-12-23T09:12:40Z"
+}

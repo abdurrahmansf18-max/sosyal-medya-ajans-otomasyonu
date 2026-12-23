@@ -1,0 +1,22 @@
+{
+  "oneriler": [
+    {
+      "oneri_id": "o-2026-12-23-1",
+      "zaman": "2026-12-23T11:20:00Z",
+      "kaynak": "calistirma",
+      "gerekce": "Son üç videoda müzik anlatımı bastırdı; iki ret notunda da müziğin yüksek olduğu yazıyor.",
+      "degisiklikler": {
+        "kurgu.fon_muzigi": "az"
+      },
+      "ozet": [
+        {
+          "anahtar": "kurgu.fon_muzigi",
+          "ad": "Fon müziği",
+          "eski": "Orta",
+          "yeni": "Az"
+        }
+      ],
+      "durum": "bekliyor"
+    }
+  ]
+}

@@ -156,7 +156,9 @@ describe("şefle konuşma (çalıştırıcı)", () => {
 
   it("araç özetleri kısa ve Türkçe", () => {
     expect(aracOzeti("Read", { file_path: "/app/veri/hafiza/hedefler.md" })).toBe("Okunuyor: veri/hafiza/hedefler.md");
-    expect(aracOzeti("Bash", { command: "ajans calistir icerik", description: "İçerik çalıştırması başlat" })).toBe("İçerik çalıştırması başlat");
+    expect(aracOzeti("Bash", { command: "ajans calistir icerik", description: "İçerik çalıştırması başlat" })).toBe("Çalıştırma isteniyor");
+    expect(aracOzeti("Bash", { command: "ajans ayar-degistir seslendir.varsayilan_ses=ava --dayanak \"sesi Ava\"" })).toBe("Ayar değişikliği isteniyor");
+    expect(aracOzeti("Bash", { command: "jq . veri/onay-listesi.json", description: "Onay listesi" })).toBe("Onay listesi");
     expect(aracOzeti("Skill", { skill: "hafiza" })).toBe("Beceri: hafiza");
   });
 });

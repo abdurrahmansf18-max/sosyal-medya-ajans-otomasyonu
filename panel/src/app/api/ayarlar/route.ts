@@ -17,12 +17,13 @@ export async function GET() {
   }
 }
 
+/** Gövde: {ayarlar, temel}; `temel` ekranın yüklendiği andaki ayarlardır. */
 export async function PUT(istek: Request) {
   try {
     const g = await istek.json().catch(() => {
       throw new PanelHatasi("GECERSIZ_AYAR", "Gövde JSON değil.", 422);
     });
-    return Response.json({ ayarlar: await ayarlariKaydet(g) });
+    return Response.json({ ayarlar: await ayarlariKaydet(g?.ayarlar, g?.temel) });
   } catch (e) {
     return hataYaniti(e);
   }

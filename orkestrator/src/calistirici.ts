@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type AjanModelleri, type AjanSecimi } from "./ajan-modelleri.js";
 import { AkisCevirici } from "./akis.js";
+import { AyarHatasi, AyarYonetimi, secimMetni, type AyarSecimleri } from "./ayar-yonetimi.js";
 import { hedefleriOku, islenmemisKararlar, tercihleriOku } from "./baglam-ozeti.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import {
@@ -22,6 +23,12 @@ export class CalistirmaHatasi extends Error {
   constructor(readonly kod: string, mesaj: string, readonly http: number) {
     super(mesaj);
   }
+}
+
+/** Geçersiz videoya özel ayar, çalıştırma isteğinin hatasıdır. */
+function ayarHatasi(hata: unknown): never {
+  if (hata instanceof AyarHatasi) throw new CalistirmaHatasi(hata.kod, hata.message, hata.http);
+  throw hata;
 }
 
 const GUNLUK_ALANLAR = ["robotik", "matematik", "bilim"] as const;
@@ -61,6 +68,8 @@ export interface CalistirIstegi {
   tur: CalistirmaTuru;
   video_id?: string;
   not?: string;
+  /** Yalnızca bu videoya özel seçimler (ör. {"seslendir.varsayilan_ses": "ava"}); genel ayarı değiştirmez. */
+  ayarlar?: AyarSecimleri;
 }
 
 interface Is {
@@ -68,6 +77,8 @@ interface Is {
   klasor: string;
   istek: CalistirIstegi;
   olaylar: OlayYazici;
+  /** Videoya özel seçimlerin okunur hâli ("Ses: Ava · Video türü: Animasyon (3B)"). */
+  ozelAyar?: string;
 }
 
 /**
@@ -170,6 +181,7 @@ class DurumIzleyici {
 export class Calistirici {
   readonly calistirmalarKlasoru: string;
   readonly yardimci: Yardimci;
+  readonly ayarYonetimi: AyarYonetimi;
   readonly n8n: N8nKoprusu;
   private readonly kuyruk: Is[] = [];
   private readonly aktifler = new Map<Serit, Aktif>();
@@ -183,6 +195,7 @@ export class Calistirici {
   ) {
     this.calistirmalarKlasoru = join(y.veriKlasoru, "calistirmalar");
     this.yardimci = new Yardimci({ kok: y.ajansKlasoru, veri: y.veriKlasoru, sozlesme: y.sozlesmeKlasoru, ayarlar: y.ayarlarDosyasi });
+    this.ayarYonetimi = new AyarYonetimi(y, dogrulayici);
     this.n8n = new N8nKoprusu(
       { adres: y.n8nAdresi, denemeSayisi: y.n8nDenemeSayisi, denemeAraligiMs: y.n8nDenemeAraligiMs, enUzunDk: y.enUzunSureDk },
       (id, olay) => this.olayYaz(id, olay),
@@ -235,14 +248,19 @@ export class Calistirici {
   }
 
   private async siraya(istek: CalistirIstegi, videoId?: string): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+    // Geçersiz seçim klasör açılmadan reddedilir.
+    if (istek.ayarlar && istek.tur !== "icerik") throw new CalistirmaHatasi("GECERSIZ_ISTEK", "Videoya özel ayar yalnızca içerik çalıştırmasında kullanılır.", 422);
+    const ozelAyar = istek.ayarlar ? secimMetni(await this.ayarYonetimi.videoSecimleri(istek.ayarlar).catch(ayarHatasi)) : undefined;
     const { id, klasor } = await yeniCalistirma(this.calistirmalarKlasoru);
     await jsonYaz(join(klasor, "durum.json"), ilkDurum(id, istek.tur, videoId));
     const olaylar = new OlayYazici(join(klasor, "olaylar.jsonl"));
     let mesaj = `${TUR_ADLARI[istek.tur]} çalıştırması başladı (${id}).`;
     if (videoId) mesaj += ` Video: ${videoId}.`;
-    if (istek.not) mesaj += ` Not: ${istek.not}`;
-    await olaylar.yaz({ tur: "baslangic", mesaj, veri: istek.not ? { not: istek.not } : undefined });
-    const is: Is = { id, klasor, istek, olaylar };
+    if (istek.not) mesaj += ` Not: ${istek.not}${/[.!?]$/.test(istek.not) ? "" : "."}`;
+    if (ozelAyar) mesaj += ` Bu videoya özel: ${ozelAyar}.`;
+    const veri = { ...(istek.not ? { not: istek.not } : {}), ...(istek.ayarlar ? { ayarlar: istek.ayarlar } : {}) };
+    await olaylar.yaz({ tur: "baslangic", mesaj, veri: Object.keys(veri).length ? veri : undefined });
+    const is: Is = { id, klasor, istek, olaylar, ...(ozelAyar ? { ozelAyar } : {}) };
     const serit = seritBul(is);
     if (this.bekleyenler().some((i) => seritBul(i) === serit)) {
       await olaylar.yaz({ tur: "uyari", mesaj: "Önceki çalıştırma bitene kadar sırada bekliyor." });
@@ -270,7 +288,7 @@ export class Calistirici {
 
   private async calistirmaOzetiHazirla(is: Is): Promise<string> {
     const bugun = yerelTarih();
-    const ayar = await jsonOku<any>(this.y.ayarlarDosyasi).catch(() => ({}));
+    const ayar = await jsonOku<any>(await this.yardimci.ayarDosyasi(is.id)).catch(() => ({}));
     const ayarVideoTuru: string = ayar?.video_turu ?? "otomatik";
     const bugunAlanlar: string[] = [];
     const bugunTurler: HedefVideoTuru[] = [];
@@ -359,13 +377,14 @@ export class Calistirici {
     return nedenler.slice(0, 5);
   }
 
-  private sefIstemi(is: Is, ozet?: string): string {
+  private sefIstemi(is: Is, ayarDosyasi: string, ozet?: string): string {
     const { tur, video_id, not } = is.istek;
     const satirlar = [
       `Yeni çalıştırma: tur=${tur}, calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
     ];
     if (video_id) satirlar.push(`video_id=${video_id}.`);
-    satirlar.push(`Ayarlar dosyası: ${relative(this.y.ajansKlasoru, this.y.ayarlarDosyasi)}.`);
+    satirlar.push(`Ayarlar dosyası: ${relative(this.y.ajansKlasoru, ayarDosyasi)}.`);
+    if (is.ozelAyar) satirlar.push(`Kullanıcının yalnızca bu video için seçtiği ayarlar (ayarlar dosyasına işlendi): ${is.ozelAyar}.`);
     if (not) satirlar.push(`Kullanıcı notu: ${not}`);
     if (ozet) satirlar.push(ozet);
     satirlar.push(
@@ -376,10 +395,10 @@ export class Calistirici {
     return satirlar.join("\n");
   }
 
-  private sefArgumanlari(is: Is, modelArgumanlari: string[], ozet?: string): string[] {
+  private sefArgumanlari(is: Is, ayarDosyasi: string, modelArgumanlari: string[], ozet?: string): string[] {
     const azamiTur = this.y.sefAzamiTur ?? 90;
     const args = [
-      "-p", this.sefIstemi(is, ozet),
+      "-p", this.sefIstemi(is, ayarDosyasi, ozet),
       ...modelArgumanlari,
       "--permission-mode", this.y.izinModu,
       "--settings", this.y.izinDosyasi,
@@ -473,6 +492,9 @@ export class Calistirici {
     }
     if (tur === "analiz") return this.analizYurut(is, izleyici, iptal);
 
+    if (is.istek.ayarlar) await this.ayarYonetimi.videoAyarlariniYaz(is.klasor, is.istek.ayarlar);
+    const ayarDosyasi = await this.yardimci.ayarDosyasi(is.id);
+
     try {
       const h = await this.yardimci.hafizaHazirla();
       if (h.olusturulan.length || h.tasinan.length) {
@@ -494,7 +516,7 @@ export class Calistirici {
     const once = await this.yardimci.hafizaOzeti().catch(() => undefined);
     const ozet = await this.calistirmaOzetiHazirla(is).catch(() => undefined);
     const modelArgumanlari = await sefModelArgumanlari(this.y, await this.ajanModelleri(is));
-    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, modelArgumanlari, ozet), new AkisCevirici(), iptal);
+    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, ayarDosyasi, modelArgumanlari, ozet), new AkisCevirici(), iptal);
     // Hafızanın güncellendiğinin kanıtı şefin beyanına bırakılmaz: değişen dosyalar burada ölçülür.
     if (once) {
       try {
@@ -509,7 +531,7 @@ export class Calistirici {
 
   /** Bu çalıştırmada geçerli ajan modellerini okur ve olay akışına yazar (`adlar`: çalışacak ajanlar; verilmezse hepsi). */
   private async ajanModelleri(is: Is, adlar?: string[]): Promise<AjanModelleri> {
-    const m = await ajanModelleriOku(this.y, this.dogrulayici);
+    const m = await ajanModelleriOku({ ...this.y, ayarlarDosyasi: await this.yardimci.ayarDosyasi(is.id) }, this.dogrulayici);
     if (adlar) m.ajanlar = Object.fromEntries(adlar.map((a) => [a, m.ajanlar[a]]));
     if (m.uyari) await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Ajan modelleri varsayılana döndü; ${m.uyari}` });
     await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: modelOzeti(m), veri: { mimari: m.mimari, ajan_modelleri: m.ajanlar } });

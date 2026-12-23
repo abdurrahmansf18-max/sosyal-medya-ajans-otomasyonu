@@ -58,9 +58,11 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
       if(p.tur==='gorsel')args.push('-threads','2','-protocol_whitelist','file,pipe','-f','image2',
         '-pattern_type','none','-loop','1','-framerate','30','-i',src.path);
       else {
-        // Yalnız nominal parçayı dolduracak döngüler. Solma için yeni döngü açılmaz.
+        // Yalnız istenen parça süresini dolduracak döngüler. Solma payı ve son parçanın anlatım sonuna kadar
+        // uzayan kısmı için yeni döngü açılmaz; yoksa video kapanışta klibin başına döner. Son kare tutulur.
         const duration=medyaKontrol(src.raw,'video').duration;
-        const loops=Math.max(0,Math.ceil((plan.parcalar[i].kare/30-1e-7)/duration)-1);
+        const istenen=Math.min(plan.parcalar[i].kare,Math.round(p.sure*30));
+        const loops=Math.max(0,Math.ceil((istenen/30-1e-7)/duration)-1);
         args.push('-threads','2',...inputOptions(src.format),'-stream_loop',String(loops),'-i',src.path);
       }
       const n=plan.parcalar[i].islenen_kare;

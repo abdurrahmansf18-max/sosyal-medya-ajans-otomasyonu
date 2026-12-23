@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { UretimTakvimi } from "@/bilesenler/UretimTakvimi";
 import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
+import { SefOnerileri } from "@/bilesenler/SefOnerileri";
 import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
@@ -77,17 +79,32 @@ export default function Ayarlar() {
   const [mimariler, setMimariler] = useState<AjanMimarileri | null>(null);
   const [durum, setDurum] = useState<{ tur: "basari" | "hata"; m: string } | null>(null);
   const [kaydediliyor, setKaydediliyor] = useState(false);
+  /** Onaylanan öneri takvimleri de değiştirmiş olabilir: kartlar yeniden okunur. */
+  const [surum, setSurum] = useState(0);
+
+  const degisti = form && kayitli && JSON.stringify(form) !== JSON.stringify(kayitli);
+  const degistiRef = useRef(false);
+  degistiRef.current = Boolean(degisti);
+
+  /** Ayar başka yerden de değişebilir (kullanıcı şefe söyler). Kaydedilmemiş seçimin üstüne yazmaz. */
+  const yukle = useCallback(async () => {
+    try {
+      const y = await api<{ ayarlar: any; secenekler: Secenekler; ajan_mimarileri: AjanMimarileri }>("/api/ayarlar");
+      if (degistiRef.current) return;
+      setKayitli(y.ayarlar);
+      setForm(structuredClone(y.ayarlar));
+      setSecenekler(y.secenekler);
+      setMimariler(y.ajan_mimarileri);
+    } catch (e: any) {
+      setDurum({ tur: "hata", m: e.message });
+    }
+  }, []);
 
   useEffect(() => {
-    api<{ ayarlar: any; secenekler: Secenekler; ajan_mimarileri: AjanMimarileri }>("/api/ayarlar")
-      .then((y) => {
-        setKayitli(y.ayarlar);
-        setForm(structuredClone(y.ayarlar));
-        setSecenekler(y.secenekler);
-        setMimariler(y.ajan_mimarileri);
-      })
-      .catch((e: any) => setDurum({ tur: "hata", m: e.message }));
-  }, []);
+    yukle();
+    window.addEventListener("focus", yukle);
+    return () => window.removeEventListener("focus", yukle);
+  }, [yukle]);
 
   function degistir(bolum: string, alan: string, deger: unknown) {
     setForm((f: any) => ({ ...f, [bolum]: { ...f[bolum], [alan]: deger } }));
@@ -104,7 +121,7 @@ export default function Ayarlar() {
     setKaydediliyor(true);
     setDurum(null);
     try {
-      const y = await api<{ ayarlar: any }>("/api/ayarlar", { method: "PUT", body: JSON.stringify(form) });
+      const y = await api<{ ayarlar: any }>("/api/ayarlar", { method: "PUT", body: JSON.stringify({ ayarlar: form, temel: kayitli }) });
       setKayitli(y.ayarlar);
       setForm(structuredClone(y.ayarlar));
       setDurum({ tur: "basari", m: "Ayarlar kaydedildi." });
@@ -115,11 +132,10 @@ export default function Ayarlar() {
     }
   }
 
-  const degisti = form && kayitli && JSON.stringify(form) !== JSON.stringify(kayitli);
-
   return (
     <div className="space-y-5">
-      <Baslik>Ayarlar</Baslik>
+      <Baslik alt="Buradaki her seçimi Sohbet ekranında şefe söyleyerek de değiştirebilirsiniz.">Ayarlar</Baslik>
+      <SefOnerileri uygulandi={() => { yukle(); setSurum((s) => s + 1); }} />
       <GorunumSecimi />
       <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
@@ -226,7 +242,8 @@ export default function Ayarlar() {
         </form>
       )}
 
-      <YayinTakvimi />
+      <UretimTakvimi surum={surum} />
+      <YayinTakvimi surum={surum} />
     </div>
   );
 }

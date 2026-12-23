@@ -63,6 +63,19 @@ describe("Ayarlar", () => {
     expect(JSON.parse(readFileSync(o.ayarYolu, "utf8"))).toEqual({ ...a, video_turu: "animasyon" });
   });
 
+  it("ekran açıkken başka yerden (şef) değişen ayar, ekrandaki kayıtla geri alınmaz", async () => {
+    const temel = await ayarlariOku();
+    temel.ajan_modelleri = { mimari: "karma", opus_effort: "high", sonnet_effort: "medium", elle: { konu: { model: "opus" } } };
+    await ayarlariKaydet(temel);
+    // Şef bu arada sesi değiştirdi.
+    await ayarlariKaydet({ ...temel, seslendir: { ...temel.seslendir, varsayilan_ses: "ava" } });
+    const { elle: _elle, ...hazir } = temel.ajan_modelleri;
+    const form = { ...temel, video_turu: "animasyon", kurgu: { fon_muzigi: "az" }, ajan_modelleri: { ...hazir, mimari: "tam_opus" } };
+    const sonra = await ayarlariKaydet(form, temel);
+    expect(sonra).toEqual({ ...form, seslendir: { ...temel.seslendir, varsayilan_ses: "ava" } });
+    expect(JSON.parse(readFileSync(o.ayarYolu, "utf8"))).toEqual(sonra);
+  });
+
   it("şemaya uymayan değer kaydedilmez (geçersiz servis adresi, izinsiz seçenek, eksik alan); dosya değişmez", async () => {
     const once = readFileSync(o.ayarYolu);
     const bozuklar = [

@@ -60,6 +60,18 @@ def test_mod_ayar_yenileme_override(client, istek, ortam):
     assert bitir(client, istek)["durum"] == "tamamlandi"
 
 
+def test_videoya_ozel_ayar_genel_ayarin_yerine_gecer(client, istek, ortam):
+    ortam("uzak")
+    ozel = Path(istek["calistirma_klasoru"]) / "ayarlar.json"
+    ozel.parent.mkdir(parents=True, exist_ok=True)
+    ayar = json.loads(Path("ayarlar.json").read_text("utf-8"))
+    ayar["gorsel_uret"]["mod"] = "sahte"
+    ozel.write_text(json.dumps(ayar), "utf-8")
+    assert bitir(client, istek)["sonuc"]["uretici"] == "sahte"
+    ozel.unlink()  # başka video: genel ayar geçerli
+    assert bitir(client, istek)["hata"]["kod"] == "CLOUDFLARE_ANAHTAR_YOK"
+
+
 def test_gecersiz_ayar(client, istek):
     Path("ayarlar.json").write_text("{", "utf-8")
     assert client.get("/saglik").status_code == 503

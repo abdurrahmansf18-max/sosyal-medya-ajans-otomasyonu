@@ -6,6 +6,7 @@ import { calistirmalar } from "./calistirici";
 import { veriYolu } from "./dosya";
 import { n8nYapilandirma } from "./n8n";
 import { onayListesiOku } from "./onay";
+import { bekleyenOneriler } from "./oneriler";
 import { yapilandirma } from "./yapilandirma";
 
 export interface ServisSaglik {
@@ -48,6 +49,7 @@ export interface SistemOzeti {
   servisler: ServisSaglik[];
   sayilar: {
     onay_bekleyen: number;
+    oneri_bekleyen: number;
     yayina_hazir: number;
     yayinlandi: number;
     yayin_hatasi: number;
@@ -225,11 +227,12 @@ export async function hafizaOzetiOku(): Promise<HafizaOzeti> {
 }
 
 export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
-  const [ayarlarSonuc, onaySonuc, calistirmaSonuc, hafiza] = await Promise.all([
+  const [ayarlarSonuc, onaySonuc, calistirmaSonuc, hafiza, oneriler] = await Promise.all([
     ayarlariOku().catch(() => null),
     onayListesiOku().catch(() => ({ videolar: [] })),
     calistirmalar().catch(() => ({ liste: [], calistirici: { erisilebilir: false } })),
     hafizaOzetiOku(),
+    bekleyenOneriler().catch(() => []),
   ]);
 
   const servisAdresleri: Record<string, string> = ayarlarSonuc?.servisler ?? {};
@@ -265,6 +268,7 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
     servisler,
     sayilar: {
       onay_bekleyen: sayVideo("bekliyor"),
+      oneri_bekleyen: oneriler.length,
       yayina_hazir: sayVideo("onaylandi") + sayVideo("yayin_hatasi"),
       yayinlandi: sayVideo("yayinlandi"),
       yayin_hatasi: sayVideo("yayin_hatasi"),

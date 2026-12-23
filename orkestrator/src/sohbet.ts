@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -33,7 +34,7 @@ export interface Sohbet {
 
 export interface SohbetMesaji {
   zaman: string;
-  tur: "kullanici" | "sef" | "arac" | "uyari" | "bitti";
+  tur: "kullanici" | "sef" | "arac" | "islem" | "uyari" | "bitti";
   metin: string;
   veri?: Record<string, unknown>;
 }
@@ -43,6 +44,16 @@ export class SohbetHatasi extends Error {
     super(mesaj);
   }
 }
+
+/** Süren yanıt. `yetki` yalnızca bu yanıtın Claude sürecine verilir ve yanıt bitince geçersizleşir. */
+interface Yanit {
+  iptal: AbortController;
+  yetki: string;
+  yaz?: (m: Omit<SohbetMesaji, "zaman">) => Promise<void>;
+}
+
+/** Karşılaştırma için sade metin: küçük harf, noktalama ve fazla boşluk yok. */
+const sade = (metin: string) => metin.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Şefin kullandığı aracı konuşmada tek satırla gösterir (ör. "Okunuyor: veri/onay-listesi.json"). */
 export function aracOzeti(ad: string, girdi: any): string {
@@ -56,8 +67,12 @@ export function aracOzeti(ad: string, girdi: any): string {
     case "Glob":
     case "Grep":
       return `Aranıyor: ${kisalt(String(girdi?.pattern ?? ""), 120)}`;
-    case "Bash":
+    case "Bash": {
+      // Sonucu çalıştırıcının "islem" satırı gösterir; komutun kendisi kullanıcıya gösterilmez.
+      const ajans = /^ajans (ayarlar|ayar-degistir|calistir)\b/.exec(String(girdi?.command ?? ""))?.[1];
+      if (ajans) return { ayarlar: "Ayarlara bakılıyor", "ayar-degistir": "Ayar değişikliği isteniyor", calistir: "Çalıştırma isteniyor" }[ajans]!;
       return kisalt(String(girdi?.description || girdi?.command || "komut"), 200);
+    }
     case "Skill":
       return `Beceri: ${girdi?.skill ?? girdi?.command ?? ""}`;
     case "Agent":
@@ -72,7 +87,7 @@ export class Sohbetler {
   readonly klasor: string;
   /** Claude Code oturum kayıtları (konuşmalar yeniden başlatmadan sonra --resume ile sürer). */
   readonly oturumKlasoru: string;
-  private readonly surecler = new Map<string, AbortController>();
+  private readonly surecler = new Map<string, Yanit>();
   private olusturmaSirasi: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly y: Yapilandirma, private readonly dogrulayici: Dogrulayici) {
@@ -193,12 +208,31 @@ export class Sohbetler {
       son_mesaj_zamani: simdi(),
     };
     await this.kaydet(guncel);
-    const iptal = new AbortController();
-    this.surecler.set(id, iptal);
-    void this.yanitla(guncel, temiz, modelArgumanlari, iptal.signal).finally(() => {
-      if (this.surecler.get(id) === iptal) this.surecler.delete(id);
+    const yanit: Yanit = { iptal: new AbortController(), yetki: randomBytes(24).toString("hex") };
+    this.surecler.set(id, yanit);
+    void this.yanitla(guncel, temiz, modelArgumanlari, yanit).finally(() => {
+      if (this.surecler.get(id) === yanit) this.surecler.delete(id);
     });
     return { sohbet_id: id, sira };
+  }
+
+  /**
+   * İstek, kullanıcının mesajına yazılmakta olan yanıttan mı geliyor? Üretimdeki şef bu yetkiye sahip değildir:
+   * orada kullanıcı mesajı yoktur, değişiklik yalnızca öneri olabilir.
+   */
+  yetkiliMi(id: string | undefined, yetki: string | undefined): boolean {
+    return Boolean(id && yetki) && this.surecler.get(id!)?.yetki === yetki;
+  }
+
+  /** Şefin dayanak gösterdiği söz, kullanıcının bu konuşmadaki bir mesajında geçiyor mu? */
+  async kullaniciSoyledi(id: string, dayanak: string): Promise<boolean> {
+    const aranan = sade(dayanak);
+    return aranan.length > 0 && (await this.mesajlar(id)).some((m) => m.tur === "kullanici" && ` ${sade(m.metin)} `.includes(` ${aranan} `));
+  }
+
+  /** Süren yanıta çalıştırıcının yaptığı işlemi yazar (ör. değişen ayar): kullanıcı sonucu şefin sözünden değil buradan görür. */
+  async islemYaz(id: string, metin: string, veri?: Record<string, unknown>): Promise<void> {
+    await this.surecler.get(id)?.yaz?.({ tur: "islem", metin, ...(veri ? { veri } : {}) });
   }
 
   /** Şefin konuşma istemi: çalıştırma değil, sohbet; CLAUDE.md → "Konuşma". */
@@ -219,22 +253,23 @@ export class Sohbetler {
     return a;
   }
 
-  private async yanitla(s: Sohbet, metin: string, modelArgumanlari: string[], iptal: AbortSignal): Promise<void> {
+  private async yanitla(s: Sohbet, metin: string, modelArgumanlari: string[], yanit: Yanit): Promise<void> {
     const id = s.sohbet_id;
     await mkdir(this.oturumKlasoru, { recursive: true });
     const ham = createWriteStream(join(this.sohbetKlasoru(id), "claude-akisi.jsonl"), { flags: "a" });
-    const env = claudeOrtam(this.y, { CLAUDE_CONFIG_DIR: this.oturumKlasoru });
+    const env = claudeOrtam(this.y, { CLAUDE_CONFIG_DIR: this.oturumKlasoru, AJANS_SOHBET_ID: id, AJANS_SOHBET_YETKISI: yanit.yetki });
     let oturum = s.oturum_id;
     let yazilan = 0;
     let sonuc: Record<string, unknown> | undefined;
     let sirali: Promise<void> = Promise.resolve(); // satırlar geliş sırasıyla yazılır
     const yaz = (m: Omit<SohbetMesaji, "zaman">) => {
       yazilan++;
-      sirali = sirali.then(() => this.mesajYaz(id, m));
+      return (sirali = sirali.then(() => this.mesajYaz(id, m)));
     };
+    yanit.yaz = yaz;
     const surec = spawn(this.y.claudeKomutu, this.argumanlar(s, metin, modelArgumanlari), { cwd: this.y.ajansKlasoru, env, stdio: ["ignore", "pipe", "pipe"] });
     const zamanAsimi = setTimeout(() => surec.kill("SIGTERM"), EN_UZUN_YANIT_MS);
-    iptal.addEventListener("abort", () => surec.kill("SIGTERM"));
+    yanit.iptal.signal.addEventListener("abort", () => surec.kill("SIGTERM"));
     let hataMetni = "";
     surec.stderr.on("data", (p) => (hataMetni = (hataMetni + p).slice(-2000)));
     createInterface({ input: surec.stdout }).on("line", (satir) => {
@@ -287,6 +322,6 @@ export class Sohbetler {
 
   /** Çalıştırıcı kapanırken süren yanıtları durdurur. */
   durdur(): void {
-    for (const c of this.surecler.values()) c.abort();
+    for (const s of this.surecler.values()) s.iptal.abort();
   }
 }

@@ -7,6 +7,7 @@ import asyncio
 import base64
 import binascii
 import re
+from pathlib import Path
 
 import httpx
 
@@ -120,10 +121,10 @@ def kelime_sinirlari(hizalama: dict) -> list[tuple[str, int, int]]:
     return sinirlar
 
 
-async def seslendir(metin: str, ses: str, hiz: str) -> tuple[bytes, list[tuple[str, int, int]]]:
+async def seslendir(metin: str, ses: str, hiz: str, klasor: Path | None = None) -> tuple[bytes, list[tuple[str, int, int]]]:
     """(MP3 baytları, kelime sınırları)."""
     anahtar = _anahtar()
-    secim = ayarlar.elevenlabs_ayari()
+    secim = ayarlar.elevenlabs_ayari(klasor)
     ses_id = secim.get("ahmet_ses_id" if ses == "ahmet" else "emel_ses_id")  # hesaptan bir kadın, bir erkek sesi seçilir
     if not isinstance(ses_id, str) or not re.fullmatch(r"[A-Za-z0-9]{8,64}", ses_id):
         raise AracHatasi("ELEVENLABS_SES_SECILMEDI", f"\"{ses}\" için ElevenLabs sesi seçilmemiş (Ayarlar → Hesap Bağlantıları).")

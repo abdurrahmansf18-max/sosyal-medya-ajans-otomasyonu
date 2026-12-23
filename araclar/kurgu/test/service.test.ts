@@ -1,5 +1,5 @@
 import {beforeAll,afterAll,test,expect} from 'vitest';
-import {mkdir,readFile,writeFile,readdir,symlink,unlink,stat} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,readdir,symlink,unlink,rm,stat} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {uygulama} from '../dist/app.js';
@@ -209,6 +209,19 @@ print(json.dumps({'ayni_faz':diff(r+'.2.png',r+'1.2.png'),'farkli_faz':diff(r+'2
   const d=JSON.parse(stdout);await save('dongu-olcum.json',d);
   expect(d.ayni_faz).toBeLessThan(5);expect(d.farkli_faz).toBeGreaterThan(2);
 });
+test('anlatım son klipten uzunsa klip başa sarmaz, son karesi tutulur',async()=>{
+  await success(small({parcalar:[{sahne_no:1,dosya:'motion.mp4',tur:'video',sure:1}]}));
+  const file=run+'/out.mp4';
+  for(const time of [.2,.9,1.2,2.7])
+    await exec('ffmpeg',['-v','error','-ss',String(time),'-i',file,'-frames:v','1','-y',root+'/son-'+time+'.png']);
+  const {stdout}=await exec('python3',['-c',`from PIL import Image,ImageChops,ImageStat
+import json
+def diff(a,b):
+ x,y=[Image.open('veri/b3-kanit/son-'+t+'.png').convert('RGB') for t in (a,b)];return sum(ImageStat.Stat(ImageChops.difference(x,y)).mean)/3
+print(json.dumps({'tutulan':diff('1.2','2.7'),'basa_donus':diff('0.2','1.2'),'hareket':diff('0.2','0.9')}))`]);
+  const d=JSON.parse(stdout);
+  expect(d.hareket).toBeGreaterThan(2);expect(d.tutulan).toBeLessThan(1);expect(d.basa_donus).toBeGreaterThan(2);
+});
 test('uzun video istenen sürede kesilir, sonraki parça vaktinde başlar',async()=>{
   const req=small({parcalar:[{sahne_no:1,dosya:'motion.mp4',tur:'video',sure:.5},
     {sahne_no:2,dosya:'green.png',tur:'gorsel',sure:2.5}]});
@@ -310,6 +323,10 @@ test('müzik ayardan gelir: bölüm yoksa açık, isteğin seçtiği parça kull
   try{expect((await success(req)).final.sonuc).toMatchObject({fon_muzigi:'sakin',ses_seviyesi:expect.any(Number)});}
   finally{await writeFile(process.env.AYARLAR_DOSYASI!,settings);}
   expect((await success(req)).final.sonuc.fon_muzigi).toBeUndefined();
+  // Videoya özel ayar genel ayarın yerine geçer; silinince genel ayara dönülür.
+  const ozel=req.calistirma_klasoru+'/ayarlar.json';
+  await writeFile(ozel,JSON.stringify(ayar));
+  try{expect((await success(req)).final.sonuc.fon_muzigi).toBe('sakin');}finally{await rm(ozel);}
   expect((await app.inject({method:'POST',url:'/isler',payload:small({fon_muzigi:'yok-boyle'})})).statusCode).toBe(422);
 });
 test('FIFO, ara ilerleme ve HTTP sağlık yanıtı render sırasında sürer',async()=>{

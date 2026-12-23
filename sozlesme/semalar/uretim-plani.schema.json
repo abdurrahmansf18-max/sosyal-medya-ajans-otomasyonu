@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Üretim planı",
+  "description": "GET /uretim-plani yanıtı: bugünün üretim saatleri ve başlatılanlar, sıradaki saat, zamanlayıcının çalışıp çalışmadığı. Dosyaya yazılmaz; her istekte takvim ve durumdan hesaplanır.",
+  "type": "object",
+  "properties": {
+    "etkin": {
+      "type": "boolean"
+    },
+    "bugun": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "saat": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "zaman": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ayarlar": {
+            "type": "object",
+            "description": "Yalnızca bu saatte üretilen videoya özel seçimler (calistir-istegi.schema.json → ayarlar ile aynı biçim).",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "minProperties": 1
+          },
+          "not": {
+            "type": "string",
+            "minLength": 1
+          },
+          "calistirma_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hata": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gecti": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saat",
+          "zaman",
+          "gecti"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "analiz": {
+      "type": "object",
+      "properties": {
+        "saat": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "gun_araligi": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sonraki": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "saat",
+        "gun_araligi"
+      ],
+      "additionalProperties": false
+    },
+    "sonraki": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Sıradaki üretim saati (takvim açıksa)"
+    },
+    "zamanlayici_calisiyor": {
+      "type": "boolean",
+      "description": "n8n \"Zamanlama\" akışı son 5 dakikada tetiklediyse (veya çalıştırıcı yeni açıldıysa) true"
+    },
+    "son_tetikleme": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "takvim_hatasi": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Takvim dosyası okunamadıysa"
+    }
+  },
+  "required": [
+    "etkin",
+    "bugun",
+    "zamanlayici_calisiyor"
+  ],
+  "additionalProperties": false
+}

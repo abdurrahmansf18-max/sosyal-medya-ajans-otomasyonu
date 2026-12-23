@@ -10,12 +10,15 @@ import { usePanel } from "./TemaSaglayici";
 
 const satir = "flex min-h-14 w-full items-center gap-4 rounded-xl px-3 text-left text-base font-semibold transition active:bg-yuzey-uzeri";
 
+const ALT_CUBUK_SAYISI = "absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-canli px-1 text-center text-xs font-bold leading-4 text-canli-metin";
+
 /** Telefon ve tabletin alt çubuğu: dört ana ekran ve kalan her şeyi açan "Diğer" menüsü. */
 export function MobilMenu({ ozet, etkinMi }: { ozet: SistemOzeti | null; etkinMi: (b: Baglanti) => boolean }) {
   const { tema, temaDegistir } = usePanel();
   const menu = useRef<HTMLDialogElement>(null);
   const kapat = () => menu.current?.close();
   const digerEtkin = DIGER_EKRANLAR.some(etkinMi);
+  const digerSayi = DIGER_EKRANLAR.reduce((n, b) => n + menuSayisi(b.yol, ozet), 0);
 
   // Ekran genişleyip (ör. telefon yan çevrilince) alt çubuk kaybolursa menü de kapanır.
   useEffect(() => {
@@ -40,15 +43,14 @@ export function MobilMenu({ ozet, etkinMi }: { ozet: SistemOzeti | null; etkinMi
             <Link key={b.yol} href={b.yol} aria-current={etkin ? "page" : undefined} className={oge(etkin)}>
               <Simge ad={b.simge} className="h-5 w-5" />
               {b.kisaAd}
-              {sayi > 0 && (
-                <span className="absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-canli px-1 text-center text-xs font-bold leading-4 text-canli-metin">{sayi}</span>
-              )}
+              {sayi > 0 && <span className={ALT_CUBUK_SAYISI}>{sayi}</span>}
             </Link>
           );
         })}
         <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()} className={oge(digerEtkin)} data-testid="diger">
           <Simge ad="kenar" className="h-5 w-5" />
           Diğer
+          {digerSayi > 0 && <span className={ALT_CUBUK_SAYISI}>{digerSayi}</span>}
         </button>
       </nav>
 
@@ -74,6 +76,9 @@ export function MobilMenu({ ozet, etkinMi }: { ozet: SistemOzeti | null; etkinMi
                 <Link href={b.yol} onClick={kapat} aria-current={etkinMi(b) ? "page" : undefined} className={`${satir} ${etkinMi(b) ? "bg-yuzey-alt text-vurgu" : ""}`}>
                   <Simge ad={b.simge} className="h-5 w-5" />
                   {b.ad}
+                  {menuSayisi(b.yol, ozet) > 0 && (
+                    <span className="min-w-6 rounded-full bg-canli px-1.5 text-center text-sm font-bold leading-6 text-canli-metin">{menuSayisi(b.yol, ozet)}</span>
+                  )}
                   <Simge ad="sag" className="ml-auto h-4 w-4 text-metin-soluk" />
                 </Link>
               </li>
