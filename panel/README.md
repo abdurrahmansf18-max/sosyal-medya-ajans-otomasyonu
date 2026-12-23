@@ -61,7 +61,7 @@ Ayarlar ekranı test için olan `sahte` değerini ve seslendirme aracının dest
 | Çalıştırmalar | `/calistirmalar` | Tek satırlık sade başlatma çubuğu (İçerik / Analiz + isteğe bağlı not), üstte sabit aktif çalıştırma şeridi, tür/durum/arama süzgeci ve günlere göre katlanabilir geçmiş listesi (Bugün açık, eski günler kapalı; 7 gün sayfalı). |
 | Çalıştırma ayrıntısı | `/calistirmalar/{id}` | Tıklanabilir yatay boru hattı akışı (Claude / n8n rozetli), adım süre şelalesi, çalıştırmanın hata kodu ve mesajı. Olaylar canlı akar (SSE); kaynağa, türe ve metne göre süzülebilir; açılır JSON `veri` detayı içerir. |
 | n8n Akışları | `/akislar` | Canlı 3B izometrik akış haritası (Tetikleyici → n8n Akışları → Çıktı/Araçlar; canlı etkinlik ve çalışma durumları) ve altında tek satırlık sade akış listesi ile **n8n'de aç** bağlantıları. 5 sn'de bir yenilenir. |
-| Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). |
+| Sohbet | `/sohbet` | Şefle yalın konuşma arayüzü: konuşmalar listesi, hazır örnek sorular, canlı mesaj akışı ve kalıcı oturum (`?id=<sohbet_id>`). **Mikrofon:** düğmeye bir kez basınca dinler, söylenenler canlı olarak mesaj kutusuna yazılır; yeniden basınca yazı netleşir ve imlecin olduğu yere eklenir, gönderilmeden önce düzeltilebilir. Dinlerken Esc vazgeçer, Enter bitirir. Ayrıntısı aşağıda. |
 | Dışarıdan Erişim | `/ayarlar` (Görünüm'ün altındaki kart) | Dış linkin parolası, ne kadar açık kalacağı, linki açma/kapatma, link ve telefonla okutulan kare kodu. Dış linkten bağlanan kişi linki kapatabilir, ama parolayı değiştiremez ve link açamaz. |
 | Ayarlar | `/ayarlar` | **Görünüm** (Gözlemevi / Klasik, koyu / aydınlık); video türü (`otomatik`: ajan günde 2 insanlı gerçek + 1 animasyon seçer, `gercek` veya `animasyon`) ve üretim modelleri (`wan_uret`, `gorsel_uret`, `seslendir`), fon müziği ve ses efektleri (`kurgu`); **Hesap Bağlantıları**: isteğe bağlı ElevenLabs ve Higgsfield hesabı (anahtar girişi, bağlantı testi, ses/model seçimi); **Ajan Modelleri** (Karma / Tam Opus, Opus ve Sonnet effort'u, ajan ajan elle ayar); Docker servis adresleri kapalı *Gelişmiş* bölümündedir. |
 
@@ -78,6 +78,16 @@ Bütün ekranlar 360 piksel genişlikten itibaren yana taşmadan çalışır. Me
 - Düğme gibi görünen bağlantıya `dokun` sınıfı verilir (düğme ve form alanlarına gerekmez).
 - Yan yana sığmayan süzgeçler `serit` sınıfıyla tek satırda yana kayar.
 - `kisa:` öneki yan tutulan telefon içindir (yükseklik en çok 500 piksel).
+
+### Mikrofonla yazma
+
+Sohbet ekranındaki mikrofon, konuşmayı `yaziya-dok` servisiyle yazıya döker (Whisper large-v3, işlemcide; ekran kartını kullanmaz). Nasıl doğru yazdığı, ölçümler ve hata kodları: `araclar/yaziya-dok/README.md`.
+
+- Tarayıcı sesi kaydeder (`src/bilesenler/dikte/kayit.ts`, gürültü bastırma kapalı), 16 kHz WAV'a çevirir ve `POST /api/dikte`'ye gönderir. Konuşurken birkaç saniyede bir **taslak** istenir, uzun konuşma duraklama yerlerinden parçalara bölünüp parça parça **kesin** yazıya dökülür (`src/bilesenler/dikte/oturum.ts`); bitirince yalnızca son parça beklenir.
+- Ses diske yazılmaz ve bilgisayarın dışına gönderilmez. Kayıt en çok 5 dakika sürer, sonra kendiliğinden biter.
+- Mikrofonu tarayıcı yalnızca güvenli adreste açar: bilgisayarda `http://127.0.0.1:3000` veya `http://localhost:3000`, telefonda dış erişim linki (`https://…`). Başka bir adreste düğme bunu açıklayan bir uyarı gösterir.
+- Model ilk kullanımdan önce indirilir (yaklaşık 3,1 GB); bu sırada düğme "model indiriliyor %…" yazar. Servis kapalıysa yazarak mesaj göndermek etkilenmez.
+- Görünüş: `panel/ekran/sohbet-mikrofon.png` (masaüstü), `panel/ekran/sohbet-mikrofon-telefon.png`.
 
 ### Canlı gösterim
 
@@ -123,6 +133,7 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | Veri klasörü | `/app/veri` | Kökteki `veri/` (çalışma dizini `/app`; `veri/...` yolları buna görelidir). `CALISMA_DIZINI` ile değiştirilebilir. |
 | `GIZLI_DOSYASI` | `/app/gizli/.env` | Panelden girilen hesap anahtarları ve dış link parolasının özeti (`gizli/` yazılabilir bağlanır). |
 | `DIS_ERISIM_ADRESI` | `http://dis-erisim:8000` | Dış linki yürüten servis (Docker ağı). |
+| `YAZIYA_DOK_ADRESI` | `http://yaziya-dok:8000` | Mikrofonla yazma servisi (Docker ağı). |
 | Çalıştırıcı adresi | `ayarlar.json` → `servisler.orkestrator` | Her istekte yeniden okunur. |
 | `SOZLESME_KLASORU` | `/app/sozlesme` | Şemalar (salt okunur bağlanır). |
 | `CALISTIRICI_ZAMAN_ASIMI_MS` | `2500` | Çalıştırıcıya istek zaman aşımı. |
@@ -154,6 +165,8 @@ Anahtar tanımlı değilse veya n8n kapalıysa "Akışlar" ekranı anlaşılır 
 | `GET`/`POST`/`DELETE /api/dis-erisim` | Dış linkin durumu (`dis-erisim-durumu` + `parola_var`, `disaridan`) / `{sure_saat}` ile aç (1–168, `null`: kapatılana kadar) / kapat |
 | `PUT /api/dis-erisim/parola` | `{parola}` (en az 10 karakter); açık linki kapatır, yalnızca özet saklanır |
 | `GET`/`POST /api/sohbetler`, `GET /api/sohbetler/{id}`, `POST /api/sohbetler/{id}/mesajlar`, `GET /api/sohbetler/{id}/akis?sira=` | Çalıştırıcının konuşma uçlarına aracılık (SSE dahil); `SOHBET_BULUNAMADI` (404), `SOHBET_MESGUL` (409) |
+| `POST /api/dikte` | Çok parçalı form (`ses`, `asama`: `taslak`/`kesin`, `onceki?`) → yaziya-dok `POST /cozumle`, yanıt `yazi-sonucu`. Ses yoksa `GECERSIZ_ISTEK` (422); servisin `MESGUL` (409), `MODEL_HAZIR_DEGIL` (503) kodları aynen döner; servis kapalıysa `SERVIS_ULASILAMIYOR` (503); başka siteden gelen istek `KOKEN_REDDEDILDI` (403) |
+| `POST /api/dikte/hazirla` | Mikrofon açılırken modeli belleğe aldırır (hiç inmemişse indirmeyi başlatır) → `{model, ilerleme?, mesaj?}` |
 | `GET /api/video/{video_id}` | Onay listesindeki kaydın videosu (`video/mp4`, Range destekli) |
 
 Hata yanıtları `{kod, mesaj}`: `CALISTIRICI_ERISILEMIYOR` (502), `GECERSIZ_ISTEK` (422), `GECERSIZ_AYAR` (422), `GECERSIZ_ANAHTAR` / `GECERSIZ_SAGLAYICI` (422), `KOKEN_REDDEDILDI` / `YALNIZCA_YEREL` (403), `PAROLA_YOK` / `GECERSIZ_PAROLA` (422), `ZATEN_ACIK` (409), `SERVIS_ULASILAMIYOR` (503), `KARAR_VERILMIS` (409), `YAYINLANAMAZ` (409), `VIDEO_BULUNAMADI` / `VIDEO_DOSYASI_YOK` / `CALISTIRMA_BULUNAMADI` (404), `KILIT_ALINAMADI` (503).

@@ -1,0 +1,28 @@
+# yaziya-dok servisinin Docker Compose tanımı: Sohbet ekranındaki mikrofonun konuşmasını yazıya döker.
+# Kökteki docker-compose.yml bu dosyayı include eder. Ortak kurallar: sozlesme/README.md ("Çalışma ortamı").
+# Ekran kartı bilerek istenmez: kart video ve görsel modellerine kalır, model işlemcide çalışır (README.md).
+# veri/, .env ve gizli/ bağlanmaz; servis bunlara ihtiyaç duymaz.
+services:
+  yaziya-dok:
+    build: .
+    image: sosyal-medya-ajans/yaziya-dok:yerel
+    restart: unless-stopped
+    init: true
+    user: "${UID:-1000}:${GID:-1000}"
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      # 0: işlemciye göre kendisi seçer (en çok 8)
+      YAZIYA_DOK_IS_PARCACIGI: ${YAZIYA_DOK_IS_PARCACIGI:-0}
+      # Bu kadar dakika kullanılmayan model bellekten atılır
+      YAZIYA_DOK_BOSTA_DK: ${YAZIYA_DOK_BOSTA_DK:-10}
+      # sahte: model indirilmez ve çalıştırılmaz (yalnızca test)
+      YAZIYA_DOK_MODU: ${YAZIYA_DOK_MODU:-yerel}
+    volumes:
+      - yaziya-dok-modeller:/modeller
+      - ../../sozlesme:/app/sozlesme:ro    # testler sonucu şemayla doğrular
+    ports:
+      - "127.0.0.1:${YAZIYA_DOK_PORT:-8108}:8000"   # Docker ağında: http://yaziya-dok:8000
+volumes:
+  yaziya-dok-modeller:
+    name: yaziya-dok-modeller

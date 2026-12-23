@@ -39,6 +39,7 @@ ESLESME = {
     "n8n/defter-istegi.json": "defter-istegi", "n8n/arac-isi.json": "arac-isi",
     "sohbet/sohbet.json": "sohbet",
     "baglanti.json": "baglanti", "baglanti-testi.json": "baglanti-testi",
+    "yazi-sonucu.json": "yazi-sonucu",
     "dis-erisim-durumu.json": "dis-erisim-durumu",
 }
 # satır başına bir belge olan örnekler

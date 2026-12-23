@@ -199,6 +199,21 @@ Kurallar:
 - Bir konuşmada aynı anda tek yanıt yazılır; konuşmalar birbirinden ayrıdır. Konuşma, çalıştırmalarla aynı anda sürebilir; konuşmada başlatılan çalıştırma (`ajans calistir`) çalıştırıcıda sıraya girer (tek giriş noktası ve sıralı çalıştırma kuralı).
 - Terminalden: `docker compose exec -it orkestrator sohbet` (yeni), `sohbet --devam <sohbet_id>`, `sohbet --liste`. Panelden: "Sohbet" ekranı.
 
+## Panel ↔ mikrofonla yazma
+
+`yaziya-dok` servisi, panelin Sohbet ekranındaki mikrofonun Türkçe konuşmasını yazıya döker. Uçlarını yalnızca panel kullanır (Docker ağında `http://yaziya-dok:8000`; adres `ayarlar.json`'da değildir, panelde `YAZIYA_DOK_ADRESI`). İstek kısa sürdüğü ve kullanıcı yanıtı beklediği için "iş başlat, durumunu sor" düzeni kullanılmaz; yanıt doğrudan döner.
+
+| Uç nokta | Gövde / yanıt |
+|---|---|
+| `GET /saglik` | `saglik` |
+| `GET /durum` | `{"model": "hazir" \| "indiriliyor" \| "yok", "ilerleme"?, "mesaj"?}` |
+| `POST /hazirla` | Modeli belleğe alır, inmemişse indirmeyi başlatır → `/durum` yanıtı |
+| `POST /cozumle` | Çok parçalı form: `ses` (16 kHz, tek kanal, 16 bit WAV, en çok 120 sn), `asama` (`taslak` \| `kesin`), `onceki` (isteğe bağlı, en çok 400 karakter) → `yazi-sonucu` |
+
+- `taslak` hızlıdır ve konuşma sürerken canlı yazı için istenir; `kesin` daha yavaş ve dikkatlidir, gösterilecek son metin budur. Taslak yanıtındaki `kesme_sn`, konuşmacının durakladığı yerdir; panel o noktaya kadarki sesi `kesin` ile yazıya döker ve sonrasıyla devam eder (`onceki`: önceki parçanın metni).
+- Hata kodları: `SES_OKUNAMADI`, `SES_UZUN`, `GECERSIZ_ISTEK` (422), `MESGUL` (409, yalnızca taslak), `MODEL_HAZIR_DEGIL` (503). Ayrıntı: `araclar/yaziya-dok/README.md`.
+- Ses dosyaya yazılmaz ve `veri/` altına hiçbir şey kaydedilmez; servis `veri/` ve `ayarlar.json` bağlamaz.
+
 ## Panel ↔ dış erişim
 
 `dis-erisim` servisi paneli, kullanıcı istediğinde, internetten parolalı bir linkle açar. Uçlarını yalnızca panel kullanır (Docker ağında `http://dis-erisim:8000`; adres `ayarlar.json`'da değildir). Link servis her başladığında kapalıdır.
@@ -279,7 +294,7 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 - **Anahtarlar:** `.env` dosyasından ortam değişkeni olarak verilir (`env_file`); adları `.env.example`'dadır. Yeni bir ad gerekiyorsa yalnızca kendi aracının başlık yorumunun altına eklenir (paralel PR'larda çakışmayı önler).
 - **Bileşene özel ayarlar:** `ayarlar.json` şeması yalnızca ortak seçimleri tutar. Bileşene özel, gizli olmayan ayarlar (ör. Hugging Face Space adı, uzak görsel sağlayıcısının seçimi) bileşenin kendi `compose.yml` dosyasında ortam değişkeni olarak verilir. `ayarlar` şemasının değişmesi gerekirse issue üzerinden ekip liderine sorulur.
 - **Kullanıcı kimliği:** Bütün konteynerler ana bilgisayardaki kullanıcıyla aynı UID/GID ile çalışır (`user: "${UID:-1000}:${GID:-1000}"`), böylece `veri/` altındaki dosyaları hem araçlar hem panel yazabilir. `UID` ve `GID` kökteki `.env` dosyasında tanımlanır (`id -u`, `id -g` değerleri); bash bu değişkenleri dışa aktarmadığı için `.env` gereklidir. `veri/` klasörü kurulumda (README) kullanıcı tarafından oluşturulur.
-- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki (`wan-uret` için ayrıca yerel modele dönebilen `higgsfield` modundaki) `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur.
+- **Ekran kartı:** Ekran kartını zorunlu olarak yalnızca ağır modelli araçlar (`wan-uret`, `gorsel-uret`) yerel modda ister (`threejs-render` isteğe bağlı kullanır, yoksa yazılımla çizer); ekran kartı olmayan bilgisayarda bu araçlar `sahte` ve `uzak` modlarda yine başlayabilmelidir. İki araç da yerel moddayken aynı ekran kartını paylaşır: Yerel moddaki (`wan-uret` için ayrıca yerel modele dönebilen `higgsfield` modundaki) `wan-uret` ve `gorsel-uret` işleri **aynı anda başlatılmaz**; birinin işi bittikten (`tamamlandi` veya `hata`) sonra diğerininki başlar (n8n "Üretim ve kurgu" akışı sahneleri sırayla üretir). Uzak ve sahte modda bu sınır yoktur. `yaziya-dok` (mikrofonla yazma) ekran kartını hiç kullanmaz, işlemcide çalışır; video ve görsel üretimiyle aynı anda çalışabilir.
 
 ## Ortak HTTP hata kuralları
 

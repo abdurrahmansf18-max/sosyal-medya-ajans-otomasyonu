@@ -1,0 +1,11 @@
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.37
+faster-whisper==1.2.1
+ctranslate2==4.9.4
+onnxruntime==1.32.0
+numpy==2.5.5
+huggingface-hub==2.8.0
+jsonschema[format-nongpl]==4.26.0
+pytest==9.2.0
+httpx==0.29.0
