@@ -20,6 +20,7 @@ export const BAGLANTILAR: Baglanti[] = [
   { yol: "/calistirmalar", ad: "Çalıştırmalar", kisaAd: "Çalıştır", simge: "calistir" },
   { yol: "/akislar", ad: "n8n Akışları", kisaAd: "n8n", simge: "akis" },
   { yol: "/sohbet", ad: "Sohbet", kisaAd: "Sohbet", simge: "sohbet" },
+  { yol: "/hafiza", ad: "Hafıza", kisaAd: "Hafıza", simge: "beyin" },
   { yol: "/ayarlar", ad: "Ayarlar", kisaAd: "Ayarlar", simge: "ayar" },
 ];
 export const ALT_CUBUK = BAGLANTILAR.slice(0, 4);

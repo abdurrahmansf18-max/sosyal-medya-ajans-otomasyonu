@@ -49,8 +49,14 @@ function Mesaj({ m }: { m: SohbetMesaji }) {
     );
   }
   if (m.tur === "islem") {
-    const { calistirma_id, oneri_id } = m.veri ?? {};
-    const hedef = calistirma_id ? { yol: `/calistirmalar/${calistirma_id}`, ad: "İzle" } : oneri_id ? { yol: "/ayarlar", ad: "Karar ver" } : null;
+    const { calistirma_id, oneri_id, hafiza } = m.veri ?? {};
+    const hedef = calistirma_id
+      ? { yol: `/calistirmalar/${calistirma_id}`, ad: "İzle" }
+      : oneri_id
+        ? { yol: "/ayarlar", ad: "Karar ver" }
+        : hafiza
+          ? { yol: "/hafiza", ad: "Hafızayı aç" }
+          : null;
     return (
       <p
         className="flex w-fit max-w-full items-start gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-800 dark:text-emerald-200"
