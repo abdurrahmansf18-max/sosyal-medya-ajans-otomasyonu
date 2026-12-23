@@ -14,7 +14,10 @@ const KULLANIM = `Kullanım:
   ajans altyazi-aktar <calistirma_id>
   ajans onaya-sun <calistirma_id>
   ajans karar <calistirma_id> <yeniden-dene|geri-gonder|talep-kabul|talep-red|atla|bitir> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]
-  ajans calistir <icerik|analiz> [--not <metin>]   (çalıştırıcıya yeni çalıştırma; sıraya girer)
+  ajans calistir <icerik|analiz> [<ayar>=<değer> ...] --dayanak "<kullanıcının sözü>" [--not <metin>]   (yalnızca konuşmada; ayarlar yalnızca o videoya)
+  ajans ayarlar   (değiştirilebilen ayarlar, geçerli değerleri ve seçenekleri)
+  ajans ayar-degistir <ayar>=<değer> ... --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
+  ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"   (kendi fikrin: kullanıcı panelde onaylarsa uygulanır)
   ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;
@@ -28,6 +31,18 @@ function ayir(argv: string[]): { konumlu: string[]; secenek: Record<string, stri
   }
   return { konumlu, secenek };
 }
+
+/** `anahtar=değer` sözcükleri → düz nesne. */
+function secimler(sozcukler: string[]): Record<string, string> {
+  return Object.fromEntries(sozcukler.map((s) => {
+    const i = s.indexOf("=");
+    if (i < 1) throw new YardimciHatasi(`"${s}" anlaşılamadı; <ayar>=<değer> biçiminde yazın.`);
+    return [s.slice(0, i), s.slice(i + 1)];
+  }));
+}
+
+/** Kullanıcının mesajına yanıt yazılırken çalıştırıcının bu sürece verdiği kimlik; üretimde yoktur. */
+const konusma = () => ({ sohbet_id: process.env.AJANS_SOHBET_ID, yetki: process.env.AJANS_SOHBET_YETKISI });
 
 const CALISTIRICI = (process.env.CALISTIRICI_ADRESI ?? `http://localhost:${process.env.CALISTIRICI_PORT ?? 8000}`).replace(/\/$/, "");
 
@@ -119,9 +134,20 @@ async function main(): Promise<number> {
       return 0;
     }
     case "calistir": {
-      // Konuşmada kullanıcının isteğiyle: çalıştırma her zaman çalıştırıcı üzerinden başlar ve sıraya girer.
-      if (k.length !== 1 || !["icerik", "analiz"].includes(k[0])) break;
-      yaz({ tamam: true, ...(await calistiriciya("/calistir", { tur: k[0], ...(s.not ? { not: s.not } : {}) })) });
+      if (!["icerik", "analiz"].includes(k[0])) break;
+      const ayarlar = secimler(k.slice(1));
+      yaz({ tamam: true, ...(await calistiriciya("/sef/calistir", {
+        ...konusma(), tur: k[0], dayanak: s.dayanak, ...(s.not ? { not: s.not } : {}), ...(k.length > 1 ? { ayarlar } : {}),
+      })) });
+      return 0;
+    }
+    case "ayarlar": {
+      yaz(await calistiriciya("/sef/ayarlar"));
+      return 0;
+    }
+    case "ayar-degistir": {
+      if (!k.length) break;
+      yaz({ tamam: true, ...(await calistiriciya("/sef/ayar-degistir", { ...konusma(), degisiklikler: secimler(k), dayanak: s.dayanak, oneri: s.oneri })) });
       return 0;
     }
     case "hafiza-hazirla": {

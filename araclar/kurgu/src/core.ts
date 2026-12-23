@@ -1,4 +1,4 @@
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import type {Muzik} from './ses.js';
@@ -37,9 +37,11 @@ export interface Istek {
   altyazi:{kelimeler:Kelime[];en_fazla_kelime?:number};
   ekran_yazilari?:EkranYazisi[];cikti_dosyasi:string;
 }
-export function ayarOku(semalar:Semalar){
+/** Videoya özel ayar (<calistirma_klasoru>/ayarlar.json) varsa o, yoksa genel ayarlar (sözleşme → "Videoya özel ayar"). */
+export function ayarOku(semalar:Semalar,calistirmaKlasoru?:string){
   try {
-    const ayar=JSON.parse(readFileSync(process.env.AYARLAR_DOSYASI??'/app/ayarlar.json','utf8'));
+    const ozel=calistirmaKlasoru&&/^veri\/calistirmalar\/[\w-]+$/.test(calistirmaKlasoru)&&join(calistirmaKlasoru,'ayarlar.json');
+    const ayar=JSON.parse(readFileSync(ozel&&existsSync(ozel)?ozel:process.env.AYARLAR_DOSYASI??'/app/ayarlar.json','utf8'));
     semalar.kontrol('ayarlar',ayar);
     return ayar;
   }catch{throw new AracHatasi('AYARLAR_GECERSIZ','Ayarlar okunamadı veya şemaya uymuyor.');}

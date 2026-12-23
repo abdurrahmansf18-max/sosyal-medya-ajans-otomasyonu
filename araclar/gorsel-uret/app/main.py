@@ -81,7 +81,7 @@ async def baslat(request: Request):
         return hata(422, "GECERSIZ_ISTEK", "İstek geçerli JSON olmalı ve gorsel-uret-istegi şemasına uymalı.")
     # Kuyrukta beklerken ayar değişirse kabul edilen işin modu değişmez.
     try:
-        ayar_modu = etkin_mod()  # explicit override olsa da ayarlar her işte okunur
+        ayar_modu = etkin_mod(govde["calistirma_klasoru"])  # explicit override olsa da ayarlar her işte okunur
         mod = govde.get("mod", ayar_modu)
     except AracHatasi as e:
         mod = govde.get("mod", e)

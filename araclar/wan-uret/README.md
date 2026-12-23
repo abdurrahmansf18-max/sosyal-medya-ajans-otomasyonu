@@ -37,6 +37,7 @@ sonuç ise `sahne-1.mp4.json` olur. Test tekrarında aynı dosyalar yenilenir.
 
 Her iş kabulünde ve her sağlık sorgusunda ayarlar yeniden okunur ve bütün `ayarlar` şemasıyla
 doğrulanır. `wan_uret.mod` modu, `wan_uret.yerel_model` yerel modeli belirler.
+Çalıştırma klasöründe `ayarlar.json` varsa (videoya özel ayar) o iş için onun değerleri geçerlidir.
 İstekteki `mod` yalnızca testler için ayarı geçersiz kılar; orkestratör yazmaz.
 Kuyruktaki iş, kabul anındaki ayarların kopyasını korur. Bozuk/eksik ayarlar sağlıkta HTTP 503,
 işte `AYARLAR_GECERSIZ` üretir; sessiz varsayılan model seçilmez.

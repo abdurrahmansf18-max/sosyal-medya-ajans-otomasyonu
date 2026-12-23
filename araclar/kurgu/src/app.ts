@@ -16,7 +16,7 @@ export function uygulama(){
         const {job,r}=queue.shift()!;
         Object.assign(job,{durum:'calisiyor',ilerleme:0.01,baslangic:new Date().toISOString()});
         try {
-          const value=await kurgu(r,job.is_id,n=>{job.ilerleme=Math.max(job.ilerleme,n);},{ses:sesAyari(ayarOku(semalar))});
+          const value=await kurgu(r,job.is_id,n=>{job.ilerleme=Math.max(job.ilerleme,n);},{ses:sesAyari(ayarOku(semalar,r.calistirma_klasoru))});
           try {
             semalar.kontrol('son-video',value.result);
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi,{dosya:value.output});

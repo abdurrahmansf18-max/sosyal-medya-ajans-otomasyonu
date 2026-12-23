@@ -29,7 +29,7 @@ docker run --rm -v "$PWD:/w" -w /w python:3.12-slim sh -c "pip install -q 'jsons
 - Alan adları Türkçe ve ASCII'dir (ör. `seslendirme_metni`). Metin içerikleri Türkçedir; görsel ve video modelleri için istemler İngilizcedir (`istem_en`).
 - Gizli bilgiler hiçbir JSON'da bulunmaz; yalnızca `.env` içindedir. Panelden bağlanan hesapların anahtarları `gizli/.env` dosyasındadır (`gizli/README.md`).
 - JSON dosyaları atomik yazılır: önce aynı klasörde geçici dosyaya yazılır, sonra yeniden adlandırılır. Böylece panel yarım yazılmış dosya okumaz.
-- **İstisna, `ayarlar.json`:** Tek dosya olarak bağlandığı için yeniden adlandırma ile yazılamaz. Tek yazıcısı paneldir; yeni içerik şemaya göre doğrulandıktan sonra dosyanın üzerine tek seferde yazılır.
+- **İstisna, `ayarlar.json`:** Tek dosya olarak bağlandığı için yeniden adlandırma ile yazılamaz. İki yazıcısı vardır: panel (Ayarlar ekranı) ve çalıştırıcı (kullanıcının konuşmada istediği veya panelde onayladığı değişiklik). İkisi de `veri/ayarlar.kilit` kilidini alır, dosyayı yeniden okur, yeni içeriği şemaya göre doğrular ve üzerine tek seferde yazar. Panel yalnızca ekranda değiştirilen alanları yazar; ekran açıkken başka yerden değişen alanlar korunur.
 - **Birden çok yazıcısı olan dosya, `veri/onay-listesi.json`:** Orkestratör, panel ve `instagram-yayinla` yazar. Yazmadan önce `veri/onay-listesi.kilit` klasörü oluşturularak kilit alınır (klasör oluşturma atomiktir; varsa kısa aralıklarla yeniden denenir, 30 sn'den eski kilit bayat sayılıp kaldırılır). Kilit alınınca dosya **yeniden okunur**, yalnızca ilgili kaydın kendi alanları değiştirilir, atomik yazılır ve kilit klasörü silinir.
 
 ## Veri klasörü
@@ -41,6 +41,7 @@ veri/
 ├── onay-listesi.json                  onay-listesi
 ├── yayin-takvimi.json                 yayin-takvimi (otomatik paylaşımın gün ve saatleri; tek yazıcısı panel; dosya yoksa kapalı)
 ├── yayin-takvimi-durumu.json          yayin-takvimi-durumu (en son işlenen paylaşım saati; tek yazıcısı çalıştırıcı)
+├── oneriler.json                      oneriler (şefin ayar önerileri ve kullanıcının kararı; tek yazıcısı çalıştırıcı)
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
 │   ├── README.md                      yaşayan hafızanın haritası
 │   ├── konu-gecmisi.json              konu-gecmisi (çalıştırıcı ve n8n akışları `ajans` uçlarıyla yazar; her içerik çalıştırmasının başında onay-listesi'ndeki durumlarla eşitlenir)
@@ -54,6 +55,7 @@ veri/
 ├── sohbetler/<sohbet_id>/             şefle konuşma (ör. s-2026-12-05-1): sohbet.json (sohbet), mesajlar.jsonl (sohbet-mesaji), claude-akisi.jsonl
 ├── sohbetler/.claude/                 konuşmaların Claude Code oturum kayıtları (yeniden başlatmada --resume için)
 └── calistirmalar/<calistirma_id>/     ör. 2026-12-04-1
+    ├── ayarlar.json                   ayarlar (yalnızca bu videoya özel ayar seçildiyse; genel ayarın yerine geçer; çalıştırıcı yazar)
     ├── durum.json                     calistirma-durumu   (çalıştırıcı oluşturur, orkestratör günceller, panel okur)
     ├── olaylar.jsonl                  olay (satır başına bir olay; panel canlı gösterir)
     ├── konu.json                      konu                (konu ajanı)
@@ -150,6 +152,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `GET /calistirmalar` | Çalıştırmaların listesi | `calistirma-durumu` dizisi |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
+| `POST /oneriler/{oneri_id}/karar` | Kullanıcının şefin ayar önerisine kararı: `{"karar": "onay"}` uygular, `"ret"` uygulamaz ("Şefin ayar değiştirmesi"); öneri kaydı döner | — |
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar ("Yayın takvimi") | `yayin-plani` |
 
 - **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
@@ -158,6 +161,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 - **Başlangıç adımları:** Çalıştırıcı `adimlar` listesini türe göre oluşturur: `icerik` → `konu`, `senaryo`, `dogrulama`, `sahne_plani` (Three.js sahne kodu dahil), `seslendirme`, `uretim`, `kurgu`, `onaya_sunma` (paylaşım metni dahil); `yayin` → `yayin`; `analiz` → `analiz`.
 - **Tek giriş noktası:** Panel, n8n "Zamanlama" ve "Yayın takvimi" akışları ve terminalden tek komut, çalıştırmaları her zaman çalıştırıcı üzerinden başlatır (terminal komutu çalıştırıcıyı çağırır). `calistirma_id` (`YYYY-AA-GG-<sıra>`) çalıştırıcı tarafından kilitle atomik üretilir; aynı anda iki başlatmada aynı kimlik verilmez.
 - **Sıra:** `icerik` ve `analiz` çalıştırmaları birbirini bekler (abonelik limiti ve tek ekran kartı). `yayin` çalıştırmaları yalnızca birbirini bekler; süren bir üretimi beklemez, çünkü ikisini de kullanmaz ve paylaşım saatinde yapılmalıdır.
+- **Videoya özel ayar:** `POST /calistir` isteğindeki `ayarlar` (yalnızca `icerik`), genel ayarı değiştirmeden yalnızca o çalıştırmaya uygulanır ("Videoya özel ayar").
 - **`not` alanı:** `POST /calistir` isteğindeki `not`, `olaylar.jsonl`'nin ilk (`baslangic`) olayının mesajına eklenir.
 - **Şefin kararları:** Şef beklenmedik durumlardaki her kararını (`yeniden-dene`, `geri-gonder`, `talep-kabul`, `talep-red`, `atla`, `bitir`) `ajans karar` ile yazar; çalıştırıcı bunu `tur: ajan_mesaji`, `ajan: orkestrator`, `veri.karar` (tür) ve talep kararlarında `veri.kimden` / `veri.kime` ile olay akışına ekler. Alt ajanların talep biçimi: `ajans/context/gorev-haritasi.md` → "Talepler".
 - **Çökme:** Çalıştırma (Claude Code süreci veya n8n akışı) nasıl biterse bitsin çalıştırıcı son olayı yazar (`tur: bitis`; hata varsa önce `tur: hata`), böylece olay akışı her zaman kapanır.
@@ -196,8 +200,29 @@ Kullanıcı (veya ekip) içerik ayrıntılarını şefle konuşarak yönetir: du
 Kurallar:
 
 - `mesajlar.jsonl` ve `sohbet.json`'un tek yazıcısı çalıştırıcıdır. Her yanıt ayrı bir `claude -p` sürecidir (aynı kilitli izin modu ve `ajans/CLAUDE.md` → "Konuşma"); ikinci mesajdan itibaren aynı Claude Code oturumu `--resume <oturum_id>` ile sürer. Oturum kayıtları `veri/sohbetler/.claude/` altındadır, konteyner yeniden başlasa da konuşma kaldığı yerden sürer. Yeniden başlatmada yarım kalan yanıt `uyari` + `bitti` ile kapatılır.
+- `tur: islem` satırını çalıştırıcı yazar: bu yanıt sırasında gerçekten yapılan iş (değişen ayar, kaydedilen öneri, başlatılan çalıştırma). Kullanıcı sonucu şefin sözünden değil bu satırdan görür.
 - Bir konuşmada aynı anda tek yanıt yazılır; konuşmalar birbirinden ayrıdır. Konuşma, çalıştırmalarla aynı anda sürebilir; konuşmada başlatılan çalıştırma (`ajans calistir`) çalıştırıcıda sıraya girer (tek giriş noktası ve sıralı çalıştırma kuralı).
 - Terminalden: `docker compose exec -it orkestrator sohbet` (yeni), `sohbet --devam <sohbet_id>`, `sohbet --liste`. Panelden: "Sohbet" ekranı.
+
+### Şefin ayar değiştirmesi
+
+Kullanıcı panelin Ayarlar ekranındaki her seçimi konuşmada şeften isteyebilir. Şef dosyaya yazmaz; `ajans` komutuyla çalıştırıcıdan ister, kurala uygun olup olmadığına çalıştırıcı karar verir.
+
+- **Biçim:** Düz bir nesne, ör. `{"seslendir.varsayilan_ses": "ava", "ajan_modelleri.mimari": "tam_opus"}`. Anahtar, `ayarlar` şemasındaki alanın noktalı yoludur. Bir ajanın elle ayarı `ajan_modelleri.elle.<ajan>.model|effort`; `miras` değeri elle ayarı kaldırır. Liste ve seçenekler: `ajans ayarlar`. Servis adresleri, `instagram.yayin_modu`, `veri_klasoru` ve `sahte` değerleri listede yoktur.
+- **Kullanıcı istediyse hemen uygulanır.** İki koşul birlikte aranır: istek, kullanıcının mesajına yazılmakta olan yanıttan gelir (çalıştırıcı her yanıtın sürecine tek kullanımlık bir yetki verir, yanıt bitince geçersizleşir) ve `dayanak` kullanıcının o konuşmadaki bir mesajında aynen geçer.
+- **Geri kalan her şey öneridir.** Üretimdeki şefin ya da konuşmada `--oneri` diyen şefin değişikliği `veri/oneriler.json`'a `bekliyor` durumuyla yazılır; kullanıcı panelde (Ayarlar → Şefin önerileri) onaylarsa o anki ayara uygulanır. Bekleyen aynı öneri ikinci kez yazılmaz, reddedilen öneri 30 gün yeniden sunulmaz. Ücretli hesap kullanan seçenekler (`higgsfield`, `elevenlabs`) önerilemez, yalnızca kullanıcı isterse seçilir.
+
+| Uç nokta (şefin `ajans` komutları) | Gövde / yanıt |
+|---|---|
+| `GET /sef/ayarlar` | `{ayarlar: [{anahtar, ad, deger, secenekler}]}` |
+| `POST /sef/ayar-degistir` | `{sohbet_id, yetki, degisiklikler, dayanak}` → `{uygulandi: true, degisiklikler}`; yetki yoksa veya `oneri` doluysa HTTP 202 `{uygulandi: false, oneri_id}` |
+| `POST /sef/calistir` | `{sohbet_id, yetki, tur, dayanak, not, ayarlar}` → HTTP 202 `calistir-yaniti`; yetki yoksa HTTP 403 `YALNIZCA_SOHBET` |
+
+Hata kodları: `BILINMEYEN_AYAR`, `GECERSIZ_DEGER`, `DAYANAK_YOK`, `ONERILEMEZ`, `DEGISIKLIK_YOK`, `ONERI_REDDEDILMIS` (422), `ONERI_BULUNAMADI` (404), `ONERI_KARARLI` (409).
+
+### Videoya özel ayar
+
+"Bu video şu sesle olsun" gibi istekler genel ayarı değiştirmez. `POST /calistir` (`tur: icerik`) isteğindeki `ayarlar` aynı düz biçimdedir. Çalıştırıcı seçimi sıraya alırken denetler, çalıştırma başlayınca genel ayarla birleştirip `<K>/ayarlar.json` olarak yazar. Bu dosya varsa o çalıştırmada **genel ayarın yerine geçer**: şefin ve alt ajanların modeli, `ajans` komutları, üretim uçları ve araçlar (`wan-uret`, `gorsel-uret`, `seslendir`, `kurgu`; istekteki `calistirma_klasoru` ile bulurlar) onu okur. `instagram-yayinla` ve `istatistik-al` her zaman genel ayarı kullanır.
 
 ## Panel ↔ dış erişim
 
@@ -270,7 +295,7 @@ Yardımcı akışlar: **Araç işi** (alt akış; bir araç işini başlatır, b
 - **Compose düzeni:** Her bileşenin kendi `compose.yml` dosyası vardır (`orkestrator/`, `panel/`, `araclar/<arac>/`). Kökteki `docker-compose.yml` bunları `include` eder. Herkes yalnızca kendi bileşeninin `compose.yml` dosyasını değiştirir; kökteki dosya değiştirilmez.
 - **Servis adı:** Bileşenin klasör adıdır (ör. `wan-uret`); konteyner içi port **8000** (panel: 3000). Adresler `ayarlar.json` → `servisler` içindedir.
 - **Veri klasörü:** Depo kökündeki `veri/` klasörü her konteynerde **`/app/veri`** olarak bağlanır ve çalışma dizini **`/app`**'tir. Böylece `veri/calistirmalar/...` yolları doğrudan çözülür.
-- **Ayarlar:** Depo kökündeki `ayarlar.json` (şema: `ayarlar`) her konteynerde **`/app/ayarlar.json`** olarak bağlanır; yolu `AYARLAR_DOSYASI` ortam değişkeniyle de verilir (varsayılan `/app/ayarlar.json`). Araçlar salt okunur bağlar; panel ayarlar ekranı için yazılabilir bağlar.
+- **Ayarlar:** Depo kökündeki `ayarlar.json` (şema: `ayarlar`) her konteynerde **`/app/ayarlar.json`** olarak bağlanır; yolu `AYARLAR_DOSYASI` ortam değişkeniyle de verilir (varsayılan `/app/ayarlar.json`). Araçlar salt okunur bağlar; panel (Ayarlar ekranı) ve orkestratör (konuşmada istenen değişiklik) yazılabilir bağlar. Çalıştırma klasöründe `ayarlar.json` varsa o çalıştırmada onun değerleri geçerlidir ("Videoya özel ayar").
 - **Örnekler:** Testlerde `sozlesme/ornekler/` salt okunur kullanılır; örnek çalıştırma klasörü test için `veri/calistirmalar/` altına kopyalanır. Sahte modu olan araçlar depodaki `sozlesme/` klasörünü konteynerde **`/app/sozlesme`** olarak salt okunur bağlar ve sahte çıktıları oradan kopyalar.
 - **Test ayarları:** Testlerde mod değiştirmek için kökteki `ayarlar.json` değiştirilmez; test kopyası `veri/ayarlar.test.json` olarak konur (`veri/` zaten bağlı ve depoya girmez) ve `AYARLAR_DOSYASI=/app/veri/ayarlar.test.json` ile verilir. Ayrı bir bağlama tanımlanmaz. Bunun çalışması için her bileşenin `compose.yml` dosyası `environment` altında `AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}` satırını içerir; değişken sabit bir değerle yazılmaz. Böylece test kopyası komut satırından (`AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose up <servis>`) veya kökteki `.env` dosyasından geçirilir; verilmezse `/app/ayarlar.json` kullanılır.
 - **Ayarların okunması:** Araçlar ve orkestratör `ayarlar.json`'u önbelleğe almaz; her işte ve `/saglik` isteğinde yeniden okur. Böylece panelden yapılan değişiklik yeniden başlatma gerektirmez.

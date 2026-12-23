@@ -5,3 +5,7 @@
 {"zaman": "2026-12-05T09:01:00Z", "tur": "kullanici", "metin": "Bu hafta robotik ağırlıklı olsun."}
 {"zaman": "2026-12-05T09:01:08Z", "tur": "sef", "metin": "Not ettim: Bu hafta (7 Aralık'a kadar) konular robotik ağırlıklı seçilecek. Hedeflere geçerlilik süresiyle yazdım."}
 {"zaman": "2026-12-05T09:01:10Z", "tur": "bitti", "metin": "Yanıt tamamlandı.", "veri": {"tur_sayisi": 5, "sure_sn": 10}}
+{"zaman": "2026-12-05T09:02:00Z", "tur": "kullanici", "metin": "Videoların sesi Ava olsun."}
+{"zaman": "2026-12-05T09:02:06Z", "tur": "islem", "metin": "Ses: Emma → Ava", "veri": {"degisiklikler": [{"anahtar": "seslendir.varsayilan_ses", "ad": "Ses", "eski": "Emma", "yeni": "Ava"}]}}
+{"zaman": "2026-12-05T09:02:08Z", "tur": "sef", "metin": "Tamam, bundan sonraki videolar Ava'nın sesiyle hazırlanacak."}
+{"zaman": "2026-12-05T09:02:08Z", "tur": "bitti", "metin": "Yanıt tamamlandı.", "veri": {"tur_sayisi": 2, "sure_sn": 8}}

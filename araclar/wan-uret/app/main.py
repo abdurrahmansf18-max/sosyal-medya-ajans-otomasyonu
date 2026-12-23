@@ -95,7 +95,7 @@ async def baslat(request: Request):
         return hata(422, "GECERSIZ_ISTEK", "İstek geçerli JSON olmalı ve wan-uret-istegi şemasına uymalı.")
     # Kuyrukta beklerken ayar değişirse kabul edilen işin modu değişmez.
     try:
-        ayar_modu = ayar_oku()  # explicit override olsa da ayarlar her işte okunur
+        ayar_modu = ayar_oku(govde["calistirma_klasoru"])  # explicit override olsa da ayarlar her işte okunur
         mod = dict(ayar_modu, mod=govde.get("mod", ayar_modu["mod"]))
     except AracHatasi as e:
         mod = e

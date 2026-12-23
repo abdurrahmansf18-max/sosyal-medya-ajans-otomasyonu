@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, Baslik, dugme, ikincilDugme, kart, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
@@ -10,6 +11,7 @@ const ORNEKLER = [
   "Onay bekleyen video var mı?",
   "Bu hafta robotik odaklı videolar yapalım.",
   "Yeni bir video üret.",
+  "Bundan sonra fon müziği az olsun.",
 ];
 
 function yaziyorMu(mesajlar: SohbetMesaji[]): boolean {
@@ -38,6 +40,26 @@ function Mesaj({ m }: { m: SohbetMesaji }) {
           <p className="whitespace-pre-wrap leading-relaxed">{m.metin}</p>
         </div>
       </div>
+    );
+  }
+  if (m.tur === "islem") {
+    const { calistirma_id, oneri_id } = m.veri ?? {};
+    const hedef = calistirma_id ? { yol: `/calistirmalar/${calistirma_id}`, ad: "İzle" } : oneri_id ? { yol: "/ayarlar", ad: "Karar ver" } : null;
+    return (
+      <p
+        className="flex w-fit max-w-full items-start gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-800 dark:text-emerald-200"
+        data-testid="mesaj-islem"
+      >
+        <Simge ad="tamam" className="mt-0.5 h-4 w-4 shrink-0" />
+        <span className="min-w-0 break-words">
+          {m.metin}
+          {hedef && (
+            <Link href={hedef.yol} className="ml-2 whitespace-nowrap font-semibold underline">
+              {hedef.ad}
+            </Link>
+          )}
+        </span>
+      </p>
     );
   }
   return (

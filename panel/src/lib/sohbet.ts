@@ -17,7 +17,7 @@ export interface Sohbet {
 
 export interface SohbetMesaji {
   zaman: string;
-  tur: "kullanici" | "sef" | "arac" | "uyari" | "bitti";
+  tur: "kullanici" | "sef" | "arac" | "islem" | "uyari" | "bitti";
   metin: string;
   veri?: Record<string, unknown>;
 }

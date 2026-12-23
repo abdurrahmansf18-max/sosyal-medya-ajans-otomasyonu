@@ -4,7 +4,7 @@ Bu dosya hangi işin kimde olduğunu gösterir: düşünme gerektiren işler alt
 
 ## Şef
 
-Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, bitmiş videonun karelerine bakar, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Kullanıcıyla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, istenirse `ajans calistir` ile çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
+Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, bitmiş videonun karelerine bakar, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Kullanıcıyla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, kullanıcı isterse ayarları (`ajans ayar-degistir`) değiştirir ve `ajans calistir` ile, gerekirse o videoya özel ayarlarla, çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
 
 ## Alt ajanlar
 
@@ -18,7 +18,7 @@ Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrula
 | `yayin` | Paylaşım metni (açıklama ve etiketler) | `<K>/senaryo.json`, `<K>/sahne-plani.json` | `veri/hafiza/kullanici-tercihleri.md`, `context/icerik-kurallari.md` | `<K>/paylasim-metni.json` (`paylasim-metni`) | Sonnet |
 | `analiz` | İstatistik yorumu ve konu önerileri (yalnızca analiz çalıştırmasında; çalıştırıcı başlatır) | istatistik dosyası; en iyi ve en zayıf gönderilerin `<K>/senaryo.json`'u | `veri/onay-listesi.json`, `veri/hafiza/konu-gecmisi.json` | `veri/analiz/<tarih>.json` (`analiz-raporu`) | Sonnet |
 
-Model sütunu varsayılan **Karma** mimarisidir; şef de Opus ile çalışır. Geçerli model ve effort panelin Ayarlar ekranından seçilir (Karma, Tam Opus veya ajan ajan elle ayar) ve çalıştırmanın başında olay akışına yazılır.
+Model sütunu varsayılan **Karma** mimarisidir; şef de Opus ile çalışır. Geçerli model ve effort panelin Ayarlar ekranından veya konuşmada şefe söylenerek seçilir (Karma, Tam Opus veya ajan ajan elle ayar) ve çalıştırmanın başında olay akışına yazılır.
 
 Alt ajanlar `veri/hafiza/`'ya yazmaz.
 
@@ -34,7 +34,7 @@ Alt ajanlar `veri/hafiza/`'ya yazmaz.
 
 ## Çalıştırıcı
 
-Çalıştırmaları sırayla başlatır. İçerik çalıştırmasının başında yaşayan hafızayı hazırlar (eksik başlangıç dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki dosyaları kayıpsız taşır) ve konu geçmişini onay listesiyle eşitler.
+Çalıştırmaları sırayla başlatır. İçerik çalıştırmasının başında yaşayan hafızayı hazırlar (eksik başlangıç dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki dosyaları kayıpsız taşır) ve konu geçmişini onay listesiyle eşitler. Kullanıcının konuşmada istediği ayar değişikliklerini ve şefin önerilerini yazar; isteğin gerçekten kullanıcıdan geldiğini denetler.
 
 ## Talepler
 

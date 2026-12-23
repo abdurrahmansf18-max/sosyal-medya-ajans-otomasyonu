@@ -38,7 +38,8 @@ Servis anahtar istemez ve .env.example değiştirilmez.
 
 Şemalar salt okunur /app/sozlesme'den Draft 2020-12 ve biçim denetimiyle yüklenir.
 AYARLAR_DOSYASI (varsayılan /app/ayarlar.json) her sağlık/iş kabulünde yeniden
-okunur ve tüm ayarlar şemasıyla doğrulanır. Geçersiz ayar HTTP 503 verir.
+okunur ve tüm ayarlar şemasıyla doğrulanır. Geçersiz ayar HTTP 503 verir. Çalıştırma
+klasöründe ayarlar.json varsa (videoya özel ayar) o iş için onun değerleri geçerlidir.
 Ağır model ayarları B3'ün modunu değiştirmez; sağlık daima yok'tur.
 
 Tek FIFO işçisi, en çok 32 bekleyen iş vardır. Biten iş geçmişi bellekte yaklaşık
