@@ -100,7 +100,7 @@ function SesSecimleri({ form, degistir, test }: Props & { test?: Test }) {
     <div className="grid gap-4 sm:grid-cols-2">
       {(
         [
-          ["emel_ses_id", "Kadın sesi (Emma, Ava, Emel yerine)", "kadin"],
+          ["emel_ses_id", "Kadın sesi (Yazgı, Emma, Ava, Emel yerine)", "kadin"],
           ["ahmet_ses_id", "Erkek sesi (Ahmet yerine)", "erkek"],
         ] as const
       ).map(([alan, etiket, cinsiyet]) => (

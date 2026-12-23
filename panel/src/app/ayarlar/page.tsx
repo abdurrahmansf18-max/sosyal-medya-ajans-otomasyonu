@@ -21,8 +21,9 @@ const DEGER_ACIKLAMA: Record<string, string> = {
   "edge-tts": "Ücretsiz Türkçe ses",
   elevenlabs: "Kendi hesabınız (Hesap Bağlantıları)",
   azure: "Azure yedeği",
-  emma: "Kadın sesi (önerilen)",
-  ava: "Kadın sesi, daha hızlı konuşur",
+  yazgi: "Kadın sesi, yalnızca Türkçe konuşur (önerilen)",
+  emma: "Kadın sesi, hafif yabancı aksan",
+  ava: "Kadın sesi, hafif yabancı aksan, daha hızlı",
   emel: "Kadın sesi",
   ahmet: "Erkek sesi",
   "fon_muzigi.kapali": "Yalnızca anlatım",
@@ -54,7 +55,7 @@ const VIDEO_TURU_ETIKET: Record<string, string> = {
   animasyon: "Animasyon (3B)",
 };
 
-const ETIKET: Record<string, string> = { kapali: "Kapalı", acik: "Açık", az: "Az", orta: "Orta", cok: "Çok" };
+const ETIKET: Record<string, string> = { yazgi: "Yazgı", emma: "Emma", ava: "Ava", emel: "Emel", ahmet: "Ahmet", kapali: "Kapalı", acik: "Açık", az: "Az", orta: "Orta", cok: "Çok" };
 
 /** Ayar dosyasında bölüm yoksa aracın kullandığı değer (şemadaki varsayılan). */
 const VARSAYILAN: Record<string, string> = { fon_muzigi: "orta", ses_efektleri: "acik" };

@@ -66,6 +66,7 @@
         "ses": {
           "type": "string",
           "enum": [
+            "yazgi",
             "emma",
             "ava",
             "emel",

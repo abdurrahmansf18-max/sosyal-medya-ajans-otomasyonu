@@ -52,10 +52,14 @@
     },
     "yedek": {
       "type": "object",
-      "description": "Yalnızca bağlı hesap kullanılamayıp ücretsiz seçeneğe dönüldüyse yazılır.",
+      "description": "Yalnızca istenen ses üretilemeyip başka bir ücretsiz sese dönüldüyse yazılır. cevrimdisi: bilgisayarda üretilen ses (yazgi).",
       "properties": {
         "istenen": {
-          "const": "elevenlabs"
+          "type": "string",
+          "enum": [
+            "elevenlabs",
+            "cevrimdisi"
+          ]
         },
         "kod": {
           "type": "string",
