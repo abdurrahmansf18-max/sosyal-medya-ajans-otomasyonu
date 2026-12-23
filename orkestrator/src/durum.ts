@@ -29,6 +29,10 @@ export interface CalistirmaDurumu {
   baslangic: string;
   /** Yalnızca sırada beklemiş çalıştırmada: kuyruğa girdiği an. */
   siraya_alinma?: string;
+  /** Yalnızca sıradaki iş: bu andan önce başlamaz (Claude kullanım sınırının açılması). */
+  en_erken_baslama?: string;
+  /** Claude kullanım sınırına takılan çalıştırmanın kendiliğinden (bir kez) yeniden denemesi. */
+  yeniden_deneme?: { onceki: string; neden: "claude_siniri" };
   bitis?: string;
   /** `sirada`: önceki çalıştırma bitene kadar kuyrukta bekliyor (sozlesme/README.md → "Çalıştırma kuyruğu"). */
   durum: "sirada" | "calisiyor" | "onay_bekliyor" | "tamamlandi" | "hata";

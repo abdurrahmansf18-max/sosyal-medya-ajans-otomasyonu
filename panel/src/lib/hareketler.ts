@@ -1,5 +1,6 @@
 import { ADIM_DUGUMU, istatistikOlayiMi, olayDugumu, type DugumId } from "./canli";
-import { ADIM_ADI, type Adim, type CalistirmaDurumu, type Olay } from "./tipler";
+import { saatte } from "./liste";
+import { ADIM_ADI, CLAUDE_SINIRI, type Adim, type CalistirmaDurumu, type Olay } from "./tipler";
 import type { UrunOzeti } from "./urun";
 
 export interface Hareket {
@@ -64,10 +65,18 @@ function adimAyrintisi(a: Adim, urun: UrunOzeti | null, hazirSahne: number): str
   return undefined;
 }
 
+const SINIR_BASLIGI = "Claude kullanım sınırı doldu";
+
+/** "Claude kullanım sınırı doldu; 14:50'de açılıyor. …" → kalın başlıktan sonraki kısım ("14:50'de açılıyor. …"). */
+export function sinirAyrintisi(mesaj: string): string {
+  const geri = mesaj.replace(/^Claude kullanım sınırı doldu[;.]?\s*/, "");
+  return geri.charAt(0).toLocaleUpperCase("tr-TR") + geri.slice(1);
+}
+
 /** Ekipten birinin bilmesi gereken uyarı; ajanların kendi çözdüğü araç hataları ve sistem notları değil. */
 function uyariHareketi(o: Olay): Pick<Hareket, "baslik" | "ayrinti"> | null {
   const limit = o.veri?.limit as { status?: string } | undefined;
-  if (limit) return { baslik: limit.status === "rejected" ? "Claude kullanım limiti doldu" : "Claude kullanım limitine yaklaşıldı" };
+  if (limit) return { baslik: limit.status === "rejected" ? SINIR_BASLIGI : "Claude kullanım sınırına yaklaşıldı" };
   if (o.veri?.izin_reddi || o.veri?.hata === true || o.ajan === "calistirici") return null;
   return { baslik: o.mesaj };
 }
@@ -130,9 +139,12 @@ export function hareketleriKur({
       // Sıra bilgisi tek satırdır: zamanı ilk sıraya alınmadır; yeniden sıraya alınınca yalnızca ayrıntı değişir,
       // sıra gelince "Sırada bekledi" olur.
       const sira = o.veri.sira;
+      const acilis = typeof o.veri.en_erken_baslama === "string" && !Number.isNaN(Date.parse(o.veri.en_erken_baslama)) ? o.veri.en_erken_baslama : undefined;
       const ayrinti = o.mesaj.startsWith("Çalıştırıcı yeniden başladı")
         ? "Çalıştırıcı yeniden başladı; sıradaki yeri korundu."
-        : sira > 0 ? `Önünde ${sira} iş var; önceki bitince kendiliğinden başlar.` : "n8n hazır olunca başlar.";
+        : acilis
+          ? `${SINIR_BASLIGI}; ${sira > 0 ? `önünde ${sira} iş var, en erken ` : ""}${saatte(acilis, new Date(o.zaman))} başlar.`
+          : sira > 0 ? `Önünde ${sira} iş var; önceki bitince kendiliğinden başlar.` : "n8n hazır olunca başlar.";
       const onceki = liste.find((h) => h.hal === "sira");
       if (onceki) onceki.ayrinti = ayrinti;
       else liste.push({ id, hal: "sira", dugum: "orkestrator", baslik: "Sırada bekliyor", ayrinti, zaman: o.zaman });
@@ -151,7 +163,16 @@ export function hareketleriKur({
       for (const h of suren.values()) liste.splice(liste.indexOf(h), 1);
       suren.clear();
       // Adıma bağlı hata zaten o adımın satırında yazar.
-      if (calistirma.hata && !liste.some((h) => h.hal === "hata")) {
+      if (calistirma.hata?.kod === CLAUDE_SINIRI) {
+        // Sınır uyarısı, yarım kalan adım ve bitiş tek satırdır: neden ve ne olacağı (sınır açılınca bir kez
+        // yeniden deneme) sade yazılır.
+        const uyari = liste.find((h) => h.hal === "uyari" && h.baslik === SINIR_BASLIGI);
+        if (uyari) liste.splice(liste.indexOf(uyari), 1);
+        const ayrinti = sinirAyrintisi(calistirma.hata.mesaj);
+        const adim = liste.find((h) => h.hal === "hata");
+        if (adim) Object.assign(adim, { baslik: SINIR_BASLIGI, ayrinti });
+        else liste.push({ id, hal: "hata", dugum: "orkestrator", baslik: SINIR_BASLIGI, ayrinti, zaman: o.zaman });
+      } else if (calistirma.hata && !liste.some((h) => h.hal === "hata")) {
         liste.push({ id, hal: "hata", dugum: "orkestrator", baslik: "Çalıştırma hata ile bitti", ayrinti: calistirma.hata.mesaj, zaman: o.zaman });
       }
     }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalismaSirasi, seritOgeleri, siraSaati } from "@/bilesenler/CalismaSirasi";
 import { api, Baslik, Bilgi, BosKart, calistirmaAdi, dugme, DurumRozeti, girdi, ikincilDugme, kart, sure, SuzgecDugmesi, TUR_ADI, TUR_SIMGE, Uyari } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
-import { tariheGoreGrupla } from "@/lib/liste";
+import { saatte, tariheGoreGrupla } from "@/lib/liste";
 import { bitmedi, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu } from "@/lib/tipler";
 
 interface ListeYaniti {
@@ -60,7 +60,7 @@ export default function Calistirmalar() {
   const [not, setNot] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
-  const [eklendi, setEklendi] = useState<{ sira: number; tahmini?: string } | null>(null);
+  const [eklendi, setEklendi] = useState<{ sira: number; tahmini?: string; sinir?: string } | null>(null);
   const [suzgec, setSuzgec] = useState<Suzgec>("hepsi");
   const [gunDurumu, setGunDurumu] = useState<Record<string, boolean>>({});
   const [gunSayisi, setGunSayisi] = useState(YENI_GUN);
@@ -86,11 +86,11 @@ export default function Calistirmalar() {
     setHata(null);
     setEklendi(null);
     try {
-      const y = await api<{ calistirma_id: string; sira?: number }>("/api/calistir", { method: "POST", body: JSON.stringify({ tur, ...(not.trim() ? { not: not.trim() } : {}) }) });
+      const y = await api<{ calistirma_id: string; sira?: number; en_erken_baslama?: string }>("/api/calistir", { method: "POST", body: JSON.stringify({ tur, ...(not.trim() ? { not: not.trim() } : {}) }) });
       setNot("");
       const v = await api<ListeYaniti>("/api/calistirmalar").catch(() => null);
       if (v) setVeri(v);
-      setEklendi({ sira: y.sira ?? 0, tahmini: v?.kuyruk?.ogeler.find((o) => o.calistirma_id === y.calistirma_id)?.tahmini_baslama });
+      setEklendi({ sira: y.sira ?? 0, tahmini: v?.kuyruk?.ogeler.find((o) => o.calistirma_id === y.calistirma_id)?.tahmini_baslama, sinir: y.en_erken_baslama });
     } catch (e: any) {
       setHata(`Başlatılamadı: ${e.message}`);
     } finally {
@@ -104,7 +104,8 @@ export default function Calistirmalar() {
   }, [veri]);
   const uretimSirasi = seritOgeleri(veri?.kuyruk);
   // Yeni içerik/analiz işi, şeritte iş varsa sıraya girer.
-  const mesgulSerit = uretimSirasi.yuruyen !== null || uretimSirasi.sirada.length > 0;
+  const sinirBeklemesi = veri?.kuyruk?.bekleme?.serit === "uretim" && Date.parse(veri.kuyruk.bekleme.acilis) > Date.now() ? veri.kuyruk.bekleme : undefined;
+  const mesgulSerit = uretimSirasi.yuruyen !== null || uretimSirasi.sirada.length > 0 || sinirBeklemesi !== undefined;
   const gruplar = useMemo(
     () => tariheGoreGrupla(bitenler.filter((c) => suzgec === "hepsi" || (suzgec === "hatali" ? hatali(c) : c.tur === suzgec)), (c) => c.baslangic),
     [bitenler, suzgec],
@@ -155,13 +156,21 @@ export default function Calistirmalar() {
           {gonderiliyor ? (mesgulSerit ? "Ekleniyor…" : "Başlatılıyor…") : mesgulSerit ? "Sıraya ekle" : "Başlat"}
         </button>
         {mesgulSerit && !gonderiliyor && (
-          <p className="basis-full text-sm text-metin-soluk">Şu an bir iş sürüyor; yenisi sıraya girer ve önceki bitince kendiliğinden başlar.</p>
+          <p className="basis-full text-sm text-metin-soluk">
+            {sinirBeklemesi
+              ? `Claude kullanım sınırı dolu; yeni iş sıraya girer ve sınır ${saatte(sinirBeklemesi.acilis)} açılınca sırası gelince başlar.`
+              : "Şu an bir iş sürüyor; yenisi sıraya girer ve önceki bitince kendiliğinden başlar."}
+          </p>
         )}
       </form>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       {eklendi && (
         <Uyari tur="basari">
-          {eklendi.sira > 0 ? (
+          {eklendi.sinir ? (
+            <>
+              <b>Sıraya alındı.</b> {eklendi.sira > 0 ? `Önünde ${eklendi.sira} iş var. ` : ""}Claude kullanım sınırı dolu; en erken {saatte(eklendi.sinir)} başlar.
+            </>
+          ) : eklendi.sira > 0 ? (
             <>
               <b>Sıraya alındı.</b> Önünde {eklendi.sira} iş var{eklendi.tahmini ? `; tahmini başlama ${siraSaati(eklendi.tahmini)}` : ""}.
             </>

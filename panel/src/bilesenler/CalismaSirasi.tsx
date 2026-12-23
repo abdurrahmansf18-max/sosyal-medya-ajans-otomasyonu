@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ADIM_ADI, api, Bilgi, calistirmaAdi, dugme, ikincilDugme, Ilerleme, kart, KartBasligi, tehlikeDugme, TUR_ADI, TUR_SIMGE, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
-import { istanbulGunAnahtari } from "@/lib/liste";
+import { istanbulGunAnahtari, saatte } from "@/lib/liste";
 import type { CalistirmaDurumu, KuyrukDurumu, KuyrukOgesi } from "@/lib/tipler";
 
 /** Yerel saat ("15:40"); bugün değilse günüyle ("Yarın" yerine tarih: zaman()). */
@@ -73,6 +73,27 @@ function Yuruyen({ o, c }: { o: KuyrukOgesi; c?: CalistirmaDurumu }) {
   );
 }
 
+/**
+ * Claude kullanım sınırı dolu: şerit sınır açılana kadar yeni iş başlatmaz. Yürüyen işin yerinde durur; kullanıcının
+ * bir şey yapması gerekmez (sınıra takılan iş bir kez kendiliğinden yeniden denenir).
+ */
+function SinirBeklemesi({ acilis }: { acilis: string }) {
+  return (
+    <li className="relative flex flex-wrap items-center gap-3 rounded-2xl bg-amber-500/15 p-3 sm:gap-4" data-testid="sinir-beklemesi">
+      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-amber-400 text-amber-950 ring-4 ring-yuzey">
+        <Simge ad="saat" className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-[1_1_14rem]">
+        <span className="text-sm font-semibold text-amber-900 dark:text-amber-200">Sıra bekliyor</span>
+        <b className="block font-bold leading-snug text-balance">Claude kullanım sınırı doldu</b>
+        <span className="block text-sm text-metin-ikincil">
+          Sınır {saatte(acilis)} açılıyor; sıra o zaman kendiliğinden sürer. Bir şey yapmanız gerekmez.
+        </span>
+      </div>
+    </li>
+  );
+}
+
 function Siradaki({ o, cikar, mesgul }: { o: KuyrukOgesi; cikar?: (id: string) => Promise<void>; mesgul: boolean }) {
   const [soruyor, setSoruyor] = useState(false);
   const { ad, alt, takvim } = siraAdi(o);
@@ -89,8 +110,15 @@ function Siradaki({ o, cikar, mesgul }: { o: KuyrukOgesi; cikar?: (id: string) =
         {alt && <span className="block text-sm text-metin-soluk">{alt}</span>}
         <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {o.tur !== "icerik" && ad !== TUR_ADI[o.tur] && <Bilgi simge={TUR_SIMGE[o.tur] ?? "calistir"}>{TUR_ADI[o.tur]}</Bilgi>}
-          {takvim ? <Bilgi simge="takvim">Takvimden, {takvim}</Bilgi> : <Bilgi simge="arti">{siraSaati(o.siraya_alinma)} eklendi</Bilgi>}
-          {o.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama {siraSaati(o.tahmini_baslama)}</Bilgi>}
+          {o.onceki_calistirma && <Bilgi simge="yenile">Yeniden deneme</Bilgi>}
+          {o.onceki_calistirma ? null : takvim ? <Bilgi simge="takvim">Takvimden, {takvim}</Bilgi> : <Bilgi simge="arti">{siraSaati(o.siraya_alinma)} eklendi</Bilgi>}
+          {o.en_erken_baslama && (o.sira === 1 || !o.tahmini_baslama) ? (
+            <Bilgi simge="saat">
+              {o.sira === 1 ? "Başlama" : "En erken"} {siraSaati(o.en_erken_baslama)} (sınır açılınca)
+            </Bilgi>
+          ) : (
+            o.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama {siraSaati(o.tahmini_baslama)}</Bilgi>
+          )}
           {o.ozel_ayar && <Bilgi simge="ayar">{o.ozel_ayar}</Bilgi>}
         </span>
       </div>
@@ -181,7 +209,11 @@ export function CalismaSirasi({ kuyruk, liste, yenile }: { kuyruk: KuyrukDurumu 
         const { yuruyen, sirada } = seritOgeleri(kuyruk, serit);
         const c = yuruyen ? liste.find((x) => x.calistirma_id === yuruyen.calistirma_id) : undefined;
         if (!sirada.length) return yuruyen && c ? <SurenIs key={serit} o={yuruyen} c={c} /> : null;
-        const alt = kuyruk.bekletiliyor
+        const bekleme = kuyruk.bekleme?.serit === serit && Date.parse(kuyruk.bekleme.acilis) > Date.now() ? kuyruk.bekleme : undefined;
+        // Yürüyen iş yokken sınır, listenin başındaki satırda anlatılır; burada yinelenmez.
+        const alt = bekleme && yuruyen
+          ? `Claude kullanım sınırı doldu; sıra ${saatte(bekleme.acilis)} kendiliğinden sürer.`
+          : kuyruk.bekletiliyor
           ? "Sistem yeniden açıldı; n8n hazır olunca sıradaki iş kendiliğinden başlar."
           : kuyruk.dosyadan
             ? "Üretim servisine ulaşılamıyor; sıra şu an ilerlemiyor."
@@ -203,7 +235,7 @@ export function CalismaSirasi({ kuyruk, liste, yenile }: { kuyruk: KuyrukDurumu 
             </div>
             <ol className="relative px-2 pb-3 sm:px-3 sm:pb-4" aria-label={serit === "uretim" ? "Üretim sırası" : "Paylaşım sırası"}>
               <span aria-hidden className="absolute bottom-10 left-[2.4rem] top-8 w-0.5 rounded-full bg-cizgi-koyu sm:left-[2.65rem]" />
-              {yuruyen && <Yuruyen o={yuruyen} c={c} />}
+              {yuruyen ? <Yuruyen o={yuruyen} c={c} /> : bekleme && <SinirBeklemesi acilis={bekleme.acilis} />}
               {sirada.map((o) => (
                 <Siradaki key={o.calistirma_id} o={o} cikar={kuyruk.dosyadan ? undefined : cikar} mesgul={mesgul} />
               ))}
@@ -229,6 +261,7 @@ export function CalismaSirasi({ kuyruk, liste, yenile }: { kuyruk: KuyrukDurumu 
 export function SiradakiIsler({ kuyruk, className = "", sinir = 3 }: { kuyruk: KuyrukDurumu | null | undefined; className?: string; sinir?: number }) {
   const { sirada } = seritOgeleri(kuyruk);
   if (!sirada.length) return null;
+  const bekleme = kuyruk?.bekleme?.serit === "uretim" && Date.parse(kuyruk.bekleme.acilis) > Date.now() ? kuyruk.bekleme : undefined;
   return (
     <div className={`rounded-2xl bg-yuzey-alt p-3 ${className}`} data-testid="siradakiler">
       <div className="flex items-center gap-2 text-sm font-semibold">
@@ -239,6 +272,12 @@ export function SiradakiIsler({ kuyruk, className = "", sinir = 3 }: { kuyruk: K
           <Simge ad="sag" className="h-3.5 w-3.5" />
         </Link>
       </div>
+      {bekleme && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-amber-900 dark:text-amber-200" data-testid="siradakiler-sinir">
+          <Simge ad="saat" className="h-4 w-4 shrink-0" />
+          Claude kullanım sınırı doldu; sıra {saatte(bekleme.acilis)} sürer.
+        </p>
+      )}
       <ol className="mt-2 space-y-1.5">
         {sirada.slice(0, sinir).map((o) => (
           <li key={o.calistirma_id} className="flex items-center gap-2.5 text-sm">

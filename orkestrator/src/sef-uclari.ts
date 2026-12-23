@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { AyarHatasi, farkMetni, secimMetni, type AyarSecimleri } from "./ayar-yonetimi.js";
+import { saatte } from "./claude-siniri.js";
 import { CalistirmaHatasi, type Calistirici } from "./calistirici.js";
 import type { Sohbetler } from "./sohbet.js";
 
@@ -64,7 +65,11 @@ export function sefUclariniKur(app: FastifyInstance, c: Calistirici, sohbetler?:
       const baslatilan = await c.baslat({ tur: g.tur, ...(g.not ? { not: g.not } : {}), ...(g.ayarlar ? { ayarlar: g.ayarlar } : {}) });
       const ozel = g.ayarlar ? secimMetni(await a.videoSecimleri(g.ayarlar)) : "";
       const ne = g.tur === "analiz" ? "Analiz" : "Video üretimi";
-      const metin = baslatilan.sira > 0 ? `${ne} sıraya alındı (önünde ${baslatilan.sira} iş var)` : `${ne} başlatıldı`;
+      const neden = [
+        ...(baslatilan.sira > 0 ? [`önünde ${baslatilan.sira} iş var`] : []),
+        ...(baslatilan.en_erken_baslama ? [`Claude kullanım sınırı dolu, ${saatte(baslatilan.en_erken_baslama)} başlar`] : []),
+      ];
+      const metin = neden.length ? `${ne} sıraya alındı (${neden.join("; ")})` : `${ne} başlatıldı`;
       await sohbetler!.islemYaz(g.sohbet_id, `${metin}${ozel ? ` (${ozel})` : ""}`, { calistirma_id: baslatilan.calistirma_id });
       return yanit.code(202).send(baslatilan);
     } catch (e) {

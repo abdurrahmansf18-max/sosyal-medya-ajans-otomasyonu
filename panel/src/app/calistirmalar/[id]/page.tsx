@@ -7,10 +7,11 @@ import { HareketListesi, VideoMetni } from "@/bilesenler/canli/listeler";
 import { useOlaylar, useUrun } from "@/bilesenler/canli/useCanli";
 import { ADIM_ADI, api, Baslik, Bilgi, dugme, DurumRozeti, girdi, ikincilDugme, Ilerleme, kart, KartBasligi, sure, SuzgecDugmesi, tehlikeDugme, TUR_ADI, TUR_SIMGE, Uyari, zaman, zamanTam } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
-import { hareketleriKur, hazirSahneSayisi } from "@/lib/hareketler";
+import { hareketleriKur, hazirSahneSayisi, sinirAyrintisi } from "@/lib/hareketler";
 import { adimKaynaklari, kaynak, KAYNAK_RENGI, KAYNAK_TURU_ADI, type Kaynak, type KaynakTuru } from "@/lib/kaynak";
 import { siraAdi, siraSaati } from "@/bilesenler/CalismaSirasi";
-import { bitmedi, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu, type Olay } from "@/lib/tipler";
+import { saatte } from "@/lib/liste";
+import { bitmedi, CLAUDE_SINIRI, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu, type Olay } from "@/lib/tipler";
 
 const KAYNAKLAR: KaynakTuru[] = ["sef", "alt_ajan", "n8n", "calistirici"];
 
@@ -31,6 +32,8 @@ export default function CalistirmaAyrintisi() {
   const urun = useUrun(id, calisiyor);
   const kuyruk = useKuyruk(sirada);
   const siraOgesi = kuyruk?.ogeler.find((o) => o.calistirma_id === id);
+  const sinirda = durum?.hata?.kod === CLAUDE_SINIRI;
+  const yenidenDeneme = useYenidenDeneme(id, sinirda);
 
   useEffect(() => {
     let iptal = false;
@@ -123,9 +126,30 @@ export default function CalistirmaAyrintisi() {
       </Baslik>
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}
-      {durum?.hata && (
-        <Uyari tur="hata">
-          <b>{durum.hata.kod === "KULLANICI_IPTAL" ? "Durduruldu." : "İş yarıda kaldı."}</b> {durum.hata.mesaj}
+      {durum?.hata &&
+        (sinirda ? (
+          <Uyari tur="uyari">
+            <b>Claude kullanım sınırı doldu.</b> {sinirAyrintisi(durum.hata.mesaj)}
+            {yenidenDeneme && (
+              <Link href={`/calistirmalar/${encodeURIComponent(yenidenDeneme.calistirma_id)}`} className="mt-1.5 flex w-fit items-center gap-1 font-semibold underline-offset-2 hover:underline" data-testid="yeniden-deneme-baglantisi">
+                <Simge ad="yenile" className="h-4 w-4" />
+                Yeniden denemeyi aç ({YENIDEN_DENEME_HALI[gorunurCalistirmaDurumu(yenidenDeneme)] ?? "durumu gör"})
+                <Simge ad="sag" className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </Uyari>
+        ) : (
+          <Uyari tur="hata">
+            <b>{durum.hata.kod === "KULLANICI_IPTAL" ? "Durduruldu." : "İş yarıda kaldı."}</b> {durum.hata.mesaj}
+          </Uyari>
+        ))}
+      {durum?.yeniden_deneme && (
+        <Uyari tur="bilgi">
+          Bu, Claude kullanım sınırına takılan{" "}
+          <Link href={`/calistirmalar/${encodeURIComponent(durum.yeniden_deneme.onceki)}`} className="font-semibold underline underline-offset-2">
+            önceki denemenin
+          </Link>{" "}
+          kendiliğinden yeniden denemesidir; yalnızca bir kez denenir.
         </Uyari>
       )}
 
@@ -140,7 +164,11 @@ export default function CalistirmaAyrintisi() {
               {siraOgesi && (
                 <Bilgi simge="sira">{siraOgesi.sira === 1 ? "Sıradaki iş" : `Önünde ${siraOgesi.sira - 1} iş daha var`}</Bilgi>
               )}
-              {siraOgesi?.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama: {siraSaati(siraOgesi.tahmini_baslama)}</Bilgi>}
+              {durum.en_erken_baslama && Date.parse(durum.en_erken_baslama) > Date.now() ? (
+                <Bilgi simge="saat">Başlama: {siraSaati(durum.en_erken_baslama)} (sınır açılınca)</Bilgi>
+              ) : (
+                siraOgesi?.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama: {siraSaati(siraOgesi.tahmini_baslama)}</Bilgi>
+              )}
             </>
           ) : (
             <>
@@ -159,7 +187,9 @@ export default function CalistirmaAyrintisi() {
 
       {sirada && (
         <Uyari tur="bilgi">
-          {kuyruk?.bekletiliyor
+          {kuyruk?.bekleme && Date.parse(kuyruk.bekleme.acilis) > Date.now()
+            ? `Claude kullanım sınırı doldu. Sınır ${saatte(kuyruk.bekleme.acilis)} açılıyor; bu iş o zaman sırası gelince kendiliğinden başlar. Bir şey yapmanız gerekmez.`
+            : kuyruk?.bekletiliyor
             ? "Çalıştırıcı yeni açıldı; n8n hazır olunca sıradaki işler sırayla başlar."
             : "Bu video sırada bekliyor. Önceki iş bitince kendiliğinden başlar; sayfayı açık tutman gerekmez."}
         </Uyari>
@@ -284,6 +314,30 @@ function TeknikIcerik({ durum, olaylar }: { durum: CalistirmaDurumu; olaylar: Ol
       </div>
     </div>
   );
+}
+
+const YENIDEN_DENEME_HALI: Record<string, string> = {
+  sirada: "sırada", calisiyor: "şu an çalışıyor", onay_bekliyor: "video onay bekliyor", tamamlandi: "tamamlandı", hata: "o da yarıda kaldı",
+};
+
+/** Claude sınırına takılan çalıştırmanın kendiliğinden yeniden denemesi (varsa), durumuyla. */
+function useYenidenDeneme(id: string, acik: boolean): CalistirmaDurumu | null {
+  const [bulunan, setBulunan] = useState<CalistirmaDurumu | null>(null);
+  useEffect(() => {
+    if (!acik) return;
+    let iptal = false;
+    const yukle = () =>
+      api<{ liste: CalistirmaDurumu[] }>("/api/calistirmalar")
+        .then((r) => !iptal && setBulunan(r.liste.find((c) => c.yeniden_deneme?.onceki === id) ?? null))
+        .catch(() => {});
+    yukle();
+    const t = setInterval(yukle, 10_000);
+    return () => {
+      iptal = true;
+      clearInterval(t);
+    };
+  }, [id, acik]);
+  return bulunan;
 }
 
 /** Sıradaki çalıştırmanın sıradaki yeri ve tahmini başlaması (yalnızca iş sıradayken sorulur). */

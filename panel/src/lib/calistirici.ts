@@ -91,6 +91,8 @@ export function kuyrukKayitlardan(liste: CalistirmaDurumu[]): KuyrukDurumu {
     const oge = (c: CalistirmaDurumu, sira: number): KuyrukOgesi => ({
       calistirma_id: c.calistirma_id, tur: c.tur, serit, durum: sira ? "sirada" : "calisiyor", sira,
       siraya_alinma: c.siraya_alinma ?? c.baslangic, ...(sira ? {} : { baslangic: c.baslangic }), ...(c.video_id ? { video_id: c.video_id } : {}),
+      ...(sira && c.en_erken_baslama ? { en_erken_baslama: c.en_erken_baslama } : {}),
+      ...(c.yeniden_deneme ? { onceki_calistirma: c.yeniden_deneme.onceki } : {}),
     });
     const yuruyen = bu.find((c) => c.durum === "calisiyor");
     if (yuruyen) ogeler.push(oge(yuruyen, 0));
@@ -98,7 +100,10 @@ export function kuyrukKayitlardan(liste: CalistirmaDurumu[]): KuyrukDurumu {
       .sort((a, b) => (a.siraya_alinma ?? a.baslangic).localeCompare(b.siraya_alinma ?? b.baslangic) || a.calistirma_id.localeCompare(b.calistirma_id, undefined, { numeric: true }))
       .forEach((c, i) => ogeler.push(oge(c, i + 1)));
   }
-  return { ogeler, en_fazla_sirada: 10, dosyadan: true };
+  // Sınırı bekleyen iş varsa şerit o ana kadar bekler (kayıtlardan görülebilen kadarı).
+  const bekleyen = ogeler.find((o) => o.en_erken_baslama && Date.parse(o.en_erken_baslama) > Date.now());
+  const bekleme = bekleyen ? { neden: "claude_siniri" as const, serit: bekleyen.serit, acilis: bekleyen.en_erken_baslama! } : undefined;
+  return { ogeler, en_fazla_sirada: 10, dosyadan: true, ...(bekleme ? { bekleme } : {}) };
 }
 
 /**
@@ -142,7 +147,7 @@ export async function videoBilgileriEkle(liste: CalistirmaDurumu[]): Promise<Cal
 }
 
 /** POST /calistir: gövde önce calistir-istegi şemasıyla doğrulanır; yanıt calistir-yaniti (`sira`: önündeki iş sayısı). */
-export async function calistir(govde: unknown): Promise<{ calistirma_id: string; calistirma_klasoru: string; sira?: number }> {
+export async function calistir(govde: unknown): Promise<{ calistirma_id: string; calistirma_klasoru: string; sira?: number; en_erken_baslama?: string }> {
   const hata = dogrula("calistir-istegi", govde);
   if (hata) throw new PanelHatasi("GECERSIZ_ISTEK", `İstek calistir-istegi şemasına uymuyor: ${hata}`, 422);
   const y = await istek("/calistir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(govde) });

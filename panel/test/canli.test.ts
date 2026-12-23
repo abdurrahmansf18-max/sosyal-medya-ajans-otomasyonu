@@ -13,7 +13,7 @@ import {
   ORNEK_CALISTIRMA,
   ORNEK_OLAYLAR,
 } from "../src/lib/canli";
-import { hareketleriKur } from "../src/lib/hareketler";
+import { hareketleriKur, sinirAyrintisi } from "../src/lib/hareketler";
 import { dogrula } from "../src/lib/sema";
 import type { CalistirmaDurumu, Olay } from "../src/lib/tipler";
 import { ornek, PANEL, SOZLESME } from "./yardimci";
@@ -148,5 +148,30 @@ describe("Canlı gösterim: izlenme analizi paylaşım gibi anlatılmaz", () => 
     expect(kur([sirada])).toEqual([expect.objectContaining({ hal: "sira", baslik: "Sırada bekliyor", ayrinti: expect.stringMatching(/Önünde 2 iş/) })]);
     expect(kur([sirada, geriAlindi])).toEqual([expect.objectContaining({ hal: "sira", zaman: sirada.zaman, ayrinti: expect.stringMatching(/yeri korundu/) })]);
     expect(kur([sirada, geriAlindi, geldi])).toEqual([expect.objectContaining({ hal: "tamam", baslik: "Sırada bekledi", baslangic: sirada.zaman, zaman: geldi.zaman })]);
+  });
+
+  it("Son hareketler: Claude kullanım sınırı sade yazılır; uyarı ile bitiş tek satırdır, yeniden deneme ne zaman başlayacağını söyler", () => {
+    const mesaj = "Claude kullanım sınırı doldu; 14:50'de açılıyor. Bu video 14:52'de kendiliğinden bir kez yeniden başlayacak.";
+    const limit: Olay = { zaman: "2026-12-23T11:30:01Z", tur: "uyari", ajan: "orkestrator", mesaj: "Claude aboneliği kullanım limiti: rejected (five_hour, yenilenme: 1798026600).", veri: { limit: { status: "rejected", resetsAt: 1798026600 } } };
+    const bitis: Olay = { zaman: "2026-12-23T11:30:02Z", tur: "bitis", mesaj: "İçerik çalıştırması hatayla bitti." };
+    const sonuc = hareketleriKur({ calistirma: { hata: { kod: "CLAUDE_SINIRI", mesaj } }, adimlar: [], olaylar: [limit, bitis], urun: null, hazirSahne: 0 });
+    const ayrinti = "14:50'de açılıyor. Bu video 14:52'de kendiliğinden bir kez yeniden başlayacak.";
+    expect(sonuc).toEqual([expect.objectContaining({ hal: "hata", baslik: "Claude kullanım sınırı doldu", ayrinti })]);
+    // Sınır bir adımın ortasında geldiyse o adımın satırı sınırı anlatır (ikinci satır açılmaz).
+    const adimli = hareketleriKur({
+      calistirma: { hata: { kod: "CLAUDE_SINIRI", mesaj } }, olaylar: [limit, bitis], urun: null, hazirSahne: 0,
+      adimlar: [{ ad: "konu", durum: "hata", baslangic: "2026-12-23T11:30:00Z", bitis: "2026-12-23T11:30:02Z", hata: { kod: "CLAUDE_SINIRI", mesaj } }],
+    });
+    expect(adimli.filter((h) => h.hal === "hata")).toEqual([expect.objectContaining({ baslik: "Claude kullanım sınırı doldu", ayrinti })]);
+    // Bitmeden önce: uyarı satırı aynı sade başlıkla.
+    expect(hareketleriKur({ calistirma: {}, adimlar: [], olaylar: [limit], urun: null, hazirSahne: 0 })).toEqual([expect.objectContaining({ hal: "uyari", baslik: "Claude kullanım sınırı doldu" })]);
+    expect(sinirAyrintisi(mesaj)).toBe("14:50'de açılıyor. Bu video 14:52'de kendiliğinden bir kez yeniden başlayacak.");
+    expect(sinirAyrintisi("Claude kullanım sınırı doldu; açılış saati okunamadı.")).toBe("Açılış saati okunamadı.");
+
+    const kur = (olaylar: Olay[]) => hareketleriKur({ calistirma: {}, adimlar: [], olaylar, urun: null, hazirSahne: 0 });
+    const yeniden: Olay = { zaman: "2026-12-23T11:30:02Z", tur: "uyari", ajan: "calistirici", mesaj: "Claude kullanım sınırı doldu; sınır açılınca (14:52'de) kendiliğinden başlar.", veri: { sira: 0, en_erken_baslama: "2026-12-23T11:52:00Z" } };
+    expect(kur([yeniden])).toEqual([expect.objectContaining({ hal: "sira", baslik: "Sırada bekliyor", ayrinti: "Claude kullanım sınırı doldu; 14:52'de başlar." })]);
+    const arkada: Olay = { ...yeniden, veri: { sira: 2, en_erken_baslama: "2026-12-23T11:52:00Z" } };
+    expect(kur([arkada])[0].ayrinti).toBe("Claude kullanım sınırı doldu; önünde 2 iş var, en erken 14:52'de başlar.");
   });
 });

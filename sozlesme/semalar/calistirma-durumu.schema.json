@@ -32,6 +32,33 @@
       "format": "date-time",
       "description": "Yalnızca önceki çalıştırma bitene kadar sırada beklemiş çalıştırmada: kuyruğa girdiği an."
     },
+    "en_erken_baslama": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Yalnızca sıradaki iş: bu andan önce başlamaz (ör. Claude kullanım sınırının açılması)."
+    },
+    "yeniden_deneme": {
+      "type": "object",
+      "description": "Bu çalıştırma, Claude kullanım sınırına takılan bir çalıştırmanın kendiliğinden yeniden denemesidir; yeniden deneme bir kez yapılır (bu çalıştırma da takılırsa yenisi açılmaz).",
+      "properties": {
+        "onceki": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}-\\d+$",
+          "description": "Sınıra takılan çalıştırmanın kimliği."
+        },
+        "neden": {
+          "type": "string",
+          "enum": [
+            "claude_siniri"
+          ]
+        }
+      },
+      "required": [
+        "onceki",
+        "neden"
+      ],
+      "additionalProperties": false
+    },
     "bitis": {
       "type": "string",
       "format": "date-time"

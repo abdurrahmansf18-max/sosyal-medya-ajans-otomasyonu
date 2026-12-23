@@ -15,6 +15,9 @@
  * çalıştırıcı gibi iki şerit vardır (üretim: içerik + analiz; yayın): aynı şeritte yalnızca bir iş yürür,
  * sonrakiler `sirada` bekler. Sıra yalnızca bu sürecin başlattığı işleri kapsar (hazır kayıtlar sıraya girmez).
  *
+ * SAHTE_CLAUDE_SINIRI_DK=N verilirse ilk içerik çalıştırması ilk adımında Claude kullanım sınırına takılır
+ * (CLAUDE_SINIRI): üretim şeridi N dakika bekler ve iş bir kez yeniden deneme olarak sıranın başına girer.
+ *
  * Node 22 tür ayıklamasıyla doğrudan çalışır: node sahte-calistirici/sunucu.ts
  */
 import { randomBytes } from "node:crypto";
@@ -33,6 +36,8 @@ const VERI = process.env.VERI_KLASORU || "/app/veri";
 const SOZLESME = process.env.SOZLESME_KLASORU || "/app/sozlesme";
 const ISTEK_KAYDI = process.env.ISTEK_KAYDI || join(VERI, "sahte-calistirici", "istekler.jsonl");
 const OLAY_ARALIGI_MS = Number(process.env.SAHTE_OLAY_SN || 1) * 1000;
+const SINIR_DK = Number(process.env.SAHTE_CLAUDE_SINIRI_DK || 0);
+let sinirKullanildi = false;
 const KIMLIK = /^\d{4}-\d{2}-\d{2}-\d+$/;
 const CALISTIRMALAR = join(VERI, "calistirmalar");
 
@@ -114,11 +119,17 @@ interface Is {
   siraya_alinma: string;
   baslangic?: string;
   iptal?: boolean;
+  /** Claude kullanım sınırı açılınca başlar. */
+  en_erken?: string;
+  onceki?: string;
 }
 const seritBul = (tur: string): Serit => (tur === "yayin" ? "yayin" : "uretim");
 const yuruyen = new Map<Serit, Is>();
 const kuyruk: Is[] = [];
 const EN_FAZLA_SIRADA = 10;
+/** Claude sınırı: şerit bu ana kadar yeni iş başlatmaz. */
+const seritAcilisi = new Map<Serit, string>();
+const acikMi = (serit: Serit) => !seritAcilisi.has(serit) || Date.parse(seritAcilisi.get(serit)!) <= Date.now();
 
 const olayYaz = (id: string, o: Record<string, unknown>) =>
   appendFile(join(CALISTIRMALAR, id, "olaylar.jsonl"), JSON.stringify({ zaman: simdi(), ...o }) + "\n");
@@ -128,6 +139,10 @@ function sonraki(serit: Serit) {
   if (yuruyen.has(serit)) return;
   const i = kuyruk.findIndex((x) => x.serit === serit);
   if (i < 0) return;
+  if (!acikMi(serit)) {
+    setTimeout(() => sonraki(serit), Date.parse(seritAcilisi.get(serit)!) - Date.now() + 50);
+    return;
+  }
   const [is] = kuyruk.splice(i, 1);
   yuruyen.set(serit, is);
   void (async () => {
@@ -135,6 +150,7 @@ function sonraki(serit: Serit) {
     is.baslangic = simdi();
     if (durum.durum === "sirada") {
       Object.assign(durum, { durum: "calisiyor", baslangic: is.baslangic });
+      delete durum.en_erken_baslama;
       await atomikYaz(join(CALISTIRMALAR, is.id, "durum.json"), durum);
       const bekleme_sn = Math.max(0, Math.round((Date.parse(is.baslangic) - Date.parse(is.siraya_alinma)) / 1000));
       await olayYaz(is.id, { tur: "ajan_mesaji", ajan: "calistirici", mesaj: "Sıra geldi; çalıştırma başladı (sahte).", veri: { bekleme_sn } });
@@ -146,6 +162,46 @@ function sonraki(serit: Serit) {
       yuruyen.delete(serit);
       sonraki(serit);
     });
+}
+
+/** Gerçek çalıştırıcı gibi: iş CLAUDE_SINIRI ile biter, şerit sınır açılana kadar bekler, iş bir kez yeniden denenir. */
+async function claudeSiniri(is: Is, durum: any) {
+  const acilis = new Date(Date.now() + SINIR_DK * 60_000);
+  if (SINIR_DK >= 1) acilis.setUTCSeconds(0, 0);
+  const acilisIso = acilis.toISOString().replace(/\.\d{3}Z$/, "Z");
+  seritAcilisi.set(is.serit, acilisIso);
+  const saat = acilis.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+  await olayYaz(is.id, { tur: "uyari", ajan: "orkestrator", mesaj: `Claude aboneliği kullanım limiti: rejected (five_hour).`, veri: { limit: { status: "rejected", resetsAt: Math.floor(acilis.getTime() / 1000), rateLimitType: "five_hour" } } });
+  await olayYaz(is.id, { tur: "ajan_mesaji", ajan: "orkestrator", mesaj: `You've hit your 5-hour limit · resets ${saat} (Europe/Istanbul)` });
+  // Yeniden deneme: aynı istek, yeni çalıştırma, sıranın başında.
+  const id = await yeniKimlik();
+  const yeni: Is = { id, tur: is.tur, serit: is.serit, not: is.not, siraya_alinma: is.siraya_alinma, en_erken: acilisIso, onceki: is.id };
+  const istek = JSON.parse(await readFile(join(CALISTIRMALAR, is.id, "calistir-istegi.json"), "utf8"));
+  await writeFile(join(CALISTIRMALAR, id, "calistir-istegi.json"), JSON.stringify(istek, null, 2) + "\n");
+  await atomikYaz(join(CALISTIRMALAR, id, "durum.json"), {
+    calistirma_id: id, tur: is.tur, baslangic: simdi(), siraya_alinma: is.siraya_alinma, durum: "sirada", en_erken_baslama: acilisIso,
+    yeniden_deneme: { onceki: is.id, neden: "claude_siniri" }, adimlar: ADIMLAR[is.tur].map((ad) => ({ ad, durum: "bekliyor" })),
+  });
+  await olayYaz(id, { tur: "baslangic", mesaj: `İçerik çalıştırması yeniden deneme olarak sıraya alındı (${id}, sahte).${is.not ? ` Not: ${is.not}` : ""}`, veri: { onceki_calistirma: is.id } });
+  await olayYaz(id, { tur: "uyari", ajan: "calistirici", mesaj: "Claude kullanım sınırı doldu; sınır açılınca kendiliğinden başlar.", veri: { sira: 0, en_erken_baslama: acilisIso } });
+  kuyruk.unshift(yeni);
+  const mesaj = `Claude kullanım sınırı doldu; ${saat}'${saatEki(saat)} açılıyor. Bu video ${saat}'${saatEki(saat)} kendiliğinden bir kez yeniden başlayacak.`;
+  const hata = { kod: "CLAUDE_SINIRI", mesaj };
+  const bitis = simdi();
+  Object.assign(durum, { durum: "hata", hata, bitis });
+  for (const a of durum.adimlar) if (a.durum === "calisiyor") Object.assign(a, { durum: "hata", hata, bitis });
+  await atomikYaz(join(CALISTIRMALAR, is.id, "durum.json"), durum);
+  await olayYaz(is.id, { tur: "hata", mesaj, veri: hata });
+  await olayYaz(is.id, { tur: "bitis", mesaj: "İçerik çalıştırması hatayla bitti." });
+}
+
+/** "14:50" → "de" (yalnızca sahte mesaj için; panel kendi `saatte` işlevini kullanır). */
+function saatEki(saat: string) {
+  const [h, m] = saat.split(":").map(Number);
+  const n = m || h;
+  const birler = ["da", "de", "de", "te", "te", "te", "da", "de", "de", "da"];
+  const onlar = ["da", "da", "de", "da", "ta", "de"];
+  return n % 10 ? birler[n % 10] : n === 0 ? "da" : onlar[Math.floor(n / 10)];
 }
 
 /** Sahte ilerleme: her adım çalışıyor → tamamlandı; aralarda olay satırları yazılır. İptalde adım arasında durur. */
@@ -165,6 +221,10 @@ async function ilerlet(is: Is) {
     await atomikYaz(join(klasor, "durum.json"), durum);
     await olay({ tur: "adim", adim: adim.ad, ajan: "orkestrator", mesaj: `${adim.ad} adımı başladı (sahte).` });
     if (await bekleVeIptal()) return;
+    if (SINIR_DK > 0 && !sinirKullanildi && is.tur === "icerik" && !is.onceki) {
+      sinirKullanildi = true;
+      return claudeSiniri(is, durum);
+    }
     await olay({ tur: "ajan_mesaji", adim: adim.ad, ajan: adim.ad, mesaj: `${adim.ad} ajanı çalışıyor (sahte çıktı).` });
     if (await bekleVeIptal()) return;
     adim.durum = "tamamlandi";
@@ -197,17 +257,21 @@ async function siraya(govde: any) {
   const klasor = join(CALISTIRMALAR, id);
   const sira = seritteki(serit);
   const an = simdi();
-  const durum: any = { calistirma_id: id, tur: govde.tur, baslangic: an, durum: sira ? "sirada" : "calisiyor", adimlar: ADIMLAR[govde.tur].map((ad) => ({ ad, durum: "bekliyor" })) };
-  if (sira) durum.siraya_alinma = an;
+  const enErken = acikMi(serit) ? undefined : seritAcilisi.get(serit);
+  const bekler = sira > 0 || enErken !== undefined;
+  const durum: any = { calistirma_id: id, tur: govde.tur, baslangic: an, durum: bekler ? "sirada" : "calisiyor", adimlar: ADIMLAR[govde.tur].map((ad) => ({ ad, durum: "bekliyor" })) };
+  if (bekler) durum.siraya_alinma = an;
+  if (enErken) durum.en_erken_baslama = enErken;
   if (govde.tur === "yayin") durum.video_id = govde.video_id;
   await writeFile(join(klasor, "calistir-istegi.json"), JSON.stringify(govde, null, 2) + "\n");
   await atomikYaz(join(klasor, "durum.json"), durum);
   const tur = { icerik: "İçerik", yayin: "Yayın", analiz: "Analiz" }[govde.tur as string];
-  await olayYaz(id, { tur: "baslangic", mesaj: `${tur} çalıştırması ${sira ? "sıraya alındı" : "başladı"} (${id}, sahte).${govde.not ? ` Not: ${govde.not}` : ""}` });
-  if (sira) await olayYaz(id, { tur: "uyari", ajan: "calistirici", mesaj: `Önceki çalıştırma bitene kadar sırada bekliyor (önünde ${sira} iş var).`, veri: { sira } });
-  kuyruk.push({ id, tur: govde.tur, serit, not: govde.not, video_id: govde.video_id, siraya_alinma: an });
+  await olayYaz(id, { tur: "baslangic", mesaj: `${tur} çalıştırması ${bekler ? "sıraya alındı" : "başladı"} (${id}, sahte).${govde.not ? ` Not: ${govde.not}` : ""}` });
+  if (enErken) await olayYaz(id, { tur: "uyari", ajan: "calistirici", mesaj: "Claude kullanım sınırı doldu; sınır açılınca başlar (sahte).", veri: { sira, en_erken_baslama: enErken } });
+  else if (sira) await olayYaz(id, { tur: "uyari", ajan: "calistirici", mesaj: `Önceki çalıştırma bitene kadar sırada bekliyor (önünde ${sira} iş var).`, veri: { sira } });
+  kuyruk.push({ id, tur: govde.tur, serit, not: govde.not, video_id: govde.video_id, siraya_alinma: an, ...(enErken ? { en_erken: enErken } : {}) });
   sonraki(serit);
-  return { kod: 202, govde: { calistirma_id: id, calistirma_klasoru: `veri/calistirmalar/${id}`, sira } };
+  return { kod: 202, govde: { calistirma_id: id, calistirma_klasoru: `veri/calistirmalar/${id}`, sira, ...(enErken ? { en_erken_baslama: enErken } : {}) } };
 }
 
 async function iptalEt(id: string) {
@@ -241,7 +305,8 @@ function kuyrukDurumu() {
     if (y) ogeler.push(oge(y, "calisiyor", 0));
     kuyruk.filter((x) => x.serit === serit).forEach((x, n) => ogeler.push(oge(x, "sirada", n + 1)));
   }
-  return { ogeler, en_fazla_sirada: EN_FAZLA_SIRADA };
+  const bekleme = (["uretim", "yayin"] as Serit[]).filter((s) => !acikMi(s)).map((serit) => ({ neden: "claude_siniri", serit, acilis: seritAcilisi.get(serit)! }))[0];
+  return { ogeler, en_fazla_sirada: EN_FAZLA_SIRADA, ...(bekleme ? { bekleme } : {}) };
 }
 function oge(x: Is, durum: "calisiyor" | "sirada", sira: number) {
   return {
@@ -249,6 +314,8 @@ function oge(x: Is, durum: "calisiyor" | "sirada", sira: number) {
     ...(x.baslangic && durum === "calisiyor" ? { baslangic: x.baslangic } : {}),
     ...(x.video_id ? { video_id: x.video_id } : {}),
     ...(x.not ? { not: x.not } : {}),
+    ...(x.en_erken && durum === "sirada" ? { en_erken_baslama: x.en_erken } : {}),
+    ...(x.onceki ? { onceki_calistirma: x.onceki } : {}),
   };
 }
 

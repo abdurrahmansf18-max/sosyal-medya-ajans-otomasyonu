@@ -27,6 +27,8 @@ services:
       CLAUDE_SEF_AZAMI_TUR: ${CLAUDE_SEF_AZAMI_TUR:-90}
       CLAUDE_ANALIZ_AZAMI_TUR: ${CLAUDE_ANALIZ_AZAMI_TUR:-25}
       CLAUDE_SOHBET_AZAMI_TUR: ${CLAUDE_SOHBET_AZAMI_TUR:-30}
+      # Claude kullanım sınırı dolunca üretim şeridi sınırın açılışından bu kadar saniye sonrasına kadar bekler.
+      CLAUDE_SINIR_PAYI_SN: ${CLAUDE_SINIR_PAYI_SN:-120}
       # Sabit işlerin akışları (n8n/README.md); ulaşılamazsa çalıştırma N8N_ULASILAMIYOR ile biter.
       N8N_ADRESI: ${N8N_ADRESI:-http://n8n:5678}
       TZ: Europe/Istanbul

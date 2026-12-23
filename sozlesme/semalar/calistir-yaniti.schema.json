@@ -17,6 +17,11 @@
       "type": "integer",
       "minimum": 0,
       "description": "Önündeki iş sayısı: 0 ise hemen başladı, büyükse sıraya alındı (README → \"Çalıştırma kuyruğu\")."
+    },
+    "en_erken_baslama": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Claude kullanım sınırı dolu: iş bu andan önce başlamaz (sira 0 olsa bile sıradadır)."
     }
   },
   "required": [

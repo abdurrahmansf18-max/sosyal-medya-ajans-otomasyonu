@@ -235,7 +235,62 @@ describe("Kuyruk kayıtlardan (çalıştırıcıya ulaşılamadığında)", () =
     expect(k.ogeler[3].video_id).toBe("v-2026-12-22-1");
   });
 
+  it("Claude sınırını bekleyen yeniden deneme kayıtlardan da görünür (bekleme, en erken başlama, önceki çalıştırma)", () => {
+    const acilis = new Date(Date.now() + 20 * 60_000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    const k = kuyrukKayitlardan([
+      c("2026-12-23-7", "icerik", "sirada", "2026-12-23T11:30:02Z", { siraya_alinma: "2026-12-23T11:30:00Z", en_erken_baslama: acilis, yeniden_deneme: { onceki: "2026-12-23-6", neden: "claude_siniri" } }),
+      c("2026-12-23-6", "icerik", "hata", "2026-12-23T11:30:00Z", { hata: { kod: "CLAUDE_SINIRI", mesaj: "Claude kullanım sınırı doldu." } }),
+    ]);
+    expect(dogrula("kuyruk", semaya(k))).toBeNull();
+    expect(k.bekleme).toEqual({ neden: "claude_siniri", serit: "uretim", acilis });
+    expect(k.ogeler).toEqual([expect.objectContaining({ calistirma_id: "2026-12-23-7", sira: 1, en_erken_baslama: acilis, onceki_calistirma: "2026-12-23-6" })]);
+  });
+
   it("hiç bitmemiş iş yoksa kuyruk boştur", () => {
     expect(kuyrukKayitlardan([c("2026-12-23-1", "icerik", "onay_bekliyor", "2026-12-23T07:00:00Z")]).ogeler).toEqual([]);
   });
+});
+
+describe("Claude kullanım sınırı (sahte çalıştırıcı SAHTE_CLAUDE_SINIRI_DK ile)", () => {
+  let sinirli: Awaited<ReturnType<typeof sahteCalistiriciBaslat>>;
+  beforeAll(async () => {
+    sinirli = await sahteCalistiriciBaslat(join(o.dizin, "veri"), { SAHTE_CLAUDE_SINIRI_DK: "0.05" }); // 3 sn
+  });
+  afterAll(() => sinirli.durdur());
+
+  it("sınıra takılan iş CLAUDE_SINIRI ile biter; yeniden deneme sıranın başında sınır açılınca başlar; arada eklenen iş arkasında bekler", async () => {
+    o.ayarlariYonlendir(sinirli.adres);
+    const ilk = await calistir({ tur: "icerik", not: "Kara delikler" });
+    let d = await durumDosyadan(ilk.calistirma_id);
+    for (let i = 0; i < 100 && d?.durum !== "hata"; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      d = await durumDosyadan(ilk.calistirma_id);
+    }
+    expect(d?.hata).toMatchObject({ kod: "CLAUDE_SINIRI", mesaj: expect.stringMatching(/^Claude kullanım sınırı doldu; .+ açılıyor\. Bu video .+ kendiliğinden bir kez yeniden başlayacak\.$/) });
+    expect(dogrula("calistirma-durumu", d)).toBeNull();
+
+    const k = await kuyrukOku();
+    expect(dogrula("kuyruk", k)).toBeNull();
+    expect(k.bekleme).toMatchObject({ neden: "claude_siniri", serit: "uretim" });
+    const [yeni] = k.ogeler;
+    expect(yeni).toMatchObject({ durum: "sirada", sira: 1, not: "Kara delikler", onceki_calistirma: ilk.calistirma_id, en_erken_baslama: k.bekleme!.acilis });
+    const yd = await durumDosyadan(yeni.calistirma_id);
+    expect(yd).toMatchObject({ durum: "sirada", yeniden_deneme: { onceki: ilk.calistirma_id, neden: "claude_siniri" } });
+    expect(dogrula("calistirma-durumu", yd)).toBeNull();
+
+    const arada = await calistir({ tur: "analiz" });
+    expect(arada).toMatchObject({ sira: 1, en_erken_baslama: k.bekleme!.acilis });
+    expect(dogrula("calistir-yaniti", arada)).toBeNull();
+
+    // Sınır açılınca önce yeniden deneme, sonra arada eklenen iş.
+    const olaylar = await sseOku(await olayAkisi(yeni.calistirma_id, new AbortController().signal), 15_000);
+    expect(olaylar.at(-1)?.tur).toBe("bitis");
+    const [y2, a2] = await Promise.all([durumDosyadan(yeni.calistirma_id), durumDosyadan(arada.calistirma_id)]);
+    expect(y2?.durum).toBe("tamamlandi");
+    expect(Date.parse(y2!.baslangic)).toBeGreaterThanOrEqual(Date.parse(k.bekleme!.acilis) - 1000);
+    expect(y2?.en_erken_baslama).toBeUndefined();
+    expect(["sirada", "calisiyor", "tamamlandi"]).toContain(a2?.durum);
+    expect((await kuyrukOku()).bekleme).toBeUndefined();
+    await calistirmaIptal(arada.calistirma_id).catch(() => undefined);
+  }, 30_000);
 });
