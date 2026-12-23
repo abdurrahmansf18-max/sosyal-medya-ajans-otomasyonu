@@ -73,6 +73,9 @@ describe("şefle konuşma (çalıştırıcı)", () => {
 
     semayaUygun("sohbet", join(y.veriKlasoru, "sohbetler", id, "sohbet.json"));
     semayaUygun("sohbet-mesaji", join(y.veriKlasoru, "sohbetler", id, "mesajlar.jsonl"));
+    // Şefle konuşmada gelen Claude kota olayı da kaydedilir (panel "Claude kullanımı").
+    semayaUygun("claude-kota", join(y.veriKlasoru, "claude-kota.json"));
+    expect(JSON.parse(readFileSync(join(y.veriKlasoru, "claude-kota.json"), "utf8")).pencereler).toMatchObject({ bes_saat: { kullanim_yuzde: 54 }, haftalik: { kullanim_yuzde: 24 } });
   });
 
   it("yeniden başlatma: yeni çalıştırıcı aynı konuşmayı sürdürür; yarım kalan yanıt uyarıyla kapatılır", async () => {

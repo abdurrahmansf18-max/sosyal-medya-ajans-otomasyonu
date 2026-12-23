@@ -1,0 +1,17 @@
+{
+  "pencereler": {
+    "bes_saat": {
+      "kullanim_yuzde": 54,
+      "yenilenme": "2026-12-23T16:50:00Z",
+      "durum": "normal",
+      "okunma": "2026-12-23T12:41:07Z"
+    },
+    "haftalik": {
+      "kullanim_yuzde": 24,
+      "yenilenme": "2026-12-27T10:00:00Z",
+      "durum": "normal",
+      "okunma": "2026-12-23T12:41:07Z"
+    }
+  },
+  "son_okuma": "2026-12-23T12:41:07Z"
+}

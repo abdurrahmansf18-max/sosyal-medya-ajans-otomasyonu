@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Claude kullanım kotası",
+  "description": "GET /claude-kota yanıtı ve veri/claude-kota.json: Claude aboneliğinin 5 saatlik ve haftalık penceresinde son okunan kullanım. Claude Code'un stream-json akışındaki rate_limit_event'ten (rate_limit_info.unifiedWindows) okunur; olay yalnızca Claude çalışırken (üretim, analiz, şef sohbeti) gelir, bu yüzden değer eskiyebilir. Kota hesabın tümüne aittir: aynı hesaptaki başka Claude kullanımı da düşürür. Hesap kimliği veya e-posta yazılmaz.",
+  "type": "object",
+  "required": ["pencereler"],
+  "properties": {
+    "pencereler": {
+      "type": "object",
+      "description": "Hiç okunmadıysa boş.",
+      "properties": {
+        "bes_saat": { "$ref": "#/$defs/pencere", "description": "5 saatlik pencere (five_hour)." },
+        "haftalik": { "$ref": "#/$defs/pencere", "description": "Haftalık pencere (seven_day)." }
+      },
+      "additionalProperties": false
+    },
+    "son_okuma": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Herhangi bir pencerenin en son okunduğu an."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "pencere": {
+      "type": "object",
+      "required": ["kullanim_yuzde", "yenilenme", "durum", "okunma"],
+      "properties": {
+        "kullanim_yuzde": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Pencerede kullanılan pay (utilization × 100, bir ondalık). Pencere içinde yalnızca artar; eski bir okuma en az bu kadar kullanıldığını söyler."
+        },
+        "yenilenme": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Pencerenin yenileneceği an (resetsAt). Geçtiyse değer artık geçerli değildir."
+        },
+        "durum": {
+          "type": "string",
+          "enum": ["normal", "yaklasti", "dolu"],
+          "description": "Claude'un bildirdiği durum: allowed → normal, allowed_warning → yaklasti, rejected (veya %100) → dolu."
+        },
+        "okunma": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Bu değerin okunduğu an (olayın çalıştırıcıya geldiği an; olayda zaman alanı yoktur)."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

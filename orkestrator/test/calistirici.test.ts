@@ -1096,6 +1096,26 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
   });
 });
 
+describe("Claude kotası", () => {
+  it("üretimde ve analizde gelen kota olayı GET /claude-kota'da görünür, şemaya uygundur", async () => {
+    const { kok, app } = await kur();
+    onayListesi(kok);
+    vi.stubEnv("SAHTE_KOTA", "0.61,0.3");
+    const r = (await baslat(app, { tur: "icerik" })).govde;
+    await bitmesiniBekle(kok, r.calistirma_id);
+    let k = (await app.inject({ method: "GET", url: "/claude-kota" })).json();
+    expect(k.pencereler).toMatchObject({ bes_saat: { kullanim_yuzde: 61, durum: "normal" }, haftalik: { kullanim_yuzde: 30, durum: "normal" } });
+    expect(Date.now() - Date.parse(k.son_okuma)).toBeLessThan(60_000);
+    semayaUygun("claude-kota", join(kok, "veri", "claude-kota.json"));
+
+    vi.stubEnv("SAHTE_KOTA", "0.64,0.31");
+    const a = (await baslat(app, { tur: "analiz" })).govde;
+    await bitmesiniBekle(kok, a.calistirma_id);
+    k = (await app.inject({ method: "GET", url: "/claude-kota" })).json();
+    expect(k.pencereler).toMatchObject({ bes_saat: { kullanim_yuzde: 64 }, haftalik: { kullanim_yuzde: 31 } });
+  });
+});
+
 describe("Claude kullanım sınırı", () => {
   const sinirOrtami = (kok: string, acilisSn: number) => {
     vi.stubEnv("SAHTE_SENARYO", "sinir");
@@ -1116,6 +1136,8 @@ describe("Claude kullanım sınırı", () => {
     expect(d1).toMatchObject({ durum: "hata", hata: { kod: "CLAUDE_SINIRI" } });
     expect(d1.hata.mesaj).toMatch(/^Claude kullanım sınırı doldu; \d{2}:\d{2}'(de|da|te|ta) açılıyor\. Bu video \d{2}:\d{2}'(de|da|te|ta) kendiliğinden bir kez yeniden başlayacak\.$/);
     expect(o1.find((o) => o.tur === "hata").mesaj).toBe(d1.hata.mesaj);
+    // Kota: beş saatlik pencere dolu görünür.
+    expect((await app.inject({ method: "GET", url: "/claude-kota" })).json().pencereler.bes_saat).toMatchObject({ kullanim_yuzde: 100, durum: "dolu" });
 
     // Yeniden deneme: yeni çalıştırma, aynı istek, sıranın başında; sıradaki ikinci iş de sınır açılana kadar bekler.
     const kuyruk = (await app.inject({ method: "GET", url: "/kuyruk" })).json();

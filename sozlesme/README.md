@@ -163,6 +163,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `POST /calistir` | İçerik, yayın veya analiz çalıştırması başlatır (HTTP 202) | `calistir-istegi` → `calistir-yaniti` |
 | `GET /calistirmalar` | Çalıştırmaların listesi | `calistirma-durumu` dizisi |
 | `GET /kuyruk` | Yürüyen ve sırada bekleyen çalıştırmalar, sırasıyla ("Çalıştırma kuyruğu") | `kuyruk` |
+| `GET /claude-kota` | Claude aboneliğinin son okunan 5 saatlik ve haftalık kullanımı ("Claude kullanım kotası") | `claude-kota` |
 | `GET /calistirmalar/{id}` | Bir çalıştırmanın durumu | `calistirma-durumu` |
 | `GET /calistirmalar/{id}/olaylar` | Canlı olay akışı (Server-Sent Events; her olay bir satır) | `olay` |
 | `POST /oneriler/{oneri_id}/karar` | Kullanıcının şefin ayar önerisine kararı: `{"karar": "onay"}` uygular, `"ret"` uygulamaz ("Şefin ayar değiştirmesi"); öneri kaydı döner | — |
@@ -199,6 +200,15 @@ Aynı anda birden çok çalıştırma istenebilir (panelden iki kez **Başlat**,
   - şeridi sınır açılana kadar (artı `CLAUDE_SINIR_PAYI_SN`, varsayılan 120) bekletir: sıradaki işler aynı sınıra takılıp boşa düşmez. `GET /kuyruk` bu sürede `bekleme` (`neden: claude_siniri`, `serit`, `acilis`) taşır. O sırada başlatılan iş sıraya girer; `POST /calistir` yanıtı ve `durum.json` `en_erken_baslama` taşır.
   - işi **bir kez** yeniden dener: aynı istekle yeni bir çalıştırma açar (`durum.json` → `yeniden_deneme: {onceki, neden: claude_siniri}`, kuyruk öğesinde `onceki_calistirma`), sıranın başına koyar (ilk isteğin `siraya_alinma`'sıyla; yeniden başlatmada da önde kalır) ve sınır açılınca başlatır.
   - yeniden denemez: kullanıcının durdurduğu iş (`KULLANICI_IPTAL`), süre aşımı, zaten yeniden deneme olan iş, `video_id` almış (videosu çıkmış) iş ve `yayin` çalıştırması. Böylece aynı video iki kez üretilmez. Kullanıcı sıradaki yeniden denemeyi çıkarırsa yenisi açılmaz.
+
+### Claude kullanım kotası
+
+Claude aboneliğinin iki penceresi vardır: 5 saatlik ve haftalık. Claude Code `stream-json` akışına `rate_limit_event` yazar; `rate_limit_info.unifiedWindows` iki pencereyi de taşır (`five_hour`, `seven_day`; her birinde `utilization` 0-1, `resetsAt` saniye, `status`). Bu satır sınır dolmadan da gelir: oturum başında ve kullanım yüzdesi değiştikçe (Claude Code 2.1.314, gerçek kayıtlarda 274 olayın 273'ü `allowed`).
+
+- **Çalıştırıcı** her Claude oturumunun (üretim, analiz, şefle sohbet, kayıt turu) satırlarına bakar ve son bilgiyi `veri/claude-kota.json`'a (`claude-kota`) atomik yazar; her pencerede daha yeni okunan kalır. Olayda zaman alanı yoktur: `okunma`, satırın çalıştırıcıya geldiği andır. `unifiedWindows` vermeyen sürümde yalnızca `rateLimitType`'ın adını verdiği pencere yazılır (`rejected` ise %100). Dosya yoksa (ilk kurulum) son 10 akış dosyasındaki son olay alınır; okunma anı olaydan önceki satırın `timestamp`'idir.
+- **`GET /claude-kota`** bu kaydı döner; hiç okunmadıysa `{"pencereler": {}}`.
+- **Bilgi eskir:** Claude çalışmadıkça yeni satır gelmez. Pencere içinde kullanım yalnızca artar; eski bir okuma "en az bu kadar kullanıldı" demektir. `yenilenme` geçtiyse o pencerenin değeri artık geçersizdir.
+- Kota hesabın tümüne aittir: aynı hesaptaki başka Claude kullanımı da düşürür. Hesap kimliği, oturum kimliği ve e-posta yazılmaz.
 
 Panel, çalıştırıcı hazır olmadan da geliştirilebilir: Örnek çalıştırma klasöründeki `durum.json` ve `olaylar.jsonl` dosyaları okunarak aynı ekranlar test edilir.
 

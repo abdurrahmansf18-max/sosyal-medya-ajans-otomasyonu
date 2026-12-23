@@ -4,7 +4,7 @@ import { ayarlariOku } from "./ayarlar";
 import { jsonOku, veriYolu } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
-import type { CalistirmaDurumu, KuyrukDurumu, KuyrukOgesi, Olay } from "./tipler";
+import type { CalistirmaDurumu, ClaudeKota, KuyrukDurumu, KuyrukOgesi, Olay } from "./tipler";
 import { onayListesiOku } from "./onay";
 import { CALISTIRMALAR, KIMLIK_DESENI, yapilandirma } from "./yapilandirma";
 
@@ -123,6 +123,25 @@ export async function kuyrukOku(liste?: CalistirmaDurumu[], erisilebilir = true)
     }
   }
   return kuyrukKayitlardan(liste ?? (await listeDosyadan()));
+}
+
+/**
+ * Claude kullanım kotası (GET /claude-kota): çalıştırıcıdan; ulaşılamazsa veya eski sürümse veri klasöründeki
+ * son kayıttan (veri/claude-kota.json); o da yoksa boş.
+ */
+export async function claudeKotaOku(): Promise<ClaudeKota> {
+  try {
+    const y = await istek("/claude-kota");
+    if (y.ok) {
+      const k = (await y.json()) as ClaudeKota;
+      if (k && typeof k.pencereler === "object" && k.pencereler) return k;
+    }
+  } catch {
+    // dosyadan
+  }
+  const dosya = veriYolu(yapilandirma().calismaDizini, "veri/claude-kota.json");
+  const k = dosya ? await jsonOku<ClaudeKota>(dosya).catch(() => null) : null;
+  return k && typeof k.pencereler === "object" && k.pencereler ? k : { pencereler: {} };
 }
 
 /** Videosu henüz onaya çıkmamış üretimin başlığı, seçilen konudan okunur. */

@@ -3,6 +3,7 @@ import { open } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { CalistirmaHatasi, type CalistirIstegi, type Calistirici } from "./calistirici.js";
 import { alanUclariniKur } from "./alan-uclari.js";
+import { claudeKotasi } from "./claude-kota.js";
 import { kaynakUclariniKur } from "./kaynak-uclari.js";
 import { n8nUclariniKur } from "./n8n-uclari.js";
 import { sefUclariniKur } from "./sef-uclari.js";
@@ -64,6 +65,9 @@ export function sunucuKur(c: Calistirici, dogrulayici: Dogrulayici, sohbetler?: 
 
   /** Çalıştırma kuyruğu: yürüyen ve sıradaki işler, sırasıyla (şema `kuyruk`). */
   app.get("/kuyruk", async () => c.kuyrukDurumu());
+
+  /** Claude aboneliğinin son okunan 5 saatlik ve haftalık kullanımı (şema `claude-kota`). */
+  app.get("/claude-kota", async () => claudeKotasi(dirname(c.calistirmalarKlasoru)).oku());
 
   app.post<{ Params: { id: string } }>("/calistirmalar/:id/iptal", async (istek, yanit) => {
     try {

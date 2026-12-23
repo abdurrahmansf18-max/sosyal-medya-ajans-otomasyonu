@@ -8,6 +8,7 @@ import { ajanModelleriOku, sefModelArgumanlari } from "./ajan-modelleri.js";
 import { tokenVeMaliyet } from "./akis.js";
 import { AlanYonetimi, VARSAYILAN_ALAN, type AlanKarti } from "./alanlar.js";
 import { acikSorular, hafizaDegisiklikleri, hedefleriOku, IZLENEN_HAFIZA, tercihleriOku } from "./baglam-ozeti.js";
+import { claudeKotasi } from "./claude-kota.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import { kisalt } from "./olaylar.js";
 import type { Dogrulayici } from "./sema.js";
@@ -513,6 +514,7 @@ export class Sohbetler {
     iptal.addEventListener("abort", durdur);
     if (iptal.aborted) durdur();
     surec.stderr.on("data", (p) => (r.hataMetni = (r.hataMetni + p).slice(-2000)));
+    const kota = claudeKotasi(this.y.veriKlasoru);
     createInterface({ input: surec.stdout }).on("line", (satir) => {
       ham.write(satir + "\n");
       let o: any;
@@ -521,6 +523,7 @@ export class Sohbetler {
       } catch {
         return;
       }
+      void kota.gozle(o);
       if (o.type === "system" && o.subtype === "init") {
         r.basladi = true;
         if (o.session_id) r.oturum = o.session_id;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SiradakiIsler } from "@/bilesenler/CalismaSirasi";
+import { ClaudeKullanimi } from "@/bilesenler/ClaudeKullanimi";
 import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { ADIM_ADI, dugme, ikincilDugme, KartBasligi } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
@@ -190,6 +191,7 @@ export function SahneOzet(o: OzetVerisi) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Oneri {...o} />
         <GununPlani {...o} className={o.oneri ? "" : "lg:col-span-2"} />
+        <ClaudeKullanimi className="lg:col-span-2" />
       </div>
     </div>
   );

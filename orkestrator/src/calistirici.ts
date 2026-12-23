@@ -6,6 +6,7 @@ import { createInterface } from "node:readline";
 import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type AjanModelleri, type AjanSecimi } from "./ajan-modelleri.js";
 import { AkisCevirici } from "./akis.js";
 import { saatte, type ClaudeSiniri } from "./claude-siniri.js";
+import { claudeKotasi } from "./claude-kota.js";
 import {
   AlanYonetimi, VARSAYILAN_ALAN, alanaUygun, analizKapali, ekipOzeti, hesapBagliMi, sefKartMetni, threejsKapali, type AlanKarti,
 } from "./alanlar.js";
@@ -900,10 +901,13 @@ export class Calistirici {
         stdio: ["ignore", "pipe", "pipe"],
       });
       const yaz = (o: OlayGirdisi) => void is.olaylar.yaz(o);
+      const kota = claudeKotasi(this.y.veriKlasoru);
       createInterface({ input: surec.stdout }).on("line", (satir) => {
         ham.write(satir + "\n");
         try {
-          cevirici.cevir(JSON.parse(satir)).forEach(yaz);
+          const o = JSON.parse(satir);
+          void kota.gozle(o);
+          cevirici.cevir(o).forEach(yaz);
         } catch {
           // JSON olmayan satırlar yalnızca ham kayıtta kalır
         }
