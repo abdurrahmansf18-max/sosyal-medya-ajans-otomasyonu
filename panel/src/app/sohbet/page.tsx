@@ -149,13 +149,13 @@ export default function SohbetSayfasi() {
       {hata && <Uyari tur="hata">{hata}</Uyari>}
 
       <div className="grid gap-4 lg:grid-cols-[15rem_1fr]">
-        <aside className={`${kart} h-fit !p-2.5`}>
+        <aside className={`${kart} h-fit min-w-0 !p-2.5`}>
           {liste.length === 0 ? (
             <p className="px-2 py-3 text-xs text-slate-400">Henüz konuşma yok.</p>
           ) : (
-            <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
+            <ul className="flex gap-1.5 max-lg:overflow-x-auto lg:max-h-[60vh] lg:flex-col lg:overflow-y-auto">
               {liste.map((s) => (
-                <li key={s.sohbet_id}>
+                <li key={s.sohbet_id} className="max-lg:w-48 max-lg:shrink-0">
                   <button
                     onClick={() => setSecili(s.sohbet_id)}
                     className={`w-full rounded-xl px-2.5 py-2 text-left text-xs transition ${
@@ -171,8 +171,8 @@ export default function SohbetSayfasi() {
           )}
         </aside>
 
-        <section className={`${kart} flex h-[72vh] min-h-[24rem] flex-col overflow-hidden !p-0`}>
-          <div ref={kutu} className="flex-1 space-y-3 overflow-y-auto p-5" data-testid="mesajlar">
+        <section className={`${kart} flex h-[72dvh] min-h-[24rem] min-w-0 flex-col overflow-hidden !p-0 max-lg:h-[calc(100dvh-21.5rem)] max-lg:min-h-[21rem]`}>
+          <div ref={kutu} className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5" data-testid="mesajlar">
             {mesajlar.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                 <p className="text-sm font-medium text-slate-500">Şefe konu isteği veya durum sorusu yazın.</p>

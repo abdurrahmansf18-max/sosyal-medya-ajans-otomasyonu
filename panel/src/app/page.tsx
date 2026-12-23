@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ADIM_ADI, api, dugme, DURUMLAR, ikincilDugme, Uyari } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
+import { VideoPenceresi } from "@/bilesenler/VideoPenceresi";
 import type { AnalizVerisi } from "@/lib/analiz";
 import type { AkislarYaniti } from "@/lib/n8n";
+import { useYanaKaydirma } from "@/lib/kaydirma";
 import { gununPlani, kapakSirasi, type PlanSatiri } from "@/lib/ozet";
 import type { SistemOzeti } from "@/lib/sistem";
 import type { Adim, CalistirmaDurumu, OnayKaydi, VideoDurumu } from "@/lib/tipler";
@@ -57,7 +59,7 @@ function Kapak({ v }: { v: VideoGorunum }) {
   return (
     <span className="flex h-full w-full flex-col justify-between bg-one-cikan p-[13%] text-left text-one-cikan-metin [container-type:inline-size]">
       <Simge ad="video" className="h-7 w-7" />
-      <span className="line-clamp-6 break-words font-baslik text-[clamp(0.7rem,15cqw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
+      <span className="line-clamp-6 break-words font-baslik text-[clamp(0.75rem,15cqw,1.6rem)] font-bold leading-tight">{v.baslik}</span>
     </span>
   );
 }
@@ -82,6 +84,7 @@ function Uretim({ c, urun, baslat, mesgul }: { c: CalistirmaDurumu | null; urun:
     );
   }
   const biten = c.adimlar.filter((a) => a.durum === "tamamlandi" || a.durum === "atlandi").length;
+  const suren = c.adimlar.find((a) => a.durum === "calisiyor");
   const cevre = 2 * Math.PI * 94;
   const sahne = urun?.sahneler.filter((s) => s.medya).pop()?.medya;
   return (
@@ -90,36 +93,44 @@ function Uretim({ c, urun, baslat, mesgul }: { c: CalistirmaDurumu | null; urun:
         <span className="nabiz h-2.5 w-2.5 rounded-full bg-canli" />
         Şu an üretiliyor
       </span>
-      <div className="relative mx-auto h-44 w-44">
-        <svg role="img" aria-label={`${c.adimlar.length} adımın ${biten} tanesi bitti`} viewBox="0 0 210 210" className="h-full w-full">
-          <circle cx="105" cy="105" r="94" fill="none" stroke="var(--sirada)" strokeWidth="14" />
-          <circle
-            cx="105"
-            cy="105"
-            r="94"
-            fill="none"
-            stroke="var(--canli)"
-            strokeWidth="14"
-            strokeLinecap="round"
-            strokeDasharray={`${(cevre * biten) / Math.max(1, c.adimlar.length)} ${cevre}`}
-            transform="rotate(-90 105 105)"
-          />
-        </svg>
-        <div className="absolute inset-[13%] grid place-items-center overflow-hidden rounded-full bg-[var(--halka-ic)]">
-          {sahne?.tur === "gorsel" ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={sahne.url} alt="" className="h-full w-full object-cover" />
-          ) : sahne ? (
-            <video src={sahne.url} autoPlay muted loop playsInline className="h-full w-full object-cover" />
-          ) : (
-            <b className="font-baslik text-3xl tabular-nums">
-              {biten}/{c.adimlar.length}
-            </b>
-          )}
+      <div className="flex items-center gap-4 md:flex-col md:items-stretch">
+        <div className="relative h-24 w-24 shrink-0 md:mx-auto md:h-44 md:w-44">
+          <svg role="img" aria-label={`${c.adimlar.length} adımın ${biten} tanesi bitti`} viewBox="0 0 210 210" className="h-full w-full">
+            <circle cx="105" cy="105" r="94" fill="none" stroke="var(--sirada)" strokeWidth="14" />
+            <circle
+              cx="105"
+              cy="105"
+              r="94"
+              fill="none"
+              stroke="var(--canli)"
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeDasharray={`${(cevre * biten) / Math.max(1, c.adimlar.length)} ${cevre}`}
+              transform="rotate(-90 105 105)"
+            />
+          </svg>
+          <div className="absolute inset-[13%] grid place-items-center overflow-hidden rounded-full bg-[var(--halka-ic)]">
+            {sahne?.tur === "gorsel" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={sahne.url} alt="" className="h-full w-full object-cover" />
+            ) : sahne ? (
+              <video src={sahne.url} autoPlay muted loop playsInline className="h-full w-full object-cover" />
+            ) : (
+              <b className="font-baslik text-lg tabular-nums md:text-3xl">
+                {biten}/{c.adimlar.length}
+              </b>
+            )}
+          </div>
+        </div>
+        <div className="min-w-0 md:text-center">
+          <h2 className="font-baslik text-xl font-bold leading-tight text-balance">{urun?.baslik ?? "Yeni video hazırlanıyor"}</h2>
+          {/* Telefonda adım listesi yerine tek satır; bütün adımlar Canlı ekranındadır. */}
+          <p className="mt-1 text-sm text-metin-ikincil md:hidden">
+            {biten}/{c.adimlar.length} adım bitti{suren && ` · ${ADIM_ADI[suren.ad] ?? suren.ad} sürüyor`}
+          </p>
         </div>
       </div>
-      <h2 className="text-center font-baslik text-xl font-bold leading-tight text-balance">{urun?.baslik ?? "Yeni video hazırlanıyor"}</h2>
-      <ul className="space-y-2.5 border-t border-cizgi pt-4 text-sm">
+      <ul className="space-y-2.5 border-t border-cizgi pt-4 text-sm max-md:hidden">
         {c.adimlar.map((a) => (
           <li key={a.ad} className="flex items-center gap-3">
             <span className={`h-3 w-3 rounded-full ${ADIM_NOKTASI[a.durum][0]}`} />
@@ -188,11 +199,12 @@ function Kapaklar({ videolar, izle }: { videolar: VideoGorunum[]; izle: (v: Vide
   const s = bulunan >= 0 ? bulunan : 0;
   const v = videolar[s];
   const git = (i: number) => setSeciliId(videolar[(i + videolar.length) % videolar.length].video_id);
+  const kaydirma = useYanaKaydirma((yon) => git(s + yon));
   const ok = "grid h-11 w-11 place-items-center rounded-xl bg-sirada text-sirada-metin transition hover:bg-one-cikan hover:text-one-cikan-metin focus-visible:outline-3 focus-visible:outline-one-cikan";
 
   return (
     <section aria-label="Videolar" className="flex min-w-0 flex-col items-center gap-5 md:col-span-2 md:row-start-1 xl:col-span-1 xl:col-start-2" data-testid="kapaklar">
-      <div className="relative flex h-[24rem] w-full items-center justify-center overflow-hidden sm:h-[30rem]">
+      <div {...kaydirma} className="relative flex h-[24rem] w-full touch-pan-y items-center justify-center overflow-hidden sm:h-[30rem]">
         <svg aria-hidden viewBox="0 0 760 520" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
           <g fill="none" stroke="var(--halka-cizgi)" strokeWidth="1.5" opacity="0.7">
             <circle cx="380" cy="260" r="250" />
@@ -259,6 +271,8 @@ export default function OzetSayfasi() {
   const [onizleme, setOnizleme] = useState<VideoGorunum | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+
+  const onizlemeKapat = useCallback(() => setOnizleme(null), []);
 
   const yukle = useCallback(async () => {
     // Yardımcı bilgiler (n8n, analiz) gelmezse ekranın geri kalanı etkilenmez.
@@ -390,28 +404,7 @@ export default function OzetSayfasi() {
         </details>
       )}
 
-      {/* Video önizleme modalı */}
-      {onizleme && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={onizleme.baslik}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setOnizleme(null);
-          }}
-        >
-          <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl bg-yuzey p-4 shadow-2xl">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="truncate text-sm font-bold">{onizleme.baslik}</h3>
-              <button type="button" aria-label="Kapat" onClick={() => setOnizleme(null)} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-yuzey-uzeri">
-                <Simge ad="carpi" className="h-4 w-4" />
-              </button>
-            </div>
-            <video controls autoPlay className="mx-auto aspect-[9/16] max-h-[68vh] rounded-2xl bg-black" src={`/api/video/${encodeURIComponent(onizleme.video_id)}`} />
-          </div>
-        </div>
-      )}
+      {onizleme && <VideoPenceresi v={onizleme} kapat={onizlemeKapat} />}
     </div>
   );
 }

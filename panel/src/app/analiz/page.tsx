@@ -140,14 +140,14 @@ export default function AnalizSayfasi() {
               Canlı analiz çalışıyor — Instagram istatistikleri çekilip yeni rapor hazırlanıyor…
             </span>
           </div>
-          <Link href={`/calistirmalar/${veri.aktif_analiz.calistirma_id}`} className="text-xs font-semibold text-lacivert underline">
+          <Link href={`/calistirmalar/${veri.aktif_analiz.calistirma_id}`} className="dokun text-xs font-semibold text-lacivert underline">
             Çalıştırmayı izle →
           </Link>
         </div>
       )}
 
       {/* 4 sade performans kartı */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <IstatistikKarti
           ad="Toplam İzlenme"
           deger={veri ? sayiBicim(veri.toplam.izlenme) : "—"}
@@ -193,7 +193,7 @@ export default function AnalizSayfasi() {
                 {veri?.istatistik_zamani ? `Son çekim: ${zaman(veri.istatistik_zamani)}` : "Instagram Graph API verisi"}
               </p>
             </div>
-            <Link href="/gecmis" className="text-xs font-semibold text-lacivert hover:underline">
+            <Link href="/gecmis" className="dokun text-xs font-semibold text-lacivert hover:underline">
               Tüm videolar →
             </Link>
           </div>
@@ -232,7 +232,7 @@ export default function AnalizSayfasi() {
                           href={g.permalink}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-lacivert hover:text-lacivert"
+                          className="dokun inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-lacivert hover:text-lacivert"
                         >
                           Instagram
                           <Simge ad="disari" className="h-3 w-3" />

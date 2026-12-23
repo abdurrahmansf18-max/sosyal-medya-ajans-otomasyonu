@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ADIM_ADI, api, DurumRozeti, sure, sureSn, TUR_ADI } from "@/bilesenler/ortak";
-import { ORNEK_KIMLIK } from "@/lib/canli";
-import { kaynak } from "@/lib/kaynak";
+import { useEffect, useMemo, useState } from "react";
+import { ADIM_ADI, api, DurumRozeti, ikincilDugme, sure, sureSn, TUR_ADI } from "@/bilesenler/ortak";
+import { Simge } from "@/bilesenler/simgeler";
+import { DUGUM, ORNEK_KIMLIK } from "@/lib/canli";
+import { hareketleriKur, type Hareket } from "@/lib/hareketler";
 import type { SistemOzeti } from "@/lib/sistem";
 import { gorunurCalistirmaDurumu } from "@/lib/tipler";
 import type { CanliDurum } from "./useCanli";
@@ -24,21 +25,54 @@ function Bos({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-metin-soluk">{children}</p>;
 }
 
+const HAREKET_RENGI: Record<Hareket["hal"], string> = {
+  suruyor: "bg-canli text-canli-metin",
+  tamam: "bg-tamam text-tamam-metin",
+  karar: "bg-one-cikan text-one-cikan-metin",
+  uyari: "bg-amber text-slate-950",
+  hata: "bg-rose-500 text-white",
+};
+const ILK_HAREKET = 6;
+const kisaSaat = (iso: string) => saat(iso).slice(0, 5);
+
 function Hareketler({ c }: { c: CanliDurum }) {
-  const son = c.olaylar.slice(-6).reverse();
-  if (son.length === 0) return <Bos>Henüz hareket yok.</Bos>;
+  const [hepsi, setHepsi] = useState(false);
+  const { calistirma, adimlar, olaylar, urun, hazirSahne } = c;
+  const liste = useMemo(
+    () => (calistirma ? hareketleriKur({ calistirma, adimlar, olaylar, urun, hazirSahne }) : []),
+    [calistirma, adimlar, olaylar, urun, hazirSahne],
+  );
+  if (liste.length === 0) return <Bos>Henüz hareket yok.</Bos>;
+  const gorunen = hepsi ? liste : liste.slice(0, ILK_HAREKET);
   return (
-    <ol className="space-y-3">
-      {son.map((o, i) => (
-        <li key={`${o.zaman}-${i}`} className="text-sm">
-          <div className="flex justify-between gap-3 text-xs text-metin-soluk">
-            <span>{kaynak(o).ad}</span>
-            <time className="tabular-nums">{saat(o.zaman)}</time>
-          </div>
-          <p className={`line-clamp-2 break-words ${o.tur === "hata" ? "text-rose-600 dark:text-rose-300" : "text-metin"}`}>{o.mesaj}</p>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol>
+        {gorunen.map((h, i) => {
+          const suruyor = h.hal === "suruyor";
+          return (
+            <li key={h.id} className="relative flex gap-3 pb-3 last:pb-0" data-testid="hareket" data-hal={h.hal}>
+              {i < gorunen.length - 1 && <span aria-hidden className="absolute bottom-0 left-5 top-10 w-0.5 -translate-x-1/2 bg-cizgi" />}
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${HAREKET_RENGI[h.hal]} ${suruyor ? "nabiz" : ""}`}>
+                <Simge ad={h.hal === "uyari" || h.hal === "hata" ? "uyari" : DUGUM[h.dugum].simge} className="h-5 w-5" />
+              </span>
+              <div className={`min-w-0 flex-1 ${suruyor ? "rounded-xl bg-yuzey-uzeri px-3 py-2" : "pt-0.5"}`}>
+                <p className={`break-words font-semibold leading-snug ${h.hal === "hata" ? "text-rose-700 dark:text-rose-300" : "text-metin"}`}>{h.baslik}</p>
+                {h.ayrinti && <p className="mt-0.5 line-clamp-3 break-words text-sm text-metin-ikincil">{h.ayrinti}</p>}
+                <p className="mt-0.5 text-xs tabular-nums text-metin-soluk">
+                  {suruyor ? `Sürüyor · başlangıç ${kisaSaat(h.zaman)}` : kisaSaat(h.zaman)}
+                  {h.baslangic && ` · ${sure(h.baslangic, h.zaman)} sürdü`}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {liste.length > ILK_HAREKET && (
+        <button type="button" onClick={() => setHepsi(!hepsi)} className={`${ikincilDugme} mt-4 w-full`}>
+          {hepsi ? "Daha az göster" : `Öncekileri göster (${liste.length - ILK_HAREKET})`}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -180,7 +214,7 @@ export function Pencereler({ c }: { c: CanliDurum }) {
 
   return (
     <aside aria-label="Pencereler" className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pencere ekle veya kaldır">
+      <div className="serit flex flex-wrap gap-1.5" role="group" aria-label="Pencere ekle veya kaldır">
         {PENCERELER.map((p) => {
           const a = acik.includes(p.id);
           return (

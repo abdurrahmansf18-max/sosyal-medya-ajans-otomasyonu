@@ -5,7 +5,7 @@ import { Simge } from "@/bilesenler/simgeler";
 import type { CanliDurum } from "./useCanli";
 
 /** İzlenen anda hazır olan sahneler ve video; bir küçük düğmeyle aralarında geçilir. */
-export function UrunOnizleme({ c }: { c: CanliDurum }) {
+export function UrunOnizleme({ c, buyuk }: { c: CanliDurum; buyuk: boolean }) {
   const [secilen, setSecilen] = useState<number | "video" | null>(null);
   const [bozuk, setBozuk] = useState<string | null>(null);
   const id = c.calistirma?.calistirma_id;
@@ -14,8 +14,7 @@ export function UrunOnizleme({ c }: { c: CanliDurum }) {
   const adim = (ad: string) => c.adimlar.find((a) => a.ad === ad)?.durum;
   const sahneler = c.urun?.sahneler ?? [];
   const cizilmis = sahneler.filter((s) => s.medya);
-  const sonucSayisi = c.olaylar.filter((o) => o.tur === "arac_sonucu" && o.adim === "uretim").length;
-  const hazirlar = c.sonda || adim("uretim") === "tamamlandi" ? cizilmis : adim("uretim") === "calisiyor" ? cizilmis.slice(0, sonucSayisi) : [];
+  const hazirlar = cizilmis.slice(0, c.hazirSahne);
   const videoUrl = c.urun?.video_url && (c.sonda || adim("kurgu") === "tamamlandi") ? c.urun.video_url : undefined;
 
   const sahne = hazirlar.find((s) => s.no === secilen) ?? (videoUrl ? undefined : hazirlar[hazirlar.length - 1]);
@@ -29,6 +28,9 @@ export function UrunOnizleme({ c }: { c: CanliDurum }) {
         ? "Örnek akışta görüntü yok"
         : "Henüz sahne yok";
 
+  // Dar ekranda görüntü kırpılmaz, 9:16 bütün hâliyle görünür.
+  const sigdir = `absolute inset-0 h-full w-full object-cover ${buyuk ? "max-xl:object-contain" : "max-sm:object-contain"}`;
+
   const secenekler: { deger: number | "video"; ad: string; hazir: boolean }[] = [
     ...sahneler.map((s) => ({ deger: s.no, ad: String(s.no), hazir: hazirlar.includes(s) })),
     ...(sahneler.length || videoUrl ? [{ deger: "video" as const, ad: "Video", hazir: Boolean(videoUrl) }] : []),
@@ -36,11 +38,11 @@ export function UrunOnizleme({ c }: { c: CanliDurum }) {
 
   return (
     <section aria-label="Üretilen video" className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="relative min-h-72 flex-1 overflow-hidden rounded-2xl bg-[var(--halka-ic)]">
+      <div className={`relative flex-1 overflow-hidden rounded-2xl bg-[var(--halka-ic)] ${buyuk ? "min-h-0 xl:min-h-72" : `min-h-72 ${kaynak ? "max-sm:min-h-[60vh]" : ""}`}`}>
         {kaynak && bozuk !== kaynak.url ? (
           kaynak.tur === "gorsel" ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={kaynak.url} alt={`${sahne?.no}. sahne`} onError={() => setBozuk(kaynak.url)} className="absolute inset-0 h-full w-full object-cover" />
+            <img src={kaynak.url} alt={`${sahne?.no}. sahne`} onError={() => setBozuk(kaynak.url)} className={sigdir} />
           ) : (
             <video
               key={kaynak.url}
@@ -51,7 +53,7 @@ export function UrunOnizleme({ c }: { c: CanliDurum }) {
               playsInline
               controls={Boolean(videoGoster)}
               onError={() => setBozuk(kaynak.url)}
-              className="absolute inset-0 h-full w-full object-cover"
+              className={sigdir}
             />
           )
         ) : (

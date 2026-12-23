@@ -30,6 +30,7 @@ export function Secici({
   const [acik, setAcik] = useState(false);
   const [imlec, setImlec] = useState(0);
   const kok = useRef<HTMLDivElement>(null);
+  const liste = useRef<HTMLUListElement>(null);
   const listeId = useId();
   const secili = secenekler.find((s) => s.deger === deger);
 
@@ -40,6 +41,11 @@ export function Secici({
     };
     document.addEventListener("mousedown", disari);
     return () => document.removeEventListener("mousedown", disari);
+  }, [acik]);
+
+  // Ekranın altında açılan liste görünür alana gelsin (telefonda alt çubuğun altında kalmasın).
+  useEffect(() => {
+    if (acik) liste.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [acik]);
 
   function ac() {
@@ -98,9 +104,10 @@ export function Secici({
       </button>
       {acik && (
         <ul
+          ref={liste}
           id={listeId}
           role="listbox"
-          className="absolute z-30 mt-1.5 max-h-72 w-full overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-900/5"
+          className="absolute z-30 mt-1.5 max-h-72 w-full scroll-mb-24 lg:scroll-mb-4 overflow-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl ring-1 ring-slate-900/5"
         >
           {secenekler.map((s, i) => {
             const seciliMi = s.deger === deger;
