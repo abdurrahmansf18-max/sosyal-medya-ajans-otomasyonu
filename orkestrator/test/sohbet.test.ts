@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,8 @@ import type { Yapilandirma } from "../src/yapilandirma.js";
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SAHTE_CLAUDE = join(BURASI, "sahte-claude.mjs");
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const PYTHON = process.env.PYTHON ?? "python3";
 const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
 
@@ -22,6 +24,7 @@ function semayaUygun(sema: string, dosya: string): void {
 
 function yapilandirma(): Yapilandirma {
   const kok = mkdtempSync(join(tmpdir(), "sohbet-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   return {
     port: 0, ajansKlasoru: kok, veriKlasoru: join(kok, "veri"), ayarlarDosyasi: join(kok, "ayarlar.json"),
     sozlesmeKlasoru: SOZLESME, izinDosyasi: join(kok, "settings.json"), claudeKomutu: SAHTE_CLAUDE, claudeModeli: "opus",

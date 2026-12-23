@@ -42,13 +42,17 @@
       "items": {
         "type": "object",
         "properties": {
+          "icerik_alani": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 30,
+            "description": "İçerik alanı (alan kartının alan_id'si). Yoksa bilim."
+          },
           "alan": {
             "type": "string",
-            "enum": [
-              "matematik",
-              "robotik",
-              "bilim"
-            ]
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 30,
+            "description": "Konu alanı: içerik alanının kartındaki konu_alanlari[].ad (Bilim alanında matematik, robotik, bilim)."
           },
           "oneri": {
             "type": "string",

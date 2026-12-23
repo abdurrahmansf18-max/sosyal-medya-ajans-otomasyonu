@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,8 @@ import type { Yapilandirma } from "../src/yapilandirma.js";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const PYTHON = process.env.PYTHON ?? "python3";
 const CLI = resolve(BURASI, "../dist/ajans-cli.js");
 const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
@@ -24,6 +26,7 @@ let kok: string;
 let y: Yapilandirma;
 beforeEach(() => {
   kok = mkdtempSync(join(tmpdir(), "ayar-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   mkdirSync(join(kok, "veri"));
   y = {
     port: 0, ajansKlasoru: kok, veriKlasoru: join(kok, "veri"), ayarlarDosyasi: join(kok, "ayarlar.json"),

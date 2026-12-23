@@ -44,6 +44,7 @@ ESLESME = {
     "baglanti.json": "baglanti", "baglanti-testi.json": "baglanti-testi",
     "yazi-sonucu.json": "yazi-sonucu",
     "dis-erisim-durumu.json": "dis-erisim-durumu",
+    "alan-karti.json": "alan-karti", "alanlar.json": "alanlar",
 }
 # satır başına bir belge olan örnekler
 SATIRLI = {CAL + "olaylar.jsonl": "olay", "sohbet/mesajlar.jsonl": "sohbet-mesaji"}
@@ -78,6 +79,18 @@ def main():
             hatalar = dogrula(sema_adi, json.loads(satir))
             print(f"{'HATA' if hatalar else 'ok  '} {dosya}:{satir_no} -> {sema_adi}")
             toplam += len(hatalar)
+    # alanlar.json'daki kartlar ayrıca alan-karti şemasıyla; ekibin varsayılan kartları da (ajans/alanlar/)
+    kayit = json.loads((ORNEK / "alanlar.json").read_text(encoding="utf-8"))
+    kartlar = [(f"alanlar.json:{bolum}[{i}].kart", k["kart"]) for bolum in ("alanlar", "taslaklar", "gecmis")
+               for i, k in enumerate(kayit[bolum])]
+    kartlar += [(str(p.relative_to(KOK.parent)), json.loads(p.read_text(encoding="utf-8")))
+                for p in sorted((KOK.parent / "ajans" / "alanlar").glob("*.json"))]
+    for ad, kart in kartlar:
+        hatalar = dogrula("alan-karti", kart)
+        print(f"{'HATA' if hatalar else 'ok  '} {ad} -> alan-karti")
+        for h in hatalar:
+            print("     ", h)
+        toplam += len(hatalar)
     kullanilmayan = {p.name.removesuffix(".schema.json") for p in SEMALAR.glob("*.schema.json")} - set(ESLESME.values()) - set(SATIRLI.values())
     if kullanilmayan:
         print("Örneği olmayan şemalar:", ", ".join(sorted(kullanilmayan)))

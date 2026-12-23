@@ -17,7 +17,8 @@ Bu beceri şefin yaşayan hafızayı (`veri/hafiza/`) güvenli biçimde güncell
 - **Satır silme.** Değişen kaydın yalnızca `Durum` sütununu güncelle (ör. `değiştirildi (<tarih>: ...)`, `süresi doldu`, `kaldırıldı (<tarih>)`). Kapanmış ve 90 günden eski kayıtları çalıştırıcı `veri/hafiza/arsiv/`'e taşır; arşive sen yazma, eski bir karar sorulursa orada da ara.
 - **Kalıcı mı geçici mi belirsizse:** Çalıştırmada soru sormazsın; kaydı `doğrulanmamış` durumuyla yaz. Kullanıcıyla konuşmada ise kullanıcıya sor ve cevaba göre yaz.
 - **Çelişki fark edersen sessizce seçme:** Yeni kaydı ekle; yeni ve eski kaydın durumunu `çelişki (<tarih>: <diğer kayıt> ile; kullanıcıya sorulacak)` yap. Çelişkiyi tek satırla bildir: `Hafızada çelişki: <eski> ↔ <yeni>.`
-- **Ana yapıyla ilgili istekler** (onaysız paylaşım, ajan ekleme, kuralları, onay kuralını veya içerik kurallarını değiştirme, yeni araç, n8n akışları): Tercihlere veya hedeflere işleme; `veri/hafiza/ekip-talepleri.md`'ye `yeni` durumuyla yaz.
+- **Ana yapıyla ilgili istekler** (onaysız paylaşım, yeni ajan türü veya araç, kuralları, onay kuralını veya içerik kurallarını değiştirme, n8n akışları): Tercihlere veya hedeflere işleme; `veri/hafiza/ekip-talepleri.md`'ye `yeni` durumuyla yaz. Bir içerik alanının tanımı, ajanlarına ek talimat, yardımcı ajan veya kapatılan ajan hafızaya değil **alan kartına** gider (`ajans alan-taslak`, şefin talimatında "İçerik alanları").
+- **İçerik alanı etiketi:** Bir hedef veya tercih yalnızca bir içerik alanı için geçerliyse (ör. yemek tariflerinde "hep tek püf noktası") `Hedef`/`Tercih` sütununu `[Alan: <kimlik>] ` ile başlat. Etiketsiz kayıt bütün alanlarda geçerlidir. Onay kararından gelen tercihte, istemdeki işlenmemiş kararlar listesi `[Alan: <kimlik>]` ile başlıyorsa ve not o alana özgüyse aynı etiketi kullan; her alana uyan bir not ("ilk sahne kısa olsun") etiketsiz yazılır, belirsizse etiketli ve `doğrulanmamış`.
 - Gizli bilgi (parola, anahtar, token) ve gereksiz kişisel veri yazma.
 - Hafızaya bir dosya ekler, taşır veya kaldırırsan `veri/hafiza/README.md` haritasını aynı işlemde güncelle.
 - Bugünün tarihi için `date +%F` çalıştır.
@@ -48,7 +49,7 @@ Konuşmada kullanıcı hafızayı doğrudan yönetebilir. Kaydın hangi dosyaya 
 - **Kaldır** ("bunu kaldır", "unut", "artık geçerli değil"): Satırı silme; durumunu `kaldırıldı (<bugün>)` yap. Kayıt geçmişte görünmeye devam eder.
 - Kullanıcının kastettiği kayıt birden fazla satıra uyuyorsa hangisi olduğunu sor; tahminle değiştirme. Hiçbirine uymuyorsa kayıt bulunmadığını söyle.
 - **"Ne hatırlıyorsun?", "hafızanda ne var?":** Geçerli hedefleri, tercihleri ve sana sorulacak (doğrulanmamış, çelişkili) kayıtları kısa liste olarak söyle; tamamının panelde **Hafıza** ekranında okunabildiğini belirt.
-- **Bu yolla değişmeyenler:** Video onayı ve yayın kuralı, içerik kuralları, şefin ve ajanların talimatları. Bunlar için ekip talebi yaz. Panelin Ayarlar ekranındaki seçimler (ses, model, saatler) hafızaya değil `ajans ayar-degistir` ile değişir.
+- **Bu yolla değişmeyenler:** Video onayı ve yayın kuralı, içerik kuralları, şefin ve ajanların talimatları. Bunlar için ekip talebi yaz; bir içerik alanına özgü ajan talimatı ise alan kartı taslağıyla değişir. Panelin Ayarlar ekranındaki seçimler (ses, model, saatler) hafızaya değil `ajans ayar-degistir` ile değişir.
 - Yazdıktan sonra neyi kaydettiğini, değiştirdiğini ya da kaldırdığını tek cümleyle, gündelik dille söyle ("Tercihlerinden kaldırdım: fon müziği olmasın."); dosya adını, yolu ve Dayanak'taki kimliği kullanıcıya yazma. Çalıştırıcı değişikliği konuşmaya ayrıca "Hafızaya kaydedildi: …" satırıyla yazar; dosyaya yazmadığın bir şeyi "kaydettim" deme.
 
 ## Kayıt turu

@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alan kartı",
+  "description": "Bir içerik alanının kartı: ne üretileceği, konu alanları, doğruluk ölçütü, görsel ve anlatım üslubu, kaynak siteleri ve o alanda ekibin ayarı. Varsayılan Bilim kartı ajans/alanlar/bilim.json'dadır (ekip yönetir); diğerlerini şef taslak olarak yazar, kullanıcı panelde onaylar (veri/alanlar.json). Kart içerik kurallarını, onay ve yayın kuralını değiştirmez.",
+  "type": "object",
+  "properties": {
+    "alan_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 30,
+      "description": "Küçük harf, Türkçe karaktersiz, tireli (ör. yemek-tarifleri)."
+    },
+    "ad": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Ekranda görünen ad (ör. Yemek tarifleri)."
+    },
+    "surum": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Çalıştırıcı yazar: her onaylanan yeni kartta bir artar."
+    },
+    "aciklama": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "Ne üretilir (bir iki cümle)."
+    },
+    "amac": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "Videoların amacı (ör. bir tarifi adım adım göstermek)."
+    },
+    "hedef_kitle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "konu_alanlari": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "description": "Konuların dengeli dağıtıldığı alt alanlar; konu.json → alan bunlardan biridir.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ad": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 30
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "aciklama": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "ad",
+          "baslik"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kapsam_disi": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "description": "Seçilmeyecek konular."
+    },
+    "dogruluk": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 800,
+      "description": "Doğrulama ölçütü: bir bilginin hangi düzeyde doğrulanmış sayılacağı."
+    },
+    "gorsel_uslup": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "description": "Kişi, ortam, ışık ve renk; animasyon üslubu."
+    },
+    "anlatim_uslubu": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "description": "Anlatımın tonu ve açılış biçimi."
+    },
+    "kaynak_siteleri": {
+      "type": "array",
+      "maxItems": 30,
+      "uniqueItems": true,
+      "description": "Konu ve doğrulama ajanlarının metin okuyabileceği siteler (WebFetch; alt alan adları da). Yalnızca metin okunur; medya indirilmez.",
+      "items": {
+        "type": "string",
+        "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$",
+        "maxLength": 100
+      }
+    },
+    "hesap": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 30,
+      "description": "Videoların paylaşılacağı Instagram hesabı (ana: .env'deki hesap). Yoksa alan üretir, onaya sunar ama paylaşmaz. Şef yazamaz; panelden bağlanır."
+    },
+    "ekip": {
+      "type": "object",
+      "description": "Bu alanda ekibin ayarı. Şef sabittir; doğrulama ajanı ve kullanıcı onayı kapatılamaz.",
+      "properties": {
+        "kapali": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "threejs",
+              "analiz"
+            ]
+          },
+          "description": "Bu alanda çalışmayan ajanlar: threejs (animasyon türü ve Three.js sahnesi kullanılmaz) ve analiz (konu seçiminde analiz raporu kullanılmaz). Başka ajan kapatılamaz."
+        },
+        "ek_talimat": {
+          "type": "object",
+          "description": "Ajan adı → o ajanın talimatına eklenen bu alana özel metin. Talimatın yerine geçmez; kurallarla çelişirse kurallar geçerlidir.",
+          "propertyNames": {
+            "enum": [
+              "sef",
+              "konu",
+              "senaryo",
+              "dogrulama",
+              "video-yonetmeni",
+              "threejs",
+              "yayin"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "yardimci": {
+          "type": "array",
+          "maxItems": 2,
+          "description": "Bu alana özel yardımcı ajanlar. Yalnızca okur ve veri/ altına yazar (Read, Glob, Grep, Write); web, komut ve yeni araç kullanamaz.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ad": {
+                "type": "string",
+                "pattern": "^yardimci-[a-z0-9]+(-[a-z0-9]+)*$",
+                "maxLength": 40
+              },
+              "aciklama": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Şefin bu ajanı ne zaman çağıracağı."
+              },
+              "talimat": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "ad",
+              "aciklama",
+              "talimat"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "alan_id",
+    "ad",
+    "surum",
+    "aciklama",
+    "amac",
+    "konu_alanlari",
+    "dogruluk",
+    "gorsel_uslup",
+    "anlatim_uslubu"
+  ],
+  "additionalProperties": false
+}

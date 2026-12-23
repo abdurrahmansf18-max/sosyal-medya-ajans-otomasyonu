@@ -5,6 +5,9 @@ import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type AjanModelleri, type AjanSecimi } from "./ajan-modelleri.js";
 import { AkisCevirici } from "./akis.js";
+import {
+  AlanYonetimi, VARSAYILAN_ALAN, alanaUygun, analizKapali, ekipOzeti, hesapBagliMi, sefKartMetni, threejsKapali, type AlanKarti,
+} from "./alanlar.js";
 import { AyarHatasi, AyarYonetimi, secimMetni, type AyarSecimleri } from "./ayar-yonetimi.js";
 import { acikSorular, hedefleriOku, islenmemisKararlar, tercihleriOku } from "./baglam-ozeti.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
@@ -37,21 +40,26 @@ export type VideoTuruSecimi = "otomatik" | "gercek" | "animasyon";
 export type HedefVideoTuru = "gercek" | "animasyon";
 
 /**
- * Günlük 3 video kuralı (token harcamadan çalışır):
- * - 3 video da farklı alandan seçilir (robotik, matematik, bilim).
+ * Günlük video kuralı (token harcamadan çalışır):
+ * - Aynı gün içindeki videolar içerik alanının farklı konu alanlarından seçilir (Bilim: robotik, matematik, bilim).
  * - video_turu="otomatik" iken günlük 2 insanlı gerçek + 1 animasyon (Gerçek → Animasyon → Gerçek) hedeflenir.
+ * - Alanda Three.js kapalıysa (`animasyonKapali`) tür her zaman gerçektir.
  */
 export function gunlukVideoPlanla(
   ayarVideoTuru: string | undefined,
   bugunAlanlar: string[],
   bugunTurler: HedefVideoTuru[],
+  konuAlanlari: readonly string[] = GUNLUK_ALANLAR,
+  animasyonKapali = false,
 ): { hedefTur: HedefVideoTuru; kalanAlanlar: string[]; bugunGercek: number; bugunAnimasyon: number } {
-  const kalan = GUNLUK_ALANLAR.filter((a) => !bugunAlanlar.includes(a));
-  const kalanAlanlar = kalan.length > 0 ? [...kalan] : [...GUNLUK_ALANLAR];
+  const kalan = konuAlanlari.filter((a) => !bugunAlanlar.includes(a));
+  const kalanAlanlar = kalan.length > 0 ? [...kalan] : [...konuAlanlari];
   const bugunGercek = bugunTurler.filter((t) => t === "gercek").length;
   const bugunAnimasyon = bugunTurler.filter((t) => t === "animasyon").length;
   let hedefTur: HedefVideoTuru;
-  if (ayarVideoTuru === "gercek" || ayarVideoTuru === "animasyon") {
+  if (animasyonKapali) {
+    hedefTur = "gercek";
+  } else if (ayarVideoTuru === "gercek" || ayarVideoTuru === "animasyon") {
     hedefTur = ayarVideoTuru;
   } else if (bugunGercek === 0) {
     hedefTur = "gercek";
@@ -183,6 +191,7 @@ export class Calistirici {
   readonly calistirmalarKlasoru: string;
   readonly yardimci: Yardimci;
   readonly ayarYonetimi: AyarYonetimi;
+  readonly alanYonetimi: AlanYonetimi;
   readonly n8n: N8nKoprusu;
   private readonly kuyruk: Is[] = [];
   private readonly aktifler = new Map<Serit, Aktif>();
@@ -196,7 +205,8 @@ export class Calistirici {
   ) {
     this.calistirmalarKlasoru = join(y.veriKlasoru, "calistirmalar");
     this.yardimci = new Yardimci({ kok: y.ajansKlasoru, veri: y.veriKlasoru, sozlesme: y.sozlesmeKlasoru, ayarlar: y.ayarlarDosyasi });
-    this.ayarYonetimi = new AyarYonetimi(y, dogrulayici);
+    this.alanYonetimi = new AlanYonetimi(y, dogrulayici);
+    this.ayarYonetimi = new AyarYonetimi(y, dogrulayici, () => this.alanYonetimi.alanSecenekleri());
     this.n8n = new N8nKoprusu(
       { adres: y.n8nAdresi, denemeSayisi: y.n8nDenemeSayisi, denemeAraligiMs: y.n8nDenemeAraligiMs, enUzunDk: y.enUzunSureDk },
       (id, olay) => this.olayYaz(id, olay),
@@ -236,6 +246,8 @@ export class Calistirici {
   }
 
   async baslat(istek: CalistirIstegi): Promise<{ calistirma_id: string; calistirma_klasoru: string }> {
+    // Hesap denetimi beklemeli olduğu için önce yapılır: sonraki "sürüyor mu" denetimi ile işaretleme arasında bekleme olmamalı.
+    if (istek.tur === "yayin" && istek.video_id) await this.hesapDenetle(istek.video_id);
     if (istek.tur === "yayin" && istek.video_id && this.yayinAktifVeyaSirada(istek.video_id)) {
       throw new CalistirmaHatasi("YAYIN_SURUYOR", `Bu video için yayın zaten sürüyor veya sırada: ${istek.video_id}`, 409);
     }
@@ -245,6 +257,19 @@ export class Calistirici {
       return await this.siraya(istek, videoId);
     } finally {
       if (videoId) this.acilanYayinlar.delete(videoId);
+    }
+  }
+
+  /**
+   * Bağlı Instagram hesabı olmayan içerik alanının videosu yayına gönderilmez (araç da ayrıca reddeder: HESAP_YOK).
+   * Kayıt bulunamazsa karar yayın akışına ve araca kalır (ONAY_YOK).
+   */
+  private async hesapDenetle(videoId: string): Promise<void> {
+    const liste = await jsonOku<{ videolar: any[] }>(join(this.y.veriKlasoru, "onay-listesi.json")).catch(() => ({ videolar: [] }));
+    const kayit = liste.videolar.find((v) => v.video_id === videoId);
+    if (kayit && !hesapBagliMi(kayit)) {
+      const ad = (await this.alanYonetimi.butunAdlar()).get(kayit.icerik_alani) ?? kayit.icerik_alani;
+      throw new CalistirmaHatasi("HESAP_YOK", `"${ad}" alanının bağlı Instagram hesabı yok; video yayınlanmaz (indirilebilir).`, 409);
     }
   }
 
@@ -287,8 +312,9 @@ export class Calistirici {
     }
   }
 
-  private async calistirmaOzetiHazirla(is: Is): Promise<string> {
+  private async calistirmaOzetiHazirla(is: Is, kart: AlanKarti): Promise<string> {
     const bugun = yerelTarih();
+    const buAlan = (alan: unknown) => (typeof alan === "string" ? alan : VARSAYILAN_ALAN) === kart.alan_id;
     const ayar = await jsonOku<any>(await this.yardimci.ayarDosyasi(is.id)).catch(() => ({}));
     const ayarVideoTuru: string = ayar?.video_turu ?? "otomatik";
     const bugunAlanlar: string[] = [];
@@ -298,7 +324,7 @@ export class Calistirici {
     for (const id of adlar) {
       const k = this.klasor(id);
       const d = await jsonOku<CalistirmaDurumu>(join(k, "durum.json")).catch(() => null);
-      if (!d || d.tur !== "icerik" || d.durum === "hata") continue;
+      if (!d || d.tur !== "icerik" || d.durum === "hata" || !buAlan(d.icerik_alani)) continue;
       const konu = await jsonOku<any>(join(k, "konu.json")).catch(() => null);
       if (typeof konu?.alan === "string") bugunAlanlar.push(konu.alan);
       const neden = String(konu?.neden_secildi ?? "");
@@ -315,7 +341,8 @@ export class Calistirici {
       }
     }
 
-    const plan = gunlukVideoPlanla(ayarVideoTuru, bugunAlanlar, bugunTurler);
+    const animasyonKapali = threejsKapali(kart);
+    const plan = gunlukVideoPlanla(ayarVideoTuru, bugunAlanlar, bugunTurler, kart.konu_alanlari.map((k) => k.ad), animasyonKapali);
     const [hedefMd, tercihMd, tercihArsivi, konuGecmisi, onayListesi, analizAdlari] = await Promise.all([
       readFile(join(this.y.veriKlasoru, "hafiza", "hedefler.md"), "utf8").catch(() => ""),
       readFile(join(this.y.veriKlasoru, "hafiza", "kullanici-tercihleri.md"), "utf8").catch(() => ""),
@@ -325,15 +352,22 @@ export class Calistirici {
       readdir(join(this.y.veriKlasoru, "analiz")).catch(() => []),
     ]);
 
-    const sonAnalizAd = analizAdlari.filter((a) => a.endsWith(".json")).sort().reverse()[0];
+    const sonAnalizAd = analizKapali(kart) ? undefined : analizAdlari.filter((a) => a.endsWith(".json")).sort().reverse()[0];
     const sonAnaliz = sonAnalizAd
       ? await jsonOku<any>(join(this.y.veriKlasoru, "analiz", sonAnalizAd)).catch(() => null)
       : null;
 
-    const hedefler = hedefleriOku(hedefMd, bugun);
-    const tercihler = tercihleriOku(tercihMd);
-    const dogrulanmamis = acikSorular(hedefMd, tercihMd).filter((s) => s.includes("doğrulanmamış")).slice(0, 6);
+    // "[Alan: <kimlik>]" etiketli hedef ve tercihler yalnızca o alanda geçerlidir; etiketsizler her alanda.
+    const uygun = (liste: string[]) => liste.filter((m) => alanaUygun(m, kart.alan_id));
+    const hedefOzeti = hedefleriOku(hedefMd, bugun);
+    const hedefler = { gecerli: uygun(hedefOzeti.gecerli), suresiDolan: hedefOzeti.suresiDolan };
+    const tercihOzeti = tercihleriOku(tercihMd);
+    const tercihler = { aktif: uygun(tercihOzeti.aktif), celiskili: uygun(tercihOzeti.celiskili) };
+    const dogrulanmamis = acikSorular(hedefMd, tercihMd)
+      .filter((s) => s.includes("doğrulanmamış") && alanaUygun(s.replace(/^(Hedef|Tercih): /, ""), kart.alan_id))
+      .slice(0, 6);
     const sonKonular = (Array.isArray(konuGecmisi?.konular) ? konuGecmisi.konular : [])
+      .filter((k: any) => buAlan(k.icerik_alani))
       .slice(-10)
       .map((k: any) => `${k.alan}: ${k.baslik}`);
     // Arşive taşınmış kayıtlar da işlenmiş sayılır; yoksa eski kararlar yeniden "işlenmemiş" görünür.
@@ -341,15 +375,16 @@ export class Calistirici {
       Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : [],
       `${tercihMd}\n${tercihArsivi}`,
     );
-    const retler = await this.sonRetNedenleri(is.id);
+    const retler = await this.sonRetNedenleri(is.id, kart.alan_id);
     const analizOnerileri = (Array.isArray(sonAnaliz?.konu_onerileri) ? sonAnaliz.konu_onerileri : [])
+      .filter((o: any) => buAlan(o.icerik_alani))
       .slice(0, 6)
       .map((o: any) => `${o.alan}: ${o.oneri}`);
 
     const satirlar = [
       "--- Hazır Bağlam Özeti (çalıştırıcı tarafından 0 token ile üretildi) ---",
-      `Ayar video_turu=${ayarVideoTuru} | Bugünkü üretim: ${plan.bugunGercek} gerçek, ${plan.bugunAnimasyon} animasyon | Bu video için hedef tür: ${plan.hedefTur} (${plan.hedefTur === "gercek" ? "insanlı gerçekçi Wan+Görsel" : "3B Three.js animasyon"}).`,
-      `Bugün kullanılmayan alanlar (öncelikli seç): ${plan.kalanAlanlar.join(", ")}.`,
+      `Ayar video_turu=${ayarVideoTuru}${animasyonKapali ? " (bu alanda Three.js kapalı: tür her zaman gercek)" : ""} | Bugünkü üretim (${kart.ad}): ${plan.bugunGercek} gerçek, ${plan.bugunAnimasyon} animasyon | Bu video için hedef tür: ${plan.hedefTur} (${plan.hedefTur === "gercek" ? "insanlı gerçekçi Wan+Görsel" : "3B Three.js animasyon"}).`,
+      `Bugün bu içerik alanında kullanılmayan konu alanları (öncelikli seç): ${plan.kalanAlanlar.join(", ")}.`,
       `Aktif kullanıcı hedefleri: ${hedefler.gecerli.length ? hedefler.gecerli.join(" ; ") : "yok"}.`,
       ...(hedefler.suresiDolan.length ? [`Süresi dolmuş ama hâlâ aktif görünen hedefler (uygulama; hafiza becerisiyle kapat): ${hedefler.suresiDolan.join(" ; ")}.`] : []),
       `Aktif kullanıcı tercihleri: ${tercihler.aktif.length ? tercihler.aktif.join(" ; ") : "yok"}.`,
@@ -359,7 +394,7 @@ export class Calistirici {
       `Son işlenen konular (tekrar etme): ${sonKonular.length ? sonKonular.join(" | ") : "yok"}.`,
       sonAnaliz
         ? `Son analiz raporu (veri/analiz/${sonAnalizAd}, dönem ${sonAnaliz.donem ?? "-"}): ${sonAnaliz.ozet ?? ""}`
-        : "Son analiz raporu: henüz yok.",
+        : analizKapali(kart) ? "Analiz bu alanda kapalı; konu seçiminde analiz raporu kullanılmaz." : "Son analiz raporu: henüz yok.",
       ...(analizOnerileri.length ? [`Analiz konu önerileri (konu ajanına ilet): ${analizOnerileri.join(" | ")}.`] : []),
       ...(retler.length ? [`Son senaryoların doğrulamada reddedilme nedenleri (senaryo ajanına ilet, aynı hata yinelenmesin): ${retler.join(" | ")}.`] : []),
     ];
@@ -367,13 +402,15 @@ export class Calistirici {
   }
 
   /** Son içerik çalıştırmalarında doğrulamanın ret gerekçeleri (yeniden eskiye, en fazla 5). */
-  private async sonRetNedenleri(haricId: string): Promise<string[]> {
+  private async sonRetNedenleri(haricId: string, alanId: string = VARSAYILAN_ALAN): Promise<string[]> {
     const adlar = (await readdir(this.calistirmalarKlasoru).catch(() => []))
       .filter((a) => KIMLIK_DESENI.test(a) && a !== haricId)
       .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
       .slice(0, 12);
     const nedenler: string[] = [];
     for (const id of adlar) {
+      const d = await jsonOku<CalistirmaDurumu>(join(this.klasor(id), "durum.json"), 1).catch(() => null);
+      if ((d?.icerik_alani ?? VARSAYILAN_ALAN) !== alanId) continue;
       const raporlar = (await readdir(this.klasor(id)).catch(() => [])).filter((d) => /^dogrulama-\d+\.json$/.test(d)).sort();
       for (const dosya of raporlar) {
         const r = await jsonOku<any>(join(this.klasor(id), dosya), 1).catch(() => null);
@@ -385,7 +422,7 @@ export class Calistirici {
     return nedenler.slice(0, 5);
   }
 
-  private sefIstemi(is: Is, ayarDosyasi: string, ozet?: string): string {
+  private sefIstemi(is: Is, ayarDosyasi: string, ozet?: string, kart?: AlanKarti): string {
     const { tur, video_id, not } = is.istek;
     const satirlar = [
       `Yeni çalıştırma: tur=${tur}, calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
@@ -394,6 +431,7 @@ export class Calistirici {
     satirlar.push(`Ayarlar dosyası: ${relative(this.y.ajansKlasoru, ayarDosyasi)}.`);
     if (is.ozelAyar) satirlar.push(`Kullanıcının yalnızca bu video için seçtiği ayarlar (ayarlar dosyasına işlendi): ${is.ozelAyar}.`);
     if (not) satirlar.push(`Kullanıcı notu: ${not}`);
+    if (kart) satirlar.push(sefKartMetni(kart));
     if (ozet) satirlar.push(ozet);
     satirlar.push(
       "durum.json çalıştırıcı tarafından oluşturuldu. CLAUDE.md'deki talimatlara göre bu çalıştırmayı baştan sona, " +
@@ -403,10 +441,10 @@ export class Calistirici {
     return satirlar.join("\n");
   }
 
-  private sefArgumanlari(is: Is, ayarDosyasi: string, modelArgumanlari: string[], ozet?: string): string[] {
+  private sefArgumanlari(is: Is, ayarDosyasi: string, modelArgumanlari: string[], ozet?: string, kart?: AlanKarti): string[] {
     const azamiTur = this.y.sefAzamiTur ?? 90;
     const args = [
-      "-p", this.sefIstemi(is, ayarDosyasi, ozet),
+      "-p", this.sefIstemi(is, ayarDosyasi, ozet, kart),
       ...modelArgumanlari,
       "--permission-mode", this.y.izinModu,
       "--settings", this.y.izinDosyasi,
@@ -428,6 +466,7 @@ export class Calistirici {
       `Analiz çalıştırması: calistirma_id=${is.id}, çalıştırma klasörü=${relative(this.y.ajansKlasoru, is.klasor)}.`,
       `İstatistik dosyası: ${istatistikDosyasi}. Onay listesi: veri/onay-listesi.json. Konu geçmişi: veri/hafiza/konu-gecmisi.json.`,
       `Çıktı yolu: ${raporDosyasi} (şema analiz-raporu).`,
+      `İçerik alanları (konu geçmişi ve onay listesinde icerik_alani; yoksa bilim): ${(await this.alanYonetimi.acikAlanlar().catch(() => [])).map((k) => `${k.alan_id} (${k.ad}: ${k.konu_alanlari.map((a) => a.ad).join(", ")})`).join("; ") || "bilim"}.`,
       "Raporu yaz, doğrula ve tek satırla bitir; kimseye soru sorma.",
     ].join("\n");
     const azamiTur = this.y.analizAzamiTur ?? 25;
@@ -502,6 +541,7 @@ export class Calistirici {
 
     if (is.istek.ayarlar) await this.ayarYonetimi.videoAyarlariniYaz(is.klasor, is.istek.ayarlar);
     const ayarDosyasi = await this.yardimci.ayarDosyasi(is.id);
+    const kart = await this.icerikAlani(is, ayarDosyasi);
 
     try {
       const h = await this.yardimci.hafizaHazirla();
@@ -537,9 +577,9 @@ export class Calistirici {
       await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: `Hafıza eşitlenemedi: ${(hata as Error).message}` });
     }
     const once = await this.yardimci.hafizaOzeti().catch(() => undefined);
-    const ozet = await this.calistirmaOzetiHazirla(is).catch(() => undefined);
-    const modelArgumanlari = await sefModelArgumanlari(this.y, await this.ajanModelleri(is));
-    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, ayarDosyasi, modelArgumanlari, ozet), new AkisCevirici(), iptal);
+    const ozet = await this.calistirmaOzetiHazirla(is, kart).catch(() => undefined);
+    const modelArgumanlari = await sefModelArgumanlari(this.y, await this.ajanModelleri(is), kart);
+    const sonuc = await this.claudeCalistir(is, this.sefArgumanlari(is, ayarDosyasi, modelArgumanlari, ozet, kart), new AkisCevirici(), iptal);
     // Hafızanın güncellendiğinin kanıtı şefin beyanına bırakılmaz: değişen dosyalar burada ölçülür.
     if (once) {
       try {
@@ -550,6 +590,23 @@ export class Calistirici {
       }
     }
     return sonuc;
+  }
+
+  /**
+   * İçerik çalıştırmasının alanı: ayar dosyasındaki `icerik_alani` (videoya özel veya genel). Alan artık açık değilse
+   * Bilim'le üretilir ve olay akışına yazılır. Alan durum.json'a işlenir: onay kaydı ve konu geçmişi oradan okur.
+   */
+  private async icerikAlani(is: Is, ayarDosyasi: string): Promise<AlanKarti> {
+    const ayar = await jsonOku<any>(ayarDosyasi).catch(() => ({}));
+    const { kart, uyari } = await this.alanYonetimi.gecerli(ayar?.icerik_alani);
+    if (uyari) await is.olaylar.yaz({ tur: "uyari", ajan: "calistirici", mesaj: uyari });
+    await this.yardimci.icerikAlaniYaz(is.id, kart.alan_id);
+    await is.olaylar.yaz({
+      tur: "ajan_mesaji", ajan: "calistirici",
+      mesaj: `İçerik alanı: ${kart.ad} (kart sürümü ${kart.surum}); ${ekipOzeti(kart)}.${kart.hesap ? "" : " Bu alanın bağlı Instagram hesabı yok: video onaya sunulur, paylaşılmaz."}`,
+      veri: { icerik_alani: kart.alan_id, surum: kart.surum },
+    });
+    return kart;
   }
 
   /** Bu çalıştırmada geçerli ajan modellerini okur ve olay akışına yazar (`adlar`: çalışacak ajanlar; verilmezse hepsi). */
