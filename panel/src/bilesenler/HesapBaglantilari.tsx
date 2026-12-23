@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
+import { AcilirKart, api, girdi, ikincilDugme, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
 import { Secici, type Secenek } from "./Secici";
 
@@ -188,7 +188,7 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
   }
 
   return (
-    <section className={`${kart} flex flex-col gap-4`} data-testid={`hesap-${saglayici}`}>
+    <section className="yuzey-alt flex flex-col gap-4 rounded-xl border p-4" data-testid={`hesap-${saglayici}`}>
       <div>
         <div className="flex items-center justify-between gap-3">
           <h3 className="flex items-center gap-2.5 font-bold">
@@ -302,19 +302,28 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
   );
 }
 
-/** Ayarlar ekranındaki "Hesap Bağlantıları" bölümü. Ayar formunun içinde kullanılır. */
+/**
+ * Ayarlar ekranındaki "Hesap Bağlantıları" bölümü; ayar formunun içinde kullanılır. Çoğu kullanıcı bağlamaz, o yüzden
+ * kapalı gelir; bir hesap kullanılıyorsa açık başlar.
+ */
 export function HesapBaglantilari({ form, degistir }: Props) {
+  const kullanilan = (Object.keys(HESAPLAR) as SaglayiciAdi[]).filter((s) => form[HESAPLAR[s].bolum]?.[HESAPLAR[s].alan] === s);
   return (
-    <div>
-      <div className="mb-4 px-1">
-        <KartBasligi simge="baglanti" alt="İsteğe bağlı ücretli hesaplar. Bağlamazsanız sistem ücretsiz seçeneklerle çalışır.">
-          Hesap Bağlantıları
-        </KartBasligi>
-      </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+    <AcilirKart
+      simge="baglanti"
+      baslik="Hesap Bağlantıları"
+      alt={
+        kullanilan.length
+          ? `Kullanılan: ${kullanilan.map((s) => HESAPLAR[s].ad).join(", ")}`
+          : "İsteğe bağlı ücretli hesaplar (ElevenLabs, Higgsfield). Bağlamazsanız sistem ücretsiz seçeneklerle çalışır."
+      }
+      testid="hesap-baglantilari"
+      acik={kullanilan.length > 0}
+    >
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <Hesap saglayici="elevenlabs" form={form} degistir={degistir} />
         <Hesap saglayici="higgsfield" form={form} degistir={degistir} />
       </div>
-    </div>
+    </AcilirKart>
   );
 }

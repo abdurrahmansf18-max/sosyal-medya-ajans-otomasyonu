@@ -40,7 +40,10 @@ export function UrunOnizleme({ c, buyuk }: { c: CanliDurum; buyuk: boolean }) {
 
   return (
     <section aria-label="Üretilen video" className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className={`relative flex-1 overflow-hidden rounded-2xl bg-[var(--halka-ic)] ${buyuk ? "min-h-0 xl:min-h-72" : `min-h-72 ${kaynak ? "max-sm:min-h-[60vh]" : ""}`}`}>
+      {/* Telefonda gösterilecek görüntü yokken kutu ince bir şerit olur; boş büyük alan sayfayı uzatmasın. */}
+      <div
+        className={`relative flex-1 overflow-hidden rounded-2xl bg-[var(--halka-ic)] ${buyuk ? "min-h-0 xl:min-h-72" : `min-h-72 ${kaynak ? "max-sm:min-h-[60vh]" : "max-sm:min-h-14"}`}`}
+      >
         {kaynak && bozuk !== kaynak.url ? (
           kaynak.tur === "gorsel" ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -59,7 +62,7 @@ export function UrunOnizleme({ c, buyuk }: { c: CanliDurum; buyuk: boolean }) {
             />
           )
         ) : (
-          <div className="absolute inset-0 grid place-items-center text-metin-soluk">
+          <div className="absolute inset-0 grid place-items-center text-metin-soluk max-sm:hidden">
             <Simge ad={c.calistirma?.tur === "analiz" ? "grafik" : "klaket"} className="h-16 w-16" />
           </div>
         )}

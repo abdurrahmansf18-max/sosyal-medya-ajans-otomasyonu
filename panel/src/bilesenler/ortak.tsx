@@ -179,16 +179,53 @@ export function Bilgi({ simge, children, className = "" }: { simge: SimgeAdi; ch
 
 export function IstatistikKarti({ ad, deger, alt, simge }: { ad: string; deger: number | string; alt?: string; simge: SimgeAdi }) {
   return (
-    <div className="kart flex items-center gap-4 p-5">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-vurgu/15 text-vurgu">
-        <Simge ad={simge} className="h-6 w-6" />
+    // Telefonda üç kart yan yana sığsın diye simge üstte, yazı küçük.
+    <div className="kart flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu sm:h-12 sm:w-12 sm:rounded-2xl">
+        <Simge ad={simge} className="h-5 w-5 sm:h-6 sm:w-6" />
       </span>
       <div className="min-w-0">
-        <div className="text-sm font-semibold text-metin-ikincil">{ad}</div>
-        <div className="font-baslik text-3xl font-bold leading-tight tabular-nums">{deger}</div>
-        {alt && <div className="text-sm text-metin-soluk">{alt}</div>}
+        <div className="text-xs font-semibold text-metin-ikincil sm:text-sm">{ad}</div>
+        <div className="font-baslik text-xl font-bold leading-tight tabular-nums sm:text-3xl">{deger}</div>
+        {alt && <div className="text-xs text-metin-soluk sm:text-sm">{alt}</div>}
       </div>
     </div>
+  );
+}
+
+/**
+ * Kapalı gelen kart: başlığa dokununca açılır. Az kullanılan bölümler (hesaplar, disk, dış erişim, hafıza ayrıntısı)
+ * sayfayı uzatmasın diye. `acik` verilirse açık başlar (ör. bir hata ya da açık link varken).
+ */
+export function AcilirKart({
+  simge,
+  baslik,
+  alt,
+  testid,
+  acik,
+  children,
+}: {
+  simge: SimgeAdi;
+  baslik: React.ReactNode;
+  alt?: React.ReactNode;
+  testid?: string;
+  acik?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="kart group p-4 sm:p-5" data-testid={testid} open={acik || undefined}>
+      <summary className="dokun flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
+          <Simge ad={simge} className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-baslik text-lg font-bold leading-tight text-metin">{baslik}</span>
+          {alt && <span className="mt-0.5 block text-sm text-metin-soluk">{alt}</span>}
+        </span>
+        <Simge ad="asagi" className="h-5 w-5 shrink-0 text-metin-ikincil transition group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
   );
 }
 

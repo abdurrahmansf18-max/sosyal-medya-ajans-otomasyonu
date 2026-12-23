@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { encode } from "uqr";
 import type { DisErisimYaniti } from "@/lib/dis-erisim";
-import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, tehlikeDugme, Uyari } from "./ortak";
+import { AcilirKart, api, dugme, girdi, ikincilDugme, tehlikeDugme, Uyari } from "./ortak";
 import { Simge } from "./simgeler";
 import { gunSaat } from "./YayinTakvimi";
 
@@ -64,20 +64,20 @@ export function DisErisim() {
   const parolaSor = veri && !veri.disaridan && veri.durum === "kapali" && (!veri.parola_var || parolaAcik);
 
   return (
-    <section className={kart} aria-labelledby="dis-erisim-baslik" data-testid="dis-erisim">
-      <KartBasligi
-        id="dis-erisim-baslik"
-        simge="telefon"
-        alt={
-          veri?.disaridan
-            ? "Panele şu an dış linkten bağlısınız."
-            : veri?.durum === "acik"
-              ? "Panel bu linkle her yerden açılır. Açan kişi parolayı girmek zorundadır."
-              : "Paneli telefondan veya başka bir yerden açmak için parolalı bir link oluşturur. Siz açana kadar kapalıdır."
-        }
-      >
-        Dışarıdan Erişim
-      </KartBasligi>
+    // Az kullanılır: kapalı gelir. Link açıksa, açılıyorsa veya panel dış linkten açıldıysa açık başlar.
+    <AcilirKart
+      simge="telefon"
+      baslik="Dışarıdan Erişim"
+      testid="dis-erisim"
+      acik={Boolean(veri?.disaridan || veri?.durum === "acik" || aciliyor)}
+      alt={
+        veri?.disaridan
+          ? "Panele şu an dış linkten bağlısınız."
+          : veri?.durum === "acik"
+            ? "Açık: panel bu linkle her yerden açılır. Açan kişi parolayı girmek zorundadır."
+            : "Kapalı. Paneli telefondan veya başka bir yerden açmak için parolalı bir link oluşturur."
+      }
+    >
 
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       {veri?.durum === "kapali" && veri.hata && !hata && <Uyari tur="uyari">{veri.hata}</Uyari>}
@@ -128,7 +128,7 @@ export function DisErisim() {
       {veri?.durum === "acik" && veri.adres && (
         <AcikLink adres={veri.adres} kapanis={veri.kapanis} disaridan={veri.disaridan} mesgul={mesgul} kapat={kapat} />
       )}
-    </section>
+    </AcilirKart>
   );
 }
 
