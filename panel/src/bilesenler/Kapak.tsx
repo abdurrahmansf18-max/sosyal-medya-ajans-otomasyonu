@@ -5,7 +5,8 @@ import type { OnayKaydi } from "@/lib/tipler";
 import { Simge } from "./simgeler";
 
 /** /api/onay-listesi kaydı. */
-export type VideoGorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
+/** Onay listesi kaydının ekrandaki hâli (panel/src/lib/onay.ts → onayListesiGorunumu). */
+export type VideoGorunum = OnayKaydi & { video_var: boolean; calistirma_id: string; alan_adi?: string; paylasilabilir?: boolean };
 
 /** Videonun kendi karesi; dosya yoksa veya açılamazsa başlıktan yapılmış kapak. */
 export function Kapak({ v, yazisiz = false }: { v: VideoGorunum; yazisiz?: boolean }) {

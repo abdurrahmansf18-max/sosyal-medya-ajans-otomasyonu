@@ -7,6 +7,7 @@ import { AjanModelleri } from "@/bilesenler/AjanModelleri";
 import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
+import { IcerikAlanlari } from "@/bilesenler/IcerikAlanlari";
 import { SefOnerileri } from "@/bilesenler/SefOnerileri";
 import { api, Baslik, Bilgi, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
@@ -181,6 +182,7 @@ export default function Ayarlar() {
           setSurum((s) => s + 1);
         }}
       />
+      <IcerikAlanlari degisti={yukle} />
       <GorunumSecimi />
       <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}

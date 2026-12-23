@@ -9,7 +9,7 @@ import { gunSaat } from "@/bilesenler/YayinTakvimi";
 import { KARAR_VERENLER, kararVerenAdi, type OnayKaydi } from "@/lib/tipler";
 import type { YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 
-type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string };
+type Gorunum = OnayKaydi & { video_var: boolean; calistirma_id: string; alan_adi?: string; paylasilabilir?: boolean };
 
 const DIGER = "__diger__";
 const KARAR_VEREN_ACIKLAMA: Record<string, string> = {
@@ -21,6 +21,7 @@ type OnayYaniti = OnayKaydi & {
   yayin_calistirmasi?: { calistirma_id: string; calistirma_klasoru: string };
   yayin_hatasi?: string;
   takvimde?: { zaman?: string };
+  hesap_yok?: true;
 };
 
 function VideoKarti({
@@ -56,6 +57,8 @@ function VideoKarti({
       });
       if (karar === "reddedildi") {
         bitti("basari", `“${v.baslik}” reddedildi.`);
+      } else if (yanit.hesap_yok) {
+        bitti("basari", `“${v.baslik}” onaylandı. ${v.alan_adi ?? "Bu içerik alanı"} bir Instagram hesabına bağlı olmadığı için paylaşılmaz; videoyu Geçmiş'ten açıp indirebilirsiniz.`);
       } else if (yanit.takvimde) {
         bitti(
           "basari",
@@ -151,10 +154,22 @@ function VideoKarti({
 
       <div className="flex min-w-0 flex-col gap-4">
         <div>
-          <Bilgi simge="takvim">{zaman(v.olusturma_zamani)}</Bilgi>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Bilgi simge="takvim">{zaman(v.olusturma_zamani)}</Bilgi>
+            {v.icerik_alani && v.icerik_alani !== "bilim" && (
+              <Bilgi simge="katman" className="font-semibold">
+                {v.alan_adi ?? v.icerik_alani}
+              </Bilgi>
+            )}
+          </div>
           <h2 className="mt-1.5 text-2xl font-bold leading-tight text-balance" data-testid="baslik">
             {v.baslik}
           </h2>
+          {v.paylasilabilir === false && (
+            <p className="mt-2" data-testid="hesap-yok">
+              <Bilgi simge="kalkan">Bu alan bir Instagram hesabına bağlı değil; video onaylanabilir ve indirilebilir.</Bilgi>
+            </p>
+          )}
         </div>
 
         <div className="rounded-xl bg-yuzey-alt p-4">
@@ -226,7 +241,11 @@ function VideoKarti({
             Reddet
           </button>
           <span className="max-sm:col-span-2" data-testid="yayin-bilgisi">
-            <Bilgi simge={takvimAcik ? "takvim" : "yayin"}>{takvimAcik ? "Onaylanınca sırası gelen saatte paylaşılır." : "Onaylanınca hemen paylaşılır."}</Bilgi>
+            {v.paylasilabilir === false ? (
+              <Bilgi simge="kalkan">Onaylanınca paylaşılmaz.</Bilgi>
+            ) : (
+              <Bilgi simge={takvimAcik ? "takvim" : "yayin"}>{takvimAcik ? "Onaylanınca sırası gelen saatte paylaşılır." : "Onaylanınca hemen paylaşılır."}</Bilgi>
+            )}
           </span>
         </div>
       </div>
