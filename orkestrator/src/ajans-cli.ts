@@ -3,6 +3,8 @@
  * Çıkış kodu: 0 başarılı, 1 hata, 3 akış hâlâ sürüyor (ajans akis-bekle ile devam edilir).
  * Sabit işler (araç işleri, altyazı aktarımı, onay kaydı) n8n akışlarındadır; şef araç işi başlatmaz.
  */
+import { readFile } from "node:fs/promises";
+import { resolve, sep } from "node:path";
 import type { AdimDurumu } from "./durum.js";
 import { Yardimci, YardimciHatasi, yollariOku } from "./yardimci.js";
 
@@ -20,6 +22,9 @@ const KULLANIM = `Kullanım:
   ajans ayar-degistir <ayar>=<değer> ... --oneri "<gerekçe>"   (kendi fikrin: kullanıcı panelde onaylarsa uygulanır)
       takvim örnekleri: uretim.bugun=10:00,13:00,16:00,20:00   uretim.yarin.13:00.seslendir.varsayilan_ses=ava
                         uretim.her_gun=09:00,20:00   uretim.otomatik=kapali   yayin.hafta_sonu=12:00,20:00
+  ajans alanlar   (içerik alanları: seçili alan, açık/kapalı kartlar, onay bekleyen taslaklar)
+  ajans alan-taslak <veri/... kart.json> --gerekce "<kullanıcının isteği>"   (yalnızca konuşmada; kullanıcı panelde onaylarsa geçerli)
+  ajans alan-durum <alan_id> <acik|kapali> --dayanak "<kullanıcının sözü>"   (yalnızca konuşmada, kullanıcı istediyse)
   ajans hafiza-hazirla   (yaşayan hafızanın eksik dosyalarını şablondan oluşturur, eski biçimi taşır, kapanmış eski kayıtları arşive taşır)
   ajans hafiza-esitle
   ajans konu-ekle <calistirma_id> [--video-id <id>]`;
@@ -150,6 +155,31 @@ async function main(): Promise<number> {
     case "ayar-degistir": {
       if (!k.length) break;
       yaz({ tamam: true, ...(await calistiriciya("/sef/ayar-degistir", { ...konusma(), degisiklikler: secimler(k), dayanak: s.dayanak, oneri: s.oneri })) });
+      return 0;
+    }
+    case "alanlar": {
+      if (k.length) break;
+      yaz({ tamam: true, ...(await calistiriciya("/sef/alanlar")) });
+      return 0;
+    }
+    case "alan-taslak": {
+      if (k.length !== 1) break;
+      // Kart yalnızca veri/ altından okunur (şef oraya yazar); başka dosyanın içeriği çalıştırıcıya gönderilmez.
+      const veri = resolve(y.y.veri);
+      const dosya = resolve(y.y.kok, k[0]);
+      if (!dosya.startsWith(veri + sep)) throw new YardimciHatasi("Kart dosyası veri/ altında olmalı (ör. veri/alan-taslaklari/<alan_id>.json).");
+      let kart: unknown;
+      try {
+        kart = JSON.parse(await readFile(dosya, "utf8"));
+      } catch (hata) {
+        throw new YardimciHatasi(`Kart dosyası okunamadı veya JSON değil: ${(hata as Error).message}`);
+      }
+      yaz({ tamam: true, ...(await calistiriciya("/sef/alan-taslak", { ...konusma(), kart, gerekce: s.gerekce })) });
+      return 0;
+    }
+    case "alan-durum": {
+      if (k.length !== 2) break;
+      yaz({ tamam: true, ...(await calistiriciya("/sef/alan-durum", { ...konusma(), alan_id: k[0], durum: k[1], dayanak: s.dayanak })) });
       return 0;
     }
     case "hafiza-hazirla": {

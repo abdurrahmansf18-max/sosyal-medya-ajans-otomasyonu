@@ -4,7 +4,7 @@ Bu dosya hangi işin kimde olduğunu gösterir: düşünme gerektiren işler alt
 
 ## Şef
 
-Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, bitmiş videonun karelerine bakar, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Kullanıcıyla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, kullanıcı isterse ayarları (`ajans ayar-degistir`) değiştirir ve `ajans calistir` ile, gerekirse o videoya özel ayarlarla, çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
+Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrular, bitmiş videonun karelerine bakar, n8n akışlarını başlatır, adımların ve çalıştırmanın durumunu yazar, yaşayan hafızayı günceller (`hafiza` becerisi). İçerik üretmez, sabit iş yapmaz. Kullanıcıyla konuşmada (sohbet modu): durum sorularını `veri/` kayıtlarından cevaplar, içerik isteklerini hafızaya işler, ana yapı isteklerini ekip taleplerine yazar, kullanıcı isterse ayarları (`ajans ayar-degistir`) değiştirir, içerik alanı kartını taslak olarak hazırlar (`ajans alan-taslak`; kullanıcı panelde onaylar) ve `ajans calistir` ile, gerekirse o videoya özel ayarlarla, çalıştırma başlatır; video onaylamaz, yayın başlatmaz.
 
 ## Alt ajanlar
 
@@ -12,7 +12,7 @@ Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrula
 |---|---|---|---|---|---|
 | `konu` | Bir sonraki videonun konusunu seçer | — | `veri/hafiza/konu-gecmisi.json`, `veri/hafiza/hedefler.md`, `veri/hafiza/kullanici-tercihleri.md`, `veri/hafiza/kaynaklar/kaynak-indeksi.md`, `veri/onay-listesi.json`, `veri/analiz/` altındaki en yeni rapor, `context/icerik-kurallari.md` | `<K>/konu.json` (`konu`) | Sonnet |
 | `senaryo` | Senaryoyu yazar; doğrulama gerekçeleriyle düzeltir | `<K>/konu.json`; son ret nedenleri (istemde); düzeltmede `<K>/dogrulama-<n>.json` | `veri/hafiza/kullanici-tercihleri.md`, `context/icerik-kurallari.md` | `<K>/senaryo.json` (`senaryo`) | Opus |
-| `dogrulama` | Bilimsel doğruluk ve içerik kuralları denetimi | `<K>/senaryo.json`, `<K>/konu.json`; ikinci ve üçüncü turda önceki `<K>/dogrulama-<n>.json`; aktif tercihler (istemde) | `context/icerik-kurallari.md` | `<K>/dogrulama-<n>.json` (`dogrulama`) | Opus |
+| `dogrulama` | Doğruluk (alan kartındaki ölçüt) ve içerik kuralları denetimi | `<K>/senaryo.json`, `<K>/konu.json`; ikinci ve üçüncü turda önceki `<K>/dogrulama-<n>.json`; aktif tercihler (istemde) | `context/icerik-kurallari.md` | `<K>/dogrulama-<n>.json` (`dogrulama`) | Opus |
 | `video-yonetmeni` | Sahne planı ve araç istekleri | `<K>/senaryo.json`, ayarlar dosyasının yolu | `veri/hafiza/kullanici-tercihleri.md` | `<K>/sahne-plani.json`, `<K>/istekler/sahne-<n>.json`, `<K>/istekler/seslendirme.json`, `<K>/istekler/kurgu.json` | Sonnet |
 | `threejs` | Three.js sahne kodu | `<K>/senaryo.json`, sahnenin istek dosyası; düzeltmede aracın hata mesajı | — | `<K>/sahneler/sahne-<n>.js` | Sonnet |
 | `yayin` | Paylaşım metni (açıklama ve etiketler) | `<K>/senaryo.json`, `<K>/sahne-plani.json` | `veri/hafiza/kullanici-tercihleri.md`, `context/icerik-kurallari.md` | `<K>/paylasim-metni.json` (`paylasim-metni`) | Sonnet |
@@ -21,6 +21,8 @@ Sıra, denetim ve karar: alt ajanları görevlendirir, çıktılarını doğrula
 Model sütunu varsayılan **Karma** mimarisidir; şef de Opus ile çalışır. Geçerli model ve effort panelin Ayarlar ekranından veya konuşmada şefe söylenerek seçilir (Karma, Tam Opus veya ajan ajan elle ayar) ve çalıştırmanın başında olay akışına yazılır.
 
 Alt ajanlar `veri/hafiza/`'ya yazmaz.
+
+**İçerik alanı:** Çalıştırıcı, çalıştırmanın alan kartını her alt ajanın talimatının sonuna ekler ("İçerik alanı" bölümü: kartın o ajanı ilgilendiren kısmı ve ajana özel ek talimat). Kart `threejs` ve `analiz` ajanlarını kapatabilir; kapalı ajan o alanın çalıştırmasında yüklenmez ve çağrılamaz. Kart en çok iki **yardımcı ajan** (`yardimci-...`) ekleyebilir: şef çağırır, araçları yalnızca Read, Glob, Grep ve Write'tır (`veri/` altına), web ve araç kullanamaz, modeli konu ajanınınkidir.
 
 ## n8n akışları (sabit işler)
 
@@ -34,7 +36,7 @@ Alt ajanlar `veri/hafiza/`'ya yazmaz.
 
 ## Çalıştırıcı
 
-Çalıştırmaları sırayla başlatır. İçerik çalıştırmasının başında yaşayan hafızayı hazırlar (eksik başlangıç dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki dosyaları kayıpsız taşır) ve konu geçmişini onay listesiyle eşitler. Kullanıcının konuşmada istediği ayar değişikliklerini ve şefin önerilerini yazar; isteğin gerçekten kullanıcıdan geldiğini denetler.
+Çalıştırmaları sırayla başlatır. İçerik çalıştırmasının başında alanı belirler (`icerik_alani` ayarı; kart `durum.json`'a ve olay akışına yazılır), yaşayan hafızayı hazırlar (eksik başlangıç dosyalarını `hafiza-sablonu/`'ndan oluşturur, eski biçimdeki dosyaları kayıpsız taşır) ve konu geçmişini onay listesiyle eşitler. Kullanıcının konuşmada istediği ayar değişikliklerini, şefin önerilerini ve alan kartı taslaklarını yazar; isteğin gerçekten kullanıcıdan geldiğini denetler. Bağlı hesabı olmayan alanın videosunu yayına göndermez.
 
 ## Talepler
 
@@ -51,7 +53,7 @@ engel: evet | hayır
 
 - `engel: evet`: Talep karşılanmadan ajan kendi işini doğru yapamaz; çıktısını **yazmaz**.
 - `engel: hayır`: Ajan işini yaptı; talep bir öneridir.
-- `kime: ekip`: Hiçbir ajanın veya akışın işi değil (yeni araç, yeni ajan, kural değişikliği). Şef uygulamaz; `veri/hafiza/ekip-talepleri.md`'ye yazar.
+- `kime: ekip`: Hiçbir ajanın veya akışın işi değil (yeni araç, yeni ajan türü, kural değişikliği). Şef uygulamaz; `veri/hafiza/ekip-talepleri.md`'ye yazar.
 
 Örnekler:
 
@@ -59,7 +61,7 @@ engel: evet | hayır
 |---|---|---|
 | `senaryo` | `konu` | Konu 5–25 saniyede tek bir görselle gösterilemiyor |
 | `video-yonetmeni` | `senaryo` | Bir sahnenin türü uygun değil (ör. Three.js yerine gerçek görüntü gerekiyor) |
-| `dogrulama` | `konu` | Sorun senaryoda değil konunun kendisinde (bilimsel olarak tartışmalı) |
+| `dogrulama` | `konu` | Sorun senaryoda değil konunun kendisinde (alan kartının doğruluk ölçütüne göre tartışmalı) |
 | `threejs` | `video-yonetmeni` | Sahne isteği Three.js ile çizilemiyor |
 | `yayin` | `senaryo` | Açıklama için gereken bilgi senaryoda yok veya senaryodaki iddia videoda yok |
-| `konu` | `ekip` | İçerik kurallarının izin verdiği alanlarda uygun konu kalmadı |
+| `konu` | `ekip` | Alan kartının konu alanlarında uygun konu kalmadı |

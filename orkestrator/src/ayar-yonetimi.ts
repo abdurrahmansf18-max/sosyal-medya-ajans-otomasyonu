@@ -50,7 +50,14 @@ interface Tanim {
   degerler?: string[];
   kalip?: string;
   varsayilan?: string;
+  /** Seçenekleri şemadan değil, o anki açık içerik alanlarından gelir. */
+  alan?: boolean;
 }
+
+/** Bilinen içerik alanları: kimlik → ad ve açık mı (alanlar.ts → AlanYonetimi.alanSecenekleri). Yalnızca açık olan seçilir. */
+export type AlanAdlari = () => Promise<Map<string, { ad: string; acik: boolean }>>;
+const acikOlanlar = (m: Map<string, { ad: string; acik: boolean }>) => new Map([...m].filter(([, a]) => a.acik).map(([id, a]) => [id, a.ad]));
+const ICERIK_ALANI = "icerik_alani";
 
 /** Şemada geçerli olup kullanıcıya sunulmayan değerler (panel/src/lib/ayarlar.ts → EKRANDA_YOK ile aynı). */
 const SUNULMAYAN = ["sahte", "cevrimdisi"];
@@ -64,6 +71,7 @@ const RET_SURESI_MS = 30 * 24 * 60 * 60_000;
 
 const AYAR_ADLARI: Record<string, string> = {
   video_turu: "Video türü",
+  [ICERIK_ALANI]: "İçerik alanı",
   "wan_uret.mod": "Video üretimi",
   "wan_uret.yerel_model": "Yerel video modeli",
   "wan_uret.higgsfield.model": "Higgsfield modeli",
@@ -128,7 +136,11 @@ export class AyarYonetimi {
   private readonly oneriDosyasi: string;
   private oneriSirasi: Promise<unknown> = Promise.resolve();
 
-  constructor(private readonly y: Kaynak, private readonly dogrulayici: Dogrulayici) {
+  constructor(
+    private readonly y: Kaynak,
+    private readonly dogrulayici: Dogrulayici,
+    private readonly alanAdlari: AlanAdlari = async () => new Map([["bilim", { ad: "Bilim", acik: true }]]),
+  ) {
     this.oneriDosyasi = join(y.veriKlasoru, "oneriler.json");
     this.varsayilanModeller = JSON.parse(readFileSync(join(y.sozlesmeKlasoru, "ajan-mimarileri.json"), "utf8")).varsayilan;
     const sema = JSON.parse(readFileSync(join(y.sozlesmeKlasoru, "semalar", "ayarlar.schema.json"), "utf8"));
@@ -141,6 +153,7 @@ export class AyarYonetimi {
         ...(s.enum ? { degerler: s.enum.filter((d: string) => !SUNULMAYAN.includes(d)) } : {}),
         ...(s.pattern ? { kalip: s.pattern } : {}),
         varsayilan: s.default,
+        ...(anahtar === ICERIK_ALANI ? { alan: true } : {}),
       });
     }
     for (const ajan of Object.keys(alan("ajan_modelleri.elle").properties)) {
@@ -171,16 +184,19 @@ export class AyarYonetimi {
   /** Değiştirilebilen her ayar: adı, geçerli değeri ve seçenekleri (`ajans ayarlar`). */
   async liste(): Promise<{ anahtar: string; ad: string; deger?: string; secenekler?: Record<string, string>; kalip?: string }[]> {
     const ayar = await this.oku();
+    const alanlar = await this.alanAdlari();
     return [...this.tanimlar].map(([anahtar, t]) => ({
       anahtar,
       ad: t.ad,
       deger: this.gecerli(ayar, anahtar),
-      ...(t.degerler ? { secenekler: Object.fromEntries(t.degerler.map((d) => [d, degerAdi(d)])) } : { kalip: t.kalip }),
+      ...(t.alan
+        ? { secenekler: Object.fromEntries(acikOlanlar(alanlar)) }
+        : t.degerler ? { secenekler: Object.fromEntries(t.degerler.map((d) => [d, degerAdi(d)])) } : { kalip: t.kalip }),
     }));
   }
 
   /** Seçimleri `ayar`a uygular; geçersiz anahtar veya değerde AyarHatasi. Girdiyi değiştirmez. */
-  private uygula(ayar: any, secimler: AyarSecimleri): { ayar: any; fark: AyarFarki[] } {
+  private uygula(ayar: any, secimler: AyarSecimleri, alanlar?: Map<string, { ad: string; acik: boolean }>): { ayar: any; fark: AyarFarki[] } {
     const anahtarlar = Object.keys(secimler);
     if (!anahtarlar.length) throw new AyarHatasi("GECERSIZ_ISTEK", "Değiştirilecek ayar yazılmadı.");
     const yeni = structuredClone(ayar);
@@ -194,12 +210,16 @@ export class AyarYonetimi {
       if (t.degerler && !t.degerler.includes(deger)) {
         throw new AyarHatasi("GECERSIZ_DEGER", `${t.ad} için "${deger}" seçilemez (seçenekler: ${t.degerler.join(", ")}).`);
       }
+      if (t.alan && alanlar && !alanlar.get(deger)?.acik) {
+        throw new AyarHatasi("GECERSIZ_DEGER", `"${deger}" açık bir içerik alanı değil (açık alanlar: ${[...acikOlanlar(alanlar).keys()].join(", ")}). Yeni alan için önce kartı panelde onaylatmak gerekir.`);
+      }
       const eski = this.gecerli(ayar, anahtar);
       if (anahtar.startsWith("ajan_modelleri.")) yeni.ajan_modelleri ??= structuredClone(this.varsayilanModeller);
       if (anahtar === "ajan_modelleri.mimari") delete yeni.ajan_modelleri.elle;
       if (anahtar.startsWith("ajan_modelleri.elle.") && deger === MIRAS) elleSil(yeni, anahtar);
       else degerYaz(yeni, anahtar, deger);
-      if (eski !== deger) fark.push({ anahtar, ad: t.ad, eski: degerAdi(eski), yeni: degerAdi(deger) });
+      const ad = (d: string | undefined) => (t.alan && d ? alanlar?.get(d)?.ad ?? d : degerAdi(d));
+      if (eski !== deger) fark.push({ anahtar, ad: t.ad, eski: ad(eski), yeni: ad(deger) });
     }
     const hata = this.dogrulayici.dogrula("ayarlar", yeni);
     if (hata) throw new AyarHatasi("GECERSIZ_DEGER", `Ayar geçersiz: ${hata}`);
@@ -239,6 +259,7 @@ export class AyarYonetimi {
     const uretim = ciftler.filter(([k]) => k.startsWith("uretim."));
     const yayin = ciftler.filter(([k]) => k.startsWith("yayin."));
     const guncel = await this.oku();
+    const alanlar = await this.alanAdlari();
     const guncelUretim = uretim.length ? await this.uretimTakvimi() : undefined;
     const guncelYayin = yayin.length ? await this.yayinTakvimi() : undefined;
     const sonuc: { ayar?: any; uretim?: UretimTakvimi; yayin?: YayinTakvimi; fark: AyarFarki[] } = { fark: [] };
@@ -251,11 +272,11 @@ export class AyarYonetimi {
       }
     };
     if (ayarlar.length) {
-      const { ayar, fark } = this.uygula(guncel, Object.fromEntries(ayarlar));
+      const { ayar, fark } = this.uygula(guncel, Object.fromEntries(ayarlar), alanlar);
       Object.assign(sonuc, { ayar, fark: [...sonuc.fark, ...fark] });
     }
     if (uretim.length) {
-      const r = takvimde(() => uretimUygula(guncelUretim!, uretim, an, this.adlar, (s) => void this.uygula(guncel, s)));
+      const r = takvimde(() => uretimUygula(guncelUretim!, uretim, an, this.adlar, (s) => void this.uygula(guncel, s, alanlar)));
       const hata = this.dogrulayici.dogrula("uretim-takvimi", { ...r.takvim, guncelleme_zamani: simdi(an) });
       if (hata) throw new AyarHatasi("GECERSIZ_DEGER", `Üretim takvimi geçersiz: ${hata}`);
       Object.assign(sonuc, { uretim: r.takvim, fark: [...sonuc.fark, ...r.fark] });
@@ -301,13 +322,17 @@ export class AyarYonetimi {
 
   /** Videoya özel seçimleri denetler; gösterim için adlarını döner (geçerli genel ayarla aynı olanlar dahil). */
   async videoSecimleri(secimler: AyarSecimleri): Promise<{ ad: string; deger: string }[]> {
-    this.uygula(await this.oku(), secimler);
-    return Object.entries(secimler).map(([anahtar, d]) => ({ ad: this.tanimlar.get(anahtar)!.ad, deger: degerAdi(d) }));
+    const alanlar = await this.alanAdlari();
+    this.uygula(await this.oku(), secimler, alanlar);
+    return Object.entries(secimler).map(([anahtar, d]) => ({
+      ad: this.tanimlar.get(anahtar)!.ad,
+      deger: this.tanimlar.get(anahtar)!.alan ? alanlar.get(d)?.ad ?? d : degerAdi(d),
+    }));
   }
 
   /** Genel ayar + videoya özel seçimler; çalıştırma klasörüne ayarlar.json olarak yazılır. */
   async videoAyarlariniYaz(klasor: string, secimler: AyarSecimleri): Promise<void> {
-    await jsonYaz(join(klasor, "ayarlar.json"), this.uygula(await this.oku(), secimler).ayar);
+    await jsonYaz(join(klasor, "ayarlar.json"), this.uygula(await this.oku(), secimler, await this.alanAdlari()).ayar);
   }
 
   // --- Şefin önerileri (kendi fikri): yalnızca kullanıcı panelde onaylarsa uygulanır ---

@@ -236,6 +236,41 @@ describe("Onay kontrolü (kodla)", () => {
     expect(existsSync(join(dizin, "veri/calistirmalar/2026-12-04-1/yayin.json"))).toBe(false);
   });
 
+  it("bağlı hesabı olmayan içerik alanının onaylı videosu → HESAP_YOK; liste aynı, dış istek yok; Bilim ve hesap: ana yayınlanır", async () => {
+    listeHazirla({ [VIDEO]: "onaylandi" });
+    const liste = listeOku();
+    const kayit = liste.videolar.find((v: any) => v.video_id === VIDEO);
+    kayit.icerik_alani = "yemek-tarifleri";
+    writeFileSync(listeYolu, JSON.stringify(liste, null, 2) + "\n");
+    expect(dogrulayici.dogrula("onay-listesi", liste)).toBeNull();
+    const graph = sahteGraph();
+    const tunel = sahteTunel();
+    ayarla("gercek");
+    const app = uygulama({ token: TOKEN, fetch: graph.fetch, tunel });
+    const once = readFileSync(listeYolu);
+    const d = await isBitir(app, { video_id: VIDEO });
+    expect(d.hata.kod).toBe("HESAP_YOK");
+    expect(d.hata.mesaj).toContain("yemek-tarifleri");
+    expect(readFileSync(listeYolu).equals(once)).toBe(true);
+    expect(graph.f).not.toHaveBeenCalled();
+    expect(tunel.ac).not.toHaveBeenCalled();
+
+    // Kayıtta başka bir hesap yazıyorsa da yayınlanmaz (bu araç yalnızca ana hesaba paylaşır).
+    kayit.icerik_alani = "bilim";
+    kayit.hesap = "ikinci";
+    writeFileSync(listeYolu, JSON.stringify(liste, null, 2) + "\n");
+    expect((await isBitir(uygulama(), { video_id: VIDEO })).hata.kod).toBe("HESAP_YOK");
+
+    // Bilim alanı (veya hesap: ana) sahte modda yayınlanır.
+    calistirmaKopyala();
+    kayit.hesap = "ana";
+    writeFileSync(listeYolu, JSON.stringify(liste, null, 2) + "\n");
+    ayarla("sahte");
+    const tamam = await isBitir(uygulama(), { video_id: VIDEO });
+    expect(tamam.durum).toBe("tamamlandi");
+    expect(kayitBul(VIDEO)).toMatchObject({ durum: "yayinlandi", hesap: "ana", icerik_alani: "bilim" });
+  });
+
   it("onay listesi okunamazsa ONAY_LISTESI_OKUNAMADI; veri/ dışı liste yolu GECERSIZ_YOL", async () => {
     const app = uygulama();
     rmSync(listeYolu);

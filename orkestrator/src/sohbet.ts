@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { ajanModelleriOku, sefModelArgumanlari } from "./ajan-modelleri.js";
 import { tokenVeMaliyet } from "./akis.js";
+import { AlanYonetimi, VARSAYILAN_ALAN, type AlanKarti } from "./alanlar.js";
 import { acikSorular, hafizaDegisiklikleri, hedefleriOku, IZLENEN_HAFIZA, tercihleriOku } from "./baglam-ozeti.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import { kisalt } from "./olaylar.js";
@@ -213,7 +214,10 @@ export class Sohbetler {
   /** Başarısız kayıt turları: aynı son mesaj için en çok KAYIT_EN_COK_DENEME kez, arası açılarak denenir. */
   private readonly kayitHatalari = new Map<string, { son: string; sayi: number; sonraki: number }>();
 
+  private readonly alanlar: AlanYonetimi;
+
   constructor(private readonly y: Yapilandirma, private readonly dogrulayici: Dogrulayici) {
+    this.alanlar = new AlanYonetimi(y, dogrulayici);
     this.klasor = join(y.veriKlasoru, "sohbetler");
     this.oturumKlasoru = join(this.klasor, ".claude");
   }
@@ -323,7 +327,7 @@ export class Sohbetler {
    * yanıt yazılır; yanıt sürerken gelen mesaj 409 SOHBET_MESGUL alır.
    */
   async mesajGonder(id: string, metin: string): Promise<{ sohbet_id: string; sira: number }> {
-    const modelArgumanlari = await sefModelArgumanlari(this.y, await ajanModelleriOku(this.y, this.dogrulayici));
+    const modelArgumanlari = await sefModelArgumanlari(this.y, await ajanModelleriOku(this.y, this.dogrulayici), await this.genelKart());
     const temiz = metin.trim();
     if (!temiz) throw new SohbetHatasi("GECERSIZ_ISTEK", "Mesaj boş olamaz.", 422);
     if (temiz.length > 4000) throw new SohbetHatasi("GECERSIZ_ISTEK", "Mesaj en fazla 4000 karakter olabilir.", 422);
@@ -349,6 +353,34 @@ export class Sohbetler {
       });
       return { sohbet_id: id, sira };
     });
+  }
+
+  /** Genel ayarda seçili içerik alanının kartı; okunamazsa kartsız (yalnızca alt ajanların kendi talimatı). */
+  private async genelKart(): Promise<AlanKarti | undefined> {
+    try {
+      const ayar = await jsonOku<any>(this.y.ayarlarDosyasi).catch(() => ({}));
+      return (await this.alanlar.gecerli(ayar?.icerik_alani)).kart;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Hazır bağlam için içerik alanı satırı; yalnızca Bilim'den başka alan veya bekleyen taslak varsa. */
+  private async alanSatiri(): Promise<string | undefined> {
+    try {
+      const [o, ayar] = await Promise.all([this.alanlar.ozet(), jsonOku<any>(this.y.ayarlarDosyasi).catch(() => ({}))]);
+      const secili = ayar?.icerik_alani ?? VARSAYILAN_ALAN;
+      if (o.alanlar.length <= 1 && !o.taslaklar.length && secili === VARSAYILAN_ALAN) return undefined;
+      const ad = (id: string) => o.alanlar.find((a) => a.kart.alan_id === id)?.kart.ad ?? id;
+      const parcalar = [
+        `İçerik alanı (genel ayar): ${ad(secili)} (${secili})`,
+        `alanlar: ${o.alanlar.map((a) => `${a.kart.alan_id} (${a.kart.ad}, ${a.durum === "acik" ? "açık" : "kapalı"})`).join(", ")}`,
+        ...(o.taslaklar.length ? [`panelde onay bekleyen kart taslağı: ${o.taslaklar.map((t) => t.kart.ad).join(", ")}`] : []),
+      ];
+      return `${parcalar.join("; ")}.`;
+    } catch {
+      return undefined;
+    }
   }
 
   /**
@@ -447,6 +479,8 @@ export class Sohbetler {
         gecmis.slice(-10).map((m) => `${m.tur === "kullanici" ? "Kullanıcı" : "Şef"}: ${m.metin}`),
       );
     }
+    const alanSatiri = await this.alanSatiri();
+    if (alanSatiri) bolumler.push(alanSatiri);
     liste("Geçerli hedefler", hedefler);
     liste("Geçerli kullanıcı tercihleri", tercihler);
     liste("Kullanıcıya sorulacaklar (doğrulanmamış veya çelişkili; uygun anda sor)", sorular);
@@ -651,7 +685,7 @@ export class Sohbetler {
   private async kayitYap(s: Sohbet, iptal: AbortSignal): Promise<void> {
     const id = s.sohbet_id;
     await this.oturumHazirla();
-    const modelArgumanlari = await sefModelArgumanlari(this.y, await ajanModelleriOku(this.y, this.dogrulayici));
+    const modelArgumanlari = await sefModelArgumanlari(this.y, await ajanModelleriOku(this.y, this.dogrulayici), await this.genelKart());
     const once = await this.hafizaAnligi();
     const ham = createWriteStream(join(this.sohbetKlasoru(id), "kayit-turu-akisi.jsonl"), { flags: "a" });
     // Kopya oturum (--fork-session): konuşmanın kendi oturumu değişmez. Yetki verilmez: ayar değişikliği yapılamaz.

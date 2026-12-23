@@ -9,6 +9,8 @@ import { hafizaFarki, Yardimci } from "../src/yardimci.js";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const ORNEK = join(SOZLESME, "ornekler");
 const PYTHON = process.env.PYTHON ?? "python3";
 const CLI = resolve(BURASI, "../dist/ajans-cli.js");
@@ -27,6 +29,7 @@ afterEach(async () => {
 /** Örnek çalıştırma klasörünü `id` adıyla kopyalar; durum.json çalıştırıcının ilk hâlidir. */
 function kur(id = "2026-12-05-1", servisAdresi = "http://127.0.0.1:9") {
   const kok = mkdtempSync(join(tmpdir(), "yardimci-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   const veri = join(kok, "veri");
   const klasor = join(veri, "calistirmalar", id);
   mkdirSync(join(veri, "calistirmalar"), { recursive: true });

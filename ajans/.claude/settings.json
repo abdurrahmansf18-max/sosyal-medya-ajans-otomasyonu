@@ -21,6 +21,9 @@
       "Bash(ajans calistir:*)",
       "Bash(ajans ayarlar)",
       "Bash(ajans ayar-degistir:*)",
+      "Bash(ajans alanlar)",
+      "Bash(ajans alan-taslak:*)",
+      "Bash(ajans alan-durum:*)",
       "Bash(python3 sozlesme/dogrula.py:*)",
       "Bash(python3 /app/sozlesme/dogrula.py:*)",
       "Bash(node --check:*)",
@@ -68,7 +71,11 @@
       "Write(//app/veri/sohbetler/**)",
       "Edit(//app/veri/sohbetler/**)",
       "Write(//app/veri/hafiza/arsiv/**)",
-      "Edit(//app/veri/hafiza/arsiv/**)"
+      "Edit(//app/veri/hafiza/arsiv/**)",
+      "Write(//app/veri/alanlar.json)",
+      "Edit(//app/veri/alanlar.json)",
+      "Write(//app/veri/alanlar.kilit)",
+      "Edit(//app/veri/alanlar.kilit)"
     ]
   }
 }

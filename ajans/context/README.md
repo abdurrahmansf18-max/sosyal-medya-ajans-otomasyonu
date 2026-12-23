@@ -9,7 +9,7 @@ Bu dosya ajans hafızasının ana haritasıdır: Hangi bilginin nerede olduğunu
 | **Temel hafıza** (ana yapı) | `context/` (bu klasör, depoda) | Ajans kim, kurallar ve sınırlar, görev haritası, içerik kuralları, sistem kararları | Ekip; değişiklik PR ile yapılır | Salt okur, değiştiremez |
 | **Yaşayan hafıza** (içerik ayrıntıları) | `veri/hafiza/` (depoya girmez; haritası `veri/hafiza/README.md`) | Kullanıcının hedefleri, tercihleri ve kararları, konu geçmişi, kullanıcının verdiği kaynaklar, ekip talepleri | Şef; kullanıcıyla konuşmalar ve çalıştırmalarla dolar | Okur ve günceller |
 
-Kullanıcının ana yapıyla ilgili istekleri (ajan eklemek, kuralları veya onay kuralını değiştirmek, yeni araç, n8n akışlarının yapısı) şefte uygulanmaz: `veri/hafiza/ekip-talepleri.md`'ye yazılır ve ekip tarafından ele alınır.
+Kullanıcının ana yapıyla ilgili istekleri (yeni ajan türü, kuralları veya onay kuralını değiştirmek, yeni araç, n8n akışlarının yapısı) şefte uygulanmaz: `veri/hafiza/ekip-talepleri.md`'ye yazılır ve ekip tarafından ele alınır.
 
 ## Okuma düzeni
 

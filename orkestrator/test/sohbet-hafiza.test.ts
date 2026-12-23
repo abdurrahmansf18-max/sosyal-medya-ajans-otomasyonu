@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,11 +12,14 @@ import type { Yapilandirma } from "../src/yapilandirma.js";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const SABLON = process.env.HAFIZA_SABLONU ?? resolve(BURASI, "../../ajans/hafiza-sablonu");
 const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
 
 function kur() {
   const kok = mkdtempSync(join(tmpdir(), "sohbet-hafiza-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   const y: Yapilandirma = {
     port: 0, ajansKlasoru: kok, veriKlasoru: join(kok, "veri"), ayarlarDosyasi: join(kok, "ayarlar.json"),
     sozlesmeKlasoru: SOZLESME, izinDosyasi: join(kok, "settings.json"), claudeKomutu: join(BURASI, "sahte-claude.mjs"), claudeModeli: "opus",

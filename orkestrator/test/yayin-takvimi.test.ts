@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ import { sonrakiSaatler, vadesiGelenSaat, yayinSorunu, type YayinTakvimi } from 
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(BURASI, "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const DK = 60_000;
 const SAAT = 60 * DK;
 const BOS = { pazartesi: [], sali: [], carsamba: [], persembe: [], cuma: [], cumartesi: [], pazar: [] };
@@ -85,17 +87,19 @@ describe("yeniden deneme kuralı", () => {
 });
 
 /** Yayın akışını taklit eden n8n: `hata` boşsa kaydı yayınlandı yapar, doluysa akış o hatayla biter. */
-async function kur(videolar: Record<string, { durum: string; karar?: Date }>) {
+async function kur(videolar: Record<string, { durum: string; karar?: Date; icerik_alani?: string }>) {
   const kok = mkdtempSync(join(tmpdir(), "yayin-takvimi-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   mkdirSync(join(kok, "veri"));
   const liste = join(kok, "veri", "onay-listesi.json");
-  const kayit = (video_id: string, durum: string, karar?: Date) => ({
+  const kayit = (video_id: string, durum: string, karar?: Date, icerik_alani?: string) => ({
     video_id, calistirma_klasoru: `veri/calistirmalar/${video_id.slice(2)}`, video_dosyasi: "son-video.mp4", baslik: `Başlık ${video_id}`,
     aciklama_metni: "m", etiketler: [], durum, olusturma_zamani: yerel(1).toISOString(),
     ...(durum === "bekliyor" ? {} : { karar: { karar_veren: "kullanici", zaman: (karar ?? yerel(2)).toISOString() } }),
     ...(durum === "yayin_hatasi" ? { hata: { kod: "INSTAGRAM_HATASI", mesaj: "kod 2" } } : {}),
+    ...(icerik_alani ? { icerik_alani } : {}),
   });
-  writeFileSync(liste, JSON.stringify({ videolar: Object.entries(videolar).map(([id, v]) => kayit(id, v.durum, v.karar)) }));
+  writeFileSync(liste, JSON.stringify({ videolar: Object.entries(videolar).map(([id, v]) => kayit(id, v.durum, v.karar, v.icerik_alani)) }));
 
   const n8n = Fastify();
   const durum = { hata: undefined as { kod: string; mesaj: string } | undefined, bekle: false, yayinlar: [] as string[] };
@@ -197,6 +201,25 @@ describe("takvimle paylaşım", () => {
     expect(ikinci.video_id).toBe("v-2026-12-01-3");
     await o.bitsin(ikinci.calistirma_id);
     expect(o.durum.yayinlar).toEqual(["v-2026-12-01-4", "v-2026-12-01-3"]);
+  });
+
+  it("bağlı hesabı olmayan içerik alanının onaylı videosu sıraya ve sorunlara girmez, paylaşılmaz", async () => {
+    const o = await kur({
+      "v-2026-12-01-1": { durum: "onaylandi", karar: yerel(3), icerik_alani: "yemek-tarifleri" },
+      "v-2026-12-01-2": { durum: "yayin_hatasi", karar: yerel(3), icerik_alani: "yemek-tarifleri" },
+      "v-2026-12-01-3": { durum: "onaylandi", karar: yerel(4), icerik_alani: "bilim" },
+    });
+    o.takvimYaz(takvim({ pazartesi: ["18:30"], sali: ["12:00"] }));
+    const p = await o.plan();
+    expect(p.sira.map((s: any) => s.video_id)).toEqual(["v-2026-12-01-3"]);
+    expect(p.sorunlar).toEqual([]);
+    o.saat.an = yerel(7, 18, 30);
+    const [ilk] = await o.tetikle();
+    expect(ilk.video_id).toBe("v-2026-12-01-3");
+    await o.bitsin(ilk.calistirma_id);
+    o.saat.an = yerel(8, 12);
+    expect(await o.tetikle()).toEqual([]);
+    expect(o.durum.yayinlar).toEqual(["v-2026-12-01-3"]);
   });
 
   it("saat geldikten sonra onaylanan video bir sonraki saate kalır", async () => {

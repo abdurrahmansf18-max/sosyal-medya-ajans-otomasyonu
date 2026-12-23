@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,12 +7,15 @@ import { ajanModelleriOku, modelOzeti, sefModelArgumanlari } from "../src/ajan-m
 import { Dogrulayici } from "../src/sema.js";
 
 const SOZLESME = process.env.SOZLESME_KLASORU ?? resolve(dirname(fileURLToPath(import.meta.url)), "../../sozlesme");
+/** Ekibin varsayılan içerik alanı kartı (ajans/alanlar/bilim.json); çalıştırıcı her içerik çalıştırmasında okur. */
+const ALANLAR = process.env.ALANLAR_KLASORU ?? resolve(SOZLESME, "../ajans/alanlar");
 const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
 const ALT_AJANLAR = ["konu", "senaryo", "dogrulama", "video-yonetmeni", "threejs", "yayin", "analiz"];
 
 let y: Parameters<typeof ajanModelleriOku>[0];
 beforeEach(() => {
   const kok = mkdtempSync(join(tmpdir(), "ajan-modelleri-"));
+  cpSync(ALANLAR, join(kok, "alanlar"), { recursive: true });
   y = { ajansKlasoru: kok, ayarlarDosyasi: join(kok, "ayarlar.json"), sozlesmeKlasoru: SOZLESME, claudeModeli: "opus" };
   mkdirSync(join(kok, ".claude", "agents"), { recursive: true });
   for (const ad of [...ALT_AJANLAR, "yeni-ajan"]) {

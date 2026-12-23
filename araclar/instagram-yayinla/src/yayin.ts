@@ -5,7 +5,7 @@ import { denemeOku, denemeYaz } from "./deneme.js";
 import { atomikJsonYaz, klasorIcindeYol, veriYolu } from "./dosya.js";
 import { AracHatasi } from "./hatalar.js";
 import { type Gonderi, InstagramIstemcisi, type ReelsParametreleri, type VideoKaynagi, type YayinDefteri } from "./instagram.js";
-import { type KilitAyari, type OnayKaydi, YAYINLANABILIR, kaydiGuncelle, onayListesiOku } from "./onay.js";
+import { ANA_HESAP, type KilitAyari, type OnayKaydi, YAYINLANABILIR, kaydiGuncelle, kayitHesabi, onayListesiOku } from "./onay.js";
 import type { Dogrulayici } from "./sema.js";
 import type { TunelAcici } from "./tunel.js";
 
@@ -88,6 +88,12 @@ export async function yayinla(istek: YayinIstegi, o: Ortam, ilerleme: (oran: num
   if (!kayit) throw new AracHatasi("ONAY_YOK", `${istek.video_id} onay listesinde yok; yayınlanmadı.`);
   if (!YAYINLANABILIR.has(kayit.durum)) {
     throw new AracHatasi("ONAY_YOK", `${istek.video_id} onaylanmamış (durum: ${kayit.durum}); yayınlanmadı.`);
+  }
+  if (kayitHesabi(kayit) !== ANA_HESAP) {
+    throw new AracHatasi(
+      "HESAP_YOK",
+      `${istek.video_id} "${kayit.icerik_alani ?? "bilim"}" içerik alanında; bu alanın bağlı Instagram hesabı yok, yayınlanmadı.`,
+    );
   }
   if (surenYayinlar.has(istek.video_id)) {
     throw new AracHatasi("YAYIN_SURUYOR", `${istek.video_id} için başka bir yayın işi sürüyor; ikinci kez yayınlanmadı.`);

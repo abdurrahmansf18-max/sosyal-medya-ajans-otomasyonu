@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "İçerik alanları",
+  "description": "veri/alanlar.json: kullanıcının açtığı içerik alanları, şefin onay bekleyen kart taslakları ve kartların eski sürümleri. Bilim kartı burada değil, ajans/alanlar/bilim.json'dadır. Tek yazıcısı çalıştırıcıdır; her kart ayrıca alan-karti şemasıyla doğrulanır.",
+  "type": "object",
+  "properties": {
+    "alanlar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kart": {
+            "type": "object",
+            "description": "alan-karti"
+          },
+          "durum": {
+            "type": "string",
+            "enum": [
+              "acik",
+              "kapali"
+            ]
+          },
+          "onay_zamani": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "durum_zamani": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kart",
+          "durum",
+          "onay_zamani"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "taslaklar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "taslak_id": {
+            "type": "string",
+            "pattern": "^t-\\d{4}-\\d{2}-\\d{2}-[1-9]\\d*$"
+          },
+          "zaman": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kaynak": {
+            "type": "string",
+            "enum": [
+              "sohbet"
+            ],
+            "description": "Taslağın yazıldığı yer."
+          },
+          "gerekce": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Kullanıcının isteği veya şefin gerekçesi."
+          },
+          "kart": {
+            "type": "object",
+            "description": "alan-karti"
+          },
+          "durum": {
+            "type": "string",
+            "enum": [
+              "bekliyor",
+              "onaylandi",
+              "reddedildi"
+            ]
+          },
+          "karar_zamani": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "taslak_id",
+          "zaman",
+          "kaynak",
+          "gerekce",
+          "kart",
+          "durum"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "gecmis": {
+      "type": "array",
+      "description": "Yerini yenisi alan kart sürümleri (geri almak için).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kart": {
+            "type": "object",
+            "description": "alan-karti"
+          },
+          "bitis": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kart",
+          "bitis"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "alanlar",
+    "taslaklar",
+    "gecmis"
+  ],
+  "additionalProperties": false
+}

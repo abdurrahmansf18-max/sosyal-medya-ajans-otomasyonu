@@ -1,5 +1,6 @@
 import { access, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { ajanKartMetni, kartIzinArgumanlari, yardimciTanimi, type AlanKarti } from "./alanlar.js";
 import { jsonOku } from "./dosya.js";
 import type { Dogrulayici } from "./sema.js";
 import type { Yapilandirma } from "./yapilandirma.js";
@@ -85,14 +86,25 @@ export async function ajanTanimi(dosya: string, secim?: AjanSecimi): Promise<Rec
  * Şefin oturumunun (çalıştırma ve sohbet) model ve talimat argümanları. Alt ajan tanımları --agents ile verilir;
  * Claude Code'da bu tanımlar .claude/agents/ altındaki aynı adlı dosyaların yerine geçer. Ayarlarda
  * karşılığı olmayan ajan dosyası verilmez, kendi ön bilgisindeki modelle çalışır.
+ *
+ * `kart` (içerik alanı) verilirse: her alt ajanın talimatına kartın bölümü eklenir, kartın yardımcı ajanları
+ * tanımlanır, kapalı ajanlar listeden çıkar ve Agent(<ad>) yasağıyla kapatılır (dosyası .claude/agents/'ta
+ * durduğu için listeden çıkarmak yetmez), kaynak siteleri WebFetch izinlerine eklenir.
  */
-export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri): Promise<string[]> {
+export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri, kart?: AlanKarti): Promise<string[]> {
   const klasor = join(y.ajansKlasoru, ".claude", "agents");
+  const kapali = new Set<string>(kart?.ekip?.kapali ?? []);
   const tanimlar: Record<string, unknown> = {};
   for (const dosya of (await readdir(klasor).catch(() => [])).filter((d) => d.endsWith(".md")).sort()) {
     const ad = basename(dosya, ".md");
-    if (m.ajanlar[ad]) tanimlar[ad] = await ajanTanimi(join(klasor, dosya), m.ajanlar[ad]);
+    if (!m.ajanlar[ad] || kapali.has(ad)) continue;
+    const tanim = await ajanTanimi(join(klasor, dosya), m.ajanlar[ad]);
+    if (kart) tanim.prompt = `${tanim.prompt}\n\n${ajanKartMetni(kart, ad)}`;
+    tanimlar[ad] = tanim;
   }
+  // Yardımcı ajanlar konu ajanının modeliyle çalışır (araştırma ve yazma işi; ayarlarda ayrı seçimi yoktur).
+  const yardimciSecimi = m.ajanlar.konu ?? m.ajanlar.sef;
+  for (const yardimci of kart?.ekip?.yardimci ?? []) tanimlar[yardimci.ad] = yardimciTanimi(yardimci, kart!, yardimciSecimi);
   const { model, effort } = m.ajanlar.sef;
   const argumanlar = ["--model", model, "--effort", effort];
   if (Object.keys(tanimlar).length > 0) argumanlar.push("--agents", JSON.stringify(tanimlar));
@@ -101,5 +113,6 @@ export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri): Promise<
   // claudeMdExcludes ile kapalıdır.
   const talimat = join(y.ajansKlasoru, "CLAUDE.md");
   if (await access(talimat).then(() => true, () => false)) argumanlar.push("--append-system-prompt-file", talimat);
+  if (kart) argumanlar.push(...kartIzinArgumanlari(kart));
   return argumanlar;
 }

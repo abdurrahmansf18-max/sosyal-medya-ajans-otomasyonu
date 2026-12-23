@@ -1,0 +1,210 @@
+{
+  "alanlar": [
+    {
+      "kart": {
+        "alan_id": "yemek-tarifleri",
+        "ad": "Yemek tarifleri",
+        "surum": 2,
+        "aciklama": "Evde kolayca yapılabilen Türk mutfağı tariflerini kısa Reels videolarıyla gösterir.",
+        "amac": "Bir tarifin püf noktasını tek videoda, ilk saniyede iştah açarak göstermek.",
+        "hedef_kitle": "Evde yemek yapan gençler ve öğrenciler.",
+        "konu_alanlari": [
+          {
+            "ad": "tatli",
+            "baslik": "Tatlı",
+            "aciklama": "Fırınsız veya az malzemeli tatlılar."
+          },
+          {
+            "ad": "ana-yemek",
+            "baslik": "Ana yemek"
+          },
+          {
+            "ad": "pratik",
+            "baslik": "Pratik",
+            "aciklama": "On beş dakikada hazırlanan tarifler."
+          }
+        ],
+        "kapsam_disi": [
+          "Sağlık iddiası taşıyan tarifler (\"zayıflatır\", \"bağışıklığı güçlendirir\").",
+          "Alkollü içecekler."
+        ],
+        "dogruluk": "Malzeme oranları, pişirme süresi ve sıcaklığı güvenilir bir tarif kaynağıyla tutarlı olmalı; gıda güvenliğine aykırı bilgi (ör. çiğ tavuk) verilmez.",
+        "gorsel_uslup": "Sıcak, doğal mutfak ışığı; ahşap tezgâh, buharı tüten tabaklar, yakın çekim. Kişinin yalnızca elleri görünür.",
+        "anlatim_uslubu": "Samimi ve hızlı; püf noktasını ilk cümlede söyler.",
+        "kaynak_siteleri": [
+          "tr.wikipedia.org"
+        ],
+        "ekip": {
+          "kapali": [
+            "threejs"
+          ],
+          "ek_talimat": {
+            "senaryo": "Her videoda yalnızca bir püf noktası anlat; malzeme listesini ekran yazısına koyma, açıklama metnine yaz."
+          },
+          "yardimci": [
+            {
+              "ad": "yardimci-malzeme",
+              "aciklama": "Senaryodaki malzeme oranlarını kaynak notuyla karşılaştırır.",
+              "talimat": "Sana verilen senaryo ve kaynak notunu oku; her malzeme oranı ve pişirme süresi kaynak notuyla aynı mı denetle, farkları tek tek yaz. Dosya yazmazsın."
+            }
+          ]
+        }
+      },
+      "durum": "acik",
+      "onay_zamani": "2026-12-23T11:20:00Z"
+    }
+  ],
+  "taslaklar": [
+    {
+      "taslak_id": "t-2026-12-23-1",
+      "zaman": "2026-12-23T10:05:00Z",
+      "kaynak": "sohbet",
+      "gerekce": "Kullanıcı: \"yemek tarifleri de üretelim\"",
+      "kart": {
+        "alan_id": "yemek-tarifleri",
+        "ad": "Yemek tarifleri",
+        "surum": 1,
+        "aciklama": "Evde kolayca yapılabilen Türk mutfağı tariflerini kısa Reels videolarıyla gösterir.",
+        "amac": "Bir tarifin püf noktasını tek videoda, ilk saniyede iştah açarak göstermek.",
+        "hedef_kitle": "Evde yemek yapan gençler ve öğrenciler.",
+        "konu_alanlari": [
+          {
+            "ad": "tatli",
+            "baslik": "Tatlı",
+            "aciklama": "Fırınsız veya az malzemeli tatlılar."
+          },
+          {
+            "ad": "ana-yemek",
+            "baslik": "Ana yemek"
+          },
+          {
+            "ad": "pratik",
+            "baslik": "Pratik",
+            "aciklama": "On beş dakikada hazırlanan tarifler."
+          }
+        ],
+        "kapsam_disi": [
+          "Sağlık iddiası taşıyan tarifler (\"zayıflatır\", \"bağışıklığı güçlendirir\").",
+          "Alkollü içecekler."
+        ],
+        "dogruluk": "Malzeme oranları, pişirme süresi ve sıcaklığı güvenilir bir tarif kaynağıyla tutarlı olmalı; gıda güvenliğine aykırı bilgi (ör. çiğ tavuk) verilmez.",
+        "gorsel_uslup": "Sıcak, doğal mutfak ışığı; ahşap tezgâh, buharı tüten tabaklar, yakın çekim. Kişinin yalnızca elleri görünür.",
+        "anlatim_uslubu": "Samimi ve hızlı; püf noktasını ilk cümlede söyler.",
+        "kaynak_siteleri": [
+          "tr.wikipedia.org"
+        ],
+        "ekip": {
+          "kapali": [
+            "threejs"
+          ]
+        }
+      },
+      "durum": "onaylandi",
+      "karar_zamani": "2026-12-23T10:30:00Z"
+    },
+    {
+      "taslak_id": "t-2026-12-24-1",
+      "zaman": "2026-12-24T08:00:00Z",
+      "kaynak": "sohbet",
+      "gerekce": "Kullanıcı: \"çorbaları da ekle\"",
+      "kart": {
+        "alan_id": "yemek-tarifleri",
+        "ad": "Yemek tarifleri",
+        "surum": 3,
+        "aciklama": "Evde kolayca yapılabilen Türk mutfağı tariflerini kısa Reels videolarıyla gösterir.",
+        "amac": "Bir tarifin püf noktasını tek videoda, ilk saniyede iştah açarak göstermek.",
+        "hedef_kitle": "Evde yemek yapan gençler ve öğrenciler.",
+        "konu_alanlari": [
+          {
+            "ad": "tatli",
+            "baslik": "Tatlı",
+            "aciklama": "Fırınsız veya az malzemeli tatlılar."
+          },
+          {
+            "ad": "ana-yemek",
+            "baslik": "Ana yemek"
+          },
+          {
+            "ad": "pratik",
+            "baslik": "Pratik",
+            "aciklama": "On beş dakikada hazırlanan tarifler."
+          },
+          {
+            "ad": "corba",
+            "baslik": "Çorba"
+          }
+        ],
+        "kapsam_disi": [
+          "Sağlık iddiası taşıyan tarifler (\"zayıflatır\", \"bağışıklığı güçlendirir\").",
+          "Alkollü içecekler."
+        ],
+        "dogruluk": "Malzeme oranları, pişirme süresi ve sıcaklığı güvenilir bir tarif kaynağıyla tutarlı olmalı; gıda güvenliğine aykırı bilgi (ör. çiğ tavuk) verilmez.",
+        "gorsel_uslup": "Sıcak, doğal mutfak ışığı; ahşap tezgâh, buharı tüten tabaklar, yakın çekim. Kişinin yalnızca elleri görünür.",
+        "anlatim_uslubu": "Samimi ve hızlı; püf noktasını ilk cümlede söyler.",
+        "kaynak_siteleri": [
+          "tr.wikipedia.org"
+        ],
+        "ekip": {
+          "kapali": [
+            "threejs"
+          ],
+          "ek_talimat": {
+            "senaryo": "Her videoda yalnızca bir püf noktası anlat; malzeme listesini ekran yazısına koyma, açıklama metnine yaz."
+          },
+          "yardimci": [
+            {
+              "ad": "yardimci-malzeme",
+              "aciklama": "Senaryodaki malzeme oranlarını kaynak notuyla karşılaştırır.",
+              "talimat": "Sana verilen senaryo ve kaynak notunu oku; her malzeme oranı ve pişirme süresi kaynak notuyla aynı mı denetle, farkları tek tek yaz. Dosya yazmazsın."
+            }
+          ]
+        }
+      },
+      "durum": "bekliyor"
+    }
+  ],
+  "gecmis": [
+    {
+      "kart": {
+        "alan_id": "yemek-tarifleri",
+        "ad": "Yemek tarifleri",
+        "surum": 1,
+        "aciklama": "Evde kolayca yapılabilen Türk mutfağı tariflerini kısa Reels videolarıyla gösterir.",
+        "amac": "Bir tarifin püf noktasını tek videoda, ilk saniyede iştah açarak göstermek.",
+        "hedef_kitle": "Evde yemek yapan gençler ve öğrenciler.",
+        "konu_alanlari": [
+          {
+            "ad": "tatli",
+            "baslik": "Tatlı",
+            "aciklama": "Fırınsız veya az malzemeli tatlılar."
+          },
+          {
+            "ad": "ana-yemek",
+            "baslik": "Ana yemek"
+          },
+          {
+            "ad": "pratik",
+            "baslik": "Pratik",
+            "aciklama": "On beş dakikada hazırlanan tarifler."
+          }
+        ],
+        "kapsam_disi": [
+          "Sağlık iddiası taşıyan tarifler (\"zayıflatır\", \"bağışıklığı güçlendirir\").",
+          "Alkollü içecekler."
+        ],
+        "dogruluk": "Malzeme oranları, pişirme süresi ve sıcaklığı güvenilir bir tarif kaynağıyla tutarlı olmalı; gıda güvenliğine aykırı bilgi (ör. çiğ tavuk) verilmez.",
+        "gorsel_uslup": "Sıcak, doğal mutfak ışığı; ahşap tezgâh, buharı tüten tabaklar, yakın çekim. Kişinin yalnızca elleri görünür.",
+        "anlatim_uslubu": "Samimi ve hızlı; püf noktasını ilk cümlede söyler.",
+        "kaynak_siteleri": [
+          "tr.wikipedia.org"
+        ],
+        "ekip": {
+          "kapali": [
+            "threejs"
+          ]
+        }
+      },
+      "bitis": "2026-12-23T11:20:00Z"
+    }
+  ]
+}

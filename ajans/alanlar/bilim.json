@@ -1,0 +1,58 @@
+{
+  "alan_id": "bilim",
+  "ad": "Bilim",
+  "surum": 1,
+  "aciklama": "Matematik, robotik ve bilim konularında kısa, Türkçe Instagram Reels videoları; her videoda tek bir kavram.",
+  "amac": "Her videoda tek bir kavramı, ilk saniyede dikkat çekerek ve bilimsel olarak doğru biçimde anlatmak.",
+  "hedef_kitle": "Bu alanlara meraklı öğrenciler ve genel izleyici.",
+  "konu_alanlari": [
+    {
+      "ad": "matematik",
+      "baslik": "Matematik"
+    },
+    {
+      "ad": "robotik",
+      "baslik": "Robotik"
+    },
+    {
+      "ad": "bilim",
+      "baslik": "Bilim",
+      "aciklama": "Fizik, astronomi, insan bedeni ve beyin, yer bilimi, bilgisayar bilimi gibi ekibin alanına yakın konular."
+    }
+  ],
+  "kapsam_disi": [
+    "Kimya gibi ekibin alanından uzak konular."
+  ],
+  "dogruluk": "Bilimsel olarak tartışmasız; ders kitabı veya güvenilir kaynak düzeyinde doğrulanabilir. Yaygın ama yanlış \"ilginç bilgi\"ler (ör. \"beynimizin yüzde onunu kullanırız\") kullanılmaz. Her sayısal ilişki (oran, yön, birim) baştan hesaplanarak denetlenir.",
+  "gorsel_uslup": "Gerçek görüntüde kişi: genç mühendis, bilim insanı, araştırmacı, öğrenci veya teknisyen; doğal ifade, elleriyle gerçek cihaz, deney veya robotla etkileşim hâlinde. Ortam: laboratuvar, atölye veya deney ortamı. Işık: bütün wan ve görsel sahnelerinde tutarlı koyu-dramatik sinematik stüdyo ışığı, sığ alan derinliği ve zengin kontrast (istem örneği: \"cinematic dark lighting, dark blurred laboratory background filling the whole frame, shallow depth of field, vertical 9:16\"). Animasyonda koyu sinematik arka plan, metalik 3B nesneler, akıcı kamera ve sayısal olarak doğru hareket.",
+  "anlatim_uslubu": "Sade, merak uyandıran ve kesin; şaşırtıcı bir sayı, beklenenin tersi bir sonuç ya da doğrudan bir soruyla açılır.",
+  "kaynak_siteleri": [
+    "tr.wikipedia.org",
+    "en.wikipedia.org",
+    "arxiv.org",
+    "nasa.gov",
+    "science.nasa.gov",
+    "esa.int",
+    "cern.ch",
+    "tubitak.gov.tr",
+    "bilimgenc.tubitak.gov.tr",
+    "sciencedaily.com",
+    "quantamagazine.org",
+    "nature.com",
+    "science.org",
+    "mit.edu",
+    "news.mit.edu",
+    "ieee.org",
+    "spectrum.ieee.org",
+    "britannica.com",
+    "mathworld.wolfram.com",
+    "khanacademy.org",
+    "tr.khanacademy.org"
+  ],
+  "hesap": "ana",
+  "ekip": {
+    "kapali": [],
+    "ek_talimat": {},
+    "yardimci": []
+  }
+}

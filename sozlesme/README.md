@@ -44,6 +44,8 @@ veri/
 ├── uretim-takvimi.json                uretim-takvimi (otomatik üretim ve analiz saatleri; panel ve çalıştırıcı kilitle yazar; dosya yoksa varsayılan)
 ├── uretim-takvimi-durumu.json         uretim-takvimi-durumu (en son işlenen üretim ve analiz saati; tek yazıcısı çalıştırıcı)
 ├── oneriler.json                      oneriler (şefin ayar önerileri ve kullanıcının kararı; tek yazıcısı çalıştırıcı)
+├── alanlar.json                       alanlar (kullanıcının içerik alanları, kart taslakları ve önceki sürümler; tek yazıcısı çalıştırıcı, alanlar.kilit)
+├── alan-taslaklari/<alan_id>.json     alan-karti (şefin konuşmada yazdığı taslak; `ajans alan-taslak` ile çalıştırıcıya verilir)
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
 ├── hafiza/arsiv/                      kapanmış ve 90 günden eski hafıza kayıtları (çalıştırıcı taşır; dosya adları aynı)
 │   ├── README.md                      yaşayan hafızanın haritası
@@ -104,6 +106,8 @@ veri/
 
 **Onay kuralı:** `instagram-yayinla`, `onay-listesi.json` içinde durumu `onaylandi` ya da `yayin_hatasi` (daha önce onaylanmış, yayını hata almış; yeniden deneme) olmayan videoyu `ONAY_YOK` hatasıyla reddeder ve bu durumda **onay listesini değiştirmez**. Bu kontrol kodla yapılır. `yayin_hatasi` yalnızca onay kontrolünden geçmiş bir yayının başarısız olmasıyla yazılır.
 
+**Hesap kuralı:** Onay kaydındaki `hesap`, videonun paylaşılabileceği Instagram hesabıdır (alan kartından gelir). Kayıtta `hesap` yoksa eski ve Bilim kayıtları (`icerik_alani` yok veya `bilim`) ana hesaba gider; başka alanın kaydı hiçbir hesaba gitmez. Şimdilik yalnızca ana hesap (`ana`) vardır. Çalıştırıcı (`POST /calistir`, `tur: yayin`) ve `instagram-yayinla` bu kaydı `HESAP_YOK` hatasıyla reddeder; yayın takvimi onu sıraya almaz.
+
 **Test onayı:** Ekibin test hesabına yapılan test yayınlarında onayı ekip lideri verir ve kayda `karar_veren: "lider-test"` yazılır. Asıl hesapta yalnızca kullanıcının onayı geçerlidir.
 
 **Yayın kaydını kim yazar:** Yayın ajanı (MD) açıklama ve etiketleri **onaya sunmadan önce** son hâline getirir; orkestratör onay kaydını bu son metinle oluşturur ve kullanıcı bu metni onaylar. **Onaydan sonra `aciklama_metni` ve `etiketler` değiştirilmez.** Yayın çalıştırmasında n8n "Yayın" akışı yalnızca kaydın durumunun `onaylandi` veya `yayin_hatasi` olduğunu kontrol edip `instagram-yayinla` işini başlatır; `onay-listesi.json`'a yazmaz. Yayın sonucunu **araç** yazar: başarılıysa kayda `durum: yayinlandi` ve `yayin`, hata olursa `durum: yayin_hatasi` ve `hata`; ayrıca çalıştırma klasörüne `yayin.json` (`yayin-sonucu`). Yapay zekâ ile üretilmiş görüntü içeren videolar Instagram'a yapay zekâ etiketiyle gönderilir: araç, videonun çalıştırma klasöründeki `sahne-plani.json` içinde `arac` değeri `wan-uret` veya `gorsel-uret` olan bir sahne varsa etiketi ekler (Instagram API parametresi `is_ai_generated`; adı aracın raporunda resmî belgeden doğrulanır). `yayin.json` yalnızca başarılı yayında yazılır. Hata olursa kayda `durum: yayin_hatasi` ve `hata` (zorunlu) yazılır; başarılı bir yeniden denemede `hata` alanı kaldırılır.
@@ -158,6 +162,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `POST /oneriler/{oneri_id}/karar` | Kullanıcının şefin ayar önerisine kararı: `{"karar": "onay"}` uygular, `"ret"` uygulamaz ("Şefin ayar değiştirmesi"); öneri kaydı döner | — |
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar ("Yayın takvimi") | `yayin-plani` |
 | `GET /uretim-plani` | Bugünün üretim saatleri ve başlatılanlar, sıradaki saat ("Üretim takvimi") | `uretim-plani` |
+| `GET /alanlar`, `POST /alanlar/...` | İçerik alanları, kart taslağı onayı, kapatma, önceki sürüme dönme ("İçerik alanları") | `alanlar`, `alan-karti` |
 
 - **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
 - **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
@@ -246,6 +251,28 @@ Kullanıcı panelin Ayarlar ekranındaki her seçimi, üretim ve paylaşım saat
 | `POST /sef/calistir` | `{sohbet_id, yetki, tur, dayanak, not, ayarlar}` → HTTP 202 `calistir-yaniti`; yetki yoksa HTTP 403 `YALNIZCA_SOHBET` |
 
 Hata kodları: `BILINMEYEN_AYAR`, `GECERSIZ_DEGER`, `DAYANAK_YOK`, `ONERILEMEZ`, `DEGISIKLIK_YOK`, `ONERI_REDDEDILMIS` (422), `ONERI_BULUNAMADI` (404), `ONERI_KARARLI` (409).
+
+### İçerik alanları
+
+Ajans Bilim dışında da üretebilir. Her içerik alanı bir **alan kartıyla** (`alan-karti`) tanımlanır: ne üretildiği (`aciklama`, `amac`, `hedef_kitle`), konu alanları (`konu_alanlari`, 1–6; konu ve konu geçmişindeki `alan` bunlardan biridir), kapsam dışı konular, doğruluk ölçütü, görsel ve anlatım üslubu, kaynak siteleri, bağlı hesap (`hesap`) ve ekip ayarı (`ekip`). Örnek: `ornekler/alan-karti.json`, `ornekler/alanlar.json`.
+
+- **Bilim** kartı ekibindir: `ajans/alanlar/bilim.json` (konteynerde `/app/alanlar/bilim.json`). Her zaman açıktır; şef ve panel değiştiremez, kapatamaz. Kullanıcının alanları `veri/alanlar.json`'dadır (`alanlar`, `taslaklar`, `gecmis`); tek yazıcısı çalıştırıcıdır.
+- **Kart taslağı:** Şef kartı yalnızca konuşmada yazar (`ajans alan-taslak <veri/... json> --gerekce "..."` → `POST /sef/alan-taslak`, yetki gerekir; HTTP 202 `{uygulandi: false, taslak_id, alan_id, surum}`). Kart ajanların talimatına eklendiği için her zaman kullanıcı onayı gerekir: panel Ayarlar → İçerik alanları. Şef `hesap` yazamaz (`HESAP_SEFE_KAPALI`); onayda mevcut kartın hesabı korunur. `surum` = mevcut sürüm + 1. Aynı alanın bekleyen taslağı yenisiyle değişir. `taslak_id`: `t-YYYY-AA-GG-<sıra>`.
+- **Onay:** Onaylanan kart geçerli olur, önceki sürüm `gecmis`'e gider (alan başına son 10). `POST /alanlar/{id}/geri-al` önceki sürüme döner (geri alınan sürüm de geçmişe girer). Kararlı taslakların son 30'u saklanır.
+- **Ekip ayarı:** `ekip.kapali` yalnızca `threejs` ve `analiz` olabilir. Three.js kapalıysa video türü her zaman `gercek`tir ve çalıştırıcı `--disallowedTools Agent(threejs)` ekler; analiz kapalıysa konu seçimine analiz önerisi verilmez. `ekip.ek_talimat.<ajan>` (şef, konu, senaryo, doğrulama, video yönetmeni, Three.js, yayın; en çok 2000 karakter) o ajanın talimatının sonuna eklenir. `ekip.yardimci` en çok 2 ajan (`yardimci-...`): araçları Read, Glob, Grep, Write; modeli konu ajanınınki.
+- **Çalıştırmada:** Çalıştırıcı ayar dosyasındaki `icerik_alani`'nı (genel, videoya özel veya üretim saatine özel; yalnızca açık alan) okur. Alan artık açık değilse Bilim kullanılır ve olay akışına uyarı yazılır. Alan `durum.json`'a (`icerik_alani`) ve olay akışına (`İçerik alanı: <ad> (kart sürümü N); ...`, `veri.icerik_alani`, `veri.surum`) yazılır. Kart şefin istemine ve her alt ajanın talimatının sonuna ("İçerik alanı" bölümü) eklenir; kartın siteleri `konu` ve `dogrulama` için `--allowedTools WebFetch(domain:<site>) WebFetch(domain:*.<site>)` olur. Konuşmada genel ayardaki alan kullanılır.
+- **Alana göre ayrım:** Konu (`konu.json`), konu geçmişi, onay kaydı ve analiz önerileri `icerik_alani` taşır (yoksa `bilim`). Hazır bağlamdaki bugünkü konular, son konular, ret nedenleri ve analiz önerileri alana göre süzülür. Hafızada `[Alan: <kimlik>]` ile başlayan hedef ve tercih yalnızca o alanda geçerlidir; etiketsiz kayıt her alanda. Bilim dışındaki videoların işlenmemiş kararları şefe `[Alan: <kimlik>]` önekiyle verilir.
+- **Kapatma:** Kapalı alan seçilemez; seçili alan kapanırsa genel `icerik_alani` Bilim'e döner. Daha önce üretilmiş videolar ve kayıtlar değişmez.
+
+| Uç nokta | Gövde / yanıt |
+|---|---|
+| `GET /alanlar` | `{varsayilan, alanlar: [{kart, durum, onay_zamani, durum_zamani?, ekip_yonetir?, onceki_surum?}], taslaklar: [bekleyen taslak + mevcut?]}` (panel) |
+| `POST /alanlar/taslaklar/{taslak_id}/karar` | `{karar: "onay" \| "ret"}` → taslak kaydı. `TASLAK_BULUNAMADI` (404), `TASLAK_KARARLI` (409) |
+| `POST /alanlar/{alan_id}/durum` | `{durum: "acik" \| "kapali"}` → alan kaydı (+ `ayar` seçim Bilim'e döndüyse). `ALAN_KORUNUYOR` (Bilim), `ALAN_BULUNAMADI` (404) |
+| `POST /alanlar/{alan_id}/geri-al` | Önceki sürüme döner → alan kaydı. `ONCEKI_SURUM_YOK` (409) |
+| `GET /sef/alanlar` | `ajans alanlar`: `{secili, alanlar (kısa), bekleyen_taslaklar}` |
+| `POST /sef/alan-taslak` | `ajans alan-taslak`: `{sohbet_id, yetki, kart, gerekce}` → HTTP 202. `YALNIZCA_SOHBET` (403), `GECERSIZ_KART`, `ALAN_KORUNUYOR`, `HESAP_SEFE_KAPALI` (422) |
+| `POST /sef/alan-durum` | `ajans alan-durum`: `{sohbet_id, yetki, alan_id, durum, dayanak}` → `{uygulandi, alan_id, durum, ayar?}`. `YALNIZCA_SOHBET`, `DAYANAK_YOK` |
 
 ### Videoya özel ayar
 
