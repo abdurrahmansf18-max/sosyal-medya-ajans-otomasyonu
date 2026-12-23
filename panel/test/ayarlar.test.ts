@@ -24,7 +24,6 @@ describe("Ayarlar", () => {
       kurgu_ses_efektleri: ["acik", "kapali"],
       video_turu: ["otomatik", "gercek", "animasyon"],
       instagram_yayin_modu: ["gercek"],
-      servisler: ["orkestrator", "threejs_render", "wan_uret", "gorsel_uret", "seslendir", "kurgu", "instagram_yayinla", "istatistik_al"],
     });
   });
 

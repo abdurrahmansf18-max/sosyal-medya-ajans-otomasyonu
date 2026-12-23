@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { kart } from "@/bilesenler/ortak";
+import { kart, KartBasligi } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
 import { elleDegistir, etkinAyar, gecerliSecim, mimariSec, mirasEffort, type AjanMimarileri, type AjanModelleriAyari } from "@/lib/ajan-modelleri";
@@ -56,8 +56,9 @@ export function AjanModelleri({
 
   return (
     <section className={kart} data-testid="ajan-modelleri">
-      <h2 className="font-semibold text-slate-900">Ajan Modelleri</h2>
-      <p className="mt-0.5 text-sm text-slate-500">Yeni başlayan çalıştırmalarda ve sohbet yanıtlarında geçerli olur; sürmekte olanı değiştirmez.</p>
+      <KartBasligi simge="beyin" alt="Yeni başlayan işlerde ve sohbette geçerli olur; süren işi değiştirmez.">
+        Ajan Modelleri
+      </KartBasligi>
 
       <div role="radiogroup" aria-label="Ajan mimarisi" className="mt-4 grid gap-3 sm:grid-cols-2">
         {Object.entries(mimariler.mimariler).map(([id, modeller]) => {

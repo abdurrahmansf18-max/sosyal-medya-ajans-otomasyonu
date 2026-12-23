@@ -1,9 +1,7 @@
 /**
- * Panel listeleri için saf tarih gruplama, dönem süzme ve sayfalama yardımcıları.
+ * Panel listeleri için saf tarih gruplama ve sayfalama yardımcıları.
  * Tarih sınırları İstanbul saat dilimine (Europe/Istanbul) göre hesaplanır.
  */
-
-export type DonemFiltresi = "hepsi" | "bugun" | "son7gun";
 
 const GUN_FORMAT = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Istanbul",
@@ -38,17 +36,6 @@ export function gunEtiketi(gunAnahtari: string, bugunAnahtari: string): string {
   const d = new Date(`${gunAnahtari}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return gunAnahtari;
   return TR_TARIH_FORMAT.format(d);
-}
-
-export function donemIcindeMi(iso: string | undefined, donem: DonemFiltresi, simdi: Date = new Date()): boolean {
-  if (donem === "hepsi") return true;
-  if (!iso) return false;
-  const gun = istanbulGunAnahtari(iso);
-  const bugun = istanbulGunAnahtari(simdi);
-  if (!gun || !bugun) return false;
-  const fark = gunFarki(bugun, gun);
-  if (donem === "bugun") return fark === 0;
-  return fark >= 0 && fark <= 6;
 }
 
 export interface TarihGrubu<T> {

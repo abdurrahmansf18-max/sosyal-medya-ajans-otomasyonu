@@ -1,16 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, Baslik, ikincilDugme, sure, Uyari, zaman } from "@/bilesenler/ortak";
+import { Fragment, useCallback, useEffect, useState } from "react";
+import { api, Baslik, Bilgi, ikincilDugme, Uyari, zaman } from "@/bilesenler/ortak";
 import { Sahne3D, type Bolge3D, type Dugum3D, type Hat3D } from "@/bilesenler/Sahne3D";
-import { Simge } from "@/bilesenler/simgeler";
+import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { Akis, AkislarYaniti, CalismaDurumu } from "@/lib/n8n";
 
-const CALISMA: Record<CalismaDurumu, [string, string, string]> = {
-  basarili: ["Başarılı", "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300", "bg-emerald-500"],
-  hatali: ["Hatalı", "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300", "bg-rose-500"],
-  suruyor: ["Çalışıyor", "bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300", "bg-amber animate-pulse"],
-  durduruldu: ["Durdu", "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400", "bg-slate-400"],
+/** Son çalışmanın simgesi, rengi ve cümlesi. */
+const CALISMA: Record<CalismaDurumu, [SimgeAdi, string, string]> = {
+  basarili: ["tamam", "text-tamam", "sorunsuz bitti"],
+  hatali: ["uyari", "text-rose-600 dark:text-rose-400", "hata verdi"],
+  suruyor: ["calistir", "text-canli-yazi", "başladı, sürüyor"],
+  durduruldu: ["dur", "text-metin-soluk", "durduruldu"],
+};
+const AKIS_SIMGESI: Record<string, SimgeAdi> = {
+  UretimVeKurgu: "klaket",
+  OnayaSunma: "onay",
+  Yayin: "yayin",
+  Istatistik: "grafik",
+  AracIsi: "ayar",
+  Zamanlama: "saat",
+  AkisHatasi: "uyari",
+  SaglikKontrolu: "kalkan",
+  YayinTakvimi: "takvim",
 };
 
 const BOLGELER: Bolge3D[] = [
@@ -69,12 +81,12 @@ export default function Akislar() {
 
   const dugumler: Dugum3D[] = [
     // Sol: Tetikleyiciler
-    { id: "sef", ad: "Şef (Claude)", alt: "Üretim ister", x: 56, y: 92, w: 148, h: 66, renk: "#f59e0b", durum: "etkin" },
-    { id: "panel", ad: "Panel / Onay", alt: "Onayda otomatik yayın", x: 56, y: 244, w: 148, h: 66, renk: "#3b82f6", durum: "etkin" },
+    { id: "sef", ad: "Şef (Claude)", alt: "Üretimi başlatır", x: 56, y: 92, w: 148, h: 66, renk: "#f59e0b", durum: "etkin" },
+    { id: "panel", ad: "Panel", alt: "Onaylananı gönderir", x: 56, y: 244, w: 148, h: 66, renk: "#3b82f6", durum: "etkin" },
     {
       id: "Zamanlama",
       ad: "Zamanlama",
-      alt: akisMap.get("Zamanlama")?.etkin ? "Otomatik açık" : "Kapalı (elle)",
+      alt: akisMap.get("Zamanlama")?.etkin ? "Saatinde başlatır" : "Kapalı",
       x: 56,
       y: 394,
       w: 148,
@@ -86,15 +98,15 @@ export default function Akislar() {
     // Orta: Gerçek n8n Akışları
     { id: "UretimVeKurgu", ad: "Üretim ve Kurgu", alt: "Ses · Video · Kurgu", x: 295, y: 76, w: 185, h: 68, renk: "#14b8a6", durum: akisDurumu("UretimVeKurgu") },
     { id: "OnayaSunma", ad: "Onaya Sunma", alt: "Onay listesine ekler", x: 295, y: 174, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("OnayaSunma") },
-    { id: "Yayin", ad: "Yayın", alt: "Sıfır token Reels", x: 295, y: 268, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("Yayin") },
-    { id: "Istatistik", ad: "İstatistik", alt: "Veri toplar", x: 295, y: 362, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("Istatistik") },
-    { id: "AracIsi", ad: "Araç İşi", alt: "Ortak çağrı & takip", x: 530, y: 196, w: 170, h: 72, renk: "#06b6d4", durum: akisDurumu("AracIsi") },
-    { id: "AkisHatasi", ad: "Hata & Sağlık", alt: "Kesinti bildirimi", x: 530, y: 396, w: 170, h: 58, renk: "#0d9488", durum: hataVeSaglikDurumu() },
+    { id: "Yayin", ad: "Yayın", alt: "Instagram'a gönderir", x: 295, y: 268, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("Yayin") },
+    { id: "Istatistik", ad: "İstatistik", alt: "İzlenmeleri toplar", x: 295, y: 362, w: 185, h: 64, renk: "#14b8a6", durum: akisDurumu("Istatistik") },
+    { id: "AracIsi", ad: "Araç İşi", alt: "Araçları çalıştırır", x: 530, y: 196, w: 170, h: 72, renk: "#06b6d4", durum: akisDurumu("AracIsi") },
+    { id: "AkisHatasi", ad: "Hata ve Sağlık", alt: "Sorunları bildirir", x: 530, y: 396, w: 170, h: 58, renk: "#0d9488", durum: hataVeSaglikDurumu() },
 
     // Sağ: Çıktılar & Araçlar
-    { id: "medya", ad: "Medya Araçları", alt: "Wan · Görsel · 3B · FFmpeg", x: 792, y: 84, w: 192, h: 72, renk: "#10b981", durum: "etkin" },
+    { id: "medya", ad: "Medya Araçları", alt: "Görüntü · Ses · Kurgu", x: 792, y: 84, w: 192, h: 72, renk: "#10b981", durum: "etkin" },
     { id: "onaykuyruk", ad: "Onay Ekranı", alt: "Kullanıcı kararı", x: 792, y: 186, w: 192, h: 64, renk: "#8b5cf6", durum: "etkin" },
-    { id: "instagram", ad: "Instagram Reels", alt: "Reels paylaşımı", x: 792, y: 278, w: 192, h: 64, renk: "#ec4899", durum: "etkin" },
+    { id: "instagram", ad: "Instagram Reels", alt: "Video paylaşılır", x: 792, y: 278, w: 192, h: 64, renk: "#ec4899", durum: "etkin" },
     { id: "rapor", ad: "Analiz Raporu", alt: "Konu önerileri", x: 792, y: 372, w: 192, h: 64, renk: "#38bdf8", durum: "etkin" },
   ];
 
@@ -115,16 +127,15 @@ export default function Akislar() {
 
   const seciliAkis = secili ? akisMap.get(secili) : undefined;
   const seciliDugum = secili ? dugumler.find((d) => d.id === secili) : undefined;
-  const etkinSayi = akislar.filter((a) => a.etkin).length;
 
   return (
     <div className="space-y-5">
-      <Baslik
+      <Baslik simge="akis"
         sag={
           veri && (
             <a className={ikincilDugme} href={veri.n8n.editor} target="_blank" rel="noreferrer">
               <Simge ad="disari" className="h-4 w-4" />
-              n8n Editörü
+              n8n&apos;i aç
             </a>
           )
         }
@@ -135,7 +146,7 @@ export default function Akislar() {
       {yukHata && <Uyari tur="hata">{yukHata}</Uyari>}
       {veri && !veri.n8n.erisilebilir && (
         <Uyari tur="uyari">
-          <span data-testid="n8n-uyari">n8n&apos;e ulaşılamıyor: {veri.n8n.hata}</span>
+          <span data-testid="n8n-uyari">n8n şu an çalışmıyor. Üretim ve paylaşım başlatılamaz.</span>
         </Uyari>
       )}
 
@@ -150,15 +161,10 @@ export default function Akislar() {
           <>
             <div className="flex items-center gap-2 text-xs font-semibold">
               <span className={`h-2 w-2 rounded-full ${veri?.n8n.erisilebilir ? "bg-emerald-400" : "bg-rose-400"}`} />
-              <span>Canlı Akış Haritası</span>
-              {veri?.n8n.erisilebilir && (
-                <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[11px] text-slate-300">
-                  {etkinSayi}/{akislar.length} etkin
-                </span>
-              )}
+              <span>İş nereden nereye gidiyor?</span>
             </div>
             <div className="flex items-center gap-3 text-[11px] text-slate-400">
-              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-emerald-400" />Etkin</span>
+              <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-emerald-400" />Açık</span>
               <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-amber" />Çalışıyor</span>
               <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-slate-500" />Kapalı</span>
             </div>
@@ -170,7 +176,7 @@ export default function Akislar() {
               <div>
                 <strong className="text-white">{seciliAkis.ad}</strong>
                 <span className="mx-2 text-slate-500">·</span>
-                <span className="text-slate-300">{seciliAkis.etkin ? "Etkin" : "Kapalı"}</span>
+                <span className="text-slate-300">{seciliAkis.etkin ? "Açık" : "Kapalı"}</span>
                 {seciliAkis.son_calismalar[0] && (
                   <>
                     <span className="mx-2 text-slate-500">·</span>
@@ -198,70 +204,62 @@ export default function Akislar() {
         }
       />
 
-      {/* Sade kompakt akış listesi */}
       {akislar.length > 0 && (
-        <div className="yuzey divide-y divide-slate-100 overflow-hidden rounded-2xl border shadow-xs">
-          {akislar.map((a) => (
-            <section
-              key={a.id}
-              onClick={() => setSecili(a.id)}
-              className={`flex cursor-pointer flex-wrap items-center gap-3 px-5 py-3.5 transition hover:bg-slate-50/70 ${
-                secili === a.id ? "bg-lacivert/5" : ""
-              }`}
-              data-testid="akis"
-            >
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${a.etkin ? "bg-emerald-500" : "bg-slate-300"}`} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900">{a.ad}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      a.etkin
-                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                        : "bg-slate-100 text-slate-500"
-                    }`}
-                    data-testid="akis-etkin"
-                  >
-                    {a.etkin ? "Etkin" : "Kapalı"}
-                  </span>
-                  {a.zamanlama.length > 0 && (
-                    <span className="text-xs text-slate-400" data-testid="akis-zamanlama">
-                      {a.zamanlama.join(" · ")}
+        <ul className="kart divide-y divide-cizgi overflow-hidden">
+          {akislar.map((a) => {
+            const son = a.son_calismalar[0];
+            const [simge, renk, cumle] = son ? CALISMA[son.durum] : [];
+            return (
+              <li key={a.id} className={`flex items-center gap-3 px-3 py-3.5 sm:gap-4 sm:px-5 ${secili === a.id ? "bg-vurgu/10" : ""}`} data-testid="akis">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11 ${a.etkin ? "bg-vurgu/15 text-vurgu" : "bg-sirada text-metin-soluk"}`}>
+                  <Simge ad={AKIS_SIMGESI[a.id] ?? "akis"} className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h2 className="font-bold leading-snug">{a.ad}</h2>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${a.etkin ? "bg-tamam text-tamam-metin" : "bg-sirada text-metin-ikincil"}`}
+                      data-testid="akis-etkin"
+                    >
+                      {a.etkin ? "Açık" : "Kapalı"}
                     </span>
-                  )}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                    {a.zamanlama.length > 0 && (
+                      <Bilgi simge="saat">
+                        <span data-testid="akis-zamanlama">
+                          {a.zamanlama.map((z, i) => (
+                            <Fragment key={i}>
+                              {i > 0 && " · "}
+                              <span className="whitespace-nowrap">{z}</span>
+                            </Fragment>
+                          ))}
+                        </span>
+                      </Bilgi>
+                    )}
+                    {son && simge && (
+                      <a href={son.baglanti} target="_blank" rel="noreferrer" className="dokun inline-flex items-center gap-1.5 text-sm text-metin-ikincil hover:underline" data-testid="akis-calismasi">
+                        <Simge ad={simge} className={`h-4 w-4 shrink-0 ${renk}`} />
+                        {zaman(son.baslangic)} {cumle}
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              {/* Son çalışma özet noktaları */}
-              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-                {a.son_calismalar.slice(0, 3).map((c) => (
-                  <a
-                    key={c.id}
-                    href={c.baglanti}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    title={`${CALISMA[c.durum][0]} · ${zaman(c.baslangic)} · ${sure(c.baslangic, c.bitis)}`}
-                    className={`dokun rounded-full px-2 py-0.5 text-[11px] font-semibold max-lg:px-3.5 ${CALISMA[c.durum][1]}`}
-                    data-testid="akis-calismasi"
-                  >
-                    {CALISMA[c.durum][0]}
-                  </a>
-                ))}
                 <a
                   href={a.baglanti}
                   target="_blank"
                   rel="noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="dokun ml-2 text-xs font-semibold text-lacivert hover:underline max-lg:min-w-11 max-lg:justify-center max-sm:ml-auto"
+                  aria-label={`${a.ad} akışını n8n'de aç`}
+                  title="n8n'de aç"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-vurgu hover:bg-yuzey-uzeri"
                   data-testid="akis-baglanti"
                 >
-                  Aç →
+                  <Simge ad="disari" className="h-5 w-5" />
                 </a>
-              </div>
-            </section>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

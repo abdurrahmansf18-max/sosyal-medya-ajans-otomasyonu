@@ -8,35 +8,37 @@ import { DisErisim } from "@/bilesenler/DisErisim";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { SefOnerileri } from "@/bilesenler/SefOnerileri";
-import { api, Baslik, dugme, girdi, ikincilDugme, kart, Uyari } from "@/bilesenler/ortak";
+import { api, Baslik, Bilgi, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
-import { Simge } from "@/bilesenler/simgeler";
+import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { AjanMimarileri } from "@/lib/ajan-modelleri";
 
-const DEGER_ACIKLAMA: Record<string, string> = {
-  yerel: "Bu bilgisayar (GPU)",
-  uzak: "Bulut yedeği",
-  higgsfield: "Kendi API hesabınız (Hesap Bağlantıları)",
-  "LTX-2.5-Fast": "LTX-2.5 22B Hızlı (RTX 3090 / 24 GB önerilen)",
-  "FastWan2.2-TI2V-5B": "FastWan 5B Hızlı (8 GB GPU)",
-  "Wan2.2-TI2V-5B": "Wan 5B Tam model",
-  "edge-tts": "Ücretsiz Türkçe ses",
-  elevenlabs: "Kendi hesabınız (Hesap Bağlantıları)",
-  azure: "Azure yedeği",
-  emma: "Kadın sesi (önerilen)",
-  ava: "Kadın sesi, daha hızlı konuşur",
-  emel: "Kadın sesi",
-  ahmet: "Erkek sesi",
-  "fon_muzigi.kapali": "Yalnızca anlatım",
-  "fon_muzigi.az": "Arka planda, zor duyulur",
-  "fon_muzigi.orta": "Anlatımı bastırmaz (önerilen)",
-  "fon_muzigi.cok": "Belirgin müzik",
-  "ses_efektleri.acik": "Sahne geçişi ve ekran yazısında",
-  "ses_efektleri.kapali": "Efekt yok",
-  "video_turu.otomatik": "Ajan seçer (günde 2 insanlı gerçek + 1 animasyon)",
-  "video_turu.gercek": "İnsanlı gerçekçi sahneler (Wan + Görsel)",
-  "video_turu.animasyon": "3B animasyon sahneler (Three.js)",
+/** Seçeneğin ekrandaki adı ve kısa açıklaması. Anahtar "bölüm.değer", "alan.değer" veya yalnızca değerdir. */
+const SECENEK: Record<string, [string, string?]> = {
+  "video_turu.otomatik": ["Otomatik", "Ajan seçer: günde 2 insanlı gerçek, 1 animasyon"],
+  "video_turu.gercek": ["Gerçek görüntü", "İnsanlı, gerçekçi sahneler"],
+  "video_turu.animasyon": ["3B animasyon", "Three.js ile çizilen sahneler"],
+  yerel: ["Bu bilgisayar", "Kendi ekran kartıyla, ücretsiz"],
+  uzak: ["Bulut yedeği", "Bu bilgisayar yetmezse"],
+  higgsfield: ["Higgsfield", "Kendi API hesabınız (Hesap Bağlantıları)"],
+  "LTX-2.5-Fast": ["LTX 2.5 Hızlı", "24 GB ekran kartı (RTX 3090) önerilir"],
+  "FastWan2.2-TI2V-5B": ["FastWan 5B Hızlı", "8 GB ekran kartında çalışır"],
+  "Wan2.2-TI2V-5B": ["Wan 5B", "Tam model, daha yavaş"],
+  "edge-tts": ["Ücretsiz Türkçe ses", "Microsoft Edge sesleri"],
+  elevenlabs: ["ElevenLabs", "Kendi hesabınız (Hesap Bağlantıları)"],
+  azure: ["Azure", "Yedek ses servisi"],
+  emma: ["Emma", "Kadın sesi (önerilen)"],
+  ava: ["Ava", "Kadın sesi, daha hızlı konuşur"],
+  emel: ["Emel", "Kadın sesi"],
+  ahmet: ["Ahmet", "Erkek sesi"],
+  "fon_muzigi.kapali": ["Kapalı", "Yalnızca anlatım"],
+  "fon_muzigi.az": ["Az", "Arka planda, zor duyulur"],
+  "fon_muzigi.orta": ["Orta", "Anlatımı bastırmaz (önerilen)"],
+  "fon_muzigi.cok": ["Çok", "Belirgin müzik"],
+  "ses_efektleri.acik": ["Açık", "Sahne geçişinde ve ekran yazısında"],
+  "ses_efektleri.kapali": ["Kapalı", "Efekt yok"],
 };
+const secenek = (bolum: string, alan: string, d: string) => SECENEK[`${bolum}.${d}`] ?? SECENEK[`${alan}.${d}`] ?? SECENEK[d] ?? [d];
 
 interface Secenekler {
   wan_uret_mod: string[];
@@ -47,29 +49,38 @@ interface Secenekler {
   kurgu_fon_muzigi: string[];
   kurgu_ses_efektleri: string[];
   video_turu: string[];
-  servisler: string[];
 }
 
-const VIDEO_TURU_ETIKET: Record<string, string> = {
-  otomatik: "Otomatik (Ajan seçer)",
-  gercek: "Gerçek (İnsanlı)",
-  animasyon: "Animasyon (3B)",
-};
-
-const ETIKET: Record<string, string> = { kapali: "Kapalı", acik: "Açık", az: "Az", orta: "Orta", cok: "Çok" };
-
 /** Ayar dosyasında bölüm yoksa aracın kullandığı değer (şemadaki varsayılan). */
-const VARSAYILAN: Record<string, string> = { fon_muzigi: "orta", ses_efektleri: "acik" };
-const secili = (ayarlar: any, bolum: string, alan: string): string => ayarlar[bolum]?.[alan] ?? VARSAYILAN[alan] ?? "";
+const VARSAYILAN: Record<string, string> = { fon_muzigi: "orta", ses_efektleri: "acik", video_turu: "otomatik" };
+const secili = (ayarlar: any, bolum: string, alan: string): string =>
+  (bolum ? ayarlar[bolum]?.[alan] : ayarlar[alan]) ?? VARSAYILAN[alan] ?? "";
 
-const SECIMLER: [string, string, string, keyof Secenekler][] = [
-  ["wan_uret", "mod", "Video Üretimi (LTX / Wan)", "wan_uret_mod"],
-  ["wan_uret", "yerel_model", "Yerel Video Modeli", "wan_uret_yerel_model"],
-  ["gorsel_uret", "mod", "Görsel Üretimi", "gorsel_uret_mod"],
-  ["seslendir", "saglayici", "Seslendirme", "seslendir_saglayici"],
-  ["seslendir", "varsayilan_ses", "Varsayılan Ses", "seslendir_varsayilan_ses"],
-  ["kurgu", "fon_muzigi", "Fon Müziği", "kurgu_fon_muzigi"],
-  ["kurgu", "ses_efektleri", "Ses Efektleri", "kurgu_ses_efektleri"],
+/** [bölüm ("" kök demek), alan, ad, simge, seçenek listesi] */
+type Secim = [string, string, string, SimgeAdi, keyof Secenekler];
+const GRUPLAR: { ad: string; simge: SimgeAdi; alt: string; secimler: Secim[] }[] = [
+  {
+    ad: "Görüntü",
+    simge: "video",
+    alt: "Sahnelerin nasıl ve nerede üretileceği.",
+    secimler: [
+      ["", "video_turu", "Video türü", "klaket", "video_turu"],
+      ["wan_uret", "mod", "Video üretimi", "kup", "wan_uret_mod"],
+      ["wan_uret", "yerel_model", "Video modeli", "katman", "wan_uret_yerel_model"],
+      ["gorsel_uret", "mod", "Görsel üretimi", "goz", "gorsel_uret_mod"],
+    ],
+  },
+  {
+    ad: "Ses",
+    simge: "ses",
+    alt: "Anlatım, müzik ve efektler.",
+    secimler: [
+      ["seslendir", "saglayici", "Seslendirme", "ses", "seslendir_saglayici"],
+      ["seslendir", "varsayilan_ses", "Anlatıcı", "kisi", "seslendir_varsayilan_ses"],
+      ["kurgu", "fon_muzigi", "Fon müziği", "muzik", "kurgu_fon_muzigi"],
+      ["kurgu", "ses_efektleri", "Ses efektleri", "kivilcim", "kurgu_ses_efektleri"],
+    ],
+  },
 ];
 
 export default function Ayarlar() {
@@ -115,6 +126,7 @@ export default function Ayarlar() {
     setForm((f: any) => ({ ...f, [alan]: deger }));
     setDurum(null);
   }
+  const ata = (bolum: string, alan: string, deger: string) => (bolum ? degistir(bolum, alan, deger) : kokDegistir(alan, deger));
 
   async function kaydet(e: React.FormEvent) {
     e.preventDefault();
@@ -134,53 +146,53 @@ export default function Ayarlar() {
 
   return (
     <div className="space-y-5">
-      <Baslik alt="Buradaki her seçimi Sohbet ekranında şefe söyleyerek de değiştirebilirsiniz.">Ayarlar</Baslik>
-      <SefOnerileri uygulandi={() => { yukle(); setSurum((s) => s + 1); }} />
+      <Baslik simge="ayar" alt="Buradaki her seçimi Sohbet ekranında şefe söyleyerek de değiştirebilirsiniz.">
+        Ayarlar
+      </Baslik>
+      <SefOnerileri
+        uygulandi={() => {
+          yukle();
+          setSurum((s) => s + 1);
+        }}
+      />
       <GorunumSecimi />
       <DisErisim />
       {durum && <Uyari tur={durum.tur}>{durum.m}</Uyari>}
 
       {form && secenekler && (
         <form onSubmit={kaydet} className="space-y-5">
-          <section className={kart}>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="flex flex-col text-sm">
-                <span className="mb-1.5 font-semibold text-slate-800">Video Türü</span>
-                <Secici
-                  name="video_turu"
-                  deger={form.video_turu ?? "otomatik"}
-                  degistir={(d) => kokDegistir("video_turu", d)}
-                  secenekler={secenekler.video_turu.map((d) => ({
-                    deger: d,
-                    etiket: VIDEO_TURU_ETIKET[d] ?? d,
-                    aciklama: DEGER_ACIKLAMA[`video_turu.${d}`],
-                  }))}
-                  vurgulu={(form.video_turu ?? "otomatik") !== (kayitli.video_turu ?? "otomatik")}
-                />
+          {GRUPLAR.map((g) => (
+            <section key={g.ad} className={kart}>
+              <KartBasligi simge={g.simge} alt={g.alt}>
+                {g.ad}
+              </KartBasligi>
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                {g.secimler.map(([bolum, alan, ad, simge, s]) => {
+                  const deger = secili(form, bolum, alan);
+                  return (
+                    <div key={`${bolum}.${alan}`} className="flex flex-col">
+                      <Bilgi simge={simge} className="mb-1.5 font-semibold !text-metin">
+                        {ad}
+                      </Bilgi>
+                      <Secici
+                        name={bolum ? `${bolum}.${alan}` : alan}
+                        deger={deger}
+                        degistir={(d) => ata(bolum, alan, d)}
+                        secenekler={secenekler[s].map((d) => {
+                          const [etiket, aciklama] = secenek(bolum, alan, d);
+                          return { deger: d, etiket, aciklama };
+                        })}
+                        vurgulu={deger !== secili(kayitli, bolum, alan)}
+                      />
+                      {!secenekler[s].includes(deger) && (
+                        <span className="mt-1.5 text-sm text-amber-700 dark:text-amber-300">Gerçek üretim yapılmıyor. Bir seçenek seçip kaydedin.</span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              {SECIMLER.map(([bolum, alan, etiket, s]) => (
-                <div key={`${bolum}.${alan}`} className="flex flex-col text-sm">
-                  <span className="mb-1.5 font-semibold text-slate-800">{etiket}</span>
-                  <Secici
-                    name={`${bolum}.${alan}`}
-                    deger={secili(form, bolum, alan)}
-                    degistir={(d) => degistir(bolum, alan, d)}
-                    secenekler={secenekler[s].map((d) => ({
-                      deger: d,
-                      etiket: ETIKET[d],
-                      aciklama: DEGER_ACIKLAMA[`${bolum}.${d}`] ?? DEGER_ACIKLAMA[`${alan}.${d}`] ?? DEGER_ACIKLAMA[d],
-                    }))}
-                    vurgulu={secili(form, bolum, alan) !== secili(kayitli, bolum, alan)}
-                  />
-                  {!secenekler[s].includes(secili(form, bolum, alan)) && (
-                    <span className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
-                      Gerçek üretim yapılmıyor. Bir seçenek seçip kaydedin.
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+            </section>
+          ))}
 
           <HesapBaglantilari form={form} degistir={degistir} />
 
@@ -192,27 +204,6 @@ export default function Ayarlar() {
               degistir={(d) => kokDegistir("ajan_modelleri", d)}
             />
           )}
-
-          {/* Gelişmiş Docker adresleri — yalnızca teknik kullanıcı açar */}
-          <details className="yuzey rounded-2xl border px-5 py-3.5 text-sm">
-            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-slate-600">
-              <span>Gelişmiş: Servis Adresleri</span>
-              <span className="text-xs text-slate-400">Aç / Kapat</span>
-            </summary>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              {secenekler.servisler.map((s) => (
-                <label key={s} className="flex flex-col text-xs">
-                  <span className="mb-1 font-mono font-semibold text-slate-500">{s}</span>
-                  <input
-                    name={`servisler.${s}`}
-                    value={form.servisler?.[s] ?? ""}
-                    onChange={(e) => degistir("servisler", s, e.target.value)}
-                    className={`${girdi} font-mono text-xs`}
-                  />
-                </label>
-              ))}
-            </div>
-          </details>
 
           {/* Telefonda değişiklik varken Kaydet hep görünür: alt çubuğun üstünde durur. */}
           <div
@@ -231,6 +222,7 @@ export default function Ayarlar() {
                   setDurum(null);
                 }}
               >
+                <Simge ad="carpi" className="h-4 w-4" />
                 Vazgeç
               </button>
             )}

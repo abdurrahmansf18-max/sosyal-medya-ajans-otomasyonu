@@ -222,7 +222,7 @@ export async function analizVerisi(): Promise<AnalizVerisi> {
       gonderiler.push({
         medya_id: g.medya_id,
         video_id: b?.video_id,
-        baslik: b?.baslik ?? `Gönderi ${g.medya_id}`,
+        baslik: b?.baslik ?? "Başlığı bilinmeyen video",
         alan: b?.alan,
         permalink: typeof g.permalink === "string" && g.permalink ? g.permalink : b?.permalink,
         yayin_zamani: typeof g.yayin_zamani === "string" ? g.yayin_zamani : b?.zaman,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, Baslik, basariDugme, girdi, kart, tehlikeDugme, Uyari, zaman } from "@/bilesenler/ortak";
+import { api, Baslik, basariDugme, Bilgi, BosKart, girdi, tehlikeDugme, Uyari, zaman } from "@/bilesenler/ortak";
 import { Secici } from "@/bilesenler/Secici";
 import { Simge } from "@/bilesenler/simgeler";
 import { gunSaat } from "@/bilesenler/YayinTakvimi";
@@ -55,12 +55,12 @@ function VideoKarti({
         body: JSON.stringify({ video_id: v.video_id, karar, karar_veren, ...(not.trim() ? { not } : {}) }),
       });
       if (karar === "reddedildi") {
-        bitti("basari", `${v.video_id} reddedildi.`);
+        bitti("basari", `“${v.baslik}” reddedildi.`);
       } else if (yanit.takvimde) {
         bitti(
           "basari",
           <>
-            {v.video_id} onaylandı ve paylaşım sırasına alındı
+            “{v.baslik}” onaylandı ve paylaşım sırasına alındı
             {yanit.takvimde.zaman ? `: ${gunSaat(yanit.takvimde.zaman)}` : ""}. Hemen paylaşmak için{" "}
             <Link className="font-semibold underline" href="/gecmis">
               Videolar
@@ -72,9 +72,9 @@ function VideoKarti({
         bitti(
           "basari",
           <>
-            {v.video_id} onaylandı ve otomatik yayın başlatıldı:{" "}
-            <Link className="font-semibold underline" href={`/calistirmalar/${yanit.yayin_calistirmasi.calistirma_id}`}>
-              {yanit.yayin_calistirmasi.calistirma_id}
+            “{v.baslik}” onaylandı, Instagram&apos;da paylaşılıyor.{" "}
+            <Link className="font-semibold underline" href="/canli">
+              Canlı izle
             </Link>
           </>,
         );
@@ -82,7 +82,7 @@ function VideoKarti({
         bitti(
           "uyari",
           <>
-            {v.video_id} onaylandı, ancak otomatik yayın başlatılamadı ({yanit.yayin_hatasi}).{" "}
+            “{v.baslik}” onaylandı ama paylaşım başlatılamadı ({yanit.yayin_hatasi}).{" "}
             <Link className="font-semibold underline" href="/gecmis">
               Videolar
             </Link>{" "}
@@ -90,7 +90,7 @@ function VideoKarti({
           </>,
         );
       } else {
-        bitti("basari", `${v.video_id} onaylandı.`);
+        bitti("basari", `“${v.baslik}” onaylandı.`);
       }
     } catch (e: any) {
       setHata(e.message);
@@ -101,7 +101,7 @@ function VideoKarti({
 
   return (
     <article
-      className="yuzey grid gap-6 rounded-2xl border p-4 sm:p-5 shadow-xs lg:grid-cols-[290px_1fr] lg:gap-8"
+      className="kart grid gap-6 p-4 sm:p-5 lg:grid-cols-[290px_1fr] lg:gap-8"
       data-testid={`onay-${v.video_id}`}
     >
       <div className="flex flex-col items-center gap-2">
@@ -140,36 +140,46 @@ function VideoKarti({
           <button
             type="button"
             onClick={() => setGuvenliAlan((g) => !g)}
-            className="text-xs font-medium text-slate-500 hover:text-lacivert"
+            aria-pressed={guvenliAlan}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-metin-ikincil hover:text-vurgu"
           >
-            {guvenliAlan ? "Reels rehberini gizle" : "Reels güvenli alanı göster"}
+            <Simge ad="telefon" className="h-4 w-4" />
+            {guvenliAlan ? "Instagram görünümünü kapat" : "Instagram'da nasıl görünür?"}
           </button>
         )}
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">
         <div>
-          <div className="text-xs text-slate-400">{zaman(v.olusturma_zamani)}</div>
-          <h2 className="mt-1 text-xl font-bold text-slate-900" data-testid="baslik">
+          <Bilgi simge="takvim">{zaman(v.olusturma_zamani)}</Bilgi>
+          <h2 className="mt-1.5 text-2xl font-bold leading-tight text-balance" data-testid="baslik">
             {v.baslik}
           </h2>
         </div>
 
-        <p className="yuzey-alt whitespace-pre-wrap rounded-xl border p-3.5 text-sm leading-relaxed text-slate-800" data-testid="aciklama">
-          {v.aciklama_metni}
-        </p>
+        <div className="rounded-xl bg-yuzey-alt p-4">
+          <Bilgi simge="yayin" className="font-semibold">
+            Instagram açıklaması
+          </Bilgi>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed" data-testid="aciklama">
+            {v.aciklama_metni}
+          </p>
+        </div>
 
         <div className="flex flex-wrap gap-1.5" data-testid="etiketler">
           {v.etiketler.map((e) => (
-            <span key={e} className="rounded-full bg-lacivert/10 px-2.5 py-0.5 text-xs font-semibold text-lacivert">
-              {e}
+            <span key={e} className="inline-flex items-center gap-1 rounded-full bg-vurgu/12 px-3 py-1 text-sm font-semibold text-vurgu">
+              <Simge ad="etiket" className="h-3.5 w-3.5" />
+              {e.replace(/^#/, "")}
             </span>
           ))}
         </div>
 
         <div className="mt-auto grid gap-3 pt-2 sm:grid-cols-2">
           <div className="flex flex-col text-sm">
-            <span className="mb-1 text-xs font-semibold text-slate-500">Karar veren</span>
+            <Bilgi simge="kisi" className="mb-1.5 font-semibold">
+              Karar veren
+            </Bilgi>
             <Secici
               name="karar_veren"
               deger={secim}
@@ -190,7 +200,9 @@ function VideoKarti({
             )}
           </div>
           <label className="flex flex-col text-sm">
-            <span className="mb-1 text-xs font-semibold text-slate-500">Not (isteğe bağlı)</span>
+            <Bilgi simge="not" className="mb-1.5 font-semibold">
+              Not (isteğe bağlı)
+            </Bilgi>
             <textarea
               value={not}
               onChange={(e) => setNot(e.target.value)}
@@ -213,8 +225,8 @@ function VideoKarti({
             <Simge ad="carpi" className="h-4 w-4" />
             Reddet
           </button>
-          <span className="text-xs text-slate-400 max-sm:col-span-2" data-testid="yayin-bilgisi">
-            {takvimAcik ? "Onaylanan video, paylaşım takvimindeki sırasında paylaşılır." : "Onaylanan video otomatik olarak yayına alınır."}
+          <span className="max-sm:col-span-2" data-testid="yayin-bilgisi">
+            <Bilgi simge={takvimAcik ? "takvim" : "yayin"}>{takvimAcik ? "Onaylanınca sırası gelen saatte paylaşılır." : "Onaylanınca hemen paylaşılır."}</Bilgi>
           </span>
         </div>
       </div>
@@ -252,7 +264,7 @@ export default function Onay() {
 
   return (
     <div className="space-y-5">
-      <Baslik>Onay</Baslik>
+      <Baslik simge="onay">Onay</Baslik>
       {hata && <Uyari tur="hata">{hata}</Uyari>}
       {mesaj && <Uyari tur={mesaj.tur}>{mesaj.icerik}</Uyari>}
 
@@ -273,13 +285,16 @@ export default function Onay() {
           />
         ))}
         {videolar && videolar.length === 0 && (
-          <div className={`${kart} flex flex-col items-center gap-3 py-14 text-center`}>
-            <Simge ad="onay" className="h-9 w-9 text-emerald-500" />
-            <p className="font-semibold text-slate-700">Onay bekleyen video yok.</p>
-            <Link href="/gecmis" className="dokun text-xs font-semibold text-lacivert hover:underline">
-              Onaylı videolara git →
-            </Link>
-          </div>
+          <BosKart
+            simge="onay"
+            alt={
+              <Link href="/gecmis" className="dokun font-semibold text-vurgu hover:underline">
+                Bütün videoları gör
+              </Link>
+            }
+          >
+            Onay bekleyen video yok
+          </BosKart>
         )}
       </div>
     </div>

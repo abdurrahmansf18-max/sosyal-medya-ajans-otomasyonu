@@ -48,7 +48,7 @@ const DIS_HALKA: Tanim[] = [
   arac("kurgu", "Kurgu", "Araç", "makas", "Görüntüyü, sesi ve altyazıyı birleştirir.", "Görüntü, ses ve altyazı birleşiyor", "n8n"),
   arac("medya", "Sahne üretimi", "Araç", "video", "Video, görsel ve animasyon sahnelerini üretir.", "Sahneler üretiliyor", "n8n"),
   arac("panel", "Kullanıcı onayı", "Panel", "kisi", "Videonun paylaşılıp paylaşılmayacağına kullanıcı karar verir.", "Video kullanıcı onayına sunuluyor", "n8n"),
-  arac("instagram", "Instagram", "Yayın", "telefon", "Yalnızca onaylanan videoyu paylaşır.", "Onaylanan video Instagram'da paylaşılıyor", "n8n"),
+  arac("instagram", "Instagram", "Yayın", "telefon", "Yalnızca onaylanan videoyu paylaşır; paylaşılanların izlenmelerini getirir.", "Onaylanan video Instagram'da paylaşılıyor", "n8n"),
   arac("orkestrator", "Orkestratör", "Kuyruk", "kenar", "Çalıştırmaları başlatır ve kaydeder.", "Orkestratör çalıştırmayı hazırlıyor", null),
 ];
 
@@ -71,6 +71,28 @@ export const DUGUMLER: Dugum[] = [
 ];
 
 export const DUGUM = Object.fromEntries(DUGUMLER.map((d) => [d.id, d])) as Record<DugumId, Dugum>;
+
+/** Sahnenin yüzdesi olarak konum. */
+export interface Konum {
+  x: number;
+  y: number;
+}
+const sutun = (x: number, yler: [DugumId, number][]) => yler.map(([id, y]): [DugumId, Konum] => [id, { x, y }]);
+
+/** Sahne tasarımının dizilişi: iş soldan sağa akar (sıra, şef, ajanlar, n8n, araçlar). */
+export const AKIS_YATAY = Object.fromEntries([
+  ...sutun(7, [["orkestrator", 46]]),
+  ...sutun(25, [["analiz", 84], ["sef", 46]]),
+  ...sutun(47, [["konu", 7], ["senaryo", 21], ["dogrulama", 35], ["video-yonetmeni", 57], ["threejs", 71], ["yayin", 85]]),
+  ...sutun(68, [["n8n", 46]]),
+  ...sutun(90, [["seslendir", 9], ["medya", 27], ["kurgu", 46], ["panel", 65], ["instagram", 83]]),
+]) as Record<DugumId, Konum>;
+/** Aynı akışın dar ve uzun ekrandaki hali: yukarıdan aşağı. */
+export const AKIS_DIKEY = Object.fromEntries([
+  ...sutun(17, [["orkestrator", 5], ["konu", 22], ["dogrulama", 36], ["threejs", 50], ["seslendir", 71], ["panel", 87]]),
+  ...sutun(50, [["sef", 10], ["n8n", 61], ["medya", 79]]),
+  ...sutun(83, [["analiz", 5], ["senaryo", 22], ["video-yonetmeni", 36], ["yayin", 50], ["kurgu", 71], ["instagram", 87]]),
+]) as Record<DugumId, Konum>;
 
 const ARAC_DUGUMU: Record<string, DugumId> = {
   seslendir: "seslendir",
@@ -97,6 +119,8 @@ export const ADIM_DUGUMU: Record<string, DugumId> = {
   analiz: "analiz",
 };
 
+export const adimSimgesi = (adim: string): SimgeAdi => DUGUM[ADIM_DUGUMU[adim] ?? "sef"].simge;
+
 /** Olayın sahnede hangi düğümü canlandırdığı. */
 export function olayDugumu(o: Olay): DugumId {
   const adimin = o.adim ? ADIM_DUGUMU[o.adim] : undefined;
@@ -115,6 +139,19 @@ export interface Kare {
   adim?: string;
   mesaj: string;
   hata: boolean;
+  /** Düğümün o anki işi, düğümün genel cümlesinden farklıysa (ör. Instagram: paylaşım değil izlenme okuma). */
+  cumle?: string;
+}
+
+/** İzlenme analizinde n8n "İstatistik" akışının olayı: Instagram'dan sayılar okunur, paylaşım yapılmaz. */
+export const istatistikOlayiMi = (o: Olay): boolean => o.veri?.akis === "istatistik" || o.veri?.arac === "istatistik-al";
+
+export const ISTATISTIK_CUMLESI = "Paylaşılan videoların izlenmeleri Instagram'dan alınıyor";
+
+/** Düğümün genel cümlesi bu olayda yanlış olacaksa doğrusu. */
+export function olayCumlesi(o: Olay, dugum: DugumId): string | undefined {
+  if (dugum === "instagram" && istatistikOlayiMi(o)) return ISTATISTIK_CUMLESI;
+  return undefined;
 }
 
 /**
@@ -135,7 +172,8 @@ export function kareleriKur(olaylar: Olay[], c: Pick<CalistirmaDurumu, "adimlar"
   const kareler: Kare[] = [];
   for (const o of sirali) {
     const dugum = o.tur === "bitis" && c.durum === "onay_bekliyor" ? "panel" : olayDugumu(o);
-    const kare: Kare = { zaman: o.zaman, dugum, adim: o.adim, mesaj: o.mesaj, hata: o.tur === "hata" };
+    const cumle = olayCumlesi(o, dugum);
+    const kare: Kare = { zaman: o.zaman, dugum, adim: o.adim, mesaj: o.mesaj, hata: o.tur === "hata", ...(cumle ? { cumle } : {}) };
     const son = kareler[kareler.length - 1];
     if (son && son.dugum === dugum && son.hata === kare.hata) kareler[kareler.length - 1] = { ...kare, adim: kare.adim ?? son.adim };
     else kareler.push(kare);
