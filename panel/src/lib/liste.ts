@@ -91,3 +91,27 @@ export function sayfala<T>(ogeler: T[], istenenSayfa: number, boyut: number): Sa
     bitis: basIndeks + dilim.length,
   };
 }
+
+const BIRLER = ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
+const ONLAR = ["", "on", "yirmi", "otuz", "kırk", "elli"];
+/** Sayının okunuşundaki son sözcüğe göre bulunma eki. */
+const EK: Record<string, string> = {
+  sıfır: "da", bir: "de", iki: "de", üç: "te", dört: "te", beş: "te", altı: "da", yedi: "de", sekiz: "de", dokuz: "da",
+  on: "da", yirmi: "de", otuz: "da", kırk: "ta", elli: "de",
+};
+
+/**
+ * Saat, Türkçe bulunma ekiyle: "14:50'de", "15:00'te", "09:30'da". Bugün değilse önünde gün
+ * ("yarın 09:00'da", "25 Aralık 09:00'da"). Çalıştırıcıdaki `saatte` ile aynı kural.
+ */
+export function saatte(iso: string, simdi: Date = new Date()): string {
+  const d = new Date(iso);
+  const saat = d.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+  const [hh, mm] = saat.split(":").map(Number);
+  const n = mm || hh;
+  const ek = EK[n % 10 ? BIRLER[n % 10] : n === 0 ? "sıfır" : ONLAR[Math.floor(n / 10)]] ?? "de";
+  const gun = istanbulGunAnahtari(d);
+  const onek =
+    gun === istanbulGunAnahtari(simdi) ? "" : gun === istanbulGunAnahtari(new Date(simdi.getTime() + 86_400_000)) ? "yarın " : `${d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long" })} `;
+  return `${onek}${saat}'${ek}`;
+}

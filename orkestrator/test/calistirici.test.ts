@@ -1095,3 +1095,116 @@ describe("sertleştirme: iptal, yinelenen yayın, token/maliyet ve kimlik modu",
     expect(istem).toContain("aynı hata yinelenmesin): Dişli yönü ters..");
   });
 });
+
+describe("Claude kullanım sınırı", () => {
+  const sinirOrtami = (kok: string, acilisSn: number) => {
+    vi.stubEnv("SAHTE_SENARYO", "sinir");
+    vi.stubEnv("SAHTE_SINIR_DOSYASI", join(kok, "sinir-doldu"));
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(Math.floor(Date.now() / 1000) + acilisSn));
+  };
+  const durum = (kok: string, id: string) => oku(join(kok, "veri", "calistirmalar", id, "durum.json"));
+  const calistirmalar = (kok: string) => execFileSync("ls", [join(kok, "veri", "calistirmalar")]).toString().trim().split("\n");
+
+  it("sınıra takılan üretim sade nedenle biter; şerit açılışa kadar bekler, iş bir kez sıranın başında yeniden denenir", async () => {
+    const { kok, app } = await kur({ sinirPayiMs: 0 });
+    sinirOrtami(kok, 3);
+    const r1 = (await baslat(app, { tur: "icerik", not: "Kara delikler" })).govde;
+    const r2 = (await baslat(app, { tur: "icerik", not: "Fibonacci" })).govde;
+    expect([r1.sira, r2.sira]).toEqual([0, 1]);
+    const o1 = await bitmesiniBekle(kok, r1.calistirma_id);
+    const d1 = durum(kok, r1.calistirma_id);
+    expect(d1).toMatchObject({ durum: "hata", hata: { kod: "CLAUDE_SINIRI" } });
+    expect(d1.hata.mesaj).toMatch(/^Claude kullanım sınırı doldu; \d{2}:\d{2}'(de|da|te|ta) açılıyor\. Bu video \d{2}:\d{2}'(de|da|te|ta) kendiliğinden bir kez yeniden başlayacak\.$/);
+    expect(o1.find((o) => o.tur === "hata").mesaj).toBe(d1.hata.mesaj);
+
+    // Yeniden deneme: yeni çalıştırma, aynı istek, sıranın başında; sıradaki ikinci iş de sınır açılana kadar bekler.
+    const kuyruk = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    const kuyrukDosyasi = join(kok, "kuyruk.json");
+    writeFileSync(kuyrukDosyasi, JSON.stringify(kuyruk));
+    semayaUygun("kuyruk", kuyrukDosyasi);
+    expect(kuyruk.bekleme).toMatchObject({ neden: "claude_siniri", serit: "uretim" });
+    const [ilk, ikinci] = kuyruk.ogeler;
+    expect(ikinci).toMatchObject({ calistirma_id: r2.calistirma_id, durum: "sirada", sira: 2 });
+    expect(ilk).toMatchObject({ durum: "sirada", sira: 1, not: "Kara delikler", onceki_calistirma: r1.calistirma_id, en_erken_baslama: kuyruk.bekleme.acilis });
+    const yeni = ilk.calistirma_id;
+    const dy = durum(kok, yeni);
+    expect(dy).toMatchObject({ durum: "sirada", yeniden_deneme: { onceki: r1.calistirma_id, neden: "claude_siniri" }, siraya_alinma: d1.siraya_alinma ?? d1.baslangic });
+    semayaUygun("calistirma-durumu", join(kok, "veri", "calistirmalar", yeni, "durum.json"));
+    semayaUygun("calistir-istegi", join(kok, "veri", "calistirmalar", yeni, "calistir-istegi.json"));
+
+    // Sınır dolu iken başlatılan iş de sıraya girer ve ne zaman başlayacağı yanıtta yazar.
+    const r3 = await baslat(app, { tur: "analiz" });
+    expect(r3.govde).toMatchObject({ sira: 2, en_erken_baslama: kuyruk.bekleme.acilis });
+    const yanitDosyasi = join(kok, "yanit.json");
+    writeFileSync(yanitDosyasi, JSON.stringify(r3.govde));
+    semayaUygun("calistir-yaniti", yanitDosyasi);
+
+    const oy = await bitmesiniBekle(kok, yeni, 20_000);
+    await bitmesiniBekle(kok, r2.calistirma_id);
+    await bitmesiniBekle(kok, r3.govde.calistirma_id);
+    expect(durum(kok, yeni).durum).toBe("onay_bekliyor");
+    expect(durum(kok, r2.calistirma_id).durum).toBe("onay_bekliyor");
+    expect(Date.parse(durum(kok, yeni).baslangic)).toBeGreaterThanOrEqual(Date.parse(kuyruk.bekleme.acilis) - 1000);
+    expect(Date.parse(durum(kok, r2.calistirma_id).baslangic)).toBeGreaterThanOrEqual(Date.parse(durum(kok, yeni).bitis) - 1000);
+    expect(durum(kok, yeni).en_erken_baslama).toBeUndefined();
+    expect(oy.map((o) => o.mesaj).join("\n")).toMatch(/yeniden deneme olarak sıraya alındı[\s\S]*sınır açılınca[\s\S]*Sıra geldi/);
+    // Tek yeniden deneme: üç istek, dört çalıştırma.
+    expect(calistirmalar(kok)).toHaveLength(4);
+  }, 40_000);
+
+  it("yeniden deneme de sınıra takılırsa bir daha denenmez; sıradan çıkarılan yeniden deneme de geri gelmez", async () => {
+    const { kok, app } = await kur({ sinirPayiMs: 0 });
+    vi.stubEnv("SAHTE_SENARYO", "sinir"); // her çağrı sınıra takılır
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(Math.floor(Date.now() / 1000) + 1));
+    const r1 = (await baslat(app, { tur: "icerik" })).govde;
+    await bitmesiniBekle(kok, r1.calistirma_id);
+    const yeni = calistirmalar(kok).find((id) => id !== r1.calistirma_id)!;
+    await bitmesiniBekle(kok, yeni, 20_000);
+    expect(durum(kok, yeni)).toMatchObject({ durum: "hata", hata: { kod: "CLAUDE_SINIRI" }, yeniden_deneme: { onceki: r1.calistirma_id } });
+    expect(durum(kok, yeni).hata.mesaj).toMatch(/zaten bir yeniden denemeydi; bir daha denenmeyecek/);
+    expect(calistirmalar(kok)).toHaveLength(2);
+
+    // Kullanıcı sıradaki yeniden denemeyi çıkarırsa iş biter, yenisi açılmaz.
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(Math.floor(Date.now() / 1000) + 60));
+    onayListesi(kok); // yayınlanmış bir video var: analiz, yorum için Claude'u başlatır
+    const r2 = (await baslat(app, { tur: "analiz" })).govde;
+    await bitmesiniBekle(kok, r2.calistirma_id);
+    const k = (await app.inject({ method: "GET", url: "/kuyruk" })).json();
+    expect(k.ogeler).toHaveLength(1);
+    const iptal = await app.inject({ method: "POST", url: `/calistirmalar/${k.ogeler[0].calistirma_id}/iptal` });
+    expect(iptal.json()).toMatchObject({ durum: "hata", hata: { kod: "KULLANICI_IPTAL" } });
+    expect(calistirmalar(kok)).toHaveLength(4);
+    // Sınır hâlâ dolu: yeni iş açılışı bekler.
+    expect((await baslat(app, { tur: "icerik" })).govde.en_erken_baslama).toBeTruthy();
+  }, 40_000);
+
+  it("yeniden başlatmada sınırı bekleyen yeniden deneme bekleme anıyla geri alınır ve o anda başlar", async () => {
+    const { kok, y, c, app } = await kur({ sinirPayiMs: 0 });
+    sinirOrtami(kok, 4);
+    const r1 = (await baslat(app, { tur: "icerik", not: "Kara delikler" })).govde;
+    await bitmesiniBekle(kok, r1.calistirma_id);
+    const yeni = calistirmalar(kok).find((id) => id !== r1.calistirma_id)!;
+    const acilis = durum(kok, yeni).en_erken_baslama;
+    expect(acilis).toBeTruthy();
+    await c.durdur();
+    expect(durum(kok, yeni).durum).toBe("sirada");
+
+    const dogrulayici = new Dogrulayici(join(SOZLESME, "semalar"));
+    const ikinci = new Calistirici(y, dogrulayici, sessiz);
+    const ikinciApp = sunucuKur(ikinci, dogrulayici);
+    kapatilacaklar.push(() => ikinci.durdur(), () => ikinciApp.close());
+    const ayarlar = oku(y.ayarlarDosyasi);
+    ayarlar.servisler.orkestrator = await dinle(ikinciApp);
+    writeFileSync(y.ayarlarDosyasi, JSON.stringify(ayarlar));
+    const geriAlinan: string[] = [];
+    await ikinci.kurtar(geriAlinan);
+    expect(geriAlinan).toEqual([yeni]);
+    const k = await ikinci.kuyrukDurumu();
+    expect(k.bekleme?.acilis).toBe(acilis);
+    expect(k.ogeler[0]).toMatchObject({ calistirma_id: yeni, onceki_calistirma: r1.calistirma_id, en_erken_baslama: acilis });
+    await bitmesiniBekle(kok, yeni, 20_000);
+    expect(durum(kok, yeni).durum).toBe("onay_bekliyor");
+    expect(Date.parse(durum(kok, yeni).baslangic)).toBeGreaterThanOrEqual(Date.parse(acilis) - 1000);
+    expect(calistirmalar(kok)).toHaveLength(2);
+  }, 40_000);
+});

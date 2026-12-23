@@ -1,3 +1,4 @@
+import { sinirBirlestir, sinirOlayi, type ClaudeSiniri } from "./claude-siniri.js";
 import { kisalt, type OlayGirdisi } from "./olaylar.js";
 
 /** Sözleşmedeki araç (HTTP servisi) adları; komutlarda geçerse olaya araç adı olarak yazılır. */
@@ -114,9 +115,13 @@ export class AkisCevirici {
   private oturumAcildi = false;
   /** Oturumun açıldığı model (Opus kanıtı); init olayından okunur. */
   model?: string;
+  /** Claude kullanım sınırı doldu (rate_limit_event "rejected" veya usage_limit_reached sonucu). */
+  claudeSiniri?: ClaudeSiniri;
 
   cevir(o: any): OlayGirdisi[] {
     if (!o || typeof o !== "object") return [];
+    const sinir = sinirOlayi(o);
+    if (sinir) this.claudeSiniri = sinirBirlestir(this.claudeSiniri, sinir);
     switch (o.type) {
       case "system":
         return this.sistem(o);

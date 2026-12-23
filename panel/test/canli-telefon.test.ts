@@ -82,7 +82,7 @@ describe("Canlı gösterim: son hareketler", () => {
       ],
     );
     expect(liste.map((h) => [h.hal, h.baslik, h.ayrinti])).toEqual([
-      ["uyari", "Claude kullanım limitine yaklaşıldı", undefined],
+      ["uyari", "Claude kullanım sınırına yaklaşıldı", undefined],
       ["karar", "Şef işi geri gönderdi", "Sayı yanlış"],
       ["hata", "Doğrulama tamamlanamadı", "Kaynak bulunamadı"],
     ]);

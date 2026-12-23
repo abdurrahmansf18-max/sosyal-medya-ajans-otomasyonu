@@ -67,9 +67,9 @@ export default function OzetSayfasi() {
   async function uret(not?: string) {
     setMesgul(true);
     try {
-      const y = await api<{ sira?: number }>("/api/calistir", { method: "POST", body: JSON.stringify({ tur: "icerik", ...(not ? { not } : {}) }) });
-      // Sıraya girdiyse sırası görünsün; hemen başladıysa canlı izlensin.
-      router.push(y.sira ? "/calistirmalar#uretim-sirasi" : "/canli");
+      const y = await api<{ sira?: number; en_erken_baslama?: string }>("/api/calistir", { method: "POST", body: JSON.stringify({ tur: "icerik", ...(not ? { not } : {}) }) });
+      // Sıraya girdiyse (veya Claude kullanım sınırı açılınca başlayacaksa) sırası görünsün; hemen başladıysa canlı izlensin.
+      router.push(y.sira || y.en_erken_baslama ? "/calistirmalar#uretim-sirasi" : "/canli");
     } catch (e: any) {
       setHata(e.message);
       setMesgul(false);

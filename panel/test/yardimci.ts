@@ -40,10 +40,10 @@ export function ortamKur(orkestrator = "http://127.0.0.1:9") {
 }
 
 /** Sahte çalıştırıcıyı ayrı süreçte, rastgele portta başlatır. */
-export async function sahteCalistiriciBaslat(veri: string): Promise<{ adres: string; kayit: string; durdur: () => void; surec: ChildProcess }> {
+export async function sahteCalistiriciBaslat(veri: string, ortam: Record<string, string> = {}): Promise<{ adres: string; kayit: string; durdur: () => void; surec: ChildProcess }> {
   const kayit = join(veri, "sahte-calistirici/istekler.jsonl");
   const surec = spawn(process.execPath, [join(PANEL, "sahte-calistirici/sunucu.ts")], {
-    env: { ...process.env, SAHTE_PORT: "0", VERI_KLASORU: veri, SOZLESME_KLASORU: SOZLESME, ISTEK_KAYDI: kayit, SAHTE_OLAY_SN: "0.2" },
+    env: { ...process.env, SAHTE_PORT: "0", VERI_KLASORU: veri, SOZLESME_KLASORU: SOZLESME, ISTEK_KAYDI: kayit, SAHTE_OLAY_SN: "0.2", ...ortam },
     stdio: ["ignore", "pipe", "inherit"],
   });
   const port = await new Promise<number>((tamam, hata) => {

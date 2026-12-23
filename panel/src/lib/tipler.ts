@@ -70,7 +70,14 @@ export interface CalistirmaDurumu {
   /** Panel görünümü için eklenen video başlığı (durum.json'a yazılmaz). */
   video_basligi?: string;
   hata?: { kod: string; mesaj: string };
+  /** Claude kullanım sınırı açılana kadar bekleyen sıradaki iş: bundan önce başlamaz. */
+  en_erken_baslama?: string;
+  /** Claude kullanım sınırına takılan çalıştırmanın kendiliğinden yeniden denemesi (bir kez). */
+  yeniden_deneme?: { onceki: string; neden: "claude_siniri" };
 }
+
+/** Claude kullanım sınırına takılıp biten çalıştırmanın hata kodu. */
+export const CLAUDE_SINIRI = "CLAUDE_SINIRI";
 
 /** Henüz bitmemiş (sırada veya yürüyen) çalıştırma. */
 export const bitmedi = (c: Pick<CalistirmaDurumu, "durum">): boolean => c.durum === "calisiyor" || c.durum === "sirada";
@@ -90,12 +97,18 @@ export interface KuyrukOgesi {
   ozel_ayar?: string;
   tahmini_baslama?: string;
   tahmini_bitis?: string;
+  /** Claude kullanım sınırı açılınca başlar (bundan önce başlamaz). */
+  en_erken_baslama?: string;
+  /** Yeniden deneme ise sınıra takılan önceki çalıştırma. */
+  onceki_calistirma?: string;
 }
 
 export interface KuyrukDurumu {
   ogeler: KuyrukOgesi[];
   bekletiliyor?: boolean;
   en_fazla_sirada: number;
+  /** Claude kullanım sınırı dolu: şerit `acilis` anına kadar yeni iş başlatmaz. */
+  bekleme?: { neden: "claude_siniri"; serit: "uretim" | "yayin"; acilis: string };
   /** Panel ekler: çalıştırıcıya ulaşılamadıysa kuyruk çalıştırma kayıtlarından çıkarıldı (ilerlemez). */
   dosyadan?: boolean;
 }

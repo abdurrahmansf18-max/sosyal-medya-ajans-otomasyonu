@@ -24,6 +24,8 @@ export interface Yapilandirma {
   enUzunSureDk: number;
   /** Yeniden başlatmada sıraya geri alınan işler için n8n'in açılmasını en çok bu kadar bekle (ACILIS_BEKLEMESI_SN). */
   acilisBeklemesiMs?: number;
+  /** Claude kullanım sınırı açıldıktan sonra üretim şeridinin yeniden başlaması için pay (ms). */
+  sinirPayiMs?: number;
   /** Claude Code --max-turns sınırları (0 = sınırsız). */
   sefAzamiTur?: number;
   analizAzamiTur?: number;
@@ -64,6 +66,7 @@ export function yapilandirmaOku(env: NodeJS.ProcessEnv = process.env): Yapilandi
     izinModu: izinModu as IzinModu,
     enUzunSureDk: Number(env.CALISTIRMA_EN_UZUN_DK ?? 180),
     acilisBeklemesiMs: Number(env.ACILIS_BEKLEMESI_SN ?? 600) * 1000,
+    sinirPayiMs: Number(env.CLAUDE_SINIR_PAYI_SN ?? 120) * 1000,
     sefAzamiTur: turSayisi(env.CLAUDE_SEF_AZAMI_TUR, 90),
     analizAzamiTur: turSayisi(env.CLAUDE_ANALIZ_AZAMI_TUR, 25),
     sohbetAzamiTur: turSayisi(env.CLAUDE_SOHBET_AZAMI_TUR, 30),

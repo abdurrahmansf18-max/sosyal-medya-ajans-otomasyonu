@@ -72,6 +72,16 @@
             "type": "string",
             "format": "date-time",
             "description": "Yalnızca yürüyen iş: yaklaşık bitiş (aynı hesap)."
+          },
+          "en_erken_baslama": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Yalnızca sıradaki iş: bu andan önce başlamaz (Claude kullanım sınırı)."
+          },
+          "onceki_calistirma": {
+            "type": "string",
+            "minLength": 1,
+            "description": "İş, Claude kullanım sınırına takılan bu çalıştırmanın kendiliğinden yeniden denemesi."
           }
         },
         "required": [
@@ -88,6 +98,36 @@
     "bekletiliyor": {
       "type": "boolean",
       "description": "Çalıştırıcı yeniden başladı; sıraya geri alınan işler n8n hazır olunca başlar."
+    },
+    "bekleme": {
+      "type": "object",
+      "description": "Üretim şeridi duraklatıldı: Claude kullanım sınırı doldu. Sıradaki işler `acilis` anında kendiliğinden sürer.",
+      "properties": {
+        "neden": {
+          "type": "string",
+          "enum": [
+            "claude_siniri"
+          ]
+        },
+        "serit": {
+          "type": "string",
+          "enum": [
+            "uretim",
+            "yayin"
+          ]
+        },
+        "acilis": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Şeridin yeniden başlayacağı an (sınırın açılması + kısa pay)."
+        }
+      },
+      "required": [
+        "neden",
+        "serit",
+        "acilis"
+      ],
+      "additionalProperties": false
     },
     "en_fazla_sirada": {
       "type": "integer",

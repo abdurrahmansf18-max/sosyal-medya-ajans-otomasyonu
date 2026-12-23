@@ -238,4 +238,25 @@ describe("şef: kullanıcının sözüyle doğrudan, kendi fikriyle öneri", () 
     const k = await c.kuyrukDurumu();
     expect(k.ogeler.map((o) => [o.durum, o.not ?? null])).toEqual([["calisiyor", null], ["sirada", "Kara delikler"]]);
   });
+
+  it("Claude kullanım sınırı doluyken şef işin sıraya alındığını ve ne zaman başlayacağını yazar", async () => {
+    const n8n = (await import("fastify")).default();
+    n8n.get("/healthz", async () => ({ status: "ok" }));
+    await n8n.listen({ host: "127.0.0.1", port: 0 });
+    kapat.push(() => n8n.close());
+    y.n8nAdresi = `http://127.0.0.1:${(n8n.server.address() as { port: number }).port}`;
+    vi.stubEnv("SAHTE_SENARYO", "sinir");
+    vi.stubEnv("SAHTE_SINIR_ACILIS", String(Math.floor(Date.now() / 1000) + 3600));
+    const { s, c, soyle } = await kur();
+    const ilk = await c.baslat({ tur: "icerik" });
+    const durum = () => oku(join(y.veriKlasoru, "calistirmalar", ilk.calistirma_id, "durum.json"));
+    for (let i = 0; i < 200 && durum().durum !== "hata"; i++) await new Promise((x) => setTimeout(x, 50));
+    expect(durum().hata.kod).toBe("CLAUDE_SINIRI");
+    const { sohbet_id: id } = await s.yeni();
+    const istek = "Bir video daha üret.";
+    const r = await soyle(id, istek, "calistir", "icerik", "--dayanak", istek);
+    expect(r.komut.en_erken_baslama).toBeTruthy();
+    // Önünde sınırı bekleyen yeniden deneme var.
+    expect(r.mesajlar.find((m) => m.tur === "islem")!.metin).toMatch(/^Video üretimi sıraya alındı \(önünde 1 iş var; Claude kullanım sınırı dolu, (yarın )?\d{2}:\d{2}'(de|da|te|ta) başlar\)$/);
+  });
 });
