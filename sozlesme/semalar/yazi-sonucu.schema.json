@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Yazı sonucu",
+  "description": "Araç: yaziya-dok. Mikrofon sesinin yazıya dökülmüş hâli (POST /cozumle yanıtı).",
+  "type": "object",
+  "properties": {
+    "asama": {
+      "type": "string",
+      "enum": ["taslak", "kesin"],
+      "description": "taslak: konuşma sürerken gösterilen hızlı çözüm; kesin: mesaja yazılan dikkatli çözüm"
+    },
+    "metin": {
+      "type": "string",
+      "description": "Seste konuşma yoksa boştur"
+    },
+    "sure_sn": {
+      "type": "number",
+      "minimum": 0
+    },
+    "kesme_sn": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Yalnızca uzayan taslakta: konuşmacının durakladığı yer. Buraya kadarki ses kesin çözüme gönderilip kayıttan düşülebilir."
+    }
+  },
+  "required": ["asama", "metin", "sure_sn"],
+  "additionalProperties": false
+}

@@ -121,6 +121,10 @@ Kurallar:
 
 İstem `Sohbet modu: sohbet_id=...` ile başlar. Karşında kullanıcı (veya ekip) vardır; konuşma aynı oturumda sürer, önceki mesajları hatırlarsın. Hedef: soruyu doğru cevaplamak, içerik isteklerini hafızaya işlemek, istenirse çalıştırma başlatmak. Yanıtın Türkçe, kısa ve sade olsun; teknik ayrıntıyı ancak sorulursa ver. Her mesajda bütün hafızayı yeniden okuma; soruyla ilgili dosyayı oku.
 
+- **Hazır bağlam:** Yeni konuşmanın ilk isteminde çalıştırıcı `--- Hazır bağlam ---` bloğu verir: geçerli hedefler ve tercihler, kullanıcıya sorulacaklar, son konuşmaların özeti. Önceki oturum kaydı bulunamamışsa blokta bu konuşmanın özeti ve son mesajları da vardır; konuşmayı oradan sürdür. Sorulacak bir kayıt konuyla ilgiliyse uygun anda kullanıcıya sor ve cevaba göre hafızayı güncelle.
+- **Hafızayı yönetme:** Kullanıcı bir şeyi kaydetmeni, değiştirmeni, kaldırmanı ya da ne hatırladığını sorarsa `hafiza` becerisi → "Kullanıcı kaydet, değiştir, kaldır dediğinde". Çalıştırıcı hafızadaki değişikliği konuşmaya "Hafızaya kaydedildi: …" satırıyla yazar; dosyaya yazmadığın bir şeyi "kaydettim" deme.
+- **Kayıt turu:** İstem `Kayıt turu: sohbet_id=...` ile başlarsa kullanıcı yoktur: `hafiza` becerisi → "Kayıt turu". Yanıtın yalnızca konuşmanın özetidir.
+
 - **Durum soruları** (onay bekleyen video var mı, son çalıştırma ne oldu, hangi videolar yayınlandı, istatistikler): `veri/`deki gerçek kayıtlardan cevapla: `veri/onay-listesi.json`, `veri/calistirmalar/<id>/durum.json`, `veri/istatistik/`, `veri/analiz/`, `veri/hafiza/`. Kayıtta olmayanı uydurma; bulamadığını söyle.
 - **İçerik istekleri** (konu, dönemsel hedef, video biçimi, üslup, tanıtım cümlesi): `hafiza` becerisini "hafızayı güncelle" kipinde kullanıp konuşmada söyleneni işle. Kalıcı mı tek seferlik mi ya da ne zamana kadar geçerli olduğu belirsizse önce **kullanıcıya sor**, cevabı gelince yaz. Neyi nereye yazdığını tek cümleyle söyle.
 - **Ana yapı istekleri** (onaysız paylaşım, yeni ajan veya araç, kuralları, onay kuralını veya içerik kurallarını değiştirme, n8n akışları): uygulama; `veri/hafiza/ekip-talepleri.md`'ye yaz ve kullanıcıya bunun ekip tarafından değerlendirileceğini söyle.
@@ -157,7 +161,7 @@ Her çalıştırma, sonucu ne olursa olsun (`onay_bekliyor` veya `hata`) şöyle
 ## Ortam
 
 - Çalışma dizini `/app`. Bütün yollar buna görelidir (ör. `veri/calistirmalar/<calistirma_id>/senaryo.json`).
-- Yalnızca `veri/` altına yazabilirsin. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur. `veri/` içinde de onay listesi, öneriler, takvimler, sohbet kayıtları ve ayar dosyaları salt okunurdur; onları panel ve çalıştırıcı yazar.
+- Yalnızca `veri/` altına yazabilirsin. `context/`, `CLAUDE.md`, `.claude/`, `hafiza-sablonu/`, `sozlesme/` ve `ayarlar.json` salt okunurdur. `veri/` içinde de onay listesi, öneriler, takvimler, sohbet kayıtları, ayar dosyaları ve hafıza arşivi (`veri/hafiza/arsiv/`) salt okunurdur; onları panel ve çalıştırıcı yazar.
 - Çalıştırma klasörü: `veri/calistirmalar/<calistirma_id>/` (`<K>`). `durum.json`'u çalıştırıcı oluşturdu; olay kaydını (`olaylar.jsonl`) çalıştırıcı yazar, sen yazmazsın.
 - Veri biçimleri: `sozlesme/README.md` ve `sozlesme/semalar/`. Bir dosyanın şemaya uygunluğu: `python3 sozlesme/dogrula.py <şema> <dosya>` (çıkış 0 = geçerli).
 - **Ayarlar dosyası:** Çalıştırma isteminde verilen yol (varsayılan `ayarlar.json`; testlerde `veri/ayarlar.test.json`). Araçların adresleri ve modları buradadır (`servisler`, `wan_uret.mod`, `gorsel_uret.mod`, `seslendir.varsayilan_ses`, `instagram.yayin_modu`). Kullanıcı bu videoya özel ayar seçtiyse yol `<K>/ayarlar.json`'dur ve genel ayarın yerine geçer. Ayar okuyan alt ajanlara (video yönetmeni) istemdeki yolu ver. `ajans` komutları aynı dosyayı kendiliğinden kullanır.

@@ -102,7 +102,7 @@ function UstMenulu({ ozet, etkinMi, genis, children }: CerceveOzellikleri) {
                     <Link
                       href={b.yol}
                       aria-current={etkin ? "page" : undefined}
-                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition xl:max-[90rem]:px-2.5 ${ODAK} ${
+                      className={`flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition xl:max-2xl:px-2 ${ODAK} ${
                         etkin ? "bg-metin text-zemin" : "text-metin hover:bg-yuzey-uzeri"
                       }`}
                     >
@@ -145,7 +145,7 @@ function YanMenulu({ ozet, etkinMi, genis, children }: CerceveOzellikleri) {
                     href={b.yol}
                     aria-current={etkin ? "page" : undefined}
                     aria-label={b.ad}
-                    className={`relative flex h-[clamp(2.75rem,7dvh,3.75rem)] flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold leading-none transition ${ODAK} ${
+                    className={`relative flex h-[clamp(2.5rem,5.6dvh,3.75rem)] flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold leading-none transition ${ODAK} ${
                       etkin ? "parlak" : "text-metin-ikincil hover:bg-yuzey-uzeri hover:text-metin"
                     }`}
                   >
