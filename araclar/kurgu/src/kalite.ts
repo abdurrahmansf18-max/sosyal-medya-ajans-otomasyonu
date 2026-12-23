@@ -16,7 +16,7 @@ import {join} from 'node:path';
 import type {Kelime,Parca} from './core.js';
 import type {MetinOlayi} from './timeline.js';
 
-export type BulguTuru='beyaz_serit'|'bos_kare'|'ani_sicrama'|'anlasilmayan_ses'|'dusuk_anlasilirlik'|
+export type BulguTuru='beyaz_serit'|'bos_kare'|'ani_sicrama'|'anlasilmayan_ses'|'net_olmayan_ses'|'dusuk_anlasilirlik'|
   'ses_denetlenemedi'|'goruntu_denetlenemedi';
 export interface Bulgu {
   tur:BulguTuru;seviye:'hata'|'uyari';sahne_no?:number;baslangic?:number;bitis?:number;mesaj:string;
@@ -266,10 +266,10 @@ function benzerlik(a:string,b:string):number{
 }
 
 /**
- * Anlatımın sözcüklerini duyulanla hizalar; her sözcük için duyuldu mu. Bir sözcük duyulanda ikiye bölünmüş veya
- * iki sözcük birleşmiş olabilir (en çok bir harf farkla); küçük yazım farkları (benzerlik ≥ 0,75) duyulmuş sayılır.
+ * Anlatımın sözcüklerini duyulanla hizalar. Her sözcük için: 2 aynen duyuldu, 1 yazımı farklı duyuldu (benzerlik
+ * ≥ 0,75 ya da en çok bir harf farkla bölünmüş/birleşmiş), 0 duyulmadı; ve hizalandığı duyulan sözcüklerin sırası.
  */
-export function hizala(ref:string[],hyp:string[]):boolean[]{
+export function hizalaAyrinti(ref:string[],hyp:string[]):{kalite:(0|1|2)[];karsilik:number[][]}{
   const m=ref.length,n=hyp.length,INF=1e9;
   const D=Array.from({length:m+1},()=>new Float64Array(n+1).fill(INF));
   const G=Array.from({length:m+1},()=>new Int8Array(n+1));
@@ -286,46 +286,82 @@ export function hizala(ref:string[],hyp:string[]):boolean[]{
     if(i<m&&j+1<n&&bitisik(ref[i],hyp[j]+hyp[j+1]))dene(i+1,j+2,0,4);
     if(i+1<m&&j<n&&bitisik(ref[i]+ref[i+1],hyp[j]))dene(i+2,j+1,0,5);
   }
-  const duyuldu=new Array<boolean>(m).fill(false);
+  const kalite=new Array<0|1|2>(m).fill(0),karsilik=Array.from({length:m},()=>[] as number[]);
   let i=m,j=n;
   while(i>0||j>0){
     const g=G[i][j];
-    if(g===1){duyuldu[i-1]=esit(ref[i-1],hyp[j-1]);i--;j--;}
+    if(g===1){kalite[i-1]=ref[i-1]===hyp[j-1]?2:esit(ref[i-1],hyp[j-1])?1:0;karsilik[i-1]=[j-1];i--;j--;}
     else if(g===2)i--;
     else if(g===3)j--;
-    else if(g===4){duyuldu[i-1]=true;i--;j-=2;}
-    else if(g===5){duyuldu[i-1]=duyuldu[i-2]=true;i-=2;j--;}
+    else if(g===4){kalite[i-1]=ref[i-1]===hyp[j-2]+hyp[j-1]?2:1;karsilik[i-1]=[j-2,j-1];i--;j-=2;}
+    else if(g===5){kalite[i-1]=kalite[i-2]=ref[i-2]+ref[i-1]===hyp[j-1]?2:1;karsilik[i-1]=karsilik[i-2]=[j-1];i-=2;j--;}
     else break;
   }
-  return duyuldu;
+  return {kalite,karsilik};
 }
 
-export interface SesKarsilastirmasi {dogruluk:number;bolgeler:{ilk:number;son:number}[];duyulan:boolean[];}
+/** Her sözcük duyuldu mu (yazımı farklı da olsa). */
+export const hizala=(ref:string[],hyp:string[]):boolean[]=>hizalaAyrinti(ref,hyp).kalite.map(k=>k>0);
+
+export interface SesKarsilastirmasi {
+  dogruluk:number;
+  /** Anlaşılmayan bölgeler (altyazı sözcüklerinin sırası). */
+  bolgeler:{ilk:number;son:number}[];
+  /** Duyulan ama çoğu sözcüğü bozuk yazılan bölgeler ve orada duyulan. */
+  netsiz:{ilk:number;son:number;duyulan:string}[];
+  duyulan:boolean[];
+}
+
+/** İşaretli sözcükleri bölgelere toplar: aralarında en çok iki sözcük olanlar aynı bölgedir. */
+function bolgele(isaret:boolean[]):{ilk:number;son:number}[]{
+  const bolgeler:{ilk:number;son:number}[]=[];
+  isaret.forEach((x,i)=>{
+    if(!x)return;
+    const son=bolgeler.at(-1);
+    if(son&&i-son.son<=2)son.son=i;else bolgeler.push({ilk:i,son:i});
+  });
+  return bolgeler;
+}
+
+/** Art arda P sözcüklük her pencerede en az max(3, P−1) sözcük koşulu sağlıyorsa o sözcükleri işaretler. */
+function kumeler(kosul:boolean[]):boolean[]{
+  const n=kosul.length,P=Math.min(5,n),isaret=new Array<boolean>(n).fill(false);
+  for(let a=0;P>=3&&a+P<=n;a++){
+    if(kosul.slice(a,a+P).filter(Boolean).length>=Math.max(3,P-1))for(let k=a;k<a+P;k++)if(kosul[k])isaret[k]=true;
+  }
+  return isaret;
+}
 
 /**
- * Anlatımın (altyazı sözcükleri) her sözcüğü duyuldu mu; anlaşılmayan bölgeler: art arda 5 sözcükten en az 4'ü
- * duyulmadıysa orası anlaşılmıyordur. Tek tük yanlış yazılan özel ad bölge oluşturmaz.
+ * Anlatımın (altyazı sözcükleri) her sözcüğü duyuldu mu.
+ * - Anlaşılmayan bölge: art arda 5 sözcükten en az 4'ü hiç duyulmadı.
+ * - Net olmayan bölge: art arda 5 sözcükten en az 4'ü aynen duyulmadı (bozuk yazıldı veya hiç duyulmadı). Net
+ *   okunan Türkçe cümle yazıya aynen dökülür; bozuk okunan cümle ("Her katta kalınlık" → "herkata kılınlık")
+ *   yaklaşık eşleştiği için duyulmuş sayılır ama burada yakalanır.
+ * Tek tük yanlış yazılan özel ad ikisini de oluşturmaz.
  */
 export function sesKarsilastir(kelimeler:string[],duyulan:string):SesKarsilastirmasi{
   const ref:string[]=[],sahip:number[]=[];
   kelimeler.forEach((k,i)=>{for(const s of sozcukler(k)){ref.push(s);sahip.push(i);}});
-  const hiz=hizala(ref,sozcukler(duyulan));
+  const hyp=sozcukler(duyulan);
+  const {kalite,karsilik}=hizalaAyrinti(ref,hyp);
+  const parcalari=(i:number)=>kalite.filter((_,j)=>sahip[j]===i);
   const kelimeDuyuldu=kelimeler.map((_,i)=>{
-    const p=hiz.filter((_,j)=>sahip[j]===i);return !p.length||p.filter(Boolean).length*2>=p.length;
+    const p=parcalari(i);return !p.length||p.filter(k=>k>0).length*2>=p.length;
   });
-  const n=kelimeler.length,P=Math.min(5,n),isaret=new Array<boolean>(n).fill(false);
-  for(let a=0;a+P<=n;a++){
-    const kayip=kelimeDuyuldu.slice(a,a+P).filter(d=>!d).length;
-    if(P>=3&&kayip>=Math.max(3,P-1))for(let k=a;k<a+P;k++)if(!kelimeDuyuldu[k])isaret[k]=true;
-  }
-  const bolgeler:{ilk:number;son:number}[]=[];
-  for(let i=0;i<n;i++){
-    if(!isaret[i])continue;
-    const son=bolgeler.at(-1);
-    if(son&&i-son.son<=2)son.son=i;else bolgeler.push({ilk:i,son:i});
-  }
-  return {dogruluk:n?kelimeDuyuldu.filter(Boolean).length/n:1,bolgeler,duyulan:kelimeDuyuldu};
+  const kelimeAynen=kelimeler.map((_,i)=>parcalari(i).every(k=>k===2));
+  const bolgeler=bolgele(kumeler(kelimeDuyuldu.map(d=>!d)));
+  // Anlaşılmayan bölgenin içi ve iki yanı ayrıca "net değil" diye yazılmaz.
+  const kapsanan=(i:number)=>bolgeler.some(b=>i>=b.ilk-2&&i<=b.son+2);
+  const netsiz=bolgele(kumeler(kelimeAynen.map(a=>!a)).map((x,i)=>x&&!kapsanan(i))).map(b=>{
+    const js=ref.flatMap((_,j)=>sahip[j]>=b.ilk&&sahip[j]<=b.son?karsilik[j]:[]);
+    return {...b,duyulan:js.length?hyp.slice(Math.min(...js),Math.max(...js)+1).join(' '):''};
+  });
+  return {dogruluk:kelimeler.length?kelimeDuyuldu.filter(Boolean).length/kelimeler.length:1,bolgeler,netsiz,duyulan:kelimeDuyuldu};
 }
+
+/** Raporun mesaj sınırı (600 karakter) aşılmasın. */
+const kisalt=(s:string,n=250)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
 
 async function sesDenetle(video:string,kelimeler:Kelime[],plan:Plan,parcalar:Parca[],signal?:AbortSignal)
   :Promise<{ses:SesDenetimi;bulgular:Bulgu[]}>{
@@ -362,10 +398,17 @@ async function sesDenetle(video:string,kelimeler:Kelime[],plan:Plan,parcalar:Par
     const parca=kelimeler.slice(b.ilk,b.son+1).map(w=>w.kelime).join(' ');
     bulgular.push({tur:'anlasilmayan_ses',seviye:'hata',sahne_no:sahneBul(plan,parcalar,Math.floor(bas*FPS)),
       baslangic:Math.round(bas*10)/10,bitis:Math.round(bit*10)/10,
-      mesaj:`${tr(bas)}–${tr(bit)} sn arası anlaşılmıyor: “${parca}” duyulmadı.`});
+      mesaj:`${tr(bas)}–${tr(bit)} sn arası anlaşılmıyor: “${kisalt(parca,500)}” duyulmadı.`});
   }
-  if(!bulgular.length&&k.dogruluk<0.85)bulgular.push({tur:'dusuk_anlasilirlik',seviye:k.dogruluk<0.7?'hata':'uyari',
-    mesaj:`Anlatımın %${Math.round(k.dogruluk*100)}'i anlaşıldı; sözcükler yer yer net duyulmuyor.`});
+  for(const b of k.netsiz){
+    const bas=kelimeler[b.ilk].baslangic,bit=kelimeler[b.son].bitis;
+    const parca=kelimeler.slice(b.ilk,b.son+1).map(w=>w.kelime).join(' ');
+    bulgular.push({tur:'net_olmayan_ses',seviye:'uyari',sahne_no:sahneBul(plan,parcalar,Math.floor(bas*FPS)),
+      baslangic:Math.round(bas*10)/10,bitis:Math.round(bit*10)/10,
+      mesaj:`${tr(bas)}–${tr(bit)} sn arası net değil: “${kisalt(parca)}” şöyle duyuldu: “${kisalt(b.duyulan)||'…'}”.`});
+  }
+  if(!k.bolgeler.length&&k.dogruluk<0.85)bulgular.push({tur:'dusuk_anlasilirlik',seviye:k.dogruluk<0.7?'hata':'uyari',
+    mesaj:`Anlaşılan sözcük oranı %${Math.round(k.dogruluk*100)}; sözcükler yer yer net duyulmuyor.`});
   return {ses:{denetlendi:true,dogruluk:Math.round(k.dogruluk*1000)/1000,duyulan:metin.slice(0,2000)},bulgular};
 }
 

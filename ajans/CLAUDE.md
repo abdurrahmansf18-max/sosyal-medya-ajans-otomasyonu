@@ -100,7 +100,7 @@ Kullanıcının onay ekranına yalnızca kontrolden geçen video gelir; kusurlu 
 
 Üretim akışı tamamlanınca, paylaşım metnini hazırlatmadan önce (`ajans adim <id> onaya_sunma calisiyor`; kalite kontrolü bu adımın başıdır):
 
-1. **Otomatik denetimi oku:** `<K>/kalite-raporu.json`. Kurgu aracı bitmiş videoya Claude kullanmadan bakar: kenarda beyaz şerit, bembeyaz/simsiyah kare, sahne içinde ani sıçrama (kesinti, animasyonun veya klibin başa sarması) ve sesi yazıya döküp anlatımla karşılaştırır (anlaşılmayan kısım). `bulgular`'da `seviye: "hata"` olan her şey kusurdur; `uyari` (ör. ses denetlenemedi) kusur değildir, onay ekranında kullanıcıya gösterilir.
+1. **Otomatik denetimi oku:** `<K>/kalite-raporu.json`. Kurgu aracı bitmiş videoya Claude kullanmadan bakar: kenarda beyaz şerit, bembeyaz/simsiyah kare, sahne içinde ani sıçrama (kesinti, animasyonun veya klibin başa sarması) ve sesi yazıya döküp anlatımla karşılaştırır (anlaşılmayan kısım). `bulgular`'da `seviye: "hata"` olan her şey kusurdur; `uyari` (ör. ses denetlenemedi) kusur değildir, onay ekranında kullanıcıya gösterilir. Tek istisna `net_olmayan_ses` uyarısı: beklenen cümleyle duyulanı karşılaştır. Duyulan, sıradan Türkçe sözcüklerin bozuk hâliyse (ör. “Her katta kalınlık ikiye katlanır” → “herkata kılınlık iki katlanir”) seslendirme o cümlede bozuktur: **kusur say**. Fark yalnızca özel ad, yabancı terim veya kısaltmanın yazımındaysa (ör. “Monty Hall” → “monti hol”) kusur değildir; notunda belirt.
 2. **Kareleri incele:** raporun `kontrol_kareleri` listesindeki her dosyayı **Read** ile aç. Her biri bir sahnedir: sahnenin başı, ortası ve sonu yan yana, altyazı ve ekran yazılarıyla birlikte (videoda nasıl görünüyorsa). Şunları ara:
    - Altyazı veya ekran yazısı ana nesnenin (tekerlek, el, yüz, deneyin kendisi) üstüne geliyor.
    - Videonun cevabı veya sürprizi anlatıdan önce görünüyor (ör. kapının arkasındaki keçi ilk karede seçiliyor).
@@ -115,7 +115,7 @@ Kullanıcının onay ekranına yalnızca kontrolden geçen video gelir; kusurlu 
 |---|---|---|
 | Wan veya görsel sahnesinde şerit, boş kare, sıçrama, bozuk veya yapay görüntü, ana nesnenin yanlış yeri, cevabın erken görünmesi | `video-yonetmeni` | İstemi soruna göre netleştirsin ve `tohum`u değiştirsin; yazı alttaysa ana nesne kadrajın üst üçte ikisinde olsun |
 | Three.js sahnesinde aynı kusurlar, animasyonun başa sarması | o sahnenin `threejs` ajanı | Kusur ve saniyesi; animasyon sahne sonuna kadar son hâlinde kalsın, başa dönmesin |
-| Anlaşılmayan ses (`anlasilmayan_ses`, `dusuk_anlasilirlik`) | `video-yonetmeni` | Raporun duyulmayan kısmı: `istekler/seslendirme.json`'da yalnızca o kısmı **anlamı değiştirmeden** okunması kolay yazsın (sayılar yazıyla, kısaltmalar okunuşuyla, yabancı adlar Türkçe okunuşuyla, uzun cümle ikiye). Anlam değişmeden olmuyorsa `senaryo`ya (ardından doğrulama) |
+| Anlaşılmayan ses (`anlasilmayan_ses`, `dusuk_anlasilirlik`) veya bozuk okunan cümle (`net_olmayan_ses`, kusur saydıysan) | `video-yonetmeni` | Raporun duyulmayan kısmı: `istekler/seslendirme.json`'da yalnızca o kısmı **anlamı değiştirmeden** okunması kolay yazsın (sayılar yazıyla, kısaltmalar okunuşuyla, yabancı adlar Türkçe okunuşuyla, uzun cümle ikiye). Anlam değişmeden olmuyorsa `senaryo`ya (ardından doğrulama) |
 
 Sonra akışı yeniden başlat (`ajans akis uretim-ve-kurgu <id>`; değişmeyen sahneler yeniden üretilmez), yeni raporu ve kareleri yeniden incele, kararını yeniden yaz.
 
