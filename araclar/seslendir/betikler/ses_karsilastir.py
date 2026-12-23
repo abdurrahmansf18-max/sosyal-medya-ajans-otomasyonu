@@ -189,7 +189,7 @@ def hizala(logp, hedef: list[int], bos: int) -> list[tuple[int, int]]:
         if j % 2:
             k = kareler[j // 2]
             k[0], k[1] = min(k[0], t), max(k[1], t)
-        j -= geri[t, j]
+        j -= int(geri[t, j])  # int8 ile çıkarma büyük j değerinde taşar
     return [tuple(k) for k in kareler]
 
 

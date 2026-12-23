@@ -62,6 +62,17 @@ def test_kelime_sinirlari_metindeki_kelimelerle_ayni():
     assert kelimeler[-1]["bitis"] <= 4.0
 
 
+def test_uzun_metin_hizalanir():
+    """Geri izleme int8 dizisinden okunur; uzun metinde durum sayısı 127'yi aşar (taşma hatası olmamalı)."""
+    kelimeler = ["kâğıt", "katlanır", "kalınlık", "iki", "katına", "çıkar"] * 6
+    zamanlar = [(sade, 0.3 + i * 0.6) for i, sade in enumerate(k.replace("â", "a") for k in kelimeler)]
+    logp = soyle(zamanlar, 0.6 * len(kelimeler) + 1)
+    metin = " ".join(kelimeler) + "."
+    sinirlar = hizalama.kelime_sinirlari(metin, logp, HARFLER, BOS, logp.shape[0] * KARE)
+    baslangiclar = [b / TIK for _, b, _ in sinirlar]
+    assert baslangiclar == pytest.approx([z - hizalama.ONCE for _, z in zamanlar], abs=KARE)
+
+
 def test_harf_hatasi_atlanan_kelimeyi_gorur():
     tam = soyle([("güneş", 0.2), ("doğar", 0.8)], 1.5)
     eksik = soyle([("güneş", 0.2)], 1.5)

@@ -13,7 +13,7 @@ from .hatalar import AracHatasi
 
 log = logging.getLogger("seslendir")
 
-SESLER = {"yazgi": "female-01"}
+SESLER = {"yazgi": "female-04"}  # genç, açık ses; ölçüm: docs/arastirma/seslendir.md
 ORNEKLEME = 24000
 TANIYICI_ORNEKLEME = 16000
 DENEME = 3             # model kelime atlarsa başka tohumla yeniden denenir

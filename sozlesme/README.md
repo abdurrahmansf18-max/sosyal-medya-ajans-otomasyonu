@@ -134,7 +134,7 @@ Her araç kendi konteynerinde **8000** portunda çalışan bir HTTP servisidir. 
 | `GET /baglanti` | Anahtar kayıtlı mı, nereden okunuyor, son dört karakteri | `baglanti` |
 | `POST /baglanti/test` | Gövdesiz. Kayıtlı anahtarı gerçek serviste dener, üretim yapmaz. Başarısız test de HTTP 200 döner (`basarili: false`, `kod`, `mesaj`) | `baglanti-testi` |
 
-**Ücretsiz seçeneğe dönüş:** Hesap bağlı değilse veya servis hata verirse iş hata almaz; `seslendir` edge-tts'e, `wan-uret` yerel modele döner. Sonuçta gerçekte kullanılan `saglayici` / `uretici` yazılır ve nedeni `yedek` alanında (`istenen`, `kod`, `mesaj`) bulunur; n8n bu mesajı canlı akışa ekler. Yerel model de çalışamazsa iş yerel modelin hatasıyla biter.
+**Ücretsiz seçeneğe dönüş:** Hesap bağlı değilse veya servis hata verirse iş hata almaz; `seslendir` ücretsiz sese (yerel `yazgi` istendiyse o, üretilemezse edge-tts'teki `emma`), `wan-uret` yerel modele döner. Sonuçta gerçekte kullanılan `saglayici` / `uretici` yazılır ve nedeni `yedek` alanında (`istenen`, `kod`, `mesaj`) bulunur; n8n bu mesajı canlı akışa ekler. Yerel model de çalışamazsa iş yerel modelin hatasıyla biter.
 
 **Uzun işler:** Her iş hemen `is_id` döner; sonuç `GET /isler/{is_id}` ile sorgulanır (ör. wan-uret yaklaşık 25 dk sürebilir). Hata durumunda `durum: hata` ve `hata.kod` / `hata.mesaj` döner.
 

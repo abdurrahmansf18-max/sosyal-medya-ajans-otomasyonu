@@ -6,7 +6,7 @@ Issue #10. Türkçe seslendirme ve kelime zamanlamaları. Deneme tarihi: 2026-12
 
 - **Ne:** [edge-tts](https://github.com/rany2/edge-tts) 7.4.2. Microsoft Edge'in "Sesli oku" özelliğinin kullandığı çevrimiçi sinir ağı seslerini çağıran açık kaynaklı Python kütüphanesi.
 - **Maliyet ve hesap:** Ücretsiz; hesap ve anahtar gerekmez. Yalnızca internet gerekir.
-- **Sesler:** `en-US-EmmaMultilingualNeural` (kadın, `emma`, varsayılan), `en-US-AvaMultilingualNeural` (kadın, `ava`), `tr-TR-EmelNeural` (kadın, `emel`) ve `tr-TR-AhmetNeural` (erkek, `ahmet`). Hız `rate` parametresiyle (ör. `+20%`).
+- **Sesler:** `en-US-EmmaMultilingualNeural` (kadın, `emma`), `en-US-AvaMultilingualNeural` (kadın, `ava`), `tr-TR-EmelNeural` (kadın, `emel`) ve `tr-TR-AhmetNeural` (erkek, `ahmet`). Hız `rate` parametresiyle (ör. `+20%`).
 - **Risk:** Resmî bir Microsoft API'si değildir; servis haber vermeden değişebilir veya kapanabilir. Bu yüzden araçta sağlayıcı `ayarlar.json` → `seslendir.saglayici` ile değiştirilebilir ve `sahte` modu internetsiz çalışır.
 
 ## T5 — Türkçe ses kalitesi
@@ -26,7 +26,7 @@ Issue #10. Türkçe seslendirme ve kelime zamanlamaları. Deneme tarihi: 2026-12
 
   Bu metinde de kelime zamanlaması eksiksizdi (42/42 kelime; Emel 24,384 sn, Ahmet 26,088 sn).
 
-## Kadın sesi seçimi (22 Aralık 2026)
+## Kadın sesi seçimi (22 Aralık 2026; 23 Aralık'ta değişti, aşağıya bakın)
 
 Kullanıcı Emel sesini beğenmediği için ücretsiz kadın sesleri aynı altı Türkçe metinle, videolarda kullanılan `+8%` hızda üretilip ölçüldü. Betik: `araclar/seslendir/betikler/ses_karsilastir.py`. Değerler altı metnin ortalamasıdır; hatalarda düşük, doğallık ve canlılıkta yüksek değer iyidir.
 
@@ -48,6 +48,50 @@ Kullanıcı Emel sesini beğenmediği için ücretsiz kadın sesleri aynı altı
 - **Sesler bu ölçümde dinlenmedi**; sayılar yalnızca karşılaştırmadır, kulakla değerlendirmenin yerini tutmaz.
 - Anlaşılma hatası Whisper'ın yazdığı metinle hesaplanır. "Yüzde iki" yerine "%2" yazması da hata sayılır; bu yüzden fark olduğundan büyük görünür. Telaffuz hatası bundan etkilenmez ve o da Emma'yı öne koyar.
 - Doğallık (UTMOS22) Türkçe ile eğitilmemiş bir modelin tahminidir; yalnızca sıralama için kullanıldı.
+
+## Aksan şikâyeti ve yerel ses (23 Aralık 2026)
+
+İlk deneme videosunu (kâğıt katlama) izleyen kullanıcı, Emma'nın yer yer İngilizceye kaydığını söyledi. Videonun metninde rakam yoktu (ses `emma`, hız `+8%`); yani kayma rakam okumasından gelmiyor. Emma ve Ava İngilizce kökenli çok dilli seslerdir: dili metinden kendileri tahmin eder ve Türkçeyi İngilizce ses alışkanlıklarıyla okuyabilir.
+
+**Emma'yı Türkçeye sabitleme denendi, olmadı.** edge-tts'in gönderdiği SSML dili hep `en-US` yazar. İki düzeltme denendi:
+
+- `<speak xml:lang="tr-TR">`: Servis kabul etti, ama ölçülerin hiçbiri değişmedi (aşağıdaki `Emma+speak`).
+- `<lang xml:lang="tr-TR">` (Microsoft'un çok dilli seslerde dil sabitlemek için önerdiği öğe): Edge'in ücretsiz servisi bağlantıyı kesiyor (`close code 1007`). Bu öğe yalnızca ücretli Azure Speech'te çalışıyor.
+
+**Ölçüm.** Betiğe aksan için ayrı ölçüler eklendi ve aynı ölçüler 10 gerçek Türk okuyucunun kaydıyla (FLEURS, CC BY 4.0) karşılaştırıldı. Yedinci metin videonun metnidir. Değerler yedi metnin ortalamasıdır; bütün yapay sesler `+8%` değil kendi hızlarıyla ölçüldü (yalnızca Edge seslerine `+8%` uygulandı).
+
+| Ses | Anlaşılma hatası | Telaffuz hatası | Zayıf kelime | Yabancı ses | Doğallık | Canlılık | Kelime zamanı |
+|---|---|---|---|---|---|---|---|
+| Emel | 0,075 | 0,031 | 0,020 | 0,000 | 3,674 | 4,511 | var |
+| Emma | 0,061 | 0,018 | 0,016 | 0,003 | 4,068 | 4,240 | var |
+| Emma+speak | 0,067 | 0,016 | 0,013 | 0,004 | 4,065 | 4,305 | var |
+| Ava | 0,101 | 0,027 | 0,016 | 0,007 | 3,742 | 3,685 | var |
+| **Yazgı 04** (seçilen) | 0,071 | 0,016 | 0,012 | 0,008 | 4,174 | 3,081 | hizalama |
+| Yazgı 01 | 0,067 | 0,024 | 0,021 | 0,000 | 3,993 | 6,199 | hizalama |
+| Yazgı 02 | 0,065 | 0,018 | 0,012 | 0,009 | 4,031 | 4,097 | hizalama |
+| Yazgı 03 | 0,065 | 0,016 | 0,019 | 0,002 | 3,980 | 3,338 | hizalama |
+| Supertonic F1 | 0,065 | 0,019 | 0,012 | 0,000 | 4,222 | 3,251 | hizalama |
+| Supertonic F2 | 0,048 | 0,028 | 0,028 | 0,005 | 4,115 | 4,410 | hizalama |
+| İnsan (10 kayıt) | 0,062 | 0,044 | 0,056 | 0,008 | 2,240 | 4,334 | — |
+
+Supertonic F3–F5 ve Ava+speak bütün ölçülerde öndekilerin gerisinde kaldı (tamamı: betiğin `sonuc.json` çıktısı).
+
+**Ölçü aksanı ayırt edemedi.** Bu, sonucun en önemli kısmıdır:
+
+- Emma, kullanıcının duyduğu kaymaya rağmen bütün aksan ölçülerinden geçti. Gerçek Türk okuyucular ise telaffuz ve zayıf kelime ölçüsünde bütün yapay seslerden kötü çıktı. Yani bu ölçüler harflerin doğru söylenip söylenmediğini ölçüyor; kulağın yakaladığı vurgu ve tonlama farkını ölçmüyor.
+- Whisper'ın dil olasılığı yapay seslerin hepsinde 0,998–0,999 çıktı, ayırt etmedi.
+- "Zayıf kelime" listelerinde `kilometre` bütün seslerde başta, bu yüzden tek başına aksan işareti değildir.
+
+**Seçim: Yazgı (`female-04`).** Betiğin önceden yazılmış kuralı Supertonic F1'i seçti; ama kural aksanı ayıklamak için aksan ölçülerine dayanıyordu ve bu ölçüler çalışmadı. Geriye kalan sıralama ölçüsü (UTMOS22) İngilizce kayıtlarla eğitildiği için İngilizceye yakın söyleyişi ödüllendirebilir. Bu yüzden karar ölçü yerine modelin yapısına göre verildi:
+
+- Yazgı yalnızca Türkçe veriyle eğitilmiş, yalnızca Türkçe konuşan bir modeldir; İngilizce söyleyişe kayacak bir dil bilgisi yoktur. Supertonic, Emma gibi çok dilli bir modeldir.
+- Dört Yazgı sesi içinde doğallığı en yüksek (F1'in 0,048 gerisinde), telaffuz hatası ve zayıf kelime oranı en düşük olan `female-04`'tür. Model kartı onu "genç, tiz, açık, rahat" diye tanımlar. `female-02` ve `female-03` altmışlı yaşlarda seslerdir.
+- Lisans Apache-2.0'dır; Supertonic'in modeli OpenRAIL-M'dir.
+- Zayıf yanı: canlılık (perde değişimi) Emma'dan düşük, yani daha düz okuyabilir. Kulakla dinlenip beğenilmezse Ayarlar → Varsayılan Ses'ten geri alınır.
+
+**Altyazı.** Yazgı kelime zamanı vermediği için zamanlar Türkçe tanıyıcıyla hizalanarak bulunur. 960 kelimede edge-tts'in kendi zamanlarıyla fark ortanca 0,082 sn, %95'lik değer 0,124 sn çıktı (30 kare/sn videoda 2–4 kare).
+
+**Hız ve bellek.** Yazgı, 8 çekirdekli işlemcide başka işler sürerken bir metni ortalama 12,2 sn'de üretti (ses ortalama 13,3 sn); en yüksek bellek 861 MB. Ekran kartı kullanmaz.
 
 ## T12 — Kelime zamanlaması
 
@@ -76,10 +120,11 @@ Kullanıcı Emel sesini beğenmediği için ücretsiz kadın sesleri aynı altı
 - Araçta `azure` sağlayıcısı seçilebilir: anahtar yoksa iş `AZURE_ANAHTAR_YOK` ile biter, servis çökmez. Azure çağrısı V1'de yazılmadı (anahtar varsa `AZURE_UYGULANMADI`). Gerekirse Azure Speech SDK'sının `synthesis_word_boundary` olayıyla aynı kelime eşleştirmesi kullanılabilir; aynı `tr-TR-EmelNeural` / `tr-TR-AhmetNeural` sesleri Azure'da da vardır.
 - Azure for Students kredi kartı istemez; Speech hizmetinin ücretsiz **F0** katmanında sinir ağı seslerine aylık ücretsiz karakter kotası vardır (güncel sınır: [Azure Speech fiyatları](https://azure.microsoft.com/en-gb/pricing/details/speech/)).
 
-## Çevrimdışı seçenekler (bilgi; denenmedi, V1 kapsamı dışında)
+## Çevrimdışı seçenekler
 
 | Seçenek | Türkçe | Kelime zamanı | Not |
 |---|---|---|---|
+| Yazgı (yazgi-tts-1) | Yalnızca Türkçe | Yok; tanıyıcıyla hizalanır | **23 Aralık 2026'dan beri varsayılan** (yukarıda) |
 | Chatterbox (Resemble AI) | Çok dilli sürümde var | Yok; ayrıca hizalama gerekir | Açık kaynak; ekran kartıyla hızlı |
 | Piper | Türkçe sesler var | Yok; ayrıca hizalama gerekir | Hafif, işlemcide çalışır |
 | XTTS-v2 (Coqui) | Var | Yok | Lisansı ticari olmayan kullanımla sınırlı |
