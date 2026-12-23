@@ -38,7 +38,10 @@ function Mesaj({ m }: { m: SohbetMesaji }) {
   }
   if (m.tur === "sef") {
     return (
-      <div className="flex justify-start">
+      <div className="flex items-end justify-start gap-2">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vurgu/15 text-vurgu">
+          <Simge ad="beyin" className="h-5 w-5" />
+        </span>
         <div className="yuzey max-w-[82%] rounded-2xl rounded-bl-sm border px-4 py-2.5 text-sm text-slate-800" data-testid="mesaj-sef">
           <p className="whitespace-pre-wrap leading-relaxed">{m.metin}</p>
         </div>
@@ -190,9 +193,10 @@ export default function SohbetSayfasi() {
 
   return (
     <div className="space-y-4">
-      <Baslik
+      <Baslik simge="sohbet"
         sag={
           <button className={ikincilDugme} onClick={yeni} data-testid="yeni-sohbet">
+            <Simge ad="arti" className="h-4 w-4" />
             Yeni konuşma
           </button>
         }
@@ -229,7 +233,10 @@ export default function SohbetSayfasi() {
           <div ref={kutu} className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5" data-testid="mesajlar">
             {mesajlar.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                <p className="text-sm font-medium text-slate-500">Şefe konu isteği veya durum sorusu yazın.</p>
+                <span className="parlak grid h-16 w-16 place-items-center rounded-3xl">
+                  <Simge ad="beyin" className="h-8 w-8" />
+                </span>
+                <p className="font-baslik text-lg font-bold">Şefe ne yapmasını istediğinizi yazın</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {ORNEKLER.map((o) => (
                     <button

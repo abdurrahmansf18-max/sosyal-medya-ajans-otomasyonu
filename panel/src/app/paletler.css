@@ -1,0 +1,255 @@
+.gozlemevi.p-nebula {
+  --z: #f4edf9;
+  --y: #ffffff;
+  --m: #241331;
+  --ana: #ff9f6e;
+  --ana-2: #ff86a5;
+  --ikinci: #c8b2ff;
+  --canli: #ff7b9a;
+  --tamam: #86d9b8;
+  --vurgu: #6b2fa0;
+  --isik-1: #b794ff;
+  --isik-2: #ff9dbb;
+  --isik-3: #ffc394;
+  --murekkep: #241331;
+}
+
+.gozlemevi.p-nebula.dark {
+  --z: #1c1124;
+  --y: #2a1b35;
+  --m: #f8f0f8;
+  --ana: #ffb48a;
+  --ana-2: #ff8fae;
+  --ikinci: #c8b2ff;
+  --canli: #ff6f91;
+  --tamam: #8fe0c0;
+  --vurgu: #ffb48a;
+  --isik-1: #8a5cff;
+  --isik-2: #ff6f9c;
+  --isik-3: #ffa36b;
+  --murekkep: #1c1124;
+}
+
+.gozlemevi.p-kutup {
+  --z: #e3f4ef;
+  --y: #ffffff;
+  --m: #08292b;
+  --ana: #3ddcb0;
+  --ana-2: #9fe86f;
+  --ikinci: #c4b8ff;
+  --canli: #ff9270;
+  --tamam: #a5dd86;
+  --vurgu: #0a6656;
+  --isik-1: #6fe8c2;
+  --isik-2: #b5a5ff;
+  --isik-3: #84d7ff;
+  --murekkep: #08292b;
+}
+
+.gozlemevi.p-kutup.dark {
+  --z: #071c1e;
+  --y: #0f2b2e;
+  --m: #ecfbf6;
+  --ana: #63f0c4;
+  --ana-2: #a6f58a;
+  --ikinci: #b3a4ff;
+  --canli: #ff9d7d;
+  --tamam: #9fe08a;
+  --vurgu: #63f0c4;
+  --isik-1: #19d9a6;
+  --isik-2: #7a5cff;
+  --isik-3: #2fb8ff;
+  --murekkep: #061a1c;
+}
+
+.gozlemevi.p-gunes {
+  --z: #ffefdf;
+  --y: #fffdfa;
+  --m: #3a160c;
+  --ana: #ffab2b;
+  --ana-2: #ff8a4f;
+  --ikinci: #ffc4a8;
+  --canli: #ff7a63;
+  --tamam: #bcd97f;
+  --vurgu: #98390c;
+  --isik-1: #ffb74d;
+  --isik-2: #ff9880;
+  --isik-3: #ffdb70;
+  --murekkep: #3a160c;
+}
+
+.gozlemevi.p-gunes.dark {
+  --z: #210f0b;
+  --y: #331b14;
+  --m: #fff2e8;
+  --ana: #ffb326;
+  --ana-2: #ff7f45;
+  --ikinci: #ffab8e;
+  --canli: #ff6b57;
+  --tamam: #b9dc78;
+  --vurgu: #ffc04d;
+  --isik-1: #ff7a1f;
+  --isik-2: #ff3d5a;
+  --isik-3: #ffc845;
+  --murekkep: #210f0b;
+}
+
+.gozlemevi.p-neptun {
+  --z: #def2fa;
+  --y: #ffffff;
+  --m: #05293a;
+  --ana: #45c8f5;
+  --ana-2: #8fb4ff;
+  --ikinci: #b9c6ff;
+  --canli: #ffb745;
+  --tamam: #8edcb4;
+  --vurgu: #065f7e;
+  --isik-1: #74d8ff;
+  --isik-2: #a9b6ff;
+  --isik-3: #84eadf;
+  --murekkep: #05293a;
+}
+
+.gozlemevi.p-neptun.dark {
+  --z: #04202b;
+  --y: #0c313f;
+  --m: #e8f8ff;
+  --ana: #5ad2ff;
+  --ana-2: #86acff;
+  --ikinci: #a9b8ff;
+  --canli: #ffb84d;
+  --tamam: #7fe3b6;
+  --vurgu: #74d9ff;
+  --isik-1: #12a8e8;
+  --isik-2: #5f6bff;
+  --isik-3: #27e0d0;
+  --murekkep: #03202b;
+}
+
+.sahne.p-magma {
+  --z: #fff0ea;
+  --y: #ffffff;
+  --m: #2d0b10;
+  --ana: #ff7850;
+  --ana-2: #ff72a8;
+  --ikinci: #ffc2ae;
+  --canli: #ffc233;
+  --tamam: #74dfae;
+  --vurgu: #ab2a0c;
+  --isik-1: #ff9a78;
+  --isik-2: #ff8bb9;
+  --isik-3: #ffcc66;
+  --murekkep: #2d0b10;
+}
+
+.sahne.p-magma.dark {
+  --z: #0e0709;
+  --y: #1e1215;
+  --m: #fff1ec;
+  --ana: #ff6f42;
+  --ana-2: #ff4a92;
+  --ikinci: #ffb9a0;
+  --canli: #ffc21a;
+  --tamam: #4fe0a4;
+  --vurgu: #ff9470;
+  --isik-1: #ff4a1f;
+  --isik-2: #ff1f7a;
+  --isik-3: #ffa21a;
+  --murekkep: #1c070a;
+}
+
+.sahne.p-elektrik {
+  --z: #e7f4fb;
+  --y: #ffffff;
+  --m: #06161f;
+  --ana: #2fd0f5;
+  --ana-2: #8ba2ff;
+  --ikinci: #cdf567;
+  --canli: #ff80bf;
+  --tamam: #72e3b2;
+  --vurgu: #005f79;
+  --isik-1: #6fdcff;
+  --isik-2: #a7adff;
+  --isik-3: #cdf77a;
+  --murekkep: #06161f;
+}
+
+.sahne.p-elektrik.dark {
+  --z: #05080c;
+  --y: #101820;
+  --m: #eaf7ff;
+  --ana: #24e0ff;
+  --ana-2: #7d98ff;
+  --ikinci: #c9ff4a;
+  --canli: #ff62b0;
+  --tamam: #3fe6a6;
+  --vurgu: #5fe6ff;
+  --isik-1: #00b8ff;
+  --isik-2: #5a4bff;
+  --isik-3: #a6ff2e;
+  --murekkep: #04121a;
+}
+
+.sahne.p-zumrut {
+  --z: #e4f5ea;
+  --y: #ffffff;
+  --m: #06251a;
+  --ana: #3fe094;
+  --ana-2: #b9ec62;
+  --ikinci: #f7dc8f;
+  --canli: #ffab57;
+  --tamam: #7cdccd;
+  --vurgu: #08643e;
+  --isik-1: #74ebaf;
+  --isik-2: #c9f07a;
+  --isik-3: #ffdf8a;
+  --murekkep: #06251a;
+}
+
+.sahne.p-zumrut.dark {
+  --z: #040e09;
+  --y: #0e1d15;
+  --m: #ecfdf3;
+  --ana: #34f09a;
+  --ana-2: #b6f24a;
+  --ikinci: #f6d67c;
+  --canli: #ff9f45;
+  --tamam: #62d9c7;
+  --vurgu: #55f3ac;
+  --isik-1: #00d47e;
+  --isik-2: #8ee000;
+  --isik-3: #ffc94a;
+  --murekkep: #04160d;
+}
+
+.sahne.p-altin {
+  --z: #f6efdd;
+  --y: #fffefa;
+  --m: #231b0a;
+  --ana: #f0bd45;
+  --ana-2: #ffab73;
+  --ikinci: #ecdcb4;
+  --canli: #ff8f72;
+  --tamam: #93dcab;
+  --vurgu: #775000;
+  --isik-1: #ffd877;
+  --isik-2: #ffbd96;
+  --isik-3: #fff0b0;
+  --murekkep: #231b0a;
+}
+
+.sahne.p-altin.dark {
+  --z: #0d0b08;
+  --y: #1d1912;
+  --m: #fcf6e8;
+  --ana: #f5c451;
+  --ana-2: #ff9f63;
+  --ikinci: #ead8ad;
+  --canli: #ff8463;
+  --tamam: #8ddba6;
+  --vurgu: #f7cf6e;
+  --isik-1: #e0a020;
+  --isik-2: #ff7a3d;
+  --isik-3: #fff0b8;
+  --murekkep: #171006;
+}
