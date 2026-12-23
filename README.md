@@ -87,6 +87,18 @@ Kurulum betiği sırasıyla şunları kendisi yapar:
 > - **Instagram yayını (isteğe bağlı):** `.env` içinde `INSTAGRAM_USER_ID` ve `INSTAGRAM_ACCESS_TOKEN` doldurulur (`araclar/instagram-yayinla/README.md`).
 > - **Kendi hesabınız (isteğe bağlı):** ElevenLabs sesi veya Higgsfield videosu için panelde **Ayarlar → Hesap Bağlantıları**. Higgsfield API'si web aboneliğinden ayrı bakiye ister. Hesap yoksa veya hata verirse ücretsiz ses ve yerel model kullanılır.
 
+### Güncelleme
+
+Üretim veya paylaşım sürerken yapmayın; sırayla:
+
+```bash
+git pull --autostash
+docker compose up -d --build --wait
+docker compose restart
+```
+
+`--autostash`, panelden değiştirdiğiniz ayarları korur. Son adım gereklidir: `git pull` `ayarlar.json` dosyasını yeniden yazdığında çalışan servisler dosyanın eski kopyasına bağlı kalır, panelden yapılan değişiklikler onlara ulaşmaz. `docker compose restart` hepsini güncel dosyaya bağlar.
+
 <details>
 <summary>Elle adım adım kurulum (gelişmiş)</summary>
 
