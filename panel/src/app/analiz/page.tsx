@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { KaydirmaliAlan } from "@/bilesenler/KaydirmaliAlan";
 import { api, Baslik, Bilgi, BosKart, dugme, IstatistikKarti, kart, KartBasligi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import type { AlanAdi, AnalizGonderi, AnalizVerisi } from "@/lib/analiz";
@@ -175,23 +176,25 @@ export default function AnalizSayfasi() {
           <KartBasligi simge="ampul" alt="Sıradaki videoların konusu seçilirken bunlara öncelik verilir.">
             Sıradaki video önerileri
           </KartBasligi>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {rapor.konu_onerileri.map((o, i) => (
-              <div key={i} className="flex flex-col gap-2 rounded-2xl bg-yuzey-alt p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <AlanEtiketi alan={o.alan} />
-                  {o.icerik_alani && (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-metin-ikincil">
-                      <Simge ad="katman" className="h-3.5 w-3.5" />
-                      {alanGorunumu(o.icerik_alani).ad}
-                    </span>
-                  )}
+          <KaydirmaliAlan etiket="Sıradaki video önerileri" boy="max-h-[min(26rem,50svh)]" className="mt-4">
+            <div className="grid gap-3 md:grid-cols-3">
+              {rapor.konu_onerileri.map((o, i) => (
+                <div key={i} className="flex flex-col gap-2 rounded-2xl bg-yuzey-alt p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AlanEtiketi alan={o.alan} />
+                    {o.icerik_alani && (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-metin-ikincil">
+                        <Simge ad="katman" className="h-3.5 w-3.5" />
+                        {alanGorunumu(o.icerik_alani).ad}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-bold leading-snug">{o.oneri}</h3>
+                  <p className="text-sm text-metin-ikincil">{o.gerekce}</p>
                 </div>
-                <h3 className="font-bold leading-snug">{o.oneri}</h3>
-                <p className="text-sm text-metin-ikincil">{o.gerekce}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </KaydirmaliAlan>
         </section>
       )}
 
@@ -199,12 +202,16 @@ export default function AnalizSayfasi() {
         <div className="grid items-start gap-5 lg:grid-cols-5">
           {veri.gonderiler.length > 0 && (
             <section className={`${kart} lg:col-span-3`}>
-              <KartBasligi simge="video">Paylaşılan videolar</KartBasligi>
-              <ul className="mt-5 divide-y divide-cizgi">
-                {veri.gonderiler.map((g) => (
-                  <Gonderi key={g.medya_id} g={g} enCok={enCok} />
-                ))}
-              </ul>
+              <KartBasligi simge="video" alt={veri.gonderiler.length > 3 ? `${veri.gonderiler.length} video; liste kendi içinde kayar.` : undefined}>
+                Paylaşılan videolar
+              </KartBasligi>
+              <KaydirmaliAlan etiket="Paylaşılan videolar" className="mt-5" testid="paylasilan-liste">
+                <ul className="divide-y divide-cizgi">
+                  {veri.gonderiler.map((g) => (
+                    <Gonderi key={g.medya_id} g={g} enCok={enCok} />
+                  ))}
+                </ul>
+              </KaydirmaliAlan>
             </section>
           )}
           <div className="space-y-5 lg:col-span-2">
