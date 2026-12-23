@@ -1,10 +1,11 @@
-import type { CalistirmaDurumu } from "./tipler";
+import { hataliMi, iptalEdildi, KULLANICI_IPTAL, type CalistirmaDurumu } from "./tipler";
 import type { UretimPlani } from "./uretim-takvimi";
 
 export interface PlanSatiri {
   /** Yerel saat, ör. "14:30". */
   saat: string;
-  durum: "bitti" | "suruyor" | "hata" | "sirada";
+  /** `durduruldu`: kullanıcı yarıda durdurdu (sıradan çıkarılan iş plana hiç girmez). */
+  durum: "bitti" | "suruyor" | "hata" | "sirada" | "durduruldu";
   calistirma_id?: string;
 }
 
@@ -21,10 +22,11 @@ const saat = (d: Date) => d.toLocaleTimeString("tr-TR", { timeZone: TZ, hour: "2
  */
 export function gununPlani(calistirmalar: CalistirmaDurumu[], plan: UretimPlani | null | undefined, simdi = new Date()): { satirlar: PlanSatiri[]; zamanlama: ZamanlamaDurumu } {
   const baslamis: PlanSatiri[] = calistirmalar
-    .filter((c) => c.tur === "icerik" && gun(new Date(c.baslangic)) === gun(simdi))
+    .filter((c) => c.tur === "icerik" && gun(new Date(c.baslangic)) === gun(simdi) && !iptalEdildi(c))
     .map((c) => ({
       saat: saat(new Date(c.baslangic)),
-      durum: c.durum === "calisiyor" ? "suruyor" : c.durum === "sirada" ? "sirada" : c.durum === "hata" ? "hata" : "bitti",
+      durum:
+        c.durum === "calisiyor" ? "suruyor" : c.durum === "sirada" ? "sirada" : hataliMi(c) ? "hata" : c.hata?.kod === KULLANICI_IPTAL ? "durduruldu" : "bitti",
       calistirma_id: c.calistirma_id,
     }));
   const kalan: PlanSatiri[] = plan?.etkin

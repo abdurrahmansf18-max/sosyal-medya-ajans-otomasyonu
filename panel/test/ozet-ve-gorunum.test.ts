@@ -102,6 +102,15 @@ describe("Özet: bugünün üretimleri", () => {
     );
     expect(satirlar.map((s) => [s.saat, s.durum])).toEqual([["13:30", "suruyor"], ["13:45", "sirada"]]);
   });
+  it("sıradan çıkarılan üretim plana girmez; yarıda durdurulan 'durduruldu' görünür, hata değil", () => {
+    const iptal = { ...c("2026-12-22-3", "2026-12-22T10:45:00Z", "hata"), hata: { kod: "KULLANICI_IPTAL", mesaj: "Çalıştırma sıradayken kullanıcı tarafından iptal edildi." } };
+    const durdu = {
+      ...c("2026-12-22-2", "2026-12-22T10:30:00Z", "hata"),
+      hata: { kod: "KULLANICI_IPTAL", mesaj: "Çalıştırma kullanıcı tarafından durduruldu." },
+      adimlar: [{ ad: "konu", durum: "hata" as const, baslangic: "2026-12-22T10:30:05Z", hata: { kod: "KULLANICI_IPTAL", mesaj: "" } }],
+    };
+    expect(gununPlani([iptal, durdu], null, simdi).satirlar.map((s) => [s.saat, s.durum])).toEqual([["13:30", "durduruldu"]]);
+  });
   it("gün, İstanbul saatine göre ayrılır", () => {
     const gece = c("2026-12-22-1", "2026-12-21T21:30:00Z", "hata"); // İstanbul 22 Aralık 00:30
     expect(gununPlani([gece], null, simdi).satirlar).toEqual([{ saat: "00:30", durum: "hata", calistirma_id: "2026-12-22-1" }]);

@@ -6,7 +6,7 @@ import { CalismaSirasi, seritOgeleri, siraSaati } from "@/bilesenler/CalismaSira
 import { api, Baslik, Bilgi, BosKart, calistirmaAdi, dugme, DurumRozeti, girdi, ikincilDugme, kart, sure, SuzgecDugmesi, TUR_ADI, TUR_SIMGE, Uyari } from "@/bilesenler/ortak";
 import { Simge, type SimgeAdi } from "@/bilesenler/simgeler";
 import { saatte, tariheGoreGrupla } from "@/lib/liste";
-import { bitmedi, gorunurCalistirmaDurumu, type CalistirmaDurumu, type KuyrukDurumu } from "@/lib/tipler";
+import { bitmedi, gorunurCalistirmaDurumu, iptalEdildi, type CalistirmaDurumu, type KuyrukDurumu } from "@/lib/tipler";
 
 interface ListeYaniti {
   liste: CalistirmaDurumu[];
@@ -41,7 +41,7 @@ function Satir({ c }: { c: CalistirmaDurumu }) {
               {ad !== TUR_ADI[c.tur] && <span className="text-sm text-metin-soluk">{TUR_ADI[c.tur]}</span>}
               <Bilgi simge="saat">
                 {saat(c.baslangic)}
-                {c.bitis && `, ${sure(c.baslangic, c.bitis)} sürdü`}
+                {c.bitis && (iptalEdildi(c) ? ", sıradan çıkarıldı" : `, ${sure(c.baslangic, c.bitis)} sürdü`)}
               </Bilgi>
             </span>
           </span>

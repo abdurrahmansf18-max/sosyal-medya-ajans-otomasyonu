@@ -138,9 +138,17 @@ export default function CalistirmaAyrintisi() {
               </Link>
             )}
           </Uyari>
+        ) : gorunur === "iptal" ? (
+          <Uyari tur="bilgi">
+            <b>İptal edildi.</b> Sıradan çıkarıldı; hiç başlamadı.
+          </Uyari>
+        ) : gorunur === "durduruldu" ? (
+          <Uyari tur="uyari">
+            <b>Durduruldu.</b> {durum.hata.mesaj}
+          </Uyari>
         ) : (
           <Uyari tur="hata">
-            <b>{durum.hata.kod === "KULLANICI_IPTAL" ? "Durduruldu." : "İş yarıda kaldı."}</b> {durum.hata.mesaj}
+            <b>İş yarıda kaldı.</b> {durum.hata.mesaj}
           </Uyari>
         ))}
       {durum?.yeniden_deneme && (
@@ -169,6 +177,11 @@ export default function CalistirmaAyrintisi() {
               ) : (
                 siraOgesi?.tahmini_baslama && <Bilgi simge="saat">Tahmini başlama: {siraSaati(siraOgesi.tahmini_baslama)}</Bilgi>
               )}
+            </>
+          ) : gorunur === "iptal" ? (
+            <>
+              <Bilgi simge="takvim">Sıraya alındı: {zaman(durum.siraya_alinma ?? durum.baslangic)}</Bilgi>
+              {durum.bitis && <Bilgi simge="carpi">Sıradan çıkarıldı: {zaman(durum.bitis)}</Bilgi>}
             </>
           ) : (
             <>

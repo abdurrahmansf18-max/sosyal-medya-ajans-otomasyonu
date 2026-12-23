@@ -8,6 +8,7 @@ import { veriYolu } from "./dosya";
 import { n8nYapilandirma } from "./n8n";
 import { onayListesiOku } from "./onay";
 import { bekleyenOneriler } from "./oneriler";
+import { hataliMi } from "./tipler";
 import { yapilandirma } from "./yapilandirma";
 
 export interface ServisSaglik {
@@ -257,7 +258,7 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
       toplam_video: videolar.length,
       aktif_calistirma: calListe.filter((c) => c.durum === "calisiyor").length,
       sirada_calistirma: calListe.filter((c) => c.durum === "sirada").length,
-      hatali_calistirma: calListe.filter((c) => c.durum === "hata").length,
+      hatali_calistirma: calListe.filter(hataliMi).length,
       toplam_calistirma: calListe.length,
       saglikli_servis: saglikli,
       toplam_servis: servisler.length,
