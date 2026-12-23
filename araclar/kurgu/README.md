@@ -62,6 +62,8 @@ atomik yazımlar bitince 1 olur. Hata sonrası kuyruktaki sonraki işe devam edi
 - ekran_yazilari: metin ve tam başlangıç/bitiş aralığı; verilmezse yazı yok.
 - cikti_dosyasi: MP4 hedefi. Metadata, uzantı değiştirilerek yazılır:
   son-video.mp4 → **son-video.json**; son-video.mp4.json kullanılmaz.
+  Aynı klasöre **kontrol-kareleri.jpg** da yazılır: ilk kareden son kareye eşit aralıklı
+  12 kare (4×3, 1080×1440). Şef, videoyu onaya sunmadan önce buna bakar.
 
 Video MP4/MOV/MKV/WebM, görsel PNG/JPEG/WebP, ses MP3/WAV/M4A/AAC/OGG/FLAC
 uzantıları desteklenir. İçerik ffprobe ile doğrulanır; dosya uzantısı tek başına

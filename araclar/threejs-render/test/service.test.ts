@@ -92,6 +92,10 @@ test.each([
 ])('hata ve kurtarma gerçek Chromium: %s',async(name,code,error)=>{
  let body=await scene(code);if(name==='eksik-dosya')body={...body,sahne_kodu_dosyasi:'missing.js'};
  const failed=await job(body,'hata-'+name);expect(failed.current.hata?.kod).toBe(error);
+ // Three.js ajanı düzeltebilsin diye hata metni ve kod satırı gelir; yığın izi ve adres gelmez.
+ if(error==='SAHNE_CALISMA_HATASI')expect(failed.current.hata.mesaj).toMatch(/: Error: fail \(kod satırı 1\)$/);
+ if(error==='SAHNE_SOZDIZIMI')expect(failed.current.hata.mesaj).toMatch(/Unexpected token \(1:\d+\)/);
+ expect(failed.current.hata.mesaj).not.toMatch(/blob:|render\.invalid|\n/);
  expect(failed.current.durum).toBe('hata');
  if(name.endsWith('loop')){
   await new Promise(r=>setTimeout(r,200));

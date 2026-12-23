@@ -125,7 +125,15 @@ export interface AracIsi {
   istek: any;
   sahne_no?: number;
   cikti_dosyasi?: string;
+  /** Sahnenin çıktısı bu istekle zaten üretilmiş; akış yeniden üretmez. */
+  hazir?: boolean;
 }
+
+/** <K>/istekler/uretim-ozeti.json: her sahne isteğinin özeti ve üretime ilk verildiği an. */
+type UretimOzeti = Record<string, { ozet: string; zaman: string }>;
+
+/** Anlatım, sahne planını en fazla bu kadar aşabilir; fark kurguda son sahnenin tekrarıyla dolar. */
+const ANLATIM_TASMA_SN = 4;
 
 export class YardimciHatasi extends Error {}
 
@@ -249,25 +257,36 @@ export class Yardimci {
 
   /**
    * Sahne planından üretim işlerini sahne sırasıyla hazırlar. Three.js sahnelerinin kodu
-   * (sahne_kodu_dosyasi) yazılmış olmalıdır; yoksa SAHNE_KODU_YOK.
+   * (sahne_kodu_dosyasi) yazılmış olmalıdır; yoksa SAHNE_KODU_YOK. Akış yeniden başlatıldığında
+   * isteği, kodu ve model ayarı değişmemiş, çıktısı üretilmiş sahneler `hazir: true` döner (Wan ~25 dk).
    */
   async hazirlaUretim(girdi: string): Promise<{ calistirma_id: string; isler: AracIsi[]; seslendirme: AracIsi; kurgu_istek_dosyasi: string; gpu_sirali: boolean }> {
     const id = this.kimlik(girdi);
     const klasor = this.klasor(id);
     const plan = await jsonOku<any>(join(klasor, "sahne-plani.json"));
     this.dogrulaVeyaHata("sahne-plani", plan, "sahne-plani.json");
+    const ayarlar = await this.ayarlar();
+    const ozetYolu = join(klasor, "istekler", "uretim-ozeti.json");
+    const eski = await jsonOku<UretimOzeti>(ozetYolu, 1).catch((): UretimOzeti => ({}));
+    const yeni: UretimOzeti = {};
     const isler: AracIsi[] = [];
     for (const sahne of plan.sahneler) {
       const is = await this.aracIsi(id, sahne.arac, sahne.istek_dosyasi);
+      let kod: string | undefined;
       if (sahne.arac === "threejs-render") {
-        const kod = join(klasor, is.istek.sahne_kodu_dosyasi);
-        if (!(await stat(kod).catch(() => undefined))) {
+        kod = await readFile(join(klasor, is.istek.sahne_kodu_dosyasi), "utf8").catch(() => undefined);
+        if (kod === undefined) {
           throw new YardimciHatasi(`SAHNE_KODU_YOK: Sahne ${sahne.sahne_no} için Three.js kodu yazılmamış (${is.istek.sahne_kodu_dosyasi}).`);
         }
       }
-      isler.push({ ...is, sahne_no: sahne.sahne_no, cikti_dosyasi: sahne.cikti_dosyasi });
+      const model = ayarlar?.[String(sahne.arac).replace(/-/g, "_")] ?? null; // wan_uret, gorsel_uret: başka modelin çıktısı kullanılmaz
+      const ozet = createHash("sha256").update(JSON.stringify([sahne.arac, is.istek, kod ?? null, model])).digest("hex");
+      const kayit = eski[sahne.sahne_no]?.ozet === ozet ? eski[sahne.sahne_no] : undefined;
+      yeni[sahne.sahne_no] = kayit ?? { ozet, zaman: new Date().toISOString() };
+      const hazir = Boolean(kayit) && (await this.sonraUretildi(join(klasor, is.istek.cikti_dosyasi), kayit!.zaman));
+      isler.push({ ...is, sahne_no: sahne.sahne_no, cikti_dosyasi: sahne.cikti_dosyasi, hazir });
     }
-    const ayarlar = await this.ayarlar();
+    await jsonYaz(ozetYolu, yeni);
     return {
       calistirma_id: id,
       isler,
@@ -277,6 +296,37 @@ export class Yardimci {
       // Higgsfield seçiliyken de geçerli: hesap kullanılamazsa wan-uret yerel modele döner.
       gpu_sirali: ["yerel", "higgsfield"].includes(ayarlar?.wan_uret?.mod) && ayarlar?.gorsel_uret?.mod === "yerel",
     };
+  }
+
+  /** Çıktı ve araç sonucu (<çıktı>.json) var ve ikisi de `zaman`dan sonra mı yazıldı? */
+  private async sonraUretildi(cikti: string, zaman: string): Promise<boolean> {
+    const dosyalar = await Promise.all([cikti, `${cikti}.json`].map((d) => stat(d).catch(() => undefined)));
+    return dosyalar.every((d) => d && d.size > 0 && d.mtimeMs >= Date.parse(zaman));
+  }
+
+  /**
+   * Seslendirmenin süresini sahneler üretilmeden önce denetler: Uzun anlatım, uzun süren ekran kartı
+   * işlerinden sonra değil önce fark edilir. Sığmıyorsa ANLATIM_UZUN (mesajda izin verilen kelime sayısı).
+   * Sahte seslendirme örnek dosyadır; denetlenmez.
+   */
+  async anlatimDenetle(girdi: string): Promise<{ sure: number; plan_suresi: number; kelime_sayisi: number; denetlendi: boolean }> {
+    const klasor = this.klasor(this.kimlik(girdi));
+    const ses = await jsonOku<any>(join(klasor, "ses", "anlatim.json"));
+    this.dogrulaVeyaHata("ses-sonucu", ses, "ses/anlatim.json");
+    const plan = await jsonOku<any>(join(klasor, "sahne-plani.json"));
+    const planSuresi = Math.round(plan.sahneler.reduce((t: number, s: any) => t + s.sure, 0) * 10) / 10;
+    const sonuc = { sure: ses.sure, plan_suresi: planSuresi, kelime_sayisi: ses.kelimeler.length, denetlendi: ses.saglayici !== "sahte" };
+    if (!sonuc.denetlendi) return sonuc;
+    const azami = (await jsonOku<any>(join(this.y.sozlesme, "semalar", "senaryo.schema.json"))).properties.toplam_sure.maximum;
+    const sinir = Math.min(azami, planSuresi + ANLATIM_TASMA_SN);
+    if (ses.sure > sinir) {
+      const tr = (n: number) => n.toFixed(1).replace(".", ",");
+      throw new YardimciHatasi(
+        `ANLATIM_UZUN: Anlatım ${tr(ses.sure)} sn sürdü (${sonuc.kelime_sayisi} kelime); ${tr(planSuresi)} sn'lik planda en fazla ${tr(sinir)} sn olabilir. ` +
+        `Seslendirme metni toplam en fazla ${Math.floor((sonuc.kelime_sayisi * sinir) / ses.sure) - 1} kelimeye indirilmeli.`,
+      );
+    }
+    return sonuc;
   }
 
   /** Yayın akışı için onay kaydının durumu (onay kontrolünün kararını akış verir; araç ayrıca kodla denetler). */

@@ -45,13 +45,13 @@ Akışları şef (içerik çalıştırmasında `ajans akis`) ve çalıştırıc�
 
 | Akış | Dosya | Ne yapar | Nasıl başlar |
 |---|---|---|---|
-| Üretim ve kurgu | `uretim-ve-kurgu.json` | Sahne planındaki sahneleri **sırayla** üretir (Wan, Three.js, görsel). Sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz. Sonra seslendirir, altyazıyı aktarır, kurgular. `uretim`, `seslendirme`, `kurgu` adımlarını yazar | Şef: `ajans akis uretim-ve-kurgu <id>` |
+| Üretim ve kurgu | `uretim-ve-kurgu.json` | Önce seslendirir ve anlatımın videoya sığdığını denetler. Sonra sahne planındaki sahneleri **sırayla** üretir (Wan, Three.js, görsel); sıra yüzünden yerel modda Wan ve görsel işleri hiçbir zaman aynı anda çalışmaz. Akış yeniden başlatılırsa değişmeyen sahneler yeniden üretilmez. Altyazıyı aktarır, kurgular. `seslendirme`, `uretim`, `kurgu` adımlarını yazar | Şef: `ajans akis uretim-ve-kurgu <id>` |
 | Onaya sunma | `onaya-sunma.json` | Son videoyu paylaşım metniyle onay listesine `bekliyor` olarak ekler (kilitle), konu geçmişine yazar, hafızayı eşitler | Şef: `ajans akis onaya-sunma <id>` |
 | Yayın | `yayin.json` | Yalnızca `onaylandi` / `yayin_hatasi` videoyu `instagram-yayinla` ile yayınlar. Onaysız videoda `ONAY_YOK` verir ve onay listesine dokunmaz | Çalıştırıcı (`yayin` çalıştırması; Claude çalışmaz) |
 | İstatistik | `istatistik.json` | Yayınlanmış gönderilerin istatistiklerini `istatistik-al` ile toplar. Uygun gönderi yoksa `analiz` adımı `atlandi` olur | Çalıştırıcı (`analiz` çalıştırması; ardından yalnızca analiz ajanı) |
 | Zamanlama | `zamanlama.json` | Günde 3 içerik (`09:00`, `14:30`, `20:00`) ve 2 günde bir analiz (`09:30`) çalıştırmalarını başlatır. Aynı türden çalıştırma sürüyorsa yenisini başlatmaz | n8n zamanlayıcısı |
 | Yayın takvimi | `yayin-takvimi.json` | Her dakika çalıştırıcıya vakti gelen paylaşım olup olmadığını sorar. Panelde seçilen gün ve saatlerde onaylı videoları paylaşır, geçici hatayla başarısız olan paylaşımı yeniden dener. Kararı çalıştırıcı verir (`sozlesme/README.md` → "Yayın takvimi") | n8n zamanlayıcısı |
-| Araç işi (yardımcı) | `arac-isi.json` | Bir araç işini başlatır, bitene kadar sorar. Hata olursa ayarlı sayıda yeniden dener | Diğer akışlar çağırır |
+| Araç işi (yardımcı) | `arac-isi.json` | Bir araç işini başlatır, bitene kadar sorar. Hata olursa ayarlı sayıda yeniden dener (Three.js sahne kodunun hataları hariç: aynı kodla geçmez) | Diğer akışlar çağırır |
 | Akış hatası (yardımcı) | `akis-hatasi.json` | Diğer akışlardan birinin kutusu çökerse çalıştırıcıya bildirir. Çalıştırma `N8N_AKIS_HATASI` ile biter | n8n (hata akışı) |
 | Sağlık kontrolü | `saglik-kontrolu.json` | Araçların ve çalıştırıcının `/saglik` uçlarını sorgular | Editörde elle (**Execute**) veya `GET http://n8n:5678/webhook/saglik-kontrolu` |
 

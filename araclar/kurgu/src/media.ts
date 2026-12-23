@@ -60,6 +60,16 @@ export async function kutular(path:string){
     return result;
   }finally{await file.close();}
 }
+/**
+ * Şefin bitmiş videoya gözle bakması için tek görüntü: ilk kareden son kareye eşit aralıklı 12 kare,
+ * soldan sağa ve yukarıdan aşağı (4×3).
+ */
+export async function kontrolKareleri(video:string,toplamKare:number,hedef:string,signal?:AbortSignal){
+  const kareler=Array.from({length:12},(_,i)=>Math.round(i*(toplamKare-1)/11));
+  await calistir(process.env.FFMPEG_BIN??'ffmpeg',['-v','error','-nostdin','-i',video,
+    '-vf',"select='"+kareler.map(k=>'eq(n,'+k+')').join('+')+"',scale=270:480,tile=4x3",
+    '-fps_mode','passthrough','-frames:v','1','-update','1','-q:v','4','-y',hedef],{timeout:60000,signal});
+}
 export async function ciktiKontrol(path:string,expectedFrames:number,audioDuration:number,signal?:AbortSignal){
   const raw=await probe(path,undefined,signal);
   const v=raw.streams.find((s:any)=>s.codec_type==='video'),a=raw.streams.find((s:any)=>s.codec_type==='audio');

@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {AracHatasi,type Istek} from './core.js';
 import {GuvenliDosyalar} from './files.js';
 import {calistir} from './process.js';
-import {girdiBicimi,inputOptions,probe,medyaKontrol,ciktiKontrol} from './media.js';
+import {girdiBicimi,inputOptions,probe,medyaKontrol,ciktiKontrol,kontrolKareleri} from './media.js';
 import {zamanPlani,metinPlani} from './timeline.js';
 import {sesHazirla,muzikSec,VARSAYILAN_SES_AYARI,type SesAyari,type Efekt} from './ses.js';
 
@@ -143,12 +143,14 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
     });
     progress(0.94);
     const checked=await ciktiKontrol(output,plan.toplam_kare,karisim.sure,signal);
+    const kontrol=join(temp,'kontrol-kareleri.jpg');
+    await kontrolKareleri(output,plan.toplam_kare,kontrol,signal);
     Object.assign(checked.result,{dosya:r.cikti_dosyasi,...(muzik&&{fon_muzigi:muzik.ad}),
       ...(karisim.duzey!==null&&{ses_seviyesi:karisim.duzey})});
     // Kalıcı kanıt yazılmaz. Yalnız açık test çağrısı sınırlı plan/metaveriyi bellekte alır.
     const diagnostic=options.tani?{plan,events:events.map((e,i)=>({...e,...measured[i]})),graph,
       ffprobe:checked.raw,faststart:checked.boxes}:undefined;
-    return {output,result:checked.result,diagnostic,files,temp,cleanup:async()=>{
+    return {output,kontrol,result:checked.result,diagnostic,files,temp,cleanup:async()=>{
       clearTimeout(timer);await files.kapat();await rm(temp,{recursive:true,force:true});
     },started};
   }catch(e:any){

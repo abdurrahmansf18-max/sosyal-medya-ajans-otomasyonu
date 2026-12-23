@@ -18,9 +18,9 @@ const N8N_HTTP: Record<string, number> = {
 function hataYaniti(yanit: FastifyReply, hata: unknown) {
   if (hata instanceof N8nHatasi) return yanit.code(N8N_HTTP[hata.kod] ?? 500).send({ kod: hata.kod, mesaj: hata.message });
   if (hata instanceof YardimciHatasi) {
-    // "SAHNE_KODU_YOK: ..." gibi kodla başlayan mesajlarda kod ayrıca verilir.
-    const kod = /^([A-Z][A-Z0-9_]+): /.exec(hata.message)?.[1] ?? "DEFTER_HATASI";
-    return yanit.code(422).send({ kod, mesaj: hata.message });
+    // "SAHNE_KODU_YOK: ..." gibi kodla başlayan mesajlarda kod ayrıca verilir, mesajda yinelenmez.
+    const [, kod, mesaj] = /^([A-Z][A-Z0-9_]+): ([^]*)$/.exec(hata.message) ?? [undefined, "DEFTER_HATASI", hata.message];
+    return yanit.code(422).send({ kod, mesaj });
   }
   if ((hata as NodeJS.ErrnoException).code === "ENOENT") {
     return yanit.code(404).send({ kod: "DOSYA_YOK", mesaj: `Dosya bulunamadı: ${(hata as NodeJS.ErrnoException).path ?? ""}` });
@@ -123,8 +123,13 @@ export function n8nUclariniKur(app: FastifyInstance, c: Calistirici, dogrulayici
     return is;
   });
 
-  // --- n8n → çalıştırıcı: hazırlık (okuma; dosyaları sözleşmeyle denetleyip akışa verir) ---
+  // --- n8n → çalıştırıcı: hazırlık (dosyaları sözleşmeyle denetleyip akışa verir) ---
   uc("/n8n/hazirla/uretim", ["calistirma_id"], (g) => y.hazirlaUretim(g.calistirma_id));
+  uc("/n8n/hazirla/anlatim", ["calistirma_id"], async (g) => {
+    const s = await y.anlatimDenetle(g.calistirma_id);
+    if (s.denetlendi) await n8nOlayi(g, `Anlatım ${s.sure} sn; ${s.plan_suresi} sn'lik sahne planına sığıyor.`, { sure: s.sure, plan_suresi: s.plan_suresi });
+    return s;
+  });
   uc("/n8n/hazirla/is", ["calistirma_id", "arac", "istek_dosyasi"], (g) => y.hazirlaIs(g.calistirma_id, g.arac, g.istek_dosyasi));
   uc("/n8n/hazirla/yayin", ["calistirma_id", "video_id"], (g) => y.hazirlaYayin(g.calistirma_id, g.video_id));
   uc("/n8n/hazirla/istatistik", ["calistirma_id"], (g) => y.hazirlaIstatistik(g.calistirma_id));

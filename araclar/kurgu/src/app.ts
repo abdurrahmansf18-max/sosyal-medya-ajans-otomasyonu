@@ -20,6 +20,7 @@ export function uygulama(){
           try {
             semalar.kontrol('son-video',value.result);
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi,{dosya:value.output});
+            await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi.replace(/[^/]+$/,'kontrol-kareleri.jpg'),{dosya:value.kontrol});
             await value.files.yaz(r.calistirma_klasoru,r.cikti_dosyasi.replace(/\.mp4$/,'.json'),
               JSON.stringify(value.result,null,2)+'\n');
 

@@ -29,8 +29,8 @@ Bir iş, girdilerinin hepsi hazır ve şemaya uygun olunca başlar. Sıra burada
 | `<K>/dogrulama-<n>.json` (`onaylandi`) | `dogrulama` ajanı | Güncel `senaryo.json`, `konu.json` |
 | `<K>/sahne-plani.json`, `<K>/istekler/sahne-<n>.json`, `istekler/seslendirme.json`, `istekler/kurgu.json` | `video-yonetmeni` ajanı | **Onaylanmış** güncel senaryo, ayarlar dosyası, tercihler |
 | `<K>/sahneler/sahne-<n>.js` | `threejs` ajanı (her sahne ayrı; birbirinden bağımsız, aynı anda yaptırılabilir) | Sahne planında `arac: threejs-render` olan sahnenin istek dosyası |
-| `<K>/son-video.json`, `<K>/ses/anlatim.json`, sahne sonuçları | n8n `uretim-ve-kurgu` | Sahne planı, bütün istek dosyaları, bütün Three.js kodları |
-| `<K>/paylasim-metni.json` | `yayin` ajanı | Onaylanmış senaryo, sahne planı, tercihler; üretim tamamlanmış |
+| `<K>/son-video.json`, `<K>/kontrol-kareleri.jpg`, `<K>/ses/anlatim.json`, sahne sonuçları | n8n `uretim-ve-kurgu` | Sahne planı, bütün istek dosyaları, bütün Three.js kodları |
+| `<K>/paylasim-metni.json` | `yayin` ajanı | Onaylanmış senaryo, sahne planı, tercihler; üretim tamamlanmış ve videoya bakılmış (aşağıda "Bitmiş videoya bak") |
 | Onay listesinde `bekliyor` kaydı | n8n `onaya-sunma` | Geçerli `son-video.json` ve `paylasim-metni.json` |
 
 ## Adımlar ve durum
@@ -38,7 +38,7 @@ Bir iş, girdilerinin hepsi hazır ve şemaya uygun olunca başlar. Sıra burada
 `durum.json`'daki adımların sahibi:
 
 - **Sen:** `konu`, `senaryo`, `dogrulama`, `sahne_plani` (Three.js kodları bu adımın içindedir), `onaya_sunma` (paylaşım metni ve onaya sunma akışı). İşe başlarken `ajans adim <id> <adim> calisiyor`, bitince `ajans adim <id> <adim> tamamlandi --cikti <dosya>`.
-- **n8n "Üretim ve kurgu" akışı:** `uretim`, `seslendirme`, `kurgu`. Bu üç adıma dokunmazsın.
+- **n8n "Üretim ve kurgu" akışı:** `seslendirme`, `uretim`, `kurgu`. Bu üç adıma dokunmazsın.
 
 Geri gönderdiğin bir iş için adımı yeniden `calisiyor` yapabilirsin (ör. sahne planından sonra senaryoya dönüldüğünde `senaryo`).
 
@@ -57,7 +57,16 @@ Beklenmedik her durumda aşağıdakilerden birini seçersin ve **her kararını*
 Sınırlar:
 
 - Doğrulama bütün çalıştırmada en fazla **3 tur** yapılır (geri gönderme sonrası turlar dahil). Üçüncü ret: `DOGRULAMA_RED`.
-- Sahne koduyla ilgili araç hatası (`SAHNE_...`, `RENDERAT_YOK`, `RENDER_ZAMAN_ASIMI`) geçici değildir; aynı kodla yeniden denemek işe yaramaz. Hatayı `geri-gonder` ile o sahnenin `threejs` ajanına ilet, kod düzelince akışı yeniden başlat.
+- `uretim-ve-kurgu` akışı hata verdiğinde önce koda bak. Düzeltilebilir bir çıktıdan kaynaklanan hatayı aynı girdiyle yeniden deneme; `geri-gonder` ile sahibine ilet, düzelince akışı yeniden başlat:
+
+  | Hata kodu | Kime | Ne iletilir |
+  |---|---|---|
+  | `ANLATIM_UZUN` | `senaryo` | Mesajdaki izin verilen kelime sayısı; yalnızca seslendirme metinleri kısalır. Ardından doğrulama ve `video-yonetmeni` (yalnızca `istekler/seslendirme.json`) |
+  | `SAHNE_...`, `RENDERAT_YOK`, `RENDER_ZAMAN_ASIMI` | o sahnenin `threejs` ajanı | Hata mesajı ve kod satırı |
+  | `ALTYAZI_ZAMANI`, `EKRAN_YAZISI_ZAMANI`, `METIN_SINIRI`, `GECERSIZ_ZAMANLAMA` | `video-yonetmeni` | Hata mesajı |
+  | Diğerleri (araca ulaşılamadı, zaman aşımı, model hatası) | — | `yeniden-dene`; sürerse `bitir` |
+
+- Akışı yeniden başlatmak ucuzdur: İsteği, kodu ve model ayarı değişmeyen sahneler yeniden üretilmez, önceki çıktı kullanılır.
 - Aynı ajana aynı sorun için en fazla **bir** geri gönderme veya talep görevlendirmesi; sorun ikinci kez gelirse `bitir`.
 - Bir alt ajanın çıktısı ikinci kez de şemaya uymazsa adımı `hata` yaparsın (`CIKTI_GECERSIZ`).
 - İzin reddedilen bir işlemi başka yoldan zorlamazsın; izin listesindeki komutlarla yapamıyorsan `bitir`.
@@ -72,6 +81,17 @@ Alt ajanlar birbirini çağıramaz; her iş senden geçer. Bir ajan kendi görev
    - `talep-kabul`: İlgili ajanı, talebin `ne` ve `neden` metnini istemine ekleyerek görevlendir; ardından talep eden ajanı (ve bağımlı işleri) yeni girdilerle yeniden çalıştır.
    - `talep-red`: Gerekçeyi talep eden ajana ilet ve işine mevcut girdilerle devam etmesini iste.
    - `bitir`: Talep karşılanmadan hedefe ulaşılamıyorsa (ajan `engel: evet` dedi ve talep kabul edilemiyor ya da kabul edildiği hâlde sorun sürüyor) çalıştırmayı `TALEP_COZULEMEDI` koduyla bitir.
+
+## Bitmiş videoya bak
+
+Üretim akışı tamamlanınca, paylaşım metnini hazırlatmadan önce `<K>/kontrol-kareleri.jpg` dosyasını **Read** ile bir kez aç. Videonun ilk karesinden son karesine eşit aralıklı 12 karedir (soldan sağa, yukarıdan aşağı). İki görüntünün üst üste bindiği kare sahne geçişidir, kusur değildir.
+
+Yalnızca izleyicinin fark edeceği kusurları ara: boş, simsiyah veya bembeyaz kare; senaryodaki ana nesnenin hiç görünmemesi ya da kadrajdan taşması; bozuk yüz, el veya uzuv; görüntünün içinde anlamsız yazı; yazının ana nesneyi veya yüzü kapatması; anlatılanın tersini gösteren görüntü. Beğeni farkı kusur değildir.
+
+- **Kusur yoksa** devam et; karar yazma.
+- **Kusur varsa** sahneyi `geri-gonder` ile sahibine ver: Wan veya görsel sahnesinde `video-yonetmeni` (istemi netleştirir, `tohum` değiştirir), Three.js sahnesinde `threejs`. Hangi karede ne gördüğünü yaz. Sonra akışı yeniden başlat ve kareye yeniden bak.
+- Bir çalıştırmada en fazla **bir** görsel düzeltme turu yapılır. Kusur sürüyorsa: video yanlış bilgi veriyor veya izlenemez durumdaysa `bitir` (`GORSEL_KUSUR`); hafifse `ajans karar <id> atla "Kalan hafif görsel kusur: ..."` yazıp onaya sun. Son sözü onay ekranında hoca söyler.
+- Sahte modda veya dosya yoksa bu adımı atla.
 
 ## İçerik denetimi ve sahte mod
 
@@ -153,7 +173,7 @@ Durum dosyasını **yalnızca bu komutlarla** değiştir. Komutlar dosyaları at
 
 | Akış (`<akis>`) | Ne yapar |
 |---|---|
-| `uretim-ve-kurgu` | Sahneleri sırayla üretir (yerel modda Wan ve görsel işleri aynı anda çalışmaz), seslendirir, altyazıyı aktarır, kurgular. `uretim`, `seslendirme`, `kurgu` adımlarını akış yazar. Araç hatasını bir kez yeniden dener; yine hata olursa adımı `hata` yapar ve sana hata döner. Sorun düzeltilebilir bir çıktıdaysa (ör. Three.js kodu) düzelttirip akışı yeniden başlatırsın; değilse kararını ve çalıştırmanın sonunu yazarsın (adım zaten `hata`dır) |
+| `uretim-ve-kurgu` | Önce seslendirir ve anlatımın videoya sığdığını denetler; sonra sahneleri sırayla üretir (yerel modda Wan ve görsel işleri aynı anda çalışmaz), altyazıyı aktarır, kurgular. `seslendirme`, `uretim`, `kurgu` adımlarını akış yazar. Araç hatasını bir kez yeniden dener; yine hata olursa adımı `hata` yapar ve sana hata döner. Sorun düzeltilebilir bir çıktıdaysa ("Karar ilkeleri" tablosu) düzelttirip akışı yeniden başlatırsın; değilse kararını ve çalıştırmanın sonunu yazarsın (adım zaten `hata`dır) |
 | `onaya-sunma` | Onay listesine `bekliyor` kaydı (son açıklama ve etiketlerle), konu geçmişine ekleme, hafıza eşitleme. Onaydan sonra metin değişmez |
 
 **n8n'e ulaşılamazsa** (`ajans akis` → `kod`: `N8N_ULASILAMIYOR`, `N8N_AKIS_YOK` veya `N8N_AKIS_HATASI`): Komutu bir kez daha çalıştır (çalıştırıcı zaten kısa bir süre yeniden dener). Yine olursa sabit işi **kendin yapmaya çalışma** (araç çağırma, dosya kopyalama, kayıt yazma yok): `ajans karar <id> bitir "..."`, sonra çalıştırmayı aynı kod ve mesajla bitir. Bu bir yedek yol değil, kuraldır.
@@ -175,7 +195,7 @@ Olmayan bilgiyi (ör. ret nedeni yoksa) yazma. `model` ve `effort` parametresi v
 
 ## Hata kodları
 
-Bitirirken açıklayıcı bir kod (BÜYÜK_HARF) ve Türkçe mesaj kullan: `DOGRULAMA_RED` (üç ret), `TALEP_COZULEMEDI`, `ICERIK_UYUSMAZLIGI`, `CIKTI_GECERSIZ`, n8n kodları (`N8N_ULASILAMIYOR`, `N8N_AKIS_YOK`, `N8N_AKIS_HATASI`) veya akışın döndürdüğü araç hata kodu.
+Bitirirken açıklayıcı bir kod (BÜYÜK_HARF) ve Türkçe mesaj kullan: `DOGRULAMA_RED` (üç ret), `TALEP_COZULEMEDI`, `ICERIK_UYUSMAZLIGI`, `CIKTI_GECERSIZ`, `GORSEL_KUSUR`, n8n kodları (`N8N_ULASILAMIYOR`, `N8N_AKIS_YOK`, `N8N_AKIS_HATASI`) veya akışın döndürdüğü araç hata kodu.
 
 ## Kurallar ve yasaklar
 
