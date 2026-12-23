@@ -93,6 +93,8 @@ Supertonic F3–F5 ve Ava+speak bütün ölçülerde öndekilerin gerisinde kald
 
 **Hız ve bellek.** Yazgı, 8 çekirdekli işlemcide başka işler sürerken bir metni ortalama 12,2 sn'de üretti (ses ortalama 13,3 sn); en yüksek bellek 861 MB. Ekran kartı kullanmaz.
 
+**Serviste gerçek deneme (ekip liderinin bilgisayarı, ayrı imaj).** İmaj 3 dakikada derlendi ve diskte 5,1 GB yer tuttu (önceki seslendir imajı 256 MB); imaj içinde 79 test geçti. Kâğıt metni (46 kelime, `hiz: "+8%"`) yerel sesle üretildi: `saglayici: "cevrimdisi"`, `yedek` yok, ses 19,4 sn. İlk tohumun harf hatası 0,062 ile eşiğin (0,06) hemen üstünde kaldı, ikinci tohum 0,042 ile kabul edildi. İş, modelin ilk yüklenmesi dahil 43,5 sn sürdü (aynı metin Emma ile 1,5 sn). Kelime zamanları: 46 kelimenin hepsi metindeki sırayla, başlangıçlar azalmıyor, son bitiş 19,27 sn ≤ ses süresi, en uzun kelime 0,78 sn. En yüksek bellek 881 MB; model yüklü kaldığı için iş bitince 515 MB.
+
 ## T12 — Kelime zamanlaması
 
 **Sonuç: edge-tts Türkçe seslerde kelime zamanlaması veriyor; Azure yedeğine gerek kalmadı.**
