@@ -16,8 +16,9 @@ if (kapatilan.length > 0) console.warn(`Yarım kalan çalıştırmalar hata olar
 
 // Sohbet, içerik çalıştırmasından önce de açılabilir; hafıza dosyaları o ana kadar hazır olmalıdır.
 try {
-  const { tasinan } = await calistirici.yardimci.hafizaHazirla();
+  const { tasinan, arsivlenen } = await calistirici.yardimci.hafizaHazirla();
   if (tasinan.length > 0) console.log(`Yaşayan hafıza taşındı: ${tasinan.join(", ")} (öncesinin kopyası veri/hafiza/eski/)`);
+  if (arsivlenen.length > 0) console.log(`Kapanmış eski hafıza kayıtları arşive taşındı: ${arsivlenen.join(", ")} (veri/hafiza/arsiv/)`);
 } catch (hata) {
   console.warn(`Yaşayan hafıza hazırlanamadı: ${(hata as Error).message}`);
 }

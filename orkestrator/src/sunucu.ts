@@ -149,6 +149,8 @@ function sohbetUclariniKur(app: FastifyInstance, s: Sohbetler): void {
     if (e instanceof SohbetHatasi) return yanit.code(e.http).send({ kod: e.kod, mesaj: e.message });
     throw e;
   };
+  /** Sessiz konuşmaların kayıt turu (n8n "Zamanlama" her dakika çağırır); hemen döner, tur arka planda sürer. */
+  app.post("/n8n/sohbet-kaydi/tetikle", async () => ({ tamam: true, ...(await s.kayitTuruTetikle()) }));
   app.post("/sohbetler", async (_istek, yanit) => yanit.code(201).send(await s.yeni()));
   app.get("/sohbetler", async () => s.liste());
   app.get<{ Params: { id: string } }>("/sohbetler/:id", async (istek, yanit) => {

@@ -5,6 +5,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { atomikYaz, jsonOku, jsonYaz, kilitle, simdi, yerelTarih } from "./dosya.js";
 import type { AdimAdi, AdimDurumu, CalistirmaDurumu, Hata } from "./durum.js";
 import { KIMLIK_DESENI } from "./kimlik.js";
+import { arsivlenecekler } from "./baglam-ozeti.js";
 import { Dogrulayici } from "./sema.js";
 
 /**
@@ -123,7 +124,12 @@ export interface HafizaHazirligi {
   olusturulan: string[];
   /** Eski biçimden taşınan dosyalar; taşıma öncesi kopyaları veri/hafiza/eski/ altında. */
   tasinan: string[];
+  /** Kapanmış eski kayıtları veri/hafiza/arsiv/ altına taşınan dosyalar ve taşınan satır sayısı. */
+  arsivlenen: string[];
 }
+
+/** Kapanmış kayıtlar (değiştirildi, süresi doldu, kaldırıldı...) bu kadar gün sonra arşive taşınır. */
+export const ARSIV_GUN = 90;
 
 export const ARAC_ISTEK_SEMALARI: Record<string, string> = {
   "threejs-render": "threejs-render-istegi",
@@ -562,7 +568,7 @@ export class Yardimci {
   async hafizaHazirla(): Promise<HafizaHazirligi> {
     const sablon = join(this.y.kok, "hafiza-sablonu");
     const klasor = join(this.y.veri, "hafiza");
-    const sonuc: HafizaHazirligi = { olusturulan: [], tasinan: [] };
+    const sonuc: HafizaHazirligi = { olusturulan: [], tasinan: [], arsivlenen: [] };
     await mkdir(klasor, { recursive: true });
 
     for (const ad of [ESKI_TERCIH_DOSYASI, TERCIH_DOSYASI]) {
@@ -589,7 +595,59 @@ export class Yardimci {
       await copyFile(kaynak, hedef, constants.COPYFILE_EXCL);
       sonuc.olusturulan.push(goreli);
     }
+    await this.aciklamalariTamamla(sablon);
+    sonuc.arsivlenen = await this.hafizaArsivle();
     return sonuc;
+  }
+
+  /**
+   * Şablona sonradan eklenen açıklama satırlarını (yeni durum değerleri, arşiv klasörü) önceden
+   * oluşturulmuş dosyalara ekler. Yalnızca satır ekler; kayıtlara ve diğer satırlara dokunmaz.
+   */
+  private async aciklamalariTamamla(sablon: string): Promise<void> {
+    const EKLER: { dosya: string; sonrasina: string; satirlar: string[] }[] = [
+      { dosya: TERCIH_DOSYASI, sonrasina: "- `doğrulanmamış`", satirlar: ["- `kaldırıldı", "- `bilgi`", "- `ekip talebi`"] },
+      { dosya: "README.md", sonrasina: "- `veri/hafiza/kaynaklar/kaynak-indeksi.md`", satirlar: ["- `veri/hafiza/arsiv/`", "- `veri/sohbetler/<sohbet_id>/sohbet.json`"] },
+      { dosya: "README.md", sonrasina: "| `eski/` |", satirlar: ["| `arsiv/` |"] },
+    ];
+    for (const { dosya, sonrasina, satirlar } of EKLER) {
+      const metin = await this.hafizaMetni(dosya);
+      const ornek = await readFile(join(sablon, dosya), "utf8").catch(() => "");
+      if (metin === undefined || !ornek) continue;
+      const satir = metin.split("\n");
+      const yer = satir.findIndex((s) => s.startsWith(sonrasina));
+      const eksik = satirlar
+        .filter((b) => !satir.some((s) => s.startsWith(b)))
+        .map((b) => ornek.split("\n").find((s) => s.startsWith(b)))
+        .filter((s): s is string => Boolean(s));
+      if (yer < 0 || !eksik.length) continue;
+      satir.splice(yer + 1, 0, ...eksik);
+      await atomikYaz(join(this.y.veri, "hafiza", dosya), satir.join("\n"));
+    }
+  }
+
+  /**
+   * Kapanmış ve ARSIV_GUN günden eski kayıtları veri/hafiza/arsiv/<dosya> altına taşır; böylece şefe ve
+   * ajanlara verilen dosyalar zamanla şişmez. Önce arşiv yazılır: yarıda kalırsa kayıt kaybolmaz, en
+   * kötü ihtimalle iki yerde görünür.
+   */
+  async hafizaArsivle(an = new Date()): Promise<string[]> {
+    const sinir = yerelTarih(new Date(an.getTime() - ARSIV_GUN * 24 * 3600_000));
+    const klasor = join(this.y.veri, "hafiza");
+    const arsivlenen: string[] = [];
+    for (const ad of ["hedefler.md", TERCIH_DOSYASI, "ekip-talepleri.md"]) {
+      const metin = await this.hafizaMetni(ad);
+      if (metin === undefined) continue;
+      const { kalan, tasinan, baslik } = arsivlenecekler(metin, sinir);
+      if (!tasinan.length) continue;
+      const eski = await this.hafizaMetni(join("arsiv", ad));
+      const giris = `# Arşiv: ${ad}\n\nKapanmış ve ${ARSIV_GUN} günden eski kayıtlar (çalıştırıcı taşır). Ajanlar okumaz; panelin Hafıza ekranında "Geçmiş" altında görünür.\n\n${baslik ?? ""}\n`;
+      await mkdir(join(klasor, "arsiv"), { recursive: true });
+      await atomikYaz(join(klasor, "arsiv", ad), `${(eski ?? giris).trimEnd()}\n${tasinan.join("\n")}\n`);
+      await atomikYaz(join(klasor, ad), kalan);
+      arsivlenen.push(`${ad} (${tasinan.length} kayıt)`);
+    }
+    return arsivlenen;
   }
 
   /** veri/hafiza/ dosyalarının özeti (eski/ hariç); şef oturumundan önce ve sonra alınıp karşılaştırılır. */

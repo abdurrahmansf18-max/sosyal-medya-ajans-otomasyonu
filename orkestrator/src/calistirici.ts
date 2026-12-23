@@ -6,7 +6,7 @@ import { createInterface } from "node:readline";
 import { ajanModelleriOku, ajanTanimi, modelOzeti, sefModelArgumanlari, type AjanModelleri, type AjanSecimi } from "./ajan-modelleri.js";
 import { AkisCevirici } from "./akis.js";
 import { AyarHatasi, AyarYonetimi, secimMetni, type AyarSecimleri } from "./ayar-yonetimi.js";
-import { hedefleriOku, islenmemisKararlar, tercihleriOku } from "./baglam-ozeti.js";
+import { acikSorular, hedefleriOku, islenmemisKararlar, tercihleriOku } from "./baglam-ozeti.js";
 import { jsonOku, jsonYaz, simdi, yerelTarih } from "./dosya.js";
 import {
   ADIM_ADLARI, TUR_ADLARI, ilkDurum,
@@ -315,9 +315,10 @@ export class Calistirici {
     }
 
     const plan = gunlukVideoPlanla(ayarVideoTuru, bugunAlanlar, bugunTurler);
-    const [hedefMd, tercihMd, konuGecmisi, onayListesi, analizAdlari] = await Promise.all([
+    const [hedefMd, tercihMd, tercihArsivi, konuGecmisi, onayListesi, analizAdlari] = await Promise.all([
       readFile(join(this.y.veriKlasoru, "hafiza", "hedefler.md"), "utf8").catch(() => ""),
       readFile(join(this.y.veriKlasoru, "hafiza", "kullanici-tercihleri.md"), "utf8").catch(() => ""),
+      readFile(join(this.y.veriKlasoru, "hafiza", "arsiv", "kullanici-tercihleri.md"), "utf8").catch(() => ""),
       jsonOku<any>(join(this.y.veriKlasoru, "hafiza", "konu-gecmisi.json")).catch(() => ({ konular: [] })),
       jsonOku<any>(join(this.y.veriKlasoru, "onay-listesi.json")).catch(() => ({ videolar: [] })),
       readdir(join(this.y.veriKlasoru, "analiz")).catch(() => []),
@@ -330,10 +331,15 @@ export class Calistirici {
 
     const hedefler = hedefleriOku(hedefMd, bugun);
     const tercihler = tercihleriOku(tercihMd);
+    const dogrulanmamis = acikSorular(hedefMd, tercihMd).filter((s) => s.includes("doğrulanmamış")).slice(0, 6);
     const sonKonular = (Array.isArray(konuGecmisi?.konular) ? konuGecmisi.konular : [])
       .slice(-10)
       .map((k: any) => `${k.alan}: ${k.baslik}`);
-    const kararlar = islenmemisKararlar(Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : [], tercihMd);
+    // Arşive taşınmış kayıtlar da işlenmiş sayılır; yoksa eski kararlar yeniden "işlenmemiş" görünür.
+    const kararlar = islenmemisKararlar(
+      Array.isArray(onayListesi?.videolar) ? onayListesi.videolar : [],
+      `${tercihMd}\n${tercihArsivi}`,
+    );
     const retler = await this.sonRetNedenleri(is.id);
     const analizOnerileri = (Array.isArray(sonAnaliz?.konu_onerileri) ? sonAnaliz.konu_onerileri : [])
       .slice(0, 6)
@@ -347,6 +353,7 @@ export class Calistirici {
       ...(hedefler.suresiDolan.length ? [`Süresi dolmuş ama hâlâ aktif görünen hedefler (uygulama; hafiza becerisiyle kapat): ${hedefler.suresiDolan.join(" ; ")}.`] : []),
       `Aktif kullanıcı tercihleri: ${tercihler.aktif.length ? tercihler.aktif.join(" ; ") : "yok"}.`,
       ...(tercihler.celiskili.length ? [`Çelişkili tercihler (uygulama): ${tercihler.celiskili.join(" ; ")}.`] : []),
+      ...(dogrulanmamis.length ? [`Doğrulanmamış kayıtlar (uygulama; kullanıcı sohbette doğrularsa geçerli olur): ${dogrulanmamis.join(" ; ")}.`] : []),
       `İşlenmemiş onay/ret kararı: ${kararlar.length}${kararlar.length ? ` → ${kararlar.slice(0, 10).join(" ; ")}` : " (hafiza becerisini çağırmana gerek yok)"}.`,
       `Son işlenen konular (tekrar etme): ${sonKonular.length ? sonKonular.join(" | ") : "yok"}.`,
       sonAnaliz
@@ -497,10 +504,11 @@ export class Calistirici {
 
     try {
       const h = await this.yardimci.hafizaHazirla();
-      if (h.olusturulan.length || h.tasinan.length) {
+      if (h.olusturulan.length || h.tasinan.length || h.arsivlenen.length) {
         const parcalar = [
           ...(h.olusturulan.length ? [`şablondan oluşturuldu: ${h.olusturulan.join(", ")}`] : []),
           ...(h.tasinan.length ? [`yeni biçime taşındı: ${h.tasinan.join(", ")} (öncesinin kopyası veri/hafiza/eski/)`] : []),
+          ...(h.arsivlenen.length ? [`kapanmış eski kayıtlar arşive taşındı: ${h.arsivlenen.join(", ")}`] : []),
         ];
         await is.olaylar.yaz({ tur: "ajan_mesaji", ajan: "calistirici", mesaj: `Yaşayan hafıza hazırlandı; ${parcalar.join("; ")}.`, veri: { ...h } });
       }

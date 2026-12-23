@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Sohbet",
-  "description": "veri/sohbetler/<sohbet_id>/sohbet.json: şefle bir konuşmanın bilgisi. Tek yazıcısı çalıştırıcıdır. oturum_id Claude Code oturumudur; sonraki mesajlar bu oturumu sürdürür (--resume), böylece bağlam korunur.",
+  "description": "veri/sohbetler/<sohbet_id>/sohbet.json: şefle bir konuşmanın bilgisi. Tek yazıcısı çalıştırıcıdır. oturum_id Claude Code oturumudur; sonraki mesajlar bu oturumu sürdürür (--resume), böylece bağlam korunur. Oturum kaydı bulunamazsa yeni oturum açılır ve konuşma ozet ile son mesajlardan sürer. ozet, konuşma sessiz kalınca kayıt turunda şefin yazdığı kısa özettir; yeni konuşmalara bağlam olarak verilir.",
   "type": "object",
   "properties": {
     "sohbet_id": {
@@ -36,6 +36,17 @@
     "mesaj_sayisi": {
       "type": "integer",
       "minimum": 0
+    },
+    "ozet": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "Kayıt turunda şefin yazdığı özet: ne konuşuldu, ne kararlaştırıldı, ne açık kaldı"
+    },
+    "ozet_zamani": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Son kayıt turunun zamanı; son_mesaj_zamani bundan yeniyse konuşma yeniden kayda adaydır"
     }
   },
   "required": [

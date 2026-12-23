@@ -1,4 +1,5 @@
 {
+  "cleanupPeriodDays": 90,
   "claudeMdExcludes": [
     "**/CLAUDE.md"
   ],
@@ -65,7 +66,9 @@
       "Write(//app/veri/calistirmalar/*/ayarlar.json)",
       "Edit(//app/veri/calistirmalar/*/ayarlar.json)",
       "Write(//app/veri/sohbetler/**)",
-      "Edit(//app/veri/sohbetler/**)"
+      "Edit(//app/veri/sohbetler/**)",
+      "Write(//app/veri/hafiza/arsiv/**)",
+      "Edit(//app/veri/hafiza/arsiv/**)"
     ]
   }
 }
