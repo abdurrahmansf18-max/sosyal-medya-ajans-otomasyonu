@@ -79,6 +79,19 @@ export interface CalistirmaDurumu {
 /** Claude kullanım sınırına takılıp biten çalıştırmanın hata kodu. */
 export const CLAUDE_SINIRI = "CLAUDE_SINIRI";
 
+/** Kullanıcının durdurduğu veya sıradan çıkardığı çalıştırmanın hata kodu (bir arıza değildir). */
+export const KULLANICI_IPTAL = "KULLANICI_IPTAL";
+
+/** Kullanıcı sıradan çıkardı (veya hiçbir adım başlamadan durdurdu): iş hiç yürümedi. */
+export const iptalEdildi = (c: Pick<CalistirmaDurumu, "durum" | "hata" | "adimlar">): boolean =>
+  c.durum === "hata" && c.hata?.kod === KULLANICI_IPTAL && c.adimlar.every((a) => a.durum === "bekliyor");
+
+/** Hiç yürümemiş çalıştırma: sırada bekliyor ya da sıradan çıkarıldı. Canlı Akış ve günün planı bunları atlar. */
+export const hicBaslamadi = (c: Pick<CalistirmaDurumu, "durum" | "hata" | "adimlar">): boolean => c.durum === "sirada" || iptalEdildi(c);
+
+/** Gerçek arıza: kullanıcının durdurması veya sıradan çıkarması sayılmaz. */
+export const hataliMi = (c: Pick<CalistirmaDurumu, "durum" | "hata">): boolean => c.durum === "hata" && c.hata?.kod !== KULLANICI_IPTAL;
+
 /** Henüz bitmemiş (sırada veya yürüyen) çalıştırma. */
 export const bitmedi = (c: Pick<CalistirmaDurumu, "durum">): boolean => c.durum === "calisiyor" || c.durum === "sirada";
 
@@ -136,7 +149,9 @@ export function kararVerenAdi(kararVeren: string): string {
  * Çalıştırmanın ekranda gösterilecek güncel durumu: içerik çalıştırması `onay_bekliyor`
  * olarak bitmiş olsa bile bağlı video onaylandı/yayınlandı/reddedildiyse onu yansıtır.
  */
-export function gorunurCalistirmaDurumu(c: Pick<CalistirmaDurumu, "durum" | "video_durumu">): string {
+export function gorunurCalistirmaDurumu(c: Pick<CalistirmaDurumu, "durum" | "video_durumu"> & Partial<Pick<CalistirmaDurumu, "hata" | "adimlar">>): string {
+  // Kullanıcının kendi kararı "Hata" görünmez: sıradan çıkarılan "İptal edildi", yarıda durdurulan "Durduruldu".
+  if (c.durum === "hata" && c.hata?.kod === KULLANICI_IPTAL) return (c.adimlar ?? []).every((a) => a.durum === "bekliyor") ? "iptal" : "durduruldu";
   if (c.durum === "onay_bekliyor" && c.video_durumu && c.video_durumu !== "bekliyor") {
     return c.video_durumu;
   }

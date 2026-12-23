@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/bilesenler/ortak";
 import { akisAc } from "@/lib/akis";
-import { adimlarAni, dugumDurumlari, etkinDugum, kareleriKur, kareSuresiMs, ORNEK_CALISTIRMA, ORNEK_KIMLIK, ORNEK_OLAYLAR } from "@/lib/canli";
+import { adimlarAni, dugumDurumlari, etkinDugum, izlenecekCalistirma, kareleriKur, kareSuresiMs, ORNEK_CALISTIRMA, ORNEK_KIMLIK, ORNEK_OLAYLAR } from "@/lib/canli";
 import { hareketleriKur, hazirSahneSayisi } from "@/lib/hareketler";
 import type { CalistirmaDurumu, KuyrukDurumu, Olay } from "@/lib/tipler";
 import type { UrunOzeti } from "@/lib/urun";
@@ -98,7 +98,7 @@ export function useCanli() {
   const calistirma = useMemo(() => {
     if (!liste) return null;
     if (secilen === ORNEK_KIMLIK) return ORNEK_CALISTIRMA;
-    return liste.find((c) => c.calistirma_id === secilen) ?? liste.find((c) => c.durum === "calisiyor") ?? liste[0] ?? ORNEK_CALISTIRMA;
+    return izlenecekCalistirma(liste, secilen) ?? ORNEK_CALISTIRMA;
   }, [liste, secilen]);
 
   const id = calistirma?.calistirma_id ?? null;

@@ -29,6 +29,8 @@ const BITIS_CUMLESI: Record<string, string> = {
   yayin_hatasi: "Video paylaşılırken hata oluştu",
   tamamlandi: "Çalıştırma tamamlandı",
   hata: "Çalıştırma hata ile bitti",
+  iptal: "Sıradan çıkarıldı; hiç başlamadı",
+  durduruldu: "Çalıştırma durduruldu",
 };
 const ADIM_RENGI: Record<Adim["durum"], string> = {
   bekliyor: "bg-sirada text-sirada-metin",

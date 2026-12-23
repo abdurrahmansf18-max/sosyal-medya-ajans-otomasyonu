@@ -1,6 +1,6 @@
 import type { SimgeAdi } from "@/bilesenler/simgeler";
 import { kaynak } from "./kaynak";
-import { ADIM_ADI, type Adim, type CalistirmaDurumu, type Olay } from "./tipler";
+import { ADIM_ADI, hicBaslamadi, type Adim, type CalistirmaDurumu, type Olay } from "./tipler";
 
 /**
  * Canlı gösterimin veri katmanı: olay akışını ve adımları "kare"lere çevirir. Aynı kareler canlı
@@ -146,6 +146,19 @@ export interface Kare {
 }
 
 /** İzlenme analizinde n8n "İstatistik" akışının olayı: Instagram'dan sayılar okunur, paylaşım yapılmaz. */
+/**
+ * Canlı Akış'ın açacağı çalıştırma (liste en yeni başta): seçilen, yoksa yürüyen, yoksa gerçekten yürümüş son iş.
+ * Sırada bekleyen veya sıradan çıkarılan (hiç başlamamış) iş kendiliğinden açılmaz.
+ */
+export function izlenecekCalistirma(liste: CalistirmaDurumu[], secilen?: string | null): CalistirmaDurumu | undefined {
+  return (
+    (secilen ? liste.find((c) => c.calistirma_id === secilen) : undefined) ??
+    liste.find((c) => c.durum === "calisiyor") ??
+    liste.find((c) => !hicBaslamadi(c)) ??
+    liste[0]
+  );
+}
+
 export const istatistikOlayiMi = (o: Olay): boolean => o.veri?.akis === "istatistik" || o.veri?.arac === "istatistik-al";
 
 export const ISTATISTIK_CUMLESI = "Paylaşılan videoların izlenmeleri Instagram'dan alınıyor";

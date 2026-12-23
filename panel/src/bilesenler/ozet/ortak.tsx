@@ -70,6 +70,7 @@ const PLAN_DURUMU: Record<
   suruyor: ["bg-canli text-canli-metin nabiz", "calistir", "Üretiliyor"],
   hata: ["bg-rose-500 text-white", "uyari", "Hata"],
   sirada: ["bg-sirada text-sirada-metin", "saat", "Sırada"],
+  durduruldu: ["bg-sirada text-metin-ikincil", "dur", "Durduruldu"],
 };
 
 export function VideoEylemleri({

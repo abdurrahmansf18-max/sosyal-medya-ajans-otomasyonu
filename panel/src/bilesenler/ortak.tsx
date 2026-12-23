@@ -57,6 +57,9 @@ export const DURUMLAR: Record<string, [string, SimgeAdi, string]> = {
   tamamlandi: ["Tamamlandı", "tamam", "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30"],
   hata: ["Hata", "uyari", "bg-rose-50 text-rose-800 ring-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-500/30"],
   atlandi: ["Atlandı", "sag", "bg-slate-50 text-slate-500 ring-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700"],
+  // Kullanıcının kendi kararı; arıza değildir, kırmızı görünmez.
+  iptal: ["İptal edildi", "carpi", "bg-yuzey-alt text-metin-ikincil ring-cizgi-koyu"],
+  durduruldu: ["Durduruldu", "dur", "bg-yuzey-alt text-metin-ikincil ring-cizgi-koyu"],
 };
 
 export function DurumRozeti({ durum }: { durum: string }) {
@@ -78,9 +81,11 @@ export const calistirmaAdi = (c: Pick<CalistirmaDurumu, "tur" | "video_basligi">
 export { ADIM_ADI } from "@/lib/tipler";
 
 /** Tamamlanan (veya atlanan) adım oranı. */
-export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string }[]; genis?: boolean }) {
+export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string; hata?: { kod: string } }[]; genis?: boolean }) {
   const biten = adimlar.filter((a) => a.durum === "tamamlandi" || a.durum === "atlandi").length;
-  const hata = adimlar.some((a) => a.durum === "hata");
+  // Kullanıcının durdurduğu adım arıza değildir: kırmızı değil, gri görünür.
+  const ariza = (a: { durum: string; hata?: { kod: string } }) => a.durum === "hata" && a.hata?.kod !== "KULLANICI_IPTAL";
+  const hata = adimlar.some(ariza);
   const oran = adimlar.length ? Math.round((biten / adimlar.length) * 100) : 0;
   return (
     <div className={`flex items-center gap-2.5 ${genis ? "w-full" : "w-36"}`} title={`${biten}/${adimlar.length} adım`}>
@@ -95,9 +100,11 @@ export function Ilerleme({ adimlar, genis = false }: { adimlar: { durum: string 
                   ? "bg-slate-300 dark:bg-slate-600"
                   : a.durum === "calisiyor"
                     ? "animate-pulse bg-amber"
-                    : a.durum === "hata"
+                    : ariza(a)
                       ? "bg-rose-500"
-                      : "bg-slate-200 dark:bg-slate-700"
+                      : a.durum === "hata"
+                        ? "bg-slate-400 dark:bg-slate-500"
+                        : "bg-slate-200 dark:bg-slate-700"
             }`}
           />
         ))}
