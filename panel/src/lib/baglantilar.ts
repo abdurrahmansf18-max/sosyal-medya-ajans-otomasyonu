@@ -35,7 +35,7 @@ export function saglayiciDogrula(ad: unknown): Saglayici {
 
 /**
  * Gizli bilgi değiştiren istekler yalnızca panelin kendi sayfasından kabul edilir. Panelde oturum yoktur;
- * bu denetim, tarayıcıda açık başka bir sitenin anahtarı değiştirmesini veya dış linki açmasını engeller.
+ * bu denetim, tarayıcıda açık başka bir sitenin anahtarı değiştirmesini engeller.
  */
 export function ayniKokenZorunlu(istek: Request): void {
   const json = (istek.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json");

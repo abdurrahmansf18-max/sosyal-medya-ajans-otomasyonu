@@ -1,6 +1,6 @@
 import { ayniKokenZorunlu } from "./baglantilar";
 import { istek } from "./calistirici";
-import { disaridanMi, yerelZorunlu } from "./dis-erisim";
+import { disaridanMi, yerelZorunlu } from "./yerel";
 import { PanelHatasi } from "./hata";
 
 /**
@@ -20,7 +20,7 @@ export interface ClaudeHesapDurumu {
 }
 
 export interface ClaudeHesapYaniti extends ClaudeHesapDurumu {
-  /** İstek dış linkten geldi: hesap değiştirilemez. */
+  /** İstek bu bilgisayardan gelmedi (tünel, paylaşım linki): hesap değiştirilemez. */
   disaridan: boolean;
 }
 

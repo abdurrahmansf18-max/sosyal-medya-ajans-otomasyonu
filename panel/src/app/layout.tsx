@@ -7,7 +7,7 @@ import "./globals.css";
 import { Gezinti } from "@/bilesenler/Gezinti";
 import { PanelSaglayici } from "@/bilesenler/TemaSaglayici";
 import { YayinUyarisi } from "@/bilesenler/YayinUyarisi";
-import { disaridanMi } from "@/lib/dis-erisim";
+import { disaridanMi } from "@/lib/yerel";
 import { kokSinifi, OTOMATIK_MOD_KODU, secimCoz, zeminRengi } from "@/lib/gorunum";
 
 export const metadata: Metadata = {

@@ -25,7 +25,6 @@ ajans/          Orkestratör, alt ajanlar ve ajans hafızası (MD dosyaları)
 n8n/            Sabit işlerin akışları (n8n; şefin emri altında, token harcamaz)
 araclar/        threejs-render, wan-uret, gorsel-uret, seslendir, kurgu, instagram-yayinla, istatistik-al, yaziya-dok
 panel/          Yönetim ve onay paneli
-dis-erisim/     Panelin dışarıdan parolalı linkle açılması (varsayılan kapalı)
 sozlesme/       Ajanlar ve araçlar arasındaki JSON şemaları ve örnek dosyalar
 docs/arastirma/ Araç raporları (ücretsiz ve ücretli seçenekler)
 veri/           Çalıştırma kayıtları (depoya girmez)
@@ -76,14 +75,13 @@ Kurulum betiği sırasıyla şunları kendisi yapar:
 3. Claude Code aboneliği girişini (`claude setup-token`) ister. `LTX-2.5-Fast` seçildiyse ücretsiz Hugging Face `HF_TOKEN` girişini de ister (model sayfasında lisans onayı da gerekir).
 4. Tüm Docker imajlarını derler.
 5. Seçili yerel video modelini (varsayılan **`FastWan2.2-TI2V-5B`**, 4 adımlı) ve **`Z-Image-Turbo`** görsel modelini indirir (zaten önbellekteyse atlar).
-6. 12 servisi ayağa kaldırır ve **n8n** akışlarını otomatik yükleyip etkinleştirir.
+6. 11 servisi ayağa kaldırır ve **n8n** akışlarını otomatik yükleyip etkinleştirir.
 
 > **Notlar:**
 > - **24 GB ekran kartı için (RTX 3090 gibi):** daha büyük `LTX-2.5-Fast` modeli seçilebilir: Linux/WSL2/macOS'ta `./kur.sh --model LTX-2.5-Fast`, Windows'ta `.\kur.ps1 -Model LTX-2.5-Fast`. En az 32–64 GB RAM, ~90 GB boş disk, ücretsiz `HF_TOKEN` ve [model sayfasında](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) lisans onayı gerekir. Kurulumdan sonra **Ayarlar → Yerel Video Modeli** menüsünden de seçilir; model önce indirilmiş olmalıdır (aşağıda, elle kurulum 4. adım). LTX ile gerçek üretim henüz denenmedi.
 > - **Ekran kartsız bilgisayar için:** `./kur.sh --cpu` (ardından panelde **Ayarlar → Video Üretimi** ve **Görsel Üretimi** için `uzak` seçilir). Testlerde kullanılan `sahte` mod panelde yer almaz; test ayar dosyasıyla verilir (`sozlesme/README.md` → "Test ayarları").
 > - **Panel:** http://127.0.0.1:3000 · **n8n:** http://127.0.0.1:5678
 > - **Şefe sesle yazma:** Sohbet ekranındaki mikrofona basıp konuşulur, söylenenler yazıya dökülür. Ücretsizdir, ekran kartını kullanmaz; ilk kullanımdan önce model bir kez indirilir (yaklaşık 3,1 GB, `araclar/yaziya-dok/README.md`).
-> - **Telefondan veya başka yerden açma (isteğe bağlı):** panelde **Ayarlar → Dışarıdan Erişim** ile parola belirlenir ve link açılır; ücretsizdir, hesap gerekmez (`dis-erisim/README.md`).
 > - **Instagram yayını (isteğe bağlı):** `.env` içinde `INSTAGRAM_USER_ID` ve `INSTAGRAM_ACCESS_TOKEN` doldurulur (`araclar/instagram-yayinla/README.md`).
 > - **Claude hesabını değiştirme:** panelde **Ayarlar → Hesap Bağlantıları → Claude**. Proje klasöründe `docker compose run --rm -it orkestrator claude setup-token` ile yeni hesabın anahtarı alınır ve karta yapıştırılır; anahtar önce denenir, çalışmazsa kaydedilmez ve şimdiki hesap çalışmaya devam eder. Aynı anda tek hesap çalışır; yeniden başlatma gerekmez, süren iş eski hesapla biter. Güvenlik için yalnızca panelin kurulu olduğu bilgisayardan değiştirilir.
 > - **Kendi hesabınız (isteğe bağlı):** ElevenLabs sesi veya Higgsfield videosu için panelde **Ayarlar → Hesap Bağlantıları**. Higgsfield API'si web aboneliğinden ayrı bakiye ister. Hesap yoksa veya hata verirse ücretsiz ses ve yerel model kullanılır.

@@ -43,15 +43,18 @@ const istek = (yontem: string, govde?: unknown, basliklar: Record<string, string
     body: govde === undefined ? undefined : JSON.stringify(govde),
   });
 
+// Panel bir tünel veya paylaşım linkiyle açılınca istek o linkin adıyla gelir (lib/yerel.ts).
+const TUNELDEN = { host: "ornek-link.a.pinggy.link" };
+
 describe("Claude hesabı (panel)", () => {
-  it("durum orkestratörden okunur; şemaya uyar; dış linkten bakılınca bunu bildirir", async () => {
+  it("durum orkestratörden okunur; şemaya uyar; bu bilgisayar dışından bakılınca bunu bildirir", async () => {
     const y = await GET(istek("GET"));
     expect(y.status).toBe(200);
     const g = await y.json();
     expect(g).toEqual({ kimlik_modu: "abonelik", kaynak: "kurulum", deneniyor: false, disaridan: false });
     const { disaridan: _, ...durum } = g;
     expect(dogrula("claude-hesap", durum)).toBeNull();
-    expect((await (await GET(istek("GET", undefined, { "x-dis-erisim": "1" }))).json()).disaridan).toBe(true);
+    expect((await (await GET(istek("GET", undefined, TUNELDEN))).json()).disaridan).toBe(true);
   });
 
   it("anahtar orkestratöre iletilir, yanıtta geri gelmez; orkestratörden gelen beklenmedik alan da tarayıcıya gitmez", async () => {
@@ -66,8 +69,8 @@ describe("Claude hesabı (panel)", () => {
     expect(JSON.parse(istekler.at(-1)!.govde)).toEqual({ anahtar: ANAHTAR });
   });
 
-  it("dış linkten, başka siteden veya boş anahtarla değiştirilemez; orkestratöre hiç gitmez", async () => {
-    const disaridan = await PUT(istek("PUT", { anahtar: ANAHTAR }, { "x-dis-erisim": "1" }));
+  it("bu bilgisayar dışından, başka siteden veya boş anahtarla değiştirilemez; orkestratöre hiç gitmez", async () => {
+    const disaridan = await PUT(istek("PUT", { anahtar: ANAHTAR }, TUNELDEN));
     expect(disaridan.status).toBe(403);
     expect((await disaridan.json()).kod).toBe("YALNIZCA_YEREL");
     const baskaSite = await PUT(istek("PUT", { anahtar: ANAHTAR }, { "sec-fetch-site": "cross-site" }));
