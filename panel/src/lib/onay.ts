@@ -4,6 +4,7 @@ import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
 import { hesapBagliMi, type OnayKaydi } from "./tipler";
 import { alanAdlari } from "./alanlar";
+import { kaynakNotuOzeti, type VideoKaynagi } from "./kaynaklar";
 import { ONAY_LISTESI, yapilandirma } from "./yapilandirma";
 import { yayinBaslat } from "./yayin";
 import { takvimOku, yayinPlani } from "./yayin-takvimi";
@@ -32,7 +33,18 @@ export function videoYolu(k: Pick<OnayKaydi, "calistirma_klasoru" | "video_dosya
   return klasor ? klasorIcinde(klasor, k.video_dosyasi) : null;
 }
 
-/** Ekranda gösterilecek liste: her kayda videonun bulunup bulunmadığı ve çalıştırma kimliği eklenir. */
+/** Videonun bilgilerinin kaynakları (çalıştırmanın `kaynak-notu.json` dosyası); not yoksa veya okunamazsa yok. */
+async function videoKaynaklari(k: Pick<OnayKaydi, "calistirma_klasoru">): Promise<VideoKaynagi[] | undefined> {
+  const klasor = veriYolu(yapilandirma().calismaDizini, k.calistirma_klasoru);
+  const yol = klasor ? klasorIcinde(klasor, "kaynak-notu.json") : null;
+  if (!yol) return undefined;
+  return kaynakNotuOzeti(await jsonOku(yol).catch(() => null));
+}
+
+/**
+ * Ekranda gösterilecek liste: her kayda videonun bulunup bulunmadığı, çalıştırma kimliği, alanın adı ve bilgilerin
+ * kaynakları eklenir.
+ */
 export async function onayListesiGorunumu() {
   const [liste, adlar] = await Promise.all([onayListesiOku(), alanAdlari()]);
   return Promise.all(
@@ -45,6 +57,7 @@ export async function onayListesiGorunumu() {
         calistirma_id: basename(k.calistirma_klasoru),
         alan_adi: adlar[alan] ?? alan,
         paylasilabilir: hesapBagliMi(k),
+        kaynaklar: await videoKaynaklari(k),
       };
     }),
   );

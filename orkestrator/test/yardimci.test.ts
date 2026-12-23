@@ -200,7 +200,7 @@ describe("yaşayan hafızanın hazırlanması", () => {
     const sablon = (d: string) => readFileSync(join(SABLON, d), "utf8");
     const KAYIT = "| 2026-12-20 | Açılış soruyla | konuşma | aktif | senaryo |";
     const eskiTercih = sablon("kullanici-tercihleri.md").split("\n").filter((s) => !/^- `(kaldırıldı|bilgi|ekip talebi)/.test(s)).join("\n");
-    const eskiHarita = sablon("README.md").split("\n").filter((s) => !/^(\| `arsiv\/`|- `veri\/hafiza\/arsiv|- `veri\/sohbetler)/.test(s)).join("\n");
+    const eskiHarita = sablon("README.md").split("\n").filter((s) => !/^(\| `arsiv\/`|- `veri\/hafiza\/arsiv|- `veri\/sohbetler|- `veri\/hafiza\/kaynaklar\/kaynaklar\.json|\| `kaynaklar\/kaynaklar\.json)/.test(s)).join("\n");
     writeFileSync(join(veri, "hafiza", "kullanici-tercihleri.md"), `${eskiTercih.trimEnd()}\n${KAYIT}\n`);
     writeFileSync(join(veri, "hafiza", "README.md"), eskiHarita);
     await yardimci.hafizaHazirla();

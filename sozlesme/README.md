@@ -46,6 +46,7 @@ veri/
 ├── oneriler.json                      oneriler (şefin ayar önerileri ve kullanıcının kararı; tek yazıcısı çalıştırıcı)
 ├── alanlar.json                       alanlar (kullanıcının içerik alanları, kart taslakları ve önceki sürümler; tek yazıcısı çalıştırıcı, alanlar.kilit)
 ├── alan-taslaklari/<alan_id>.json     alan-karti (şefin konuşmada yazdığı taslak; `ajans alan-taslak` ile çalıştırıcıya verilir)
+├── kaynak-taslaklari/<ad>.md          kullanıcının konuşmada verdiği metin (şef yazar; `ajans kaynak-ekle --dosya` ile çalıştırıcıya verilir)
 ├── hafiza/                            yaşayan hafıza (şef yönetir; harita hafiza/README.md; eksik dosyalar ajans/hafiza-sablonu/'ndan oluşturulur)
 ├── hafiza/arsiv/                      kapanmış ve 90 günden eski hafıza kayıtları (çalıştırıcı taşır; dosya adları aynı)
 │   ├── README.md                      yaşayan hafızanın haritası
@@ -53,7 +54,9 @@ veri/
 │   ├── kullanici-tercihleri.md        Markdown tablo: Tarih | Tercih | Dayanak | Durum | Etkilediği alanlar (şef yazar; konu, senaryo, video yönetmeni ve yayın ajanları okur)
 │   ├── hedefler.md                    Markdown tablo: Tarih | Hedef | Kaynak | Geçerlilik | Durum (şef yazar; konu ajanı okur)
 │   ├── ekip-talepleri.md              kullanıcının ana yapıyla ilgili istekleri (şef yazar, uygulamaz; ekip ele alır)
-│   ├── kaynaklar/                     kullanıcının verdiği kaynaklar ve kaynak-indeksi.md
+│   ├── kaynaklar/                     kullanıcının verdiği kaynaklar ve kaynak-indeksi.md (şef: konu listesi, örnek video, not)
+│   │   ├── kaynaklar.json             kaynaklar (bilgi kaynakları: metin, PDF metni, bağlantı; tek yazıcısı çalıştırıcı, kaynaklar.kilit)
+│   │   └── <alan_id>/<kaynak_id>.md   metin ve PDF kaynağının düz metni (çalıştırıcı yazar; ajanlar okur)
 │   └── eski/                          biçimi değişen dosyaların taşıma öncesi kopyaları (çalıştırıcı)
 ├── istatistik/<tarih>.json            istatistik
 ├── analiz/<tarih>.json                analiz-raporu
@@ -65,6 +68,7 @@ veri/
     ├── durum.json                     calistirma-durumu   (çalıştırıcı oluşturur, orkestratör günceller, panel okur)
     ├── olaylar.jsonl                  olay (satır başına bir olay; panel canlı gösterir)
     ├── konu.json                      konu                (konu ajanı)
+    ├── kaynak-notu.json               kaynak-notu         (konu ajanı: videoda kullanılacak bilgiler ve kaynakları)
     ├── senaryo.json                   senaryo             (senaryo ajanı)
     ├── dogrulama-<tur>.json           dogrulama           (doğrulama ajanı)
     ├── sahne-plani.json               sahne-plani         (video yönetmeni)
@@ -90,9 +94,9 @@ veri/
 
 | Adım | Kim | Okur | Yazar |
 |---|---|---|---|
-| Konu | konu ajanı | `hafiza/konu-gecmisi.json`, `hafiza/hedefler.md`, `hafiza/kullanici-tercihleri.md`, `onay-listesi.json` (karar ve ret notları), son `analiz/*.json` | `konu.json` |
-| Senaryo | senaryo ajanı | `konu.json`, `hafiza/kullanici-tercihleri.md` | `senaryo.json` |
-| Doğrulama | doğrulama ajanı | `senaryo.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
+| Konu | konu ajanı | `hafiza/konu-gecmisi.json`, `hafiza/hedefler.md`, `hafiza/kullanici-tercihleri.md`, `onay-listesi.json` (karar ve ret notları), son `analiz/*.json`, kullanıcının kaynakları (`hafiza/kaynaklar/`), kart siteleri | `konu.json`, `kaynak-notu.json` |
+| Senaryo | senaryo ajanı | `konu.json`, `kaynak-notu.json`, `hafiza/kullanici-tercihleri.md` | `senaryo.json` |
+| Doğrulama | doğrulama ajanı | `senaryo.json`, `kaynak-notu.json` | `dogrulama-<tur>.json` (reddedilirse senaryo yeniden yazılır) |
 | Sahne planı | video yönetmeni | `senaryo.json`, `hafiza/kullanici-tercihleri.md` | `sahne-plani.json`, `istekler/*.json` (`istekler/kurgu.json` içinde `altyazi.kelimeler` henüz boş liste `[]`) |
 | Three.js kodu | Three.js ajanı | sahne bilgisi | `sahneler/sahne-<n>.js` |
 | Seslendirme | n8n "Üretim ve kurgu" akışı → seslendir | `istekler/seslendirme.json` | `ses/anlatim.mp3`, `ses/anlatim.json` |
@@ -165,6 +169,7 @@ Orkestratör konteynerinde Claude Code'u başlatan küçük bir çalıştırıc�
 | `GET /yayin-plani` | Paylaşım takviminin sırası ve paylaşılamayan videolar ("Yayın takvimi") | `yayin-plani` |
 | `GET /uretim-plani` | Bugünün üretim saatleri ve başlatılanlar, sıradaki saat ("Üretim takvimi") | `uretim-plani` |
 | `GET /alanlar`, `POST /alanlar/...` | İçerik alanları, kart taslağı onayı, kapatma, önceki sürüme dönme ("İçerik alanları") | `alanlar`, `alan-karti` |
+| `GET`/`POST /kaynaklar`, `DELETE /kaynaklar/{id}` | Kullanıcının kaynakları ("Kaynaklar ve kaynak notu") | `kaynaklar` |
 
 - **Olay akışı biçimi (SSE):** Her mesaj `data: <olay JSON'u, tek satır>` biçimindedir; `event:` alanı kullanılmaz. Bağlanınca `olaylar.jsonl` içindeki geçmiş olaylar baştan gönderilir, sonra yeni olaylar geldikçe gönderilir; `tur: bitis` olayından sonra akış kapanır.
 - **Bilinmeyen çalıştırma kimliği:** HTTP 404 ve `{"kod": "CALISTIRMA_BULUNAMADI", "mesaj": "..."}`. Şemaya uymayan `POST /calistir` gövdesi: HTTP 422 ve `GECERSIZ_ISTEK`.
@@ -273,7 +278,7 @@ Hata kodları: `BILINMEYEN_AYAR`, `GECERSIZ_DEGER`, `DAYANAK_YOK`, `ONERILEMEZ`,
 
 ### İçerik alanları
 
-Ajans Bilim dışında da üretebilir. Her içerik alanı bir **alan kartıyla** (`alan-karti`) tanımlanır: ne üretildiği (`aciklama`, `amac`, `hedef_kitle`), konu alanları (`konu_alanlari`, 1–6; konu ve konu geçmişindeki `alan` bunlardan biridir), kapsam dışı konular, doğruluk ölçütü, görsel ve anlatım üslubu, kaynak siteleri, bağlı hesap (`hesap`) ve ekip ayarı (`ekip`). Örnek: `ornekler/alan-karti.json`, `ornekler/alanlar.json`.
+Ajans Bilim dışında da üretebilir. Her içerik alanı bir **alan kartıyla** (`alan-karti`) tanımlanır: ne üretildiği (`aciklama`, `amac`, `hedef_kitle`), konu alanları (`konu_alanlari`, 1–6; konu ve konu geçmişindeki `alan` bunlardan biridir), kapsam dışı konular, doğruluk ölçütü, görsel ve anlatım üslubu, kaynak siteleri, bilgilerin kaynağı (`kaynak_kullanimi`), bağlı hesap (`hesap`) ve ekip ayarı (`ekip`). Örnek: `ornekler/alan-karti.json`, `ornekler/alanlar.json`.
 
 - **Bilim** kartı ekibindir: `ajans/alanlar/bilim.json` (konteynerde `/app/alanlar/bilim.json`). Her zaman açıktır; şef ve panel değiştiremez, kapatamaz. Kullanıcının alanları `veri/alanlar.json`'dadır (`alanlar`, `taslaklar`, `gecmis`); tek yazıcısı çalıştırıcıdır.
 - **Kart taslağı:** Şef kartı yalnızca konuşmada yazar (`ajans alan-taslak <veri/... json> --gerekce "..."` → `POST /sef/alan-taslak`, yetki gerekir; HTTP 202 `{uygulandi: false, taslak_id, alan_id, surum}`). Kart ajanların talimatına eklendiği için her zaman kullanıcı onayı gerekir: panel Ayarlar → İçerik alanları. Şef `hesap` yazamaz (`HESAP_SEFE_KAPALI`); onayda mevcut kartın hesabı korunur. `surum` = mevcut sürüm + 1. Aynı alanın bekleyen taslağı yenisiyle değişir. `taslak_id`: `t-YYYY-AA-GG-<sıra>`.
@@ -292,6 +297,25 @@ Ajans Bilim dışında da üretebilir. Her içerik alanı bir **alan kartıyla**
 | `GET /sef/alanlar` | `ajans alanlar`: `{secili, alanlar (kısa), bekleyen_taslaklar}` |
 | `POST /sef/alan-taslak` | `ajans alan-taslak`: `{sohbet_id, yetki, kart, gerekce}` → HTTP 202. `YALNIZCA_SOHBET` (403), `GECERSIZ_KART`, `ALAN_KORUNUYOR`, `HESAP_SEFE_KAPALI` (422) |
 | `POST /sef/alan-durum` | `ajans alan-durum`: `{sohbet_id, yetki, alan_id, durum, dayanak}` → `{uygulandi, alan_id, durum, ayar?}`. `YALNIZCA_SOHBET`, `DAYANAK_YOK` |
+
+### Kaynaklar ve kaynak notu
+
+Videodaki her bilgi bir kaynağa dayanır. Örnekler: `ornekler/kaynaklar.json`, `ornekler/calistirma/2026-12-04-1/kaynak-notu.json`.
+
+- **Kullanıcının kaynakları** (`kaynaklar`, `veri/hafiza/kaynaklar/kaynaklar.json`): kullanıcının bir içerik alanına verdiği metin, PDF veya bağlantı. Tek yazıcısı çalıştırıcıdır (`veri/hafiza/kaynaklar/kaynaklar.kilit`): panel `POST /kaynaklar` ile ekler (PDF'in metnini panel çıkarır, dosyanın kendisi saklanmaz), şef konuşmada `ajans kaynak-ekle` ile. Metin ve PDF kaynağının düz metni `veri/hafiza/kaynaklar/<alan_id>/<kaynak_id>.md`'dedir (en çok 100.000 karakter; uzunsa baş kısmı, `kirpildi: true`). Bağlantının sayfası saklanmaz; konu ve doğrulama ajanları çalıştırmada okur. Bir alanda en çok 30 kaynak. `kaynak_id`: `kyn-YYYY-AA-GG-<6 onaltılık>`. Kaynak kaldırılınca metni de silinir; eski kaynak notlarında kimliği ve başlığı kalır.
+- **Bağlantı kuralı:** `http`/`https`, alan adlı (IP adresi, `localhost`, `.local`, `.internal` değil), port ve kullanıcı bilgisi yok, en çok 500 karakter (`GECERSIZ_BAGLANTI`). Alan adı içerik çalıştırmasında `--allowedTools WebFetch(domain:<alan adı>)` olur (alt alan adları değil).
+- **Bilgilerin kaynağı** (alan kartı `kaynak_kullanimi`): `ikisi` (varsayılan) önce kullanıcının kaynakları, yetmezse kart siteleri; `kullanici` yalnızca kullanıcının kaynakları (alanda kaynak yoksa çalıştırma Claude başlamadan `KAYNAK_YOK` ile biter); `ajanlar` kullanıcı kaynağı kullanılmaz. Çalıştırıcı `ajanlar` dışında alanın kaynaklarını en az kullanılan önce konu ajanının talimatına listeler (en çok 20) ve olay akışına `Kullanıcının bu alana verdiği N kaynak konu ajanına verildi.` yazar.
+- **Kaynak notu** (`kaynak-notu`, `<K>/kaynak-notu.json`): konu ajanı yazar. `kaynaklar` (`kimlik` k1…, `tur`: `kullanici` + `kaynak_id`, `site` + `url`, `genel`: ders kitabı düzeyinde veya hesapla türetilebilen bilgi) ve `bilgiler` (`no`, `bilgi`, `kaynak` = kaynağın kimliği, `alinti`: kaynaktaki dayanak cümle). Senaryo ajanı yalnızca bu bilgileri kullanır; doğrulama ajanı nota dayanmayan iddiayı reddeder. `dogrula.py` her bilginin kaynağının notta olduğunu da denetler.
+- **Kullanım:** `ajans konu-ekle` kaynak notundaki kullanıcı kaynaklarını konu geçmişine (`kaynaklar`) yazar; kaynakların kaç konuda kullanıldığı buradan sayılır.
+
+| Uç nokta | Gövde / yanıt |
+|---|---|
+| `GET /kaynaklar?alan=<alan_id>` | `{kaynaklar: [kaynak + kullanim: {sayi, son?}]}` (panel; `alan` verilmezse hepsi) |
+| `POST /kaynaklar` | `{alan_id, baslik, not?, metin \| url, pdf?: {dosya_adi, sayfa}, kirpildi?}` → HTTP 201 kaynak. `ALAN_BULUNAMADI` (404), `GECERSIZ_ISTEK`, `GECERSIZ_BAGLANTI` (422), `KAYNAK_VAR`, `KAYNAK_SINIRI` (409) |
+| `DELETE /kaynaklar/{kaynak_id}` | Kaynağı ve metnini siler → silinen kaynak. `KAYNAK_BULUNAMADI` (404) |
+| `GET /sef/kaynaklar?alan=` | `ajans kaynaklar`: kısa liste (`kullanildigi_konu`) |
+| `POST /sef/kaynak-ekle` | `ajans kaynak-ekle`: `{sohbet_id, yetki, alan_id, baslik, not?, url \| metin, dayanak}` → HTTP 201 `{uygulandi, kaynak_id, alan_id, tur}`. `YALNIZCA_SOHBET` (403), `DAYANAK_YOK` |
+| `POST /sef/kaynak-kaldir` | `ajans kaynak-kaldir`: `{sohbet_id, yetki, kaynak_id, dayanak}` → `{uygulandi, kaynak_id}` |
 
 ### Videoya özel ayar
 

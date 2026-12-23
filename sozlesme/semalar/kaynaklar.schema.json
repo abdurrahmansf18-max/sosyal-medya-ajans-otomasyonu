@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kullanıcının kaynakları",
+  "description": "veri/hafiza/kaynaklar/kaynaklar.json: kullanıcının içerik alanlarına verdiği bilgi kaynakları (metin, PDF'ten çıkarılan metin, bağlantı). Panel ve çalıştırıcı (şefin `ajans kaynak-ekle` komutu) veri/hafiza/kaynaklar/kaynaklar.kilit kilidiyle yazar; ajanlar yalnızca okur. Metin ve PDF kaynaklarının metni `dosya` yolundadır; bağlantının sayfasını konu ve doğrulama ajanları çalıştırmada okur (alan adı WebFetch iznine eklenir).",
+  "type": "object",
+  "properties": {
+    "kaynaklar": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kaynak_id": {
+            "type": "string",
+            "pattern": "^kyn-[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 40
+          },
+          "icerik_alani": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 30
+          },
+          "tur": {
+            "type": "string",
+            "enum": [
+              "metin",
+              "pdf",
+              "baglanti"
+            ]
+          },
+          "baslik": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "not": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Kullanıcının notu: bu kaynak ne için, nasıl kullanılsın."
+          },
+          "dosya": {
+            "type": "string",
+            "pattern": "^veri/hafiza/kaynaklar/[a-z0-9-]+/kyn-[a-z0-9-]+\\.md$",
+            "description": "metin ve pdf: kaynağın düz metni."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://",
+            "maxLength": 500,
+            "description": "baglanti: sayfanın adresi."
+          },
+          "karakter": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sayfa": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "pdf: sayfa sayısı."
+          },
+          "dosya_adi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "pdf: yüklenen dosyanın adı (dosyanın kendisi saklanmaz, yalnızca metni)."
+          },
+          "kirpildi": {
+            "type": "boolean",
+            "description": "Metin üst sınırı aştığı için yalnızca baş kısmı alındı."
+          },
+          "ekleyen": {
+            "type": "string",
+            "enum": [
+              "panel",
+              "sef"
+            ]
+          },
+          "dayanak": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "ekleyen sef ise kullanıcının bunu isteyen sözü."
+          },
+          "eklenme_zamani": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kaynak_id",
+          "icerik_alani",
+          "tur",
+          "baslik",
+          "ekleyen",
+          "eklenme_zamani"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "tur": {
+                  "const": "baglanti"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "url"
+              ]
+            },
+            "else": {
+              "required": [
+                "dosya",
+                "karakter"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "kaynaklar"
+  ],
+  "additionalProperties": false
+}

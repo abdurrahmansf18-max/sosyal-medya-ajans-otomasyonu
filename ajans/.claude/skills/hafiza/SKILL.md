@@ -70,7 +70,7 @@ Kullanıcı veya ekip istediğinde uygulanır. Yalnızca güvenli düzeltmeleri 
 
 ## Kaynakları denetle
 
-Kullanıcı yeni kaynak verdiğinde veya istendiğinde uygulanır.
+Kullanıcı yeni kaynak verdiğinde veya istendiğinde uygulanır. Videoda kullanılacak **bilgi kaynakları** (bir bağlantı, yapıştırılan metin, "bu tariflerden video yap") bu kipe girmez: onları `ajans kaynak-ekle` ile eklersin (şefin talimatı → "Kullanıcının kaynakları"); kayıtlarını (`kaynaklar/kaynaklar.json` ve alan klasörleri) elle değiştirmezsin. Bu kip konu listesi, örnek video ve not gibi yönlendirici kaynaklar içindir.
 
 1. `veri/hafiza/kaynaklar/` altındaki dosyaları (Glob) `veri/hafiza/kaynaklar/kaynak-indeksi.md` ile karşılaştır.
 2. İndekste olmayan dosya için `yeni` durumlu bir satır ekle; `Ne için` belirsizse "belirsiz; kullanıcıya sorulacak" yaz.
