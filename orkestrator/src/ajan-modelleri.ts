@@ -1,4 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { jsonOku } from "./dosya.js";
 import type { Dogrulayici } from "./sema.js";
@@ -82,7 +82,7 @@ export async function ajanTanimi(dosya: string, secim?: AjanSecimi): Promise<Rec
 }
 
 /**
- * Şefin oturumunun (çalıştırma ve sohbet) model argümanları. Alt ajan tanımları --agents ile verilir;
+ * Şefin oturumunun (çalıştırma ve sohbet) model ve talimat argümanları. Alt ajan tanımları --agents ile verilir;
  * Claude Code'da bu tanımlar .claude/agents/ altındaki aynı adlı dosyaların yerine geçer. Ayarlarda
  * karşılığı olmayan ajan dosyası verilmez, kendi ön bilgisindeki modelle çalışır.
  */
@@ -96,5 +96,10 @@ export async function sefModelArgumanlari(y: Kaynak, m: AjanModelleri): Promise<
   const { model, effort } = m.ajanlar.sef;
   const argumanlar = ["--model", model, "--effort", effort];
   if (Object.keys(tanimlar).length > 0) argumanlar.push("--agents", JSON.stringify(tanimlar));
+  // Şefin talimatı yalnızca şefe sistem istemi olarak verilir. Proje hafızası olarak yüklenseydi (varsayılan)
+  // Claude Code onu her alt ajana da ekler, alt ajan "sen şefsin" diye başlardı; bu yüzden settings.json'da
+  // claudeMdExcludes ile kapalıdır.
+  const talimat = join(y.ajansKlasoru, "CLAUDE.md");
+  if (await access(talimat).then(() => true, () => false)) argumanlar.push("--append-system-prompt-file", talimat);
   return argumanlar;
 }
