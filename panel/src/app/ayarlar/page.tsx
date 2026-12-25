@@ -188,6 +188,7 @@ export default function Ayarlar() {
                 </Bilgi>
                 <Secici
                   name={bolum ? `${bolum}.${alan}` : alan}
+                  etiket={ad}
                   deger={deger}
                   degistir={(d) => ata(bolum, alan, d)}
                   secenekler={secenekler[s].map((d) => {

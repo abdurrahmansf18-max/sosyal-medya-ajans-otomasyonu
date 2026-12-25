@@ -103,9 +103,9 @@ export function ClaudeHesabi() {
   return (
     <section className="yuzey-alt flex min-w-0 flex-col gap-4 rounded-xl border p-4 lg:col-span-2" data-testid="hesap-claude">
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="flex items-center gap-2.5 font-bold">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h3 className="flex min-w-0 items-center gap-2.5 font-bold">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
               <Simge ad="beyin" className="h-5 w-5" />
             </span>
             Claude <span className="font-medium text-metin-soluk">· Ajanlar</span>

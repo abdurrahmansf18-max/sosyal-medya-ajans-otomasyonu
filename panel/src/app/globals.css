@@ -442,9 +442,50 @@ html.dark .ring-lacivert\/20 {
   animation: isin 0.7s linear infinite;
 }
 
+/* Açılır listeler (Secici.tsx): geniş ekranda düğmeden süzülen pano, telefonda alttan kayan sayfa. */
+.acilir-pano {
+  animation: acil-pano 140ms ease-out;
+  transform-origin: top;
+}
+.acilir-pano[data-yon="yukari"] {
+  animation-name: acil-pano-yukari;
+  transform-origin: bottom;
+}
+.acilir-sayfa {
+  animation: acil-sayfa 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.acilir-perde {
+  animation: acil-perde 200ms ease-out;
+}
+@keyframes acil-pano {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes acil-pano-yukari {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes acil-sayfa {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes acil-perde {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nabiz,
-  .isin {
+  .isin,
+  .acilir-pano,
+  .acilir-sayfa,
+  .acilir-perde {
     animation: none;
   }
 }
