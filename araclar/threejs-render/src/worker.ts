@@ -52,11 +52,11 @@ function sahneHatasi(e:any){
  return (metin||'bilinmeyen hata')+(satir?' (kod satırı '+satir+')':'');
 }
 /**
- * Paralel çizici sayısı: RENDER_ISCI (1-8, varsayılan 4), işlemci çekirdeğinin yarısını geçmez.
+ * Paralel çizici sayısı: RENDER_ISCI (1-8, varsayılan 2), işlemci çekirdeğinin yarısını geçmez.
  * Her çizici yaklaşık bir çekirdek kullanır; kodlayıcıya ve sisteme pay kalır.
  */
 function isciSayisi(frames:number){
- const ham=process.env.RENDER_ISCI||'4',sayi=Number(ham);
+ const ham=process.env.RENDER_ISCI||'2',sayi=Number(ham);
  if(!/^\d+$/.test(ham)||sayi<1||sayi>8)throw new AracHatasi('CIZIM_AYARI','RENDER_ISCI 1-8 arası tam sayı olmalı.');
  const isci=Math.min(sayi,Math.max(1,Math.floor(availableParallelism()/2)));
  return frames<2*parcaBoyu(frames,isci)?1:isci;

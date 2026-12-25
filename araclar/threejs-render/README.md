@@ -83,7 +83,7 @@ Farklı GPU sürücüleri veya browser sürümleri arasında bit eşitliği doğ
 
 ## Paralel çizim
 
-Kareler `RENDER_ISCI` (1-8, varsayılan 4; işlemci çekirdeğinin yarısını geçmez) kadar ayrı Chromium'da
+Kareler `RENDER_ISCI` (1-8, varsayılan 2; işlemci çekirdeğinin yarısını geçmez) kadar ayrı Chromium'da
 çizilir ve tek FFmpeg'e sırasıyla verilir. Kodlayıcıya giden kare dizisi ve ayarları tek çizicidekiyle aynıdır;
 video bit bit aynı çıkar (`test/service.test.ts` → "paralel çizim"). İlk çizici hemen başlar, ek çiziciler
 açılınca boştaki çizici sıradaki kare parçasını alır; kısa sahnede ek çizici hiç devreye girmeyebilir.
@@ -97,6 +97,19 @@ davranışla aynıdır, yalnızca süre uzar. Tanı JSON'u `isci` (kare çizen t
 Ölçüm (4 çekirdekli bulut makinesi, yazılım çizim, 1080×1920): örnek sahne 150 karede 11-12 sn'den 8,5-9,5 sn'ye
 indi. Ağır sahnede tek Chromium zaten ~2,8 çekirdek kullandığından 4 çekirdekte kazanç sınırlıdır; çok çekirdekli
 makinede kazanç daha büyüktür. Her ek çizici ~360 MB bellek kullanır (4 çizici ~2 GB, sınır 4 GB).
+
+Liderin bilgisayarında (i7-13700HX, 24 iş parçacığı; 2026-12-25-3 çalıştırmasının üç sahnesi, 1080×1920) ölçüm:
+
+| Çizici | Sahne 1 (135 kare) | Sahne 2 (225 kare) | Sahne 3 (150 kare) | Toplam |
+|---|---|---|---|---|
+| 1 | 21,6 sn | 39,7 sn | 22,5 sn | 83,8 sn |
+| 2 | 16,7 sn | 29,8 sn | 17,2 sn | 63,7 sn |
+| 4 | 15,5 sn | 26,9 sn | 29,2 sn (tek çiziciye döndü) | 71,6 sn |
+| 6 | 16,1 sn | 27,4 sn | 29,8 sn (tek çiziciye döndü) | 73,3 sn |
+
+Her denemede video bayt bayt aynı. Bir Chromium yazılım çizimde zaten birkaç çekirdek kullandığından 2'den sonra kazanç
+küçüktür; sahne 3 ise küçük parçalarda (4 ve 6 çizicide) denetim karesinde fark verdi ve tek çiziciyle baştan çizildi.
+Bu yüzden varsayılan 2.
 
 ## Çizim yolu seçimi ve gerçek çizici
 
