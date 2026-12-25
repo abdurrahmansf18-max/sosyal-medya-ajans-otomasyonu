@@ -11,7 +11,7 @@ services:
       RENDER_BACKEND: ${RENDER_BACKEND:-auto}
       RENDER_TIMEOUT_MS: ${RENDER_TIMEOUT_MS:-225000}
       # Paralel Chromium çizici sayısı (1-8); işlemci çekirdeğinin yarısını geçmez.
-      RENDER_ISCI: ${RENDER_ISCI:-4}
+      RENDER_ISCI: ${RENDER_ISCI:-2}
     volumes:
       - ../../veri:/app/veri
       - ../../ayarlar.json:/app/ayarlar.json:ro
