@@ -153,11 +153,14 @@ export interface AracIsi {
   istek: any;
   sahne_no?: number;
   cikti_dosyasi?: string;
-  /** Sahnenin çıktısı bu istekle zaten üretilmiş; akış yeniden üretmez. */
+  /** Sahnenin (veya seslendirmenin) çıktısı bu istekle zaten üretilmiş; akış yeniden üretmez. */
   hazir?: boolean;
 }
 
-/** <K>/istekler/uretim-ozeti.json: her sahne isteğinin özeti ve üretime ilk verildiği an. */
+/**
+ * <K>/istekler/uretim-ozeti.json: her sahne isteğinin (anahtar sahne numarası) ve seslendirme isteğinin
+ * (anahtar "seslendirme") özeti ve üretime ilk verildiği an.
+ */
 type UretimOzeti = Record<string, { ozet: string; zaman: string }>;
 
 /** Anlatım, sahne planını en fazla bu kadar aşabilir; fark kurguda son sahnenin tekrarıyla dolar. */
@@ -309,6 +312,8 @@ export class Yardimci {
    * Sahne planından üretim işlerini sahne sırasıyla hazırlar. Three.js sahnelerinin kodu
    * (sahne_kodu_dosyasi) yazılmış olmalıdır; yoksa SAHNE_KODU_YOK. Akış yeniden başlatıldığında
    * isteği, kodu ve model ayarı değişmemiş, çıktısı üretilmiş sahneler `hazir: true` döner (Wan ~25 dk).
+   * Seslendirme de öyle: metni, isteği ve ses ayarı değişmediyse (ör. kalite kontrolünde yalnızca bir
+   * sahnenin görüntüsü düzeltildiyse) ses yeniden üretilmez.
    */
   async hazirlaUretim(girdi: string): Promise<{ calistirma_id: string; isler: AracIsi[]; seslendirme: AracIsi; kurgu_istek_dosyasi: string; gpu_sirali: boolean }> {
     const id = this.kimlik(girdi);
@@ -336,11 +341,18 @@ export class Yardimci {
       const hazir = Boolean(kayit) && (await this.sonraUretildi(join(klasor, is.istek.cikti_dosyasi), kayit!.zaman));
       isler.push({ ...is, sahne_no: sahne.sahne_no, cikti_dosyasi: sahne.cikti_dosyasi, hazir });
     }
+    const ses = await this.aracIsi(id, "seslendir", plan.seslendirme.istek_dosyasi);
+    const sesOzeti = createHash("sha256").update(JSON.stringify(["seslendir", ses.istek, ayarlar?.seslendir ?? null])).digest("hex");
+    const sesKaydi = eski.seslendirme?.ozet === sesOzeti ? eski.seslendirme : undefined;
+    yeni.seslendirme = sesKaydi ?? { ozet: sesOzeti, zaman: new Date().toISOString() };
+    // Seslendirme aracı sonucu <çıktı>.json'a değil, uzantısı .json olan dosyaya yazar (ses/anlatim.mp3 → ses/anlatim.json).
+    const sesCiktisi = join(klasor, ses.istek.cikti_dosyasi);
+    const sesHazir = Boolean(sesKaydi) && (await this.sonraYazildi([sesCiktisi, sesCiktisi.replace(/\.[^./]+$/, "") + ".json"], sesKaydi!.zaman));
     await jsonYaz(ozetYolu, yeni);
     return {
       calistirma_id: id,
       isler,
-      seslendirme: await this.aracIsi(id, "seslendir", plan.seslendirme.istek_dosyasi),
+      seslendirme: { ...ses, hazir: sesHazir },
       kurgu_istek_dosyasi: plan.kurgu_istek_dosyasi,
       // Bilgi: iki ağır araç da yerelse aynı ekran kartını paylaşır; akış sahneleri zaten sırayla üretir.
       // Higgsfield seçiliyken de geçerli: hesap kullanılamazsa wan-uret yerel modele döner.
@@ -349,8 +361,13 @@ export class Yardimci {
   }
 
   /** Çıktı ve araç sonucu (<çıktı>.json) var ve ikisi de `zaman`dan sonra mı yazıldı? */
-  private async sonraUretildi(cikti: string, zaman: string): Promise<boolean> {
-    const dosyalar = await Promise.all([cikti, `${cikti}.json`].map((d) => stat(d).catch(() => undefined)));
+  private sonraUretildi(cikti: string, zaman: string): Promise<boolean> {
+    return this.sonraYazildi([cikti, `${cikti}.json`], zaman);
+  }
+
+  /** Dosyaların hepsi var, boş değil ve `zaman`dan sonra mı yazıldı? */
+  private async sonraYazildi(yollar: string[], zaman: string): Promise<boolean> {
+    const dosyalar = await Promise.all(yollar.map((d) => stat(d).catch(() => undefined)));
     return dosyalar.every((d) => d && d.size > 0 && d.mtimeMs >= Date.parse(zaman));
   }
 

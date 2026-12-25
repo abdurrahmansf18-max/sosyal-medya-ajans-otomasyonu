@@ -32,14 +32,18 @@ def uret(istek, ilerle):
         raise AracHatasi("YEREL_MODEL_YOK", "Model Docker biriminde hazır değil; README'deki lider kurulumunu izleyin.")
     pipe = None
     try:
-        # Tüm 6B transformer GPU'ya taşınmaz. BF16 + alt modül offload.
+        # Tüm 6B transformer GPU'ya taşınmaz. BF16 + blok blok offload: sıradaki blok ayrı CUDA akışında
+        # önceden yüklenir. RTX 4060 ölçümü (docs/olcum): sıralı alt modül offload'a göre üretim 45 → 29 sn,
+        # pikseller birebir aynı, tepe VRAM ~1,4 GB.
         torch.use_deterministic_algorithms(True)
         torch.backends.cudnn.benchmark = False
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.cuda.reset_peak_memory_stats()
         pipe = ZImagePipeline.from_pretrained(str(model), torch_dtype=torch.bfloat16,
                                             local_files_only=True, low_cpu_mem_usage=True)
-        pipe.enable_sequential_cpu_offload()
+        pipe.enable_group_offload(onload_device=torch.device("cuda"), offload_device=torch.device("cpu"),
+                                  offload_type="block_level", num_blocks_per_group=1,
+                                  use_stream=True, low_cpu_mem_usage=True)
         pipe.vae.enable_tiling()
         pipe.vae.enable_slicing()
         # Aktivasyonları sınırla; kesin çıktı boyutu ortak PNG işleminde sağlanır.

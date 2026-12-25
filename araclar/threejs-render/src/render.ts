@@ -22,7 +22,7 @@ export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=pr
    const child=spawn(process.execPath,[fileURLToPath(new URL('./worker.js',import.meta.url))],{
     detached:true,stdio:['pipe','pipe','pipe'],env:{
      PATH:process.env.PATH,HOME:dir,TMPDIR:dir,PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH,
-     RENDER_BACKEND:env.RENDER_BACKEND??'auto',FFMPEG_BIN:env.FFMPEG_BIN??'ffmpeg',
+     RENDER_BACKEND:env.RENDER_BACKEND??'auto',RENDER_ISCI:env.RENDER_ISCI??'',FFMPEG_BIN:env.FFMPEG_BIN??'ffmpeg',
      CHROMIUM_EXECUTABLE:env.CHROMIUM_EXECUTABLE??''
     }
    });

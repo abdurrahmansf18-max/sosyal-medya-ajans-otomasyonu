@@ -2,6 +2,8 @@ import {beforeAll,afterAll,test,expect} from 'vitest';
 import {mkdir,readFile,writeFile,copyFile,symlink,rm,readdir} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {createHash} from 'node:crypto';
+import {availableParallelism} from 'node:os';
 import {uygulama} from '../dist/app.js';
 import {Semalar} from '../dist/core.js';
 import {render} from '../dist/render.js';
@@ -215,4 +217,49 @@ test.each([{genislik:65},{genislik:100000},{sure:0.1}])('kaynak ve tam kare sın
  const body=await scene(simple);
  expect((await job({...body,...extra})).current.hata?.kod).toBe('RENDER_SINIRI');
  expect((await job(body)).current.durum).toBe('tamamlandi');
+});
+
+// Paralel çizim: kareler birden çok tarayıcıda çizilip tek kodlayıcıya sırayla verilir; video tek çizicidekiyle bit bit aynıdır.
+const paralelOlabilir=availableParallelism()>=4;
+// Küçük test karesi çok hızlı çizilir; ek tarayıcı açılmadan ilk çizici bitirmesin diye kareye sabit bir iş eklenir (pikseli değiştirmez).
+const yavas=(code:string)=>code.replace('return {renderAt(t){','return {renderAt(t){let x=0;for(let k=0;k<4e7;k++)x+=k%7;');
+async function ikiYol(code:string,extra:any={}){
+ code=yavas(code);
+ const body={...(await scene(code)),sure:2,...extra};
+ const tek=await render(body,code,()=>{},{...process.env,RENDER_ISCI:'1'});
+ const cok=await render(body,code,()=>{},{...process.env,RENDER_ISCI:'4'});
+ return {tek,cok};
+}
+test('paralel çizim tek çizicidekiyle bit bit aynı videoyu verir',async()=>{
+ const {tek,cok}=await ikiYol(simple);
+ expect(tek.diagnostic.isci).toBe(1);
+ if(paralelOlabilir)expect(cok.diagnostic.isci).toBeGreaterThan(1);
+ expect(cok.diagnostic.sirali_tekrar).toBe(false);
+ expect(createHash('sha256').update(cok.bytes).digest('hex')).toBe(createHash('sha256').update(tek.bytes).digest('hex'));
+ expect(cok.meta.kare).toBe(48);
+ await save('paralel.json',{tek:tek.diagnostic,cok:cok.diagnostic});
+},60000);
+test.each([
+ ['durum biriktiren',simple.replace('return {renderAt(t){m.rotation.z=t;','let a=0;return {renderAt(t){a+=0.05;m.rotation.z=a;')],
+ ['her karede Math.random',simple.replace('return {renderAt(t){m.rotation.z=t;','return {renderAt(t){m.rotation.z=t+Math.random();')]
+])('sözleşmeye uymayan sahne (%s) fark edilir, tek çiziciyle baştan çizilir',async(_ad,code)=>{
+ expect(code).not.toBe(simple);
+ const {tek,cok}=await ikiYol(code);
+ if(paralelOlabilir)expect(cok.diagnostic.sirali_tekrar).toBe(true);
+ expect(cok.diagnostic.isci).toBe(1);
+ expect(createHash('sha256').update(cok.bytes).digest('hex')).toBe(createHash('sha256').update(tek.bytes).digest('hex'));
+},90000);
+test('paralel çizimde geç gelen sahne hatası tek çizicideki hatayla aynı',async()=>{
+ const code=yavas(simple.replace('return {renderAt(t){','return {renderAt(t){if(t>=1.5)throw Error("geç");'));
+ const body={...(await scene(code)),sure:2};
+ const hata=async(isci:string)=>render(body,code,()=>{},{...process.env,RENDER_ISCI:isci}).then(()=>null,(e:any)=>({kod:e.kod,mesaj:e.message}));
+ const tek=await hata('1'),cok=await hata('4');
+ expect(tek).toMatchObject({kod:'SAHNE_CALISMA_HATASI',mesaj:expect.stringContaining('renderAt(1.50)')});
+ expect(cok).toEqual(tek);
+},90000);
+test('geçersiz RENDER_ISCI anlaşılır hata verir',async()=>{
+ const body=await scene(simple);
+ for(const deger of ['0','9','iki','1.5']){
+  await expect(render(body,simple,()=>{},{...process.env,RENDER_ISCI:deger})).rejects.toMatchObject({kod:'CIZIM_AYARI'});
+ }
 });

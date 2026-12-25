@@ -37,8 +37,8 @@ def gpu_sahtesi(monkeypatch, tmp_path):
             assert path == str(model)
             assert kw == {"torch_dtype": "bf16", "local_files_only": True, "low_cpu_mem_usage": True}
             return cls()
-        def enable_sequential_cpu_offload(self):
-            kayit["offload"] = True
+        def enable_group_offload(self, **kw):
+            kayit["offload"] = kw
         def remove_all_hooks(self):
             kayit["temizlik"] += 1
         def __call__(self, **kw):
@@ -53,7 +53,7 @@ def gpu_sahtesi(monkeypatch, tmp_path):
         kayit["bosaltma"] += 1
     cuda = SimpleNamespace(is_available=lambda: True, reset_peak_memory_stats=lambda: None,
                            empty_cache=bosalt, max_memory_allocated=lambda: 0, OutOfMemoryError=OOM)
-    torch = SimpleNamespace(cuda=cuda, bfloat16="bf16", Generator=Generator,
+    torch = SimpleNamespace(cuda=cuda, bfloat16="bf16", Generator=Generator, device=lambda ad: f"aygit:{ad}",
         use_deterministic_algorithms=lambda x: kayit.update(deterministik=x),
         backends=SimpleNamespace(cudnn=SimpleNamespace(benchmark=True),
                                  cuda=SimpleNamespace(matmul=SimpleNamespace(allow_tf32=True))),
@@ -72,7 +72,11 @@ def test_yerel_parametreler_tohum_ve_temizlik(istek, gpu_sahtesi):
     assert [c["generator"].seed_degeri for c in cagrilar] == [7, 7]
     assert all((c["width"], c["height"]) == (576, 1024) for c in cagrilar)
     assert all(c["num_inference_steps"] == 9 and c["guidance_scale"] == 0 for c in cagrilar)
-    assert gpu_sahtesi["offload"] and gpu_sahtesi["tiling"] and gpu_sahtesi["slicing"]
+    # Ölçümde sıralı offload ile birebir aynı pikseli veren ve en hızlı olan ayar (docs/olcum/README.md).
+    assert gpu_sahtesi["offload"] == {"onload_device": "aygit:cuda", "offload_device": "aygit:cpu",
+                                      "offload_type": "block_level", "num_blocks_per_group": 1,
+                                      "use_stream": True, "low_cpu_mem_usage": True}
+    assert gpu_sahtesi["tiling"] and gpu_sahtesi["slicing"]
     assert gpu_sahtesi["deterministik"] and gpu_sahtesi["temizlik"] == 2 and gpu_sahtesi["bosaltma"] == 2
     assert len(ilerleme) == 18
 

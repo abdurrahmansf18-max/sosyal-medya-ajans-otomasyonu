@@ -69,7 +69,7 @@ n8n'e ulaşılamazsa sabit iş başka bir yoldan yapılmaz; çalıştırma `N8N_
 | Akış → kutu | Ayar | Ne işe yarar |
 |---|---|---|
 | Zamanlama → sağ üstteki **Publish / Unpublish** | açık / kapalı | Otomatik üretimi ve analizi açar veya kapatır |
-| Araç işi → "Ayarlar" | `bekleme_sn` (10) | Bir araca "bitti mi?" diye kaç saniyede bir sorulacağı |
+| Araç işi → "Ayarlar" | `bekleme_sn` (2) | Bir araca "bitti mi?" diye kaç saniyede bir sorulacağı (10 sn iken iş bittikten sonra ortalama 5 sn boşa bekleniyordu; video başına ~25–30 sn) |
 | Araç işi → "Ayarlar" | `yeniden_deneme` (1) | Araç hata verirse kaç kez yeniden deneneceği (Yayın'da bilerek 0: yayını yeniden denemeyi Yayın takvimi akışı yapar) |
 | Araç işi → "Ayarlar" | `en_uzun_dk` (60) | Bir araç işinin en uzun süresi; aşılırsa hata |
 

@@ -154,7 +154,10 @@ export function olayKutusu(o: Olay): OlayKutusu | null {
     if (v.dosya !== undefined) return ISTEK_KUTUSU[akis] ? { akis, kutu: ISTEK_KUTUSU[akis] } : null;
     return { akis, kutu: "Hafızayı eşitle" };
   }
-  if (ARAC_KUTUSU[arac]) return { akis, kutu: v.onceki_cikti ? "Önceki çıktıyı kullan" : ARAC_KUTUSU[arac] };
+  if (ARAC_KUTUSU[arac]) {
+    if (!v.onceki_cikti) return { akis, kutu: ARAC_KUTUSU[arac] };
+    return { akis, kutu: arac === "seslendir" ? "Önceki sesi kullan" : "Önceki çıktıyı kullan" };
+  }
   if (o.tur === "ajan_mesaji" && /^Sahne planı/.test(o.mesaj)) return { akis, kutu: "Planı bildir" };
   return null;
 }
@@ -334,6 +337,8 @@ const KUTU_ACIKLAMASI: Record<string, string> = {
   "Anlatımı denetle": "Anlatımın süresi sahne planına sığıyor mu bakar; sığmazsa görüntü üretilmeden durur.",
   "Sahne hazır mı?": "Sahne önceki denemeden hazırsa ve değişmediyse yeniden üretilmez.",
   "Önceki çıktıyı kullan": "Değişmeyen sahnenin önceki dosyası kullanılır; zaman kazanılır.",
+  "Ses hazır mı?": "Anlatım önceki denemeden hazırsa ve metni ya da ses ayarı değişmediyse yeniden seslendirilmez.",
+  "Önceki sesi kullan": "Değişmeyen anlatımın önceki ses dosyası kullanılır; zaman kazanılır.",
   "Planı bildir": "Kaç sahne üretileceğini ve hangi araçların kullanılacağını kayda yazar.",
   "Sahne sahne": "Sahneleri sırayla, birer birer üretir; hepsi bitince kurguya geçer.",
   "Onay listesine ekle": "Bitmiş videoyu kullanıcı onayı listesine ekler. Onaylanmadan paylaşılmaz.",
