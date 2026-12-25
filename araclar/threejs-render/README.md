@@ -81,6 +81,23 @@ Sabit browser/Three/çizici/encoder ortamında resmî sahne ve iki saat API'sini
 kullanan sahne için FFmpeg framemd5 birebir karşılaştırılır.
 Farklı GPU sürücüleri veya browser sürümleri arasında bit eşitliği doğrulanmış değildir.
 
+## Paralel çizim
+
+Kareler `RENDER_ISCI` (1-8, varsayılan 4; işlemci çekirdeğinin yarısını geçmez) kadar ayrı Chromium'da
+çizilir ve tek FFmpeg'e sırasıyla verilir. Kodlayıcıya giden kare dizisi ve ayarları tek çizicidekiyle aynıdır;
+video bit bit aynı çıkar (`test/service.test.ts` → "paralel çizim"). İlk çizici hemen başlar, ek çiziciler
+açılınca boştaki çizici sıradaki kare parçasını alır; kısa sahnede ek çizici hiç devreye girmeyebilir.
+
+Sahne sözleşmesi `renderAt(t)`'nin durum biriktirmemesini ister. Buna uymayan sahne (ör. her karede bir sayaç
+artıran ya da `Math.random()` çağıran) paralel çizimde farklı kare verir. Bunu yakalamak için kendi kaldığı yerden
+devam etmeyen parçaya geçen çizici önce bir önceki kareyi çizer ve sırayla çizilmiş aynı kareyle karşılaştırır.
+Fark, ek çizicide hata ya da kopukluk olursa iş temiz bir tarayıcıda tek çiziciyle baştan çizilir; sonuç eski
+davranışla aynıdır, yalnızca süre uzar. Tanı JSON'u `isci` (kare çizen tarayıcı sayısı) ve `sirali_tekrar` alanlarını taşır.
+
+Ölçüm (4 çekirdekli bulut makinesi, yazılım çizim, 1080×1920): örnek sahne 150 karede 11-12 sn'den 8,5-9,5 sn'ye
+indi. Ağır sahnede tek Chromium zaten ~2,8 çekirdek kullandığından 4 çekirdekte kazanç sınırlıdır; çok çekirdekli
+makinede kazanç daha büyüktür. Her ek çizici ~360 MB bellek kullanır (4 çizici ~2 GB, sınır 4 GB).
+
 ## Çizim yolu seçimi ve gerçek çizici
 
 `RENDER_BACKEND` değerleri:
@@ -180,7 +197,7 @@ ffprobe 20 sn. Compose varsayılanında **CPU sınırı yoktur**; düşük çeki
 makinede sabit 8 CPU talep edilmez. İsteğe bağlı sınır ayrı kullanıcı/test Compose
 override'ındaki `cpus` ile verilebilir. `test/http-kabul.ps1` yalnız test için
 `cpus: 2` override'ı oluşturur ve Docker NanoCpus değerinin 2.000.000.000 olduğunu doğrular.
-Diğer Compose sınırları 4 GiB RAM, 256 PID, /tmp 1 GiB,
+Diğer Compose sınırları 4 GiB RAM, 1024 PID (paralel Chromium'lar için), /tmp 1 GiB,
 shared memory 512 MiB ile sınırlar; root filesystem salt okunur, capabilities yoktur.
 
 Tarayıcı sadece servis tarafından bellekte sağlanan HTML/Three modüllerini alır.

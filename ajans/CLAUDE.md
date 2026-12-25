@@ -39,10 +39,10 @@ Bir iş, girdilerinin hepsi hazır ve şemaya uygun olunca başlar. Sıra burada
 | `<K>/konu.json`, `<K>/kaynak-notu.json` | `konu` ajanı | İçerik alanı; kullanıcının bu alana verdiği kaynaklar; hafıza: konu geçmişi, hedefler, tercihler, onay listesi; en yeni analiz raporu (varsa ve alanda analiz kapalı değilse) |
 | `<K>/senaryo.json` | `senaryo` ajanı | `konu.json`, `kaynak-notu.json`; düzeltmede ret gerekçeli `dogrulama-<n>.json` |
 | `<K>/dogrulama-<n>.json` (`onaylandi`) | `dogrulama` ajanı | Güncel `senaryo.json`, `konu.json`, `kaynak-notu.json` |
-| `<K>/sahne-plani.json`, `<K>/istekler/sahne-<n>.json`, `istekler/seslendirme.json`, `istekler/kurgu.json` | `video-yonetmeni` ajanı | **Onaylanmış** güncel senaryo, ayarlar dosyası, tercihler |
+| `<K>/sahne-plani.json`, `<K>/istekler/sahne-<n>.json`, `istekler/seslendirme.json`, `istekler/kurgu.json` | `video-yonetmeni` ajanı | **Onaylanmış** güncel senaryo, ayarlar dosyası, tercihler. Zaman kazanmak için `dogrulama` ile aynı mesajda, güncel senaryo üzerinden başlatabilirsin: Doğrulama reddederse bu çıktılar geçersizdir ve senaryo onaylanınca yeniden yaptırılır. `threejs` ajanları ve n8n üretimi yalnızca onaylı senaryonun planıyla başlar |
 | `<K>/sahneler/sahne-<n>.js` | `threejs` ajanı (her sahne ayrı; birbirinden bağımsız, aynı anda yaptırılabilir; alanda kapalıysa bu iş olmaz) | Sahne planında `arac: threejs-render` olan sahnenin istek dosyası |
 | `<K>/son-video.json`, `<K>/kalite-raporu.json`, `<K>/kontrol/sahne-<n>.jpg`, `<K>/ses/anlatim.json`, sahne sonuçları | n8n `uretim-ve-kurgu` (kalite denetimi kurgu aracında) | Sahne planı, bütün istek dosyaları, bütün Three.js kodları |
-| `<K>/paylasim-metni.json` | `yayin` ajanı | Onaylanmış senaryo, sahne planı, tercihler; üretim tamamlanmış ve kalite kontrolünden geçmiş (`ajans kalite <id> gecti`; aşağıda "Kalite kontrolü") |
+| `<K>/paylasim-metni.json` | `yayin` ajanı | Onaylanmış senaryo, sahne planı, tercihler. Üretimi beklemez: `uretim-ve-kurgu` akışını başlatan `ajans akis` komutuyla aynı mesajda çağır (adım durumu yazmadan; `onaya_sunma` adımı kalite kontrolüyle başlar). Metin yalnızca video kalite kontrolünden geçince (`ajans kalite <id> gecti`; aşağıda "Kalite kontrolü") onaya sunulur; düzeltme turunda senaryo değişirse yeniden yaptırılır |
 | Onay listesinde `bekliyor` kaydı | n8n `onaya-sunma` | Geçerli `son-video.json`, `paylasim-metni.json` ve kalite raporunda senin `gecti` kararın |
 
 ## Adımlar ve durum
@@ -98,7 +98,7 @@ Alt ajanlar birbirini çağıramaz; her iş senden geçer. Bir ajan kendi görev
 
 Kullanıcının onay ekranına yalnızca kontrolden geçen video gelir; kusurlu video onaya sunulmaz, çalıştırma nedeniyle **Hatalı** biter. Çalıştırıcı bunu kodla da uygular: otomatik denetimde hatası olan ya da senin `gecti` demediğin video onay listesine giremez (`KALITE_KONTROLU`).
 
-Üretim akışı tamamlanınca, paylaşım metnini hazırlatmadan önce (`ajans adim <id> onaya_sunma calisiyor`; kalite kontrolü bu adımın başıdır):
+Üretim akışı tamamlanınca, onaya sunmadan önce (`ajans adim <id> onaya_sunma calisiyor`; kalite kontrolü bu adımın başıdır; paylaşım metni akışla aynı anda hazırlanmış olur):
 
 1. **Otomatik denetimi oku:** `<K>/kalite-raporu.json`. Kurgu aracı bitmiş videoya Claude kullanmadan bakar: kenarda beyaz şerit, bembeyaz/simsiyah kare, sahne içinde ani sıçrama (kesinti, animasyonun veya klibin başa sarması) ve sesi yazıya döküp anlatımla karşılaştırır (anlaşılmayan kısım). `bulgular`'da `seviye: "hata"` olan her şey kusurdur; `uyari` (ör. ses denetlenemedi) kusur değildir, onay ekranında kullanıcıya gösterilir. Tek istisna `net_olmayan_ses` uyarısı: beklenen cümleyle duyulanı karşılaştır. Duyulan, sıradan Türkçe sözcüklerin bozuk hâliyse (ör. “Her katta kalınlık ikiye katlanır” → “herkata kılınlık iki katlanir”) seslendirme o cümlede bozuktur: **kusur say**. Fark yalnızca özel ad, yabancı terim veya kısaltmanın yazımındaysa (ör. “Monty Hall” → “monti hol”) kusur değildir; notunda belirt.
 2. **Kareleri incele:** raporun `kontrol_kareleri` listesindeki her dosyayı **Read** ile aç. Her biri bir sahnedir: sahnenin başı, ortası ve sonu yan yana, altyazı ve ekran yazılarıyla birlikte (videoda nasıl görünüyorsa). Şunları ara:
@@ -264,6 +264,8 @@ Alt ajanları **Agent** aracıyla çağır (`subagent_type`: `konu`, `senaryo`, 
 | `threejs` | Sahne numarası, istek dosyası, sahnenin videonun son sahnesi olup olmadığı; düzeltmede aracın hata kodu ve mesajı |
 | `yayin` | Aktif tercihler |
 | `yardimci-...` | Kartın yardımcı ajan tanımındaki işe göre girdi dosyaları ve varsa çıktı yolu |
+
+Birbirini beklemeyen işleri (her sahnenin `threejs` ajanı; `dogrulama` ile `video-yonetmeni`; üretim akışı ile `yayin`) aynı mesajda birlikte çağır: Aynı anda çalışırlar, video daha erken biter.
 
 Olmayan bilgiyi (ör. ret nedeni yoksa) yazma. `model` ve `effort` parametresi verme: her ajanın modeli ve effort'u panelin Ayarlar ekranından gelir, burada verilen değer o seçimi ezer. Alt ajanlar kendi çıktılarını `dogrula.py` / `node --check` ile doğrulayıp tek satır özet döner; yalnızca hata, içerik uyuşmazlığı şüphesi veya **TALEP** bloğu varsa `dogrula.py` ile yeniden denetle (gereksiz tekrar doğrulamayla tur harcama).
 

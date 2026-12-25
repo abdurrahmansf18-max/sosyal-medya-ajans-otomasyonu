@@ -39,9 +39,14 @@ def local_sdk(monkeypatch):
             assert device == "cuda"
             return self
         def enable_tiling(self, **kw):
-            assert kw["tile_sample_min_height"] == 256
-            assert kw["tile_sample_stride_height"] == 192
+            assert kw["tile_sample_min_height"] == kw["tile_sample_min_width"]
+            assert kw["tile_sample_stride_height"] == kw["tile_sample_stride_width"]
+            self.parca = (kw["tile_sample_min_height"], kw["tile_sample_stride_height"])
+            state.setdefault("tiling", []).append(self.parca)
         def decode(self, lat, **kw):
+            state.setdefault("decode_parcalari", []).append(self.parca)
+            if self.parca in state.get("decode_oom", ()):
+                raise OOM()
             state["decode"] = True
             return (Tensor(),)
     class Pipe:
@@ -110,11 +115,30 @@ def test_cpu_group_bf16_decode_t2v_i2v(istek,tmp_path,local_sdk,model,steps,guid
     if image:
         assert gen["image"].size == (704,1280)
     assert local_sdk["group"]["num_blocks_per_group"] == 1
+    assert local_sdk["group"]["use_stream"] is True and local_sdk["group"]["low_cpu_mem_usage"] is True
     assert local_sdk["group"]["onload_device"] == "cuda" and local_sdk["group"]["offload_device"] == "cpu"
     assert local_sdk["decode"] and local_sdk["seed"] == 42 and local_sdk["cache_clears"] >= 3
     assert ilerleme[-1] == 0.85 and all(0 <= a <= b <= 1 for a,b in zip(ilerleme,ilerleme[1:]))
     assert len(local_sdk["vae_loads"]) == 2
     assert loads[1][1]["vae"] is not None
+    # Pipeline'ın VAE'si (I2V görsel kodlama) bugünkü küçük parçada kalır; çözme önce büyük parçayla yapılır.
+    assert local_sdk["tiling"] == [(256, 192), (384, 320)]
+    assert local_sdk["decode_parcalari"] == [(384, 320)]
+
+def test_cozmede_bellek_yetmezse_kucuk_parcaya_duser(istek,tmp_path,local_sdk,capsys):
+    local_sdk["decode_oom"] = {(384, 320)}
+    kaynak, _ = yerel.uret(istek,{"yerel_model":"FastWan2.2-TI2V-5B"},None,tmp_path,lambda n:None)
+    assert kaynak.is_file()
+    assert local_sdk["decode_parcalari"] == [(384, 320), (256, 192)]
+    metrikler = [l for l in capsys.readouterr().out.splitlines() if '"cozme_parca"' in l]
+    assert '"cozme_parca": 256' in metrikler[0] and '"cozme_bellek_yetmedi": 384' in metrikler[0]
+
+def test_cozmede_iki_parca_da_yetmezse_bellek_yetersiz(istek,tmp_path,local_sdk):
+    local_sdk["decode_oom"] = {(384, 320), (256, 192)}
+    with pytest.raises(AracHatasi) as e:
+        yerel.uret(istek,{"yerel_model":"FastWan2.2-TI2V-5B"},None,tmp_path,lambda n:None)
+    assert e.value.kod == "BELLEK_YETERSIZ"
+    assert local_sdk["decode_parcalari"] == [(384, 320), (256, 192)]
 
 def test_oom_cpu_fallback_yok(istek,tmp_path,local_sdk):
     local_sdk["oom"] = True

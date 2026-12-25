@@ -27,6 +27,7 @@ describe("n8n görünümü: olaydan kutuya", () => {
     expect(olayKutusu(olay("arac_sonucu", { arac: "defter", akis, kelime_sayisi: 48 }))).toMatchObject({ kutu: "Altyazıyı aktar" });
     expect(olayKutusu(olay("arac_cagrisi", { arac: "wan-uret", akis, is_id: "a", sahne_no: 2 }))).toMatchObject({ kutu: "Sahneyi üret" });
     expect(olayKutusu(olay("arac_sonucu", { arac: "wan-uret", akis, onceki_cikti: true }))).toMatchObject({ kutu: "Önceki çıktıyı kullan" });
+    expect(olayKutusu(olay("arac_sonucu", { arac: "seslendir", akis, onceki_cikti: true }))).toMatchObject({ kutu: "Önceki sesi kullan" });
     expect(olayKutusu(olay("ajan_mesaji", { akis }, { mesaj: "Sahne planı: 3 sahne (wan, threejs, wan)" }))).toMatchObject({ kutu: "Planı bildir" });
     // Akışı yazmayan olay (ör. ajanın kendi mesajı) n8n görünümünde yer almaz.
     expect(olayKutusu(olay("ajan_mesaji", {}, { mesaj: "Konu seçildi" }))).toBeNull();

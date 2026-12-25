@@ -10,6 +10,8 @@ services:
       AYARLAR_DOSYASI: ${AYARLAR_DOSYASI:-/app/ayarlar.json}
       RENDER_BACKEND: ${RENDER_BACKEND:-auto}
       RENDER_TIMEOUT_MS: ${RENDER_TIMEOUT_MS:-225000}
+      # Paralel Chromium çizici sayısı (1-8); işlemci çekirdeğinin yarısını geçmez.
+      RENDER_ISCI: ${RENDER_ISCI:-4}
     volumes:
       - ../../veri:/app/veri
       - ../../ayarlar.json:/app/ayarlar.json:ro
@@ -21,7 +23,8 @@ services:
       - /tmp:size=1g,mode=1777
     shm_size: 512mb
     mem_limit: 4g
-    pids_limit: 256
+    # Her Chromium çekirdek sayısı kadar yazılım çizim iş parçacığı açar; paralel çizicilere yer kalsın.
+    pids_limit: 1024
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     healthcheck:

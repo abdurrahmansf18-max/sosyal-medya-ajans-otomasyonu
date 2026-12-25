@@ -142,7 +142,10 @@ yeniden başlatma gerekmez. Test betiği açık `mod:yerel` verdiği için ayar�
 Beklenen çıktı: `veri/calistirmalar/2026-12-04-1/sahneler/sahne-3-yerel.png`, tam
 1080×1920 PNG ve yanındaki `.png.json`; `uretici: "Z-Image-Turbo / Tongyi-MAI/Z-Image-Turbo"`.
 Yerel iş doğal çözünürlük olarak 576×1024 üretir, ortak işlem bunu 1080×1920 yapar.
-BF16, alt modül CPU offload, VAE tiling/slicing ve en çok 589.824 doğal piksel kullanılır.
+BF16, blok blok CPU offload (sıradaki blok ayrı CUDA akışında önceden yüklenir), VAE tiling/slicing
+ve en çok 589.824 doğal piksel kullanılır. RTX 4060 Laptop ölçümünde (2026-12-25, `docs/olcum/gorsel_deneme.py`)
+eski alt modül offload'a göre üretim 45 → 29 sn, toplam iş 56 → 37 sn sürdü; pikseller birebir aynı,
+tepe VRAM ~1,4 GB, süreç RAM tepesi ~22 GB (eskisi ~20 GB).
 Model her iş sonunda bırakılır ve CUDA önbelleği boşaltılır; Wan için VRAM serbest kalır.
 
 Mühendislik hedefi tepe VRAM'in 8 GB altında, RAM'in 30 GB altında kalmasıdır;
