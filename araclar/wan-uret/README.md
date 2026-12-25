@@ -226,10 +226,18 @@ ve UniPC flow_shift 8 ayarını kullanır. FastVideo'nun üç adımlı özel DMD
 birebir uygulaması olduğu iddia edilmez; kalite ve I2V uyumu lider tarafından sınanır.
 
 T5 yalnız CPU'da, BF16 yüklenir; metin gömmeleri üretildikten sonra T5 bırakılır.
-Transformer BF16, tek blok group offload ile çalışır. Eşzamanlı ön yükleme
-(`use_stream`) kapalı tutularak ek pinned RAM baskısı azaltılır; hız daha düşük olabilir.
-VAE BF16 ve 256 piksel/192 stride tiling kullanır. Diffusers VAE zaman bloklarını causal
-cache koruyarak çözer; bağımsız zaman dilimlerini kesip birleştirme yapılmaz.
+Transformer BF16, tek blok group offload ile çalışır; sıradaki blok ayrı CUDA akışında önceden
+yüklenir (`use_stream`, `low_cpu_mem_usage`). Pipeline'ın VAE'si (I2V görsel kodlama) 256 piksel/192 stride
+tiling kullanır. Çözme önce 384 piksel/320 stride parçayla yapılır; ekran kartı yetmezse aynı işte
+256/192'ye düşülür (`cozme_bellek_yetmedi` metriği), o da yetmezse `BELLEK_YETERSIZ`. Diffusers VAE zaman
+bloklarını causal cache koruyarak çözer; bağımsız zaman dilimlerini kesip birleştirme yapılmaz.
+
+RTX 4060 Laptop 8 GB ölçümü (2026-12-25, FastWan, 5 sn/121 kare, `docs/olcum/wan_cozme_deneme.py tam`,
+üretimin tam yolu tek süreçte): eski ayar (akışsız, 256/192) T5 15 sn + üretim 110 sn + çözme 241 sn = 370 sn,
+tepe RAM 19,9 GB. Yeni ayar T5 16 sn + üretim 93 sn + çözme 181 sn = 298 sn, tepe RAM 11,4 GB. Gizli video
+birebir aynı; çözülen video 256/192'ye göre ortalama PSNR 48,6 dB (en düşük kare 47,4 dB), 16'dan büyük fark
+piksellerin %0,012'sinde, parça ek yerlerinde. Çözme tepesi PyTorch'ta 7,1 GB ayrılmış 7,4 GB, nvidia-smi'de
+7,8/8,0 GB: kartı başka uygulama kullanıyorsa küçük parçaya düşülür. 512/448 ve parçasız çözme bellek aşar.
 T2V sırasında da VAE CPU'da tutulur: pipeline'ın 5B için spatial ölçek 16'yı alması gerekir.
 Denoise bitince transformer bırakılır, VAE ayrı GPU aşamasında çözülür.
 Tam video float32'ye çevrilmeden önce CPU'ya taşınır. CPU/float32 decode geri dönüşü yoktur.

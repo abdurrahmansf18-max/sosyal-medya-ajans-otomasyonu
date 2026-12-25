@@ -15,7 +15,8 @@ MODELLER = {
 }
 
 # Wan çözme (VAE decode) parça boyutu ve adımı, piksel. Önce büyük parça denenir: daha az parça ve ek yeri,
-# RTX 4060 Laptop ölçümünde (docs/olcum) 240 → 180 sn, küçük parçaya göre fark gözle görülmez (PSNR ~48,6 dB).
+# RTX 4060 Laptop ölçümünde (docs/olcum, üretimin tam yolu) 241 → 181 sn, küçük parçaya göre fark gözle görülmez
+# (PSNR ~48,6 dB, 16'dan büyük farklı piksel oranı %0,012); tepe 7,1 GB (nvidia-smi 7,8/8 GB).
 # Ekran kartı yetmezse bugünkü küçük parçaya düşülür; o da yetmezse BELLEK_YETERSIZ.
 COZME_PARCALARI = ((384, 320), (256, 192))
 
@@ -204,9 +205,11 @@ def _uret_wan(istek, model, yol, gorsel, gecici, ilerle, torch, export_to_video,
         if fast:
             # Doğrulanmış KingNish FastWan uygulamasındaki scheduler/adım seçimi.
             pipe.scheduler = UniPCMultistepScheduler.from_config(pipe.scheduler.config, flow_shift=8.0)
+        # Sıradaki blok ayrı CUDA akışında önceden yüklenir. RTX 4060 Laptop ölçümü (docs/olcum): üretim 110 → 93 sn,
+        # gizli video birebir aynı, süreç RAM tepesi artmadı.
         pipe.transformer.enable_group_offload(onload_device=torch.device("cuda"),
             offload_device=torch.device("cpu"), offload_type="block_level",
-            num_blocks_per_group=1, use_stream=False, low_cpu_mem_usage=True)
+            num_blocks_per_group=1, use_stream=True, low_cpu_mem_usage=True)
         generator = torch.Generator(device="cuda")
         generator.manual_seed(istek["tohum"] % (2**64)) if "tohum" in istek else generator.seed()
         params = {"prompt_embeds": pe.to("cuda"), "width": 704, "height": 1280,

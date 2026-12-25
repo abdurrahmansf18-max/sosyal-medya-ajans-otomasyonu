@@ -115,6 +115,7 @@ def test_cpu_group_bf16_decode_t2v_i2v(istek,tmp_path,local_sdk,model,steps,guid
     if image:
         assert gen["image"].size == (704,1280)
     assert local_sdk["group"]["num_blocks_per_group"] == 1
+    assert local_sdk["group"]["use_stream"] is True and local_sdk["group"]["low_cpu_mem_usage"] is True
     assert local_sdk["group"]["onload_device"] == "cuda" and local_sdk["group"]["offload_device"] == "cpu"
     assert local_sdk["decode"] and local_sdk["seed"] == 42 and local_sdk["cache_clears"] >= 3
     assert ilerleme[-1] == 0.85 and all(0 <= a <= b <= 1 for a,b in zip(ilerleme,ilerleme[1:]))
