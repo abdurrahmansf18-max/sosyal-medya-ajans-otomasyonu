@@ -2,7 +2,8 @@ import { Resolver } from "node:dns/promises";
 import { readFile } from "node:fs/promises";
 import { isIP } from "node:net";
 import { ayarlariOku } from "./ayarlar";
-import { calistirmalar } from "./calistirici";
+import { bildirimOzeti, type BildirimOzeti } from "./bildirim";
+import { calistirmalar, videoBilgileriEkle } from "./calistirici";
 import { tabloOku } from "./hafiza";
 import { veriYolu } from "./dosya";
 import { n8nYapilandirma } from "./n8n";
@@ -66,6 +67,8 @@ export interface SistemOzeti {
     toplam_servis: number;
   };
   hafiza: HafizaOzeti;
+  /** Onay bekleyen videolar ve duran üretimler: panel açıkken "Video hazır" bildirimi bunlardan çıkar. */
+  bildirim: BildirimOzeti;
 }
 
 const SERVIS_META: Record<string, { ad: string; grup: ServisSaglik["grup"] }> = {
@@ -234,6 +237,7 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
   const calListe = calistirmaSonuc.liste ?? [];
 
   const sayVideo = (d: string) => videolar.filter((v) => v.durum === d).length;
+  const bildirim = await basliklarla(bildirimOzeti(videolar, calListe), calListe);
   const saglikli = servisler.filter((s) => s.durum === "ok").length;
 
   return {
@@ -264,5 +268,16 @@ export async function sistemOzeti(zamanAsimiMs = 2000): Promise<SistemOzeti> {
       toplam_servis: servisler.length,
     },
     hafiza,
+    bildirim,
   };
+}
+
+/** Duran üretimin videosu henüz onaya çıkmadığı için başlığı seçilen konudan okunur (yalnızca listedekiler için). */
+async function basliklarla(ozet: BildirimOzeti, liste: Parameters<typeof videoBilgileriEkle>[0]): Promise<BildirimOzeti> {
+  const eksik = new Set(ozet.duran.filter((d) => !d.baslik).map((d) => d.calistirma_id));
+  if (!eksik.size) return ozet;
+  const adlar = new Map(
+    (await videoBilgileriEkle(liste.filter((c) => eksik.has(c.calistirma_id))).catch(() => [])).map((c) => [c.calistirma_id, c.video_basligi]),
+  );
+  return { ...ozet, duran: ozet.duran.map((d) => (adlar.get(d.calistirma_id) ? { ...d, baslik: adlar.get(d.calistirma_id) } : d)) };
 }

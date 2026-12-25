@@ -57,6 +57,7 @@ const YOLLAR = {
   not: "M4 5h16v11H9l-5 4V5zM8 9h8M8 12h5",
   muzik: "M9 18a3 3 0 11-6 0 3 3 0 016 0zM21 16a3 3 0 11-6 0 3 3 0 016 0zM9 18V6l12-2v12",
   sira: "M9 6h11M9 12h11M9 18h11M4 5.5h1.5v1.5H4zM4 11.25h1.5v1.5H4zM4 17h1.5v1.5H4z",
+  zil: "M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9",
 } as const;
 
 export type SimgeAdi = keyof typeof YOLLAR;
