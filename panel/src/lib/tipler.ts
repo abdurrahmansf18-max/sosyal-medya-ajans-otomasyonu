@@ -162,6 +162,14 @@ export const YAYINLANABILIR: VideoDurumu[] = ["onaylandi", "yayin_hatasi"];
 /** Karar veren seçenekleri (varsayılan kullanici; test hesabı için lider-test). */
 export const KARAR_VERENLER = ["kullanici", "lider-test"];
 
+/** Videolar ekranında elle verilen başlığın en çok uzunluğu (karakter). */
+export const BASLIK_EN_UZUN = 120;
+
+/** Elle yazılan başlık: satır sonu ve art arda boşluklar tek boşluk olur, baştaki ve sondaki boşluk atılır. */
+export function baslikTemizle(ham: string): string {
+  return ham.replace(/\s+/g, " ").trim();
+}
+
 /** Karar verenin ekranda görünen adı. 2026-12-23'ten önceki kayıtlarda kullanıcı "hoca" olarak yazılıdır. */
 export function kararVerenAdi(kararVeren: string): string {
   return kararVeren === "kullanici" || kararVeren === "hoca" ? "Kullanıcı" : kararVeren;

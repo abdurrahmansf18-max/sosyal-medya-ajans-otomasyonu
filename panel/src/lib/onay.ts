@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import { dosyaVarMi, jsonOku, atomikJsonYaz, kilitle, klasorIcinde, veriYolu, type KilitAyari } from "./dosya";
 import { PanelHatasi } from "./hata";
 import { dogrula } from "./sema";
-import { hesapBagliMi, type OnayKaydi } from "./tipler";
+import { BASLIK_EN_UZUN, baslikTemizle, hesapBagliMi, type OnayKaydi } from "./tipler";
 import { alanAdlari } from "./alanlar";
 import { kaynakNotuOzeti, type VideoKaynagi } from "./kaynaklar";
 import { kaliteOzeti } from "./kalite";
@@ -97,6 +97,38 @@ export async function kararVer(istek: KararIstegi, simdi = new Date(), kilit?: K
       }
       kayit.durum = istek.karar;
       kayit.karar = { karar_veren, zaman: simdi.toISOString().replace(/\.\d{3}Z$/, "Z"), ...(not ? { not } : {}) };
+      const hata = dogrula("onay-listesi", liste);
+      if (hata) throw new PanelHatasi("SEMA_HATASI", `Onay listesi şemaya uymuyor; yazılmadı: ${hata}`, 500);
+      await atomikJsonYaz(yol, liste);
+      return kayit;
+    },
+    kilit,
+  );
+}
+
+/**
+ * Videonun başlığını değiştirir (Videolar ekranındaki kart). Başlık yalnızca panelde ve şefin geçmiş özetinde görünür;
+ * Instagram'a giden metin `aciklama_metni` ile `etiketler`dir ve ona dokunulmaz. Bu yüzden her durumdaki videonun
+ * (onaylanmış, yayınlanmış dahil) başlığı değiştirilebilir. Kilit altında dosya yeniden okunur, yalnızca kaydın
+ * `baslik` alanı değişir, şemaya göre doğrulanır ve atomik yazılır. Başlık aynıysa dosyaya yazılmaz.
+ */
+export async function baslikDegistir(video_id: string, ham: unknown, kilit?: KilitAyari): Promise<OnayKaydi> {
+  if (typeof ham !== "string") throw new PanelHatasi("GECERSIZ_ISTEK", "baslik metin olmalı.", 422);
+  const baslik = baslikTemizle(ham);
+  if (!baslik) throw new PanelHatasi("GECERSIZ_ISTEK", "Başlık boş olamaz.", 422);
+  if ([...baslik].length > BASLIK_EN_UZUN) {
+    throw new PanelHatasi("GECERSIZ_ISTEK", `Başlık en çok ${BASLIK_EN_UZUN} karakter olabilir.`, 422);
+  }
+
+  const yol = onayListesiYolu();
+  return kilitle(
+    yol,
+    async () => {
+      const liste = await onayListesiOku();
+      const kayit = liste.videolar.find((v) => v.video_id === video_id);
+      if (!kayit) throw new PanelHatasi("VIDEO_BULUNAMADI", `${video_id} onay listesinde yok.`, 404);
+      if (kayit.baslik === baslik) return kayit;
+      kayit.baslik = baslik;
       const hata = dogrula("onay-listesi", liste);
       if (hata) throw new PanelHatasi("SEMA_HATASI", `Onay listesi şemaya uymuyor; yazılmadı: ${hata}`, 500);
       await atomikJsonYaz(yol, liste);
