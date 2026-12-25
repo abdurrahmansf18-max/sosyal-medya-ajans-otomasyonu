@@ -60,6 +60,9 @@ describe("Sistem özeti (/api/sistem)", () => {
     expect(ozet.hafiza.mevcut).toBe(true);
     expect(ozet.hafiza.konu_sayisi).toBe(1);
     expect(ozet.hafiza.tercihler[0]).toMatchObject({ metin: "Kısa giriş", durum: "aktif" });
+    // "Video hazır" bildirimi için onay bekleyen video; 2026-12-03-1'in hatası 24 saatten eski olduğu için bildirilmez.
+    expect(ozet.bildirim.hazir).toEqual([{ video_id: "v-2026-12-04-1", baslik: expect.any(String), calistirma_id: "2026-12-04-1", zaman: "2026-12-04T07:40:00Z" }]);
+    expect(ozet.bildirim.duran).toEqual([]);
 
     const yanit = await GET();
     expect(yanit.status).toBe(200);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { SistemOzeti } from "@/lib/sistem";
+import { BildirimIzleyici } from "./BildirimIzleyici";
 import { BAGLANTILAR, menuSayisi, type Baglanti } from "./menu";
 import { MobilMenu } from "./MobilMenu";
 import { dugme } from "./ortak";
@@ -46,6 +47,7 @@ export function Gezinti({ children }: { children: React.ReactNode }) {
         {children}
       </Cerceve>
       <MobilMenu ozet={ozet} etkinMi={etkinMi} />
+      <BildirimIzleyici ozet={ozet} />
     </>
   );
 }

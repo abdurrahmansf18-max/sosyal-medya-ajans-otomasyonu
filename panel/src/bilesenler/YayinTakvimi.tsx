@@ -243,24 +243,6 @@ export function YayinTakvimi({ surum = 0 }: { surum?: number }) {
           )}
         </div>
       )}
-
-      <BildirimIzni />
     </section>
-  );
-}
-
-/** Paylaşım hatası için tarayıcı bildirimi (panel açıkken); uyarının kendisi her sayfada zaten görünür. */
-function BildirimIzni() {
-  const [izin, setIzin] = useState<string | null>(null);
-  useEffect(() => setIzin("Notification" in window ? Notification.permission : null), []);
-  if (izin !== "default") return null;
-  return (
-    <p className="mt-4 text-xs text-slate-500">
-      Bir video paylaşılamazsa panelin üstünde uyarı çıkar.{" "}
-      <button type="button" className="font-semibold text-lacivert hover:underline" onClick={async () => setIzin(await Notification.requestPermission())}>
-        Masaüstü bildirimi de gönder
-      </button>{" "}
-      (panel açıkken çalışır).
-    </p>
   );
 }

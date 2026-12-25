@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { UretimTakvimi } from "@/bilesenler/UretimTakvimi";
 import { YayinTakvimi } from "@/bilesenler/YayinTakvimi";
 import { AjanModelleri } from "@/bilesenler/AjanModelleri";
+import { BildirimAyarlari } from "@/bilesenler/BildirimAyarlari";
 import { GorunumSecimi } from "@/bilesenler/GorunumSecimi";
 import { HesapBaglantilari } from "@/bilesenler/HesapBaglantilari";
 import { IcerikAlanlari } from "@/bilesenler/IcerikAlanlari";
@@ -295,6 +296,8 @@ export default function Ayarlar() {
         </form>
       )}
 
+      {/* Ses ve masaüstü bildirimi bu tarayıcının seçimidir; Kaydet'e bağlı değildir. */}
+      <BildirimAyarlari />
       <IcerikAlanlari degisti={yukle} />
       <GorunumSecimi />
     </div>
