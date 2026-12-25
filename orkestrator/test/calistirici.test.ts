@@ -806,20 +806,24 @@ describe("n8n köprüsü: şefin akış başlatması (ajans akis) ve n8n uçlar�
 
     // Seslendirme de metni, isteği ve ses ayarı değişmediyse yeniden üretilmez (ör. yalnızca bir sahne düzeltildi).
     const sesHazir = async () => (await post(adres, "/n8n/hazirla/uretim", { calistirma_id: "2026-12-05-1" })).govde.seslendirme.hazir;
-    const seslendir = () => { for (const d of ["anlatim.mp3", "anlatim.json"]) writeFileSync(join(k, "ses", d), "yeni ses"); };
+    // Gerçek araç saniyeler sürer; dosya saati çekirdeğin kaba saatinden gelir ve Date.now()'un birkaç ms gerisinde kalabilir.
+    const seslendir = async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      for (const d of ["anlatim.mp3", "anlatim.json"]) writeFileSync(join(k, "ses", d), "yeni ses");
+    };
     expect(await sesHazir()).toBe(false); // örnekteki ses bu istekten önce yazılmış sayılır
-    seslendir();
+    await seslendir();
     expect(await sesHazir()).toBe(true);
     const sesIstegi = join(k, "istekler", "seslendirme.json");
     writeFileSync(sesIstegi, JSON.stringify({ ...oku(sesIstegi), metin: "Kısaltılmış anlatım metni." }));
     expect(await sesHazir()).toBe(false);
-    seslendir();
+    await seslendir();
     expect(await sesHazir()).toBe(true);
     const sesAyari = oku(ayarDosyasi);
     writeFileSync(ayarDosyasi, JSON.stringify({ ...sesAyari, seslendir: { ...sesAyari.seslendir, varsayilan_ses: "ava" } }));
     expect(await sesHazir()).toBe(false);
     rmSync(join(k, "ses", "anlatim.json"));
-    seslendir();
+    await seslendir();
     rmSync(join(k, "ses", "anlatim.json"));
     expect(await sesHazir()).toBe(false); // sonucu eksik ses kullanılmaz
 

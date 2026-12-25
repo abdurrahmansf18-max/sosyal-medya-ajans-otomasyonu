@@ -14,6 +14,11 @@ MODELLER = {
     "Wan2.2-TI2V-5B": "Wan-AI/Wan2.2-TI2V-5B-Diffusers",
 }
 
+# Wan çözme (VAE decode) parça boyutu ve adımı, piksel. Önce büyük parça denenir: daha az parça ve ek yeri,
+# RTX 4060 Laptop ölçümünde (docs/olcum) 240 → 180 sn, küçük parçaya göre fark gözle görülmez (PSNR ~48,6 dB).
+# Ekran kartı yetmezse bugünkü küçük parçaya düşülür; o da yetmezse BELLEK_YETERSIZ.
+COZME_PARCALARI = ((384, 320), (256, 192))
+
 # diffusers DISTILLED_SIGMA_VALUES ile aynı: 8 değer = 8 adım. Sondaki 0'ı zamanlayıcı kendisi ekler.
 LTX_VARSAYILAN_SIGMALAR = [1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875]
 
@@ -230,15 +235,27 @@ def _uret_wan(istek, model, yol, gorsel, gecici, ilerle, torch, export_to_video,
         t = time.monotonic()
         vae = AutoencoderKLWan.from_pretrained(yol, subfolder="vae", torch_dtype=torch.bfloat16,
                                              local_files_only=True).to("cuda")
-        vae.enable_tiling(tile_sample_min_height=256, tile_sample_min_width=256,
-                          tile_sample_stride_height=192, tile_sample_stride_width=192)
         lat = latents.to("cuda", torch.bfloat16)
         mean = torch.tensor(vae.config.latents_mean).view(1, vae.config.z_dim, 1, 1, 1).to("cuda", lat.dtype)
         inverse_std = 1.0 / torch.tensor(vae.config.latents_std).view(1, vae.config.z_dim, 1, 1, 1).to("cuda", lat.dtype)
         # AutoencoderKLWan tiled_decode zaman ekseninde tek latent blok + causal cache kullanır.
         # Elle bağımsız zaman parçaları decode edilmez; bu, sürekliliği bozardı.
-        with torch.inference_mode():
-            video = vae.decode(lat / inverse_std + mean, return_dict=False)[0]
+        for i, (parca, adim) in enumerate(COZME_PARCALARI):
+            vae.enable_tiling(tile_sample_min_height=parca, tile_sample_min_width=parca,
+                              tile_sample_stride_height=adim, tile_sample_stride_width=adim)
+            try:
+                with torch.inference_mode():
+                    video = vae.decode(lat / inverse_std + mean, return_dict=False)[0]
+                metrics["cozme_parca"] = parca
+                break
+            except torch.cuda.OutOfMemoryError:
+                if i == len(COZME_PARCALARI) - 1:
+                    raise
+                metrics["cozme_bellek_yetmedi"] = parca
+            # Hata izi bırakıldıktan sonra yarım kalan ara tensörler serbest kalır; küçük parçayla yeniden.
+            video = None
+            gc.collect()
+            torch.cuda.empty_cache()
         metrics["cozme_tepe_vram_bayt"] = torch.cuda.max_memory_allocated()
         video = video.cpu().float()  # float32 GPU'da tam video kopyası oluşturulmaz.
         vae = lat = latents = mean = inverse_std = None
