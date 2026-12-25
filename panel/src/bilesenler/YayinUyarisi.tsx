@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { paylasilamadiBildirimi } from "@/lib/bildirim";
+import { bildir as gonder } from "@/lib/bildirim-tarayici";
 import type { YayinPlani, YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
 import { api, Uyari } from "./ortak";
 import { gunSaat } from "./YayinTakvimi";
 
 type Sorun = YayinPlani["sorunlar"][number];
 
-/** Tarayıcıda tutulan çalıştırma kimlikleri (gizlenen uyarılar, gönderilen bildirimler). */
+/** Tarayıcıda tutulan çalıştırma kimlikleri (gizlenen uyarılar). */
 function kimlikler(anahtar: string): string[] {
   try {
     return JSON.parse(localStorage.getItem(anahtar) ?? "[]");
@@ -19,18 +22,15 @@ function kimlikler(anahtar: string): string[] {
 const kimlikEkle = (anahtar: string, id: string) => localStorage.setItem(anahtar, JSON.stringify([...kimlikler(anahtar), id].slice(-100)));
 
 const GIZLENEN = "yayin-uyarisi-gizlenen";
-const BILDIRILEN = "yayin-uyarisi-bildirilen";
 
-/** İlk hatada ve otomatik denemeler bitince bir kez masaüstü bildirimi (izin verildiyse). */
-function bildir(sorunlar: Sorun[]) {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
+/**
+ * Panel açıkken yeni çıkan paylaşım hatası için ses ve masaüstü bildirimi (Ayarlar → Bildirimler'deki seçime göre):
+ * ilk hatada ve otomatik denemeler bitince bir kez. Sekme açıldığında zaten var olan hata yalnızca üstteki uyarıda görünür.
+ */
+function bildir(sorunlar: Sorun[], ac: (yol: string) => void) {
   for (const s of sorunlar) {
-    if ((s.deneme > 1 && s.sonraki_deneme) || kimlikler(BILDIRILEN).includes(s.calistirma_id)) continue;
-    kimlikEkle(BILDIRILEN, s.calistirma_id);
-    new Notification("Video paylaşılamadı", {
-      body: `${s.baslik}\n${s.sonraki_deneme ? "Kendiliğinden yeniden denenecek." : "Panelden yeniden deneyin."}`,
-      tag: s.video_id,
-    });
+    if (s.deneme > 1 && s.sonraki_deneme) continue;
+    gonder(paylasilamadiBildirimi({ calistirma_id: s.calistirma_id, baslik: s.baslik, yenidenDenenecek: Boolean(s.sonraki_deneme) }), ac);
   }
 }
 
@@ -40,16 +40,23 @@ export function YayinUyarisi() {
   const [gizlenen, setGizlenen] = useState<string[]>([]);
   const [denenen, setDenenen] = useState<string | null>(null);
   const [hata, setHata] = useState<string | null>(null);
+  const router = useRouter();
+  /** Bu sekmede görülen hatalar; ilk okumada var olanlar bildirilmez. */
+  const goruldu = useRef<Set<string> | null>(null);
 
   const yukle = useCallback(async () => {
     try {
       const y = await api<YayinTakvimiYaniti>("/api/yayin-takvimi");
       setYanit(y);
-      if (y.plan) bildir(y.plan.sorunlar);
+      if (y.plan) {
+        const onceki = goruldu.current;
+        if (onceki) bildir(y.plan.sorunlar.filter((s) => !onceki.has(s.calistirma_id)), (yol) => router.push(yol));
+        goruldu.current = new Set([...(onceki ?? []), ...y.plan.sorunlar.map((s) => s.calistirma_id)]);
+      }
     } catch {
       // bir sonraki turda yeniden okunur; takvim hatasını Ayarlar ekranı gösterir
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     setGizlenen(kimlikler(GIZLENEN));

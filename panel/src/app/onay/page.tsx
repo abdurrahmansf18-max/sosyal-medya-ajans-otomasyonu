@@ -251,6 +251,7 @@ function VideoKarti({
             </Bilgi>
             <Secici
               name="karar_veren"
+              etiket="Karar veren"
               deger={secim}
               degistir={setSecim}
               secenekler={[

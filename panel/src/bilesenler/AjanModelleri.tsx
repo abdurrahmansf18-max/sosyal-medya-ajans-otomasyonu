@@ -104,6 +104,7 @@ export function AjanModelleri({
             <span className="mb-1.5 font-semibold text-slate-800">{alan === "opus_effort" ? "Opus effort" : "Sonnet effort"}</span>
             <Secici
               name={`ajan_modelleri.${alan}`}
+              etiket={alan === "opus_effort" ? "Opus effort" : "Sonnet effort"}
               deger={ayar[alan]}
               degistir={(d) => degistir({ ...ayar, [alan]: d })}
               secenekler={EFFORT_SECENEKLERI}
@@ -138,6 +139,7 @@ export function AjanModelleri({
                 </div>
                 <Secici
                   name={`ajan_modelleri.elle.${a}.model`}
+                  etiket={`${ajanAdi(a)} modeli`}
                   deger={elle?.model ?? ""}
                   degistir={(d) => degistir(elleDegistir(ayar, a, "model", d))}
                   secenekler={[{ deger: "", etiket: `Miras: ${MODEL_ADI[mirasModel]}` }, ...Object.entries(MODEL_ADI).map(([d, etiket]) => ({ deger: d, etiket }))]}
@@ -145,6 +147,7 @@ export function AjanModelleri({
                 />
                 <Secici
                   name={`ajan_modelleri.elle.${a}.effort`}
+                  etiket={`${ajanAdi(a)} effort`}
                   deger={elle?.effort ?? ""}
                   degistir={(d) => degistir(elleDegistir(ayar, a, "effort", d))}
                   secenekler={[{ deger: "", etiket: `Miras: ${EFFORT_ADI[effortMirasi]}` }, ...EFFORT_SECENEKLERI.map(({ deger: d, etiket }) => ({ deger: d, etiket }))]}

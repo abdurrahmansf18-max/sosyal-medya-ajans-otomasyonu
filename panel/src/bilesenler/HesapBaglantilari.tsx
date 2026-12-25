@@ -110,6 +110,7 @@ function SesSecimleri({ form, degistir, test }: Props & { test?: Test }) {
           <span className={etiketSinifi}>{etiket}</span>
           <Secici
             name={`elevenlabs.${alan}`}
+            etiket={etiket}
             deger={secim[alan] ?? ""}
             degistir={(d) => ata(alan, d)}
             secenekler={secim[alan] ? sesler(cinsiyet, secim[alan]) : [{ deger: "", etiket: "Ses seçin" }, ...sesler(cinsiyet)]}
@@ -118,7 +119,7 @@ function SesSecimleri({ form, degistir, test }: Props & { test?: Test }) {
       ))}
       <div className="flex flex-col sm:col-span-2">
         <span className={etiketSinifi}>Ses modeli</span>
-        <Secici name="elevenlabs.model" deger={model} degistir={(d) => ata("model", d)} secenekler={modeller} />
+        <Secici name="elevenlabs.model" etiket="Ses modeli" deger={model} degistir={(d) => ata("model", d)} secenekler={modeller} />
       </div>
     </div>
   );
@@ -189,11 +190,11 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
   }
 
   return (
-    <section className="yuzey-alt flex flex-col gap-4 rounded-xl border p-4" data-testid={`hesap-${saglayici}`}>
+    <section className="yuzey-alt flex min-w-0 flex-col gap-4 rounded-xl border p-4" data-testid={`hesap-${saglayici}`}>
       <div>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="flex items-center gap-2.5 font-bold">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <h3 className="flex min-w-0 items-center gap-2.5 font-bold">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-vurgu/15 text-vurgu">
               <Simge ad={saglayici === "elevenlabs" ? "ses" : "video"} className="h-5 w-5" />
             </span>
             {h.ad} <span className="font-medium text-metin-soluk">· {h.alt}</span>
@@ -287,6 +288,7 @@ function Hesap({ saglayici, form, degistir }: Props & { saglayici: SaglayiciAdi 
               <span className={etiketSinifi}>Video modeli</span>
               <Secici
                 name="higgsfield.model"
+                etiket="Video modeli"
                 deger={form.wan_uret?.higgsfield?.model ?? "happy-wan"}
                 degistir={(d) => degistir("wan_uret", "higgsfield", { model: d })}
                 secenekler={HIGGSFIELD_MODELLERI}

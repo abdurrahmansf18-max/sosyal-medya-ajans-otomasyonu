@@ -242,7 +242,7 @@ function GorunumSecici({ gorunum, sec, calisan }: { gorunum: Gorunum; sec: (g: G
           onClick={() => sec(g.id)}
           data-testid={`gorunum-${g.id}`}
           data-calisiyor={calisan[g.id]}
-          className={`relative flex h-11 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition max-sm:flex-1 ${
+          className={`relative flex h-11 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition max-sm:min-w-0 max-sm:flex-1 max-sm:gap-1.5 max-sm:px-2 ${
             gorunum === g.id ? "bg-one-cikan text-one-cikan-metin shadow-sm" : "text-metin hover:bg-yuzey-uzeri"
           }`}
         >
