@@ -4,13 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ayarOzeti } from "@/lib/ayar-adlari";
 import type { UretimSaati, UretimTakvimi as Takvim, UretimTakvimiYaniti } from "@/lib/uretim-takvimi";
-import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
+import { api, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
+import { SaatSecici, Secici, type Secenek } from "./Secici";
 import { Simge } from "./simgeler";
 import { gunSaat } from "./YayinTakvimi";
 
-const iki = (n: number) => String(n).padStart(2, "0");
-const SAATLER = Array.from({ length: 24 }, (_, i) => iki(i));
-const DAKIKALAR = Array.from({ length: 12 }, (_, i) => iki(i * 5));
 const HAFTA: [string, string][] = [
   ["pazartesi", "Pazartesi"], ["sali", "Salı"], ["carsamba", "Çarşamba"], ["persembe", "Perşembe"],
   ["cuma", "Cuma"], ["cumartesi", "Cumartesi"], ["pazar", "Pazar"],
@@ -19,6 +17,10 @@ const HAFTA_ADI = Object.fromEntries(HAFTA);
 const JS_GUNU = ["pazar", "pazartesi", "sali", "carsamba", "persembe", "cuma", "cumartesi"];
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 const EN_FAZLA = 10;
+const ANALIZ_SIKLIGI: Secenek[] = Array.from({ length: 14 }, (_, i) => i + 1).map((n) => ({
+  deger: String(n),
+  etiket: n === 1 ? "Her gün" : n === 7 ? "Haftada bir" : n === 14 ? "2 haftada bir" : `${n} günde bir`,
+}));
 
 /** İstanbul saatine göre bugünden `ek` gün sonrası: "YYYY-AA-GG". */
 function tarih(ek = 0): string {
@@ -121,12 +123,19 @@ export function UretimTakvimi({ surum = 0 }: { surum?: number }) {
   const { plan } = yanit;
   const degisti = JSON.stringify(taslak) !== JSON.stringify(taslakYap(yanit.takvim));
   const ozelGunler = Object.keys(taslak.gunler).filter((g) => !TARIH.test(g) || g >= tarih()).sort(gunSirasi);
-  const gunSecenekleri: [string, string][] = [
-    ["her_gun", "Her gün"],
-    [tarih(), "Bugün"],
-    [tarih(1), "Yarın"],
-    ...[2, 3, 4, 5, 6].map((n): [string, string] => [tarih(n), tarihNesnesi(tarih(n)).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "short" })]),
-    ...HAFTA.map(([g, ad]): [string, string] => [g, `Her ${ad.toLocaleLowerCase("tr-TR")}`]),
+  // Her seçenekte o günün şu anki video sayısı; kendi saat listesi olan gün "özel saatler" diye belirtilir.
+  const rozet = (g: string) => (listesi(g).length ? `${listesi(g).length} video` : "yok");
+  const ozel = (g: string) => (taslak.gunler[g] ? "özel saatler" : "");
+  const uzun = (g: string) => tarihNesnesi(g).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long" });
+  const birlestir = (...p: string[]) => p.filter(Boolean).join(" · ") || undefined;
+  const gunSecenekleri: Secenek[] = [
+    { deger: "her_gun", etiket: "Her gün", aciklama: "Kendi saatleri olmayan bütün günler", rozet: rozet("her_gun") },
+    ...[0, 1, 2, 3, 4, 5, 6].map((n): Secenek => {
+      const g = tarih(n);
+      const ad = n === 0 ? "Bugün" : n === 1 ? "Yarın" : "";
+      return { deger: g, etiket: ad || uzun(g), aciklama: birlestir(ad && uzun(g), ozel(g)), rozet: rozet(g), grup: "Önümüzdeki günler" };
+    }),
+    ...HAFTA.map(([g, ad]): Secenek => ({ deger: g, etiket: `Her ${ad.toLocaleLowerCase("tr-TR")}`, aciklama: birlestir(ozel(g)), rozet: rozet(g), grup: "Her hafta" })),
   ];
   const bugunSayisi = plan?.bugun.length ?? gecerliSaatler(taslak, tarih()).length;
 
@@ -164,18 +173,8 @@ export function UretimTakvimi({ surum = 0 }: { surum?: number }) {
       <div className={taslak.etkin ? "" : "opacity-50"}>
         <div className="yuzey-alt mt-4 rounded-xl border p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select value={gun} onChange={(e) => setGun(e.target.value)} aria-label="Gün" name="uretim_gun" className={girdi}>
-              {gunSecenekleri.map(([d, ad]) => <option key={d} value={d}>{ad}</option>)}
-            </select>
-            <span className="flex items-center gap-1 font-semibold">
-              <select value={saat.slice(0, 2)} onChange={(e) => setSaat(`${e.target.value}:${saat.slice(3)}`)} aria-label="Saat" name="uretim_saat" className={`${girdi} tabular-nums`}>
-                {SAATLER.map((s) => <option key={s}>{s}</option>)}
-              </select>
-              :
-              <select value={saat.slice(3)} onChange={(e) => setSaat(`${saat.slice(0, 2)}:${e.target.value}`)} aria-label="Dakika" name="uretim_dakika" className={`${girdi} tabular-nums`}>
-                {DAKIKALAR.map((d) => <option key={d}>{d}</option>)}
-              </select>
-            </span>
+            <Secici name="uretim_gun" etiket="Gün" simge="takvim" deger={gun} degistir={setGun} secenekler={gunSecenekleri} className="min-w-0 flex-1 sm:max-w-64" />
+            <SaatSecici name="uretim_saat" etiket="Video saati" deger={saat} degistir={setSaat} dolu={listesi(gun).map((s) => s.saat)} />
             <button type="button" className={`${ikincilDugme} max-sm:w-full sm:ml-auto`} disabled={listesi(gun).length >= EN_FAZLA || listesi(gun).some((s) => s.saat === saat)} onClick={ekle}>
               Video saati ekle
             </button>
@@ -207,23 +206,17 @@ export function UretimTakvimi({ surum = 0 }: { surum?: number }) {
           </label>
           {taslak.analiz && (
             <>
-              <select
-                value={taslak.analiz.gun_araligi}
-                onChange={(e) => degistir({ ...taslak, analiz: { ...taslak.analiz!, gun_araligi: Number(e.target.value) } })}
-                aria-label="Analiz sıklığı"
-                className={girdi}
-              >
-                {Array.from({ length: 14 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n === 1 ? "her gün" : `${n} günde bir`}</option>)}
-              </select>
-              <span className="flex items-center gap-1 font-semibold">
-                <select value={taslak.analiz.saat.slice(0, 2)} onChange={(e) => degistir({ ...taslak, analiz: { ...taslak.analiz!, saat: `${e.target.value}:${taslak.analiz!.saat.slice(3)}` } })} aria-label="Analiz saati" className={`${girdi} tabular-nums`}>
-                  {SAATLER.map((s) => <option key={s}>{s}</option>)}
-                </select>
-                :
-                <select value={taslak.analiz.saat.slice(3)} onChange={(e) => degistir({ ...taslak, analiz: { ...taslak.analiz!, saat: `${taslak.analiz!.saat.slice(0, 2)}:${e.target.value}` } })} aria-label="Analiz dakikası" className={`${girdi} tabular-nums`}>
-                  {[...new Set([...DAKIKALAR, taslak.analiz.saat.slice(3)])].sort().map((d) => <option key={d}>{d}</option>)}
-                </select>
-              </span>
+              <Secici
+                name="analiz_sikligi"
+                etiket="Analiz sıklığı"
+                simge="grafik"
+                deger={String(taslak.analiz.gun_araligi)}
+                degistir={(d) => degistir({ ...taslak, analiz: { ...taslak.analiz!, gun_araligi: Number(d) } })}
+                secenekler={ANALIZ_SIKLIGI}
+                sutun={2}
+                className="w-44"
+              />
+              <SaatSecici name="analiz_saati" etiket="Analiz saati" deger={taslak.analiz.saat} degistir={(s) => degistir({ ...taslak, analiz: { ...taslak.analiz!, saat: s } })} />
             </>
           )}
         </div>

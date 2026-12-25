@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Gun, GunSaatleri, YayinTakvimiYaniti } from "@/lib/yayin-takvimi";
-import { api, dugme, girdi, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
+import { api, dugme, ikincilDugme, kart, KartBasligi, Uyari } from "./ortak";
+import { SaatSecici } from "./Secici";
 import { Simge } from "./simgeler";
 
 const GUNLER: [Gun, string, string][] = [
@@ -15,9 +16,6 @@ const GUNLER: [Gun, string, string][] = [
   ["pazar", "Pazar", "Paz"],
 ];
 const HEPSI = GUNLER.map(([g]) => g);
-const iki = (n: number) => String(n).padStart(2, "0");
-const SAATLER = Array.from({ length: 24 }, (_, i) => iki(i));
-const DAKIKALAR = Array.from({ length: 12 }, (_, i) => iki(i * 5));
 const KISAYOLLAR: [string, Gun[]][] = [
   ["Her gün", HEPSI],
   ["Hafta içi", HEPSI.slice(0, 5)],
@@ -137,15 +135,13 @@ export function YayinTakvimi({ surum = 0 }: { surum?: number }) {
           <div className="yuzey-alt mt-4 rounded-xl border p-3">
             <div className="flex flex-wrap items-center gap-2">
               {/* type="time" tarayıcı diline göre 06:30 PM gösterebilir; burada saat hep 24 saatlik biçimdedir. */}
-              <span className="flex items-center gap-1 font-semibold">
-                <select value={saat.slice(0, 2)} onChange={(e) => setSaat(`${e.target.value}:${saat.slice(3)}`)} aria-label="Saat" name="takvim_saat" className={`${girdi} tabular-nums`}>
-                  {SAATLER.map((s) => <option key={s}>{s}</option>)}
-                </select>
-                :
-                <select value={saat.slice(3)} onChange={(e) => setSaat(`${saat.slice(0, 2)}:${e.target.value}`)} aria-label="Dakika" name="takvim_dakika" className={`${girdi} tabular-nums`}>
-                  {DAKIKALAR.map((d) => <option key={d}>{d}</option>)}
-                </select>
-              </span>
+              <SaatSecici
+                name="takvim_saat"
+                etiket="Paylaşım saati"
+                deger={saat}
+                degistir={setSaat}
+                dolu={[...new Set((secili.length ? secili : HEPSI).flatMap((g) => taslak.gunler[g]))]}
+              />
               <div className="flex gap-1.5 max-sm:w-full max-sm:gap-1 max-sm:*:min-w-0 max-sm:*:flex-1 max-sm:*:px-0" role="group" aria-label="Günler">
                 {GUNLER.map(([g, ad, kisa]) => {
                   const isaretli = secili.includes(g);
