@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BaslikDuzenle } from "@/bilesenler/BaslikDuzenle";
 import { Kapak, type VideoGorunum } from "@/bilesenler/Kapak";
 import { api, Baslik, Bilgi, BosKart, dugme, DURUMLAR, DurumRozeti, girdi, ikincilDugme, SuzgecDugmesi, Uyari, zaman } from "@/bilesenler/ortak";
 import { Simge } from "@/bilesenler/simgeler";
@@ -165,7 +166,11 @@ export default function Gecmis() {
                 <DurumRozeti durum={v.durum} />
                 <Bilgi simge="takvim">{zaman(v.olusturma_zamani)}</Bilgi>
               </div>
-              <h2 className="text-lg font-bold leading-snug text-balance">{v.baslik}</h2>
+              <BaslikDuzenle
+                videoId={v.video_id}
+                baslik={v.baslik}
+                kaydedildi={(k) => setVideolar((vs) => vs?.map((x) => (x.video_id === k.video_id ? { ...x, baslik: k.baslik } : x)) ?? vs)}
+              />
               <p className="line-clamp-2 text-sm text-metin-ikincil">{v.aciklama_metni}</p>
               {v.karar?.not && (
                 <Bilgi simge="not">

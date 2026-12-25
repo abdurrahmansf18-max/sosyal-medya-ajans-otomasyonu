@@ -109,6 +109,7 @@ veri/
 | Paylaşım metni | yayın ajanı | `senaryo.json`, `sahne-plani.json`, `hafiza/kullanici-tercihleri.md` | `paylasim-metni.json` (onaya sunmadan önce) |
 | Onaya sunma | n8n "Onaya sunma" akışı (şef başlatır; defter uçlarıyla) | `son-video.json`, `paylasim-metni.json`, `kalite-raporu.json` (kalite kapısı) | `onay-listesi.json`'a `durum: bekliyor` kaydı (son açıklama ve etiketlerle) |
 | Onay / ret | panel (kullanıcı) | `onay-listesi.json` | aynı kayda `durum` ve `karar` |
+| Başlık değiştirme | panel (kullanıcı, Videolar ekranı) | `onay-listesi.json` | aynı kayda yalnızca `baslik` (her durumda; başlık Instagram'a gitmez, `aciklama_metni` ve `etiketler` değişmez) |
 | Yayın | n8n "Yayın" akışı (onay kontrolü, `istekler/instagram-yayinla.json`, işi başlatır; Claude çalışmaz) + instagram-yayinla (sonucu yazar) | `onay-listesi.json` | kayda `durum: yayinlandi` ve `yayin` (ya da `yayin_hatasi` ve `hata`); `yayin.json` |
 | Analiz | n8n "İstatistik" akışı → istatistik-al; sonra yalnızca analiz ajanı | `onay-listesi.json` (yayınlananlar) | `istekler/istatistik-al.json`, `istatistik/*.json`, `analiz/*.json` |
 

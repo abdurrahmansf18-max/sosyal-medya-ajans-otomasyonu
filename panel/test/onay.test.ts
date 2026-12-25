@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { kararVer, onayListesiGorunumu } from "../src/lib/onay";
+import { PUT as baslikPUT } from "../src/app/api/video/[video_id]/baslik/route";
+import { baslikDegistir, kararVer, onayListesiGorunumu } from "../src/lib/onay";
 import { dogrula } from "../src/lib/sema";
-import { kararVerenAdi } from "../src/lib/tipler";
+import { BASLIK_EN_UZUN, kararVerenAdi } from "../src/lib/tipler";
 import { ortamKur } from "./yardimci";
 
 let o: ReturnType<typeof ortamKur>;
@@ -116,6 +117,85 @@ describe("Kilit kuralı (veri/onay-listesi.kilit)", () => {
     ).rejects.toMatchObject({ kod: "KILIT_ALINAMADI" });
     expect(readFileSync(o.listeYolu).equals(once)).toBe(true);
     expect(existsSync(kilit)).toBe(true);
+  });
+});
+
+describe("Başlığı değiştirme (Videolar ekranındaki kart)", () => {
+  const baslikPut = (id: string, govde: unknown) =>
+    baslikPUT(
+      new Request(`http://panel/api/video/${encodeURIComponent(id)}/baslik`, { method: "PUT", body: typeof govde === "string" ? govde : JSON.stringify(govde) }),
+      { params: Promise.resolve({ video_id: encodeURIComponent(id) }) },
+    );
+
+  it("yalnızca kaydın baslik alanı değişir; boşluklar sadeleşir; diğer kayıtlar aynı; şemaya uygun; kilit kalmaz", async () => {
+    const once = o.liste();
+    const k = await baslikDegistir("v-2026-12-04-1", "  Dişliler   nasıl\n hizalanır?  ");
+    expect(k.baslik).toBe("Dişliler nasıl hizalanır?");
+    const sonra = o.liste();
+    expect(dogrula("onay-listesi", sonra)).toBeNull();
+    expect(sonra.videolar[0]).toEqual({ ...once.videolar[0], baslik: "Dişliler nasıl hizalanır?" });
+    expect(digerleri(sonra)).toEqual(digerleri(once));
+    expect(existsSync(join(o.dizin, "veri/onay-listesi.kilit"))).toBe(false);
+  });
+
+  it("her durumdaki videonun başlığı değişir; Instagram'a giden açıklama, etiketler, karar ve yayın bilgisi aynı kalır", async () => {
+    const once = o.liste();
+    for (const [i, v] of once.videolar.entries()) {
+      await baslikDegistir(v.video_id, `Yeni başlık ${i + 1}`);
+    }
+    const sonra = o.liste();
+    expect(dogrula("onay-listesi", sonra)).toBeNull();
+    sonra.videolar.forEach((v: any, i: number) => expect(v).toEqual({ ...once.videolar[i], baslik: `Yeni başlık ${i + 1}` }));
+  });
+
+  it("aynı başlık yazılınca dosyaya dokunulmaz", async () => {
+    const once = readFileSync(o.listeYolu);
+    const k = await baslikDegistir("v-2026-11-28-1", " Pi sayısı neden hiç bitmez? ");
+    expect(k.baslik).toBe("Pi sayısı neden hiç bitmez?");
+    expect(readFileSync(o.listeYolu).equals(once)).toBe(true);
+  });
+
+  it(`geçersiz başlık 422 (boş, yalnız boşluk, metin değil, ${BASLIK_EN_UZUN} karakterden uzun); bilinmeyen video 404; dosya birebir aynı`, async () => {
+    const once = readFileSync(o.listeYolu);
+    for (const ham of ["", "   \n ", 42, null, undefined, "ş".repeat(BASLIK_EN_UZUN + 1)]) {
+      await expect(baslikDegistir("v-2026-12-04-1", ham)).rejects.toMatchObject({ kod: "GECERSIZ_ISTEK", http: 422 });
+    }
+    await expect(baslikDegistir("v-yok", "Başlık")).rejects.toMatchObject({ kod: "VIDEO_BULUNAMADI", http: 404 });
+    expect(readFileSync(o.listeYolu).equals(once)).toBe(true);
+    // Sınırın tam üstü değil, tam kendisi kabul edilir (Türkçe harfler tek karakter sayılır).
+    const k = await baslikDegistir("v-2026-12-04-1", "ğ".repeat(BASLIK_EN_UZUN));
+    expect([...k.baslik].length).toBe(BASLIK_EN_UZUN);
+  });
+
+  it("kilit varken bekler ve kilit altında yeniden okur: başka yazıcının o arada yaptığı değişiklik korunur", async () => {
+    const kilit = join(o.dizin, "veri/onay-listesi.kilit");
+    mkdirSync(kilit);
+    const is = baslikDegistir("v-2026-11-27-1", "Denge robotu");
+    await new Promise((r) => setTimeout(r, 300));
+    const l = o.liste(); // ör. instagram-yayinla yeniden denemeyi başarıyla bitirir
+    l.videolar[4].durum = "yayinlandi";
+    delete l.videolar[4].hata;
+    l.videolar[4].yayin = { medya_id: "17900000000000003", zaman: "2026-12-04T08:30:00Z" };
+    writeFileSync(o.listeYolu, JSON.stringify(l, null, 2));
+    rmSync(kilit, { recursive: true });
+    await is;
+    const son = o.liste().videolar[4];
+    expect(son).toMatchObject({ baslik: "Denge robotu", durum: "yayinlandi", yayin: { medya_id: "17900000000000003" } });
+    expect(existsSync(kilit)).toBe(false);
+  });
+
+  it("API: PUT /api/video/{id}/baslik güncel kaydı döner; hatada {kod, mesaj}", async () => {
+    const y = await baslikPut("v-2026-11-30-1", { baslik: "LiDAR ile görmek" });
+    expect(y.status).toBe(200);
+    expect(await y.json()).toMatchObject({ video_id: "v-2026-11-30-1", baslik: "LiDAR ile görmek", durum: "onaylandi" });
+    expect(o.liste().videolar[1].baslik).toBe("LiDAR ile görmek");
+
+    const bos = await baslikPut("v-2026-11-30-1", { baslik: " " });
+    expect(bos.status).toBe(422);
+    expect(await bos.json()).toEqual({ kod: "GECERSIZ_ISTEK", mesaj: "Başlık boş olamaz." });
+    expect((await baslikPut("v-2026-11-30-1", "{bozuk")).status).toBe(422);
+    expect((await baslikPut("v-yok", { baslik: "x" })).status).toBe(404);
+    expect(o.liste().videolar[1].baslik).toBe("LiDAR ile görmek");
   });
 });
 
