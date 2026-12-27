@@ -11,7 +11,7 @@ import {AracHatasi,kareSayisi} from './core.js';
 const send=(o:any)=>process.stdout.write(JSON.stringify(o)+'\n');
 const stage=(ms:number)=>send({type:'stage',ms});
 let input='';for await(const x of process.stdin)input+=x;
-const {r,kod,dir}=JSON.parse(input);
+const {r,kod,dir,zamanlar}=JSON.parse(input) as {r:any,kod:string,dir:string,zamanlar?:number[]};
 /** Bir Chromium süreci ve içindeki sahne sayfası. Her çizici ayrı süreçtir: yazılım çizimi tarayıcı başına tek GPU sürecinde sıraya girer. */
 interface Cizici{server:any;browser?:any;page?:any;renderer?:string;vendor?:string}
 const acik=new Set<Cizici>();
@@ -20,7 +20,7 @@ async function launch(mode:string):Promise<Cizici>{
  const software=mode==='software';
  const server=await chromium.launchServer({host:'127.0.0.1',headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,timeout:10000,
   args:['--disable-dev-shm-usage','--disable-background-networking','--disable-features=WebRtcHideLocalIpsWithMdns',
-   '--force-color-profile=srgb','--js-flags=--max-old-space-size=256','--renderer-process-limit=2','--use-gl=angle',software?'--use-angle=swiftshader':'--use-angle=egl',
+   '--force-color-profile=srgb','--js-flags=--max-old-space-size=256','--renderer-process-limit=2','--use-gl=angle',software?'--use-angle=swiftshader':'--use-angle=gl-egl',
    ...(software?['--enable-unsafe-swiftshader']:['--disable-software-rasterizer'])]});
  const c:Cizici={server};acik.add(c);
  send({type:'process',pid:server.process().pid});
@@ -76,6 +76,17 @@ try{
  const isci=isciSayisi(frames);
  const require=createRequire(import.meta.url),three=await readFile(join(dirname(require.resolve('three')),'three.module.js'),'utf8');
  const core=await readFile(join(dirname(require.resolve('three')),'three.core.js'),'utf8').catch(()=>null);
+ /**
+  * Sahneye `EK` olarak verilen Three.js eklentileri (parlama, son işlem, stüdyo ortamı, yuvarlak kutu). Yalnızca
+  * examples/jsm altındaki bu dört klasörden dosya verilir; dosyalardaki 'three' içe aktarımı sayfadaki aynı Three.js'e
+  * bağlanır. Sahne kodu yine import yapamaz; eklentileri çalıştırıcı yükler.
+  */
+ const jsmKlasoru=join(dirname(require.resolve('three')),'..','examples','jsm'),jsmOnbellek=new Map<string,string|null>();
+ async function jsm(yol:string){
+  if(!jsmOnbellek.has(yol))jsmOnbellek.set(yol,await readFile(join(jsmKlasoru,yol),'utf8')
+   .then(k=>k.replace(/from\s+(['"])three\1/g,"from '/three.js'")).catch(()=>null));
+  return jsmOnbellek.get(yol)!;
+ }
  /** Yeni bağlam ve sayfa: ağ kapalı, saat ve rastgele sayı sabit. Sayfanın WebGL bilgisini çiziciye yazar. */
  async function sayfaAc(c:Cizici){
   const context=await c.browser.newContext({viewport:{width:r.genislik,height:r.yukseklik},deviceScaleFactor:1,
@@ -88,6 +99,8 @@ try{
     body:'<!doctype html><html><body style="margin:0"><canvas id="c"></canvas></body></html>'});
    if(url==='https://render.invalid/three.js')return route.fulfill({contentType:'text/javascript',body:three});
    if(url==='https://render.invalid/three.core.js'&&core)return route.fulfill({contentType:'text/javascript',body:core});
+   const ek=/^https:\/\/render\.invalid\/jsm\/((?:postprocessing|shaders|environments|geometries)\/[A-Za-z0-9]+\.js)$/.exec(url);
+   if(ek){const body=await jsm(ek[1]);if(body!==null)return route.fulfill({contentType:'text/javascript',body});}
    return route.abort();
   });
   await context.routeWebSocket('**/*',(ws:any)=>ws.close());
@@ -124,32 +137,39 @@ try{
   Object.assign(c,{page,renderer:glInfo.renderer,vendor:glInfo.vendor});
  }
  async function sahneKur(c:Cizici){
-  await c.page.evaluate(async({kod,r}:any)=>{
+  await c.page.evaluate(async({kod,r,donanim}:any)=>{
    const w=window as any;w.__b2time=0;
    const modulePath='/three.js';const THREE=await import(modulePath);
+   const yukle=(yol:string)=>import('/jsm/'+yol+'.js');
+   const [ec,rp,ub,op,sp,re,rb]=await Promise.all(['postprocessing/EffectComposer','postprocessing/RenderPass',
+    'postprocessing/UnrealBloomPass','postprocessing/OutputPass','postprocessing/ShaderPass',
+    'environments/RoomEnvironment','geometries/RoundedBoxGeometry'].map(yukle));
+   const EK=Object.freeze({EffectComposer:ec.EffectComposer,RenderPass:rp.RenderPass,UnrealBloomPass:ub.UnrealBloomPass,
+    OutputPass:op.OutputPass,ShaderPass:sp.ShaderPass,RoomEnvironment:re.RoomEnvironment,RoundedBoxGeometry:rb.RoundedBoxGeometry});
    const url=URL.createObjectURL(new Blob([kod],{type:'text/javascript'}));
    try{
     const module=await import(url);
     if(typeof module.default!=='function')throw Error('SAHNE_EXPORT_YOK');
     const canvas=document.getElementById('c') as HTMLCanvasElement;
     canvas.width=r.genislik;canvas.height=r.yukseklik;
-    const scene=module.default({THREE,canvas,genislik:r.genislik,yukseklik:r.yukseklik,fps:r.fps,sure:r.sure});
+    const scene=module.default({THREE,EK,donanim,canvas,genislik:r.genislik,yukseklik:r.yukseklik,fps:r.fps,sure:r.sure});
     if(!scene||typeof scene.renderAt!=='function')throw Error('RENDERAT_YOK');
     w.__b2render=scene.renderAt.bind(scene);
    }finally{URL.revokeObjectURL(url);}
-  },{kod,r}).catch((e:any)=>{
+  },{kod,r,donanim:actual}).catch((e:any)=>{
    if(e.message.includes('RENDERAT_YOK'))throw new AracHatasi('RENDERAT_YOK','Sahne renderAt(t) döndürmüyor.');
    if(e.message.includes('SAHNE_EXPORT_YOK'))throw new AracHatasi('SAHNE_EXPORT_YOK','Varsayılan dışa aktarım fonksiyon değil.');
    throw new AracHatasi('SAHNE_CALISMA_HATASI','Sahne başlatılırken hata oluştu: '+sahneHatasi(e));
   });
  }
- async function kare(c:Cizici,i:number):Promise<Buffer>{
+ async function anlik(c:Cizici,t:number):Promise<Buffer>{
   const png=await c.page.evaluate((t:number)=>{
    const w=window as any;w.__b2time=t;w.__b2render(t);
    return (document.getElementById('c') as HTMLCanvasElement).toDataURL('image/png').split(',')[1];
-  },i/r.fps).catch((e:any)=>{throw new AracHatasi('SAHNE_CALISMA_HATASI','renderAt('+(i/r.fps).toFixed(2)+') sırasında hata oluştu: '+sahneHatasi(e));});
+  },t).catch((e:any)=>{throw new AracHatasi('SAHNE_CALISMA_HATASI','renderAt('+t.toFixed(2)+') sırasında hata oluştu: '+sahneHatasi(e));});
   return Buffer.from(png,'base64');
  }
+ const kare=(c:Cizici,i:number)=>anlik(c,i/r.fps);
  let renderer='',actual='',fallback:string|undefined,vendor='',chromiumSurumu='';
  let ilk:Cizici|undefined;
  for(const mode of requested==='auto'?['gpu','software']:[requested]){
@@ -170,6 +190,24 @@ try{
  chromiumSurumu=ilk.browser.version();
  stage(5000);
  await sahneKur(ilk);
+ if(zamanlar){
+  // Önizleme: yalnızca istenen anlar çizilir, yan yana tek JPEG olur. Yazı bantları (üst ve alt %22) sarı çizgiyle işaretlenir.
+  const pngler:Buffer[]=[];
+  for(const t of zamanlar){stage(15000);pngler.push(await anlik(ilk,t));}
+  stage(20000);
+  const jpg=spawn(process.env.FFMPEG_BIN??'ffmpeg',['-v','error','-f','image2pipe','-i','pipe:0','-vf',
+   'scale=360:-2,drawbox=x=0:y=ih*0.22:w=iw:h=2:color=yellow@0.8:t=fill,drawbox=x=0:y=ih*0.78:w=iw:h=2:color=yellow@0.8:t=fill,'+
+   'tile='+pngler.length+'x1:padding=8:color=white','-frames:v','1','-q:v','3','-y',join(dir,'onizleme.jpg')],{stdio:['pipe','ignore','ignore']});
+  encoder=jpg;
+  const bitti=new Promise<number>(res=>{jpg.on('close',(k:number)=>res(k));jpg.on('error',()=>res(-1));});
+  jpg.stdin.on('error',()=>{});
+  for(const b of pngler)jpg.stdin.write(b);
+  jpg.stdin.end();
+  if(await bitti!==0)throw new AracHatasi('FFMPEG_HATASI','Önizleme görüntüsü oluşturulamadı.');
+  await kapatHepsi();
+  send({type:'done',diagnostic:{istenen:requested,etkin:actual,renderer,vendor,fallback,chromium:chromiumSurumu,three:'0.170.0',zamanlar}});
+  process.exit(0);
+ }
  const path=join(dir,'video.mp4');
  /**
   * Kareleri çizip tek FFmpeg'e sırasıyla verir. Çizici sayısı birden çoksa kareler parçalara bölünür, ek çiziciler

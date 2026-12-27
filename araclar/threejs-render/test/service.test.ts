@@ -130,6 +130,45 @@ return {renderAt(){if(bad)throw Error('isolation failed');ctx.fillStyle='#234567
 }`;
  expect((await job(await scene(code),'izolasyon')).current.durum).toBe('tamamlandi');
 });
+test('EK eklentileri: parlama, son işlem, stüdyo ortamı ve yuvarlak kutu; donanim bildirilir',async()=>{
+ const code=`export default function({THREE,EK,donanim,canvas,genislik,yukseklik}) {
+if(!['gpu','software'].includes(donanim))throw Error('donanim yok: '+donanim);
+if(!Object.isFrozen(EK))throw Error('EK değiştirilebilir');
+const r=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+r.setSize(genislik,yukseklik,false);r.toneMapping=THREE.ACESFilmicToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color(0x070b14);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new EK.RoomEnvironment(),0.04).texture;
+const c=new THREE.PerspectiveCamera(42,genislik/yukseklik,.1,20);c.position.z=5;
+const m=new THREE.Mesh(new EK.RoundedBoxGeometry(1,1,1,3,0.15),new THREE.MeshStandardMaterial({color:0x3366ff,emissive:0x2244ff,emissiveIntensity:2}));s.add(m);
+const rt=new THREE.WebGLRenderTarget(genislik,yukseklik,{type:THREE.HalfFloatType,samples:4});
+const k=new EK.EffectComposer(r,rt);k.addPass(new EK.RenderPass(s,c));
+k.addPass(new EK.UnrealBloomPass(new THREE.Vector2(genislik/2,yukseklik/2),1.2,0.4,0.6));k.addPass(new EK.OutputPass());
+return {renderAt(t){m.rotation.y=t;k.render(1/24);}};}`;
+ const {current}=await job(await scene(code),'ek-eklentiler');
+ expect(current.durum).toBe('tamamlandi');
+ // Parlak nesne merkezde, köşe karanlık arka plan (64x96 gri ham kare).
+ const {stdout}=await exec('ffmpeg',['-v','error','-ss','0.5','-i',run+'/out.mp4','-frames:v','1','-f','rawvideo','-pix_fmt','gray','-'],
+  {encoding:'buffer'}) as any;
+ const merkez=stdout[48*64+32],kose=stdout[64+1];
+ expect(merkez).toBeGreaterThan(kose+60);
+});
+test('önizleme: istenen anlar yan yana tek JPEG, geçersiz istek ve sahne hatası 422',async()=>{
+ const body={...(await scene(simple)),cikti_dosyasi:'onizleme/sahne-1.jpg',zamanlar:[0,0.5,0.95]};
+ const r=await app.inject({method:'POST',url:'/onizleme',payload:body});
+ expect(r.statusCode).toBe(200);
+ expect(r.json()).toMatchObject({dosya:'onizleme/sahne-1.jpg',zamanlar:[0,0.5,0.95],donanim:'software'});
+ const jpg=await readFile(run+'/onizleme/sahne-1.jpg');
+ expect(jpg.subarray(0,2).toString('hex')).toBe('ffd8');
+ const {stdout}=await exec('ffprobe',['-v','error','-show_entries','stream=width,height','-of','csv=p=0',run+'/onizleme/sahne-1.jpg']);
+ expect(stdout.trim()).toBe('1096,540');
+ for(const bad of [{zamanlar:[]},{zamanlar:[1]},{zamanlar:[0,0,0,0,0,0,0]},{cikti_dosyasi:'onizleme/a.png'},{zamanlar:['0']}]){
+  expect((await app.inject({method:'POST',url:'/onizleme',payload:{...body,...bad}})).statusCode).toBe(422);
+ }
+ const hatali=simple.replace('return {renderAt(t){','return {renderAt(t){if(t>0.4)throw Error("bozuk");');
+ const h=await app.inject({method:'POST',url:'/onizleme',payload:{...(await scene(hatali,'hatali.js')),cikti_dosyasi:'onizleme/h.jpg',zamanlar:[0,0.5]}});
+ expect(h.statusCode).toBe(422);
+ expect(h.json()).toMatchObject({kod:'SAHNE_CALISMA_HATASI',mesaj:expect.stringContaining('renderAt(0.50)')});
+});
 test('FIFO bekleme, HTTP yanıtı ve artan gerçek ilerleme',async()=>{
  const body=await scene(simple);
  const a=(await app.inject({method:'POST',url:'/isler',payload:body})).json();

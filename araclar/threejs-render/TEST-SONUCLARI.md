@@ -142,6 +142,20 @@ auto'nun software/fallback sonucu ayrıca denetlenir.
 Liderin RTX 4060/Docker GPU doğrulaması **T11 BEKLİYOR**.
 GPU Compose override yalnızca `config --quiet` ile doğrulandı; NVIDIA imajı indirilmedi.
 
+**Güncelleme (2026-12-28, RTX 4060):** Yukarıdaki `WEBGL_YOK` ekran kartından değil çizicinin
+ayarından geliyordu: `--use-angle=egl` ANGLE'ın tanıdığı bir değer değildi ve imajda glvnd
+`libEGL.so.1` yoktu, bu yüzden canlı çizici de her işte yazılıma düşüyordu. İmaja `libegl1 libgles2`
+eklendi ve GPU yolu `--use-angle=gl-egl` ile açılıyor. `compose.gpu.yml` ile çalışan kapsayıcıda gerçek renderer:
+
+```text
+ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)
+```
+
+1080×1920, 150 karelik camlı/parlamalı örnek sahne GPU'da 7,7 sn, yazılımda 25,9 sn sürdü
+(`sozlesme/ornekler/threejs/isik-kirilmasi.js`). Yazılım yolu (GPU'suz bilgisayar) değişmedi.
+Test komutunda `--pids-limit 256` üç paralel testte FFmpeg'i süreç sınırına takıyordu
+(main'de de aynı); aşağıdaki komut 1024 kullanır, paket 57/57 geçer.
+
 Sahne ayrı browser context'te çalışır; Node/fs yetkisi verilmez.
 CSP/route/import AST denetimi, Worker/WebRTC/popup/WebSocket kısıtları ve ayrı
 süreç grubu uygulanır. Ağ/host dosyası/Worker/eval izolasyon testi gerçek Chromium'da geçti.
@@ -194,7 +208,7 @@ docker run --rm --user 1000:1000 -e npm_config_cache=/tmp/npm-cache \
  -v "$PWD/araclar/threejs-render:/w" -w /w node:22.23.5-bookworm-slim \
  npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 docker build -t b2-threejs araclar/threejs-render
-docker run --rm --init --network none --user 1000:1000 --cpus 8 --memory 4g --pids-limit 256 --shm-size 512m \
+docker run --rm --init --network none --user 1000:1000 --cpus 8 --memory 4g --pids-limit 1024 --shm-size 512m \
  -v "$PWD/veri:/app/veri" -v "$PWD/sozlesme:/app/sozlesme:ro" b2-threejs \
  /opt/threejs-render/node_modules/.bin/vitest run --root /opt/threejs-render --configLoader native --maxWorkers=1 --reporter=verbose
 AYARLAR_DOSYASI=/app/veri/ayarlar.test.json docker compose -p b2-render -f araclar/threejs-render/compose.yml up -d --wait
