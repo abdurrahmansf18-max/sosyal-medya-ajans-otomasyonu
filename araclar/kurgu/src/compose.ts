@@ -119,9 +119,10 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
           overlay+=',drawtext=fontfile='+fontPath+':textfile='+textPath+
             ':expansion=none:fontsize='+m.font+':fontcolor=white'+
             ":alpha='min("+belirme+",("+event.son+"-n)/"+(cikis+1)+")'"+
-            ':box=1:boxcolor=0x0b1220@0.72:boxborderw=20:borderw=2:bordercolor=0x0b1220@0.5'+
+            ':box=1:boxcolor=0x0b1220@0.72:boxborderw=26:borderw=2:bordercolor=0x0b1220@0.5'+
             ':shadowcolor=black@0.45:shadowx=0:shadowy=3'+
-            ":line_spacing=0:x=(w-text_w)/2:y='"+m.y+'+24*(1-'+belirme+")'"+enable;
+            // Satırlar arasında nefes payı; satırlar metin_yerlesimi.py'de dengelenip ortalanır.
+            ":line_spacing=12:x=(w-text_w)/2:y='"+m.y+'+24*(1-'+belirme+")'"+enable;
         }
       }
     }
