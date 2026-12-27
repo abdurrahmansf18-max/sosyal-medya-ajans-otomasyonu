@@ -303,6 +303,39 @@ export class Yardimci {
     };
   }
 
+  /**
+   * Three.js ajanının önizlemesi: sahnenin başını, iki ara anını ve son karesini threejs-render'a çizdirir ve
+   * yan yana tek görüntü olarak <K>/onizleme/sahne-<n>.jpg'ye yazdırır. Video üretmez (üretim n8n akışındadır);
+   * ajan kendi çizimine bakıp kadrajı, ışığı ve hareketi düzeltir. Sahne hatası kodu ve satırıyla döner.
+   */
+  async onizleme(girdi: string, sahneNo: number): Promise<{ dosya: string; zamanlar: number[]; donanim: string; sure_sn: number }> {
+    const id = this.kimlik(girdi);
+    if (!Number.isInteger(sahneNo) || sahneNo < 1) throw new YardimciHatasi(`Geçersiz sahne numarası: ${sahneNo}`);
+    const is = await this.aracIsi(id, "threejs-render", `istekler/sahne-${sahneNo}.json`);
+    const r = is.istek;
+    const kare = (t: number) => Math.round(t * r.fps) / r.fps;
+    const zamanlar = [0, kare(r.sure * 0.35), kare(r.sure * 0.7), Math.max(0, (Math.round(r.sure * r.fps) - 1) / r.fps)];
+    const cikti = `onizleme/sahne-${sahneNo}.jpg`;
+    let yanit: Response;
+    try {
+      yanit = await fetch(`${is.adres}/onizleme`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...r, cikti_dosyasi: cikti, zamanlar }),
+        signal: AbortSignal.timeout(300_000),
+      });
+    } catch (hata) {
+      throw new YardimciHatasi(`threejs-render'a ulaşılamadı: ${(hata as Error).message}`);
+    }
+    const j: any = await yanit.json().catch(() => ({}));
+    if (!yanit.ok) {
+      const e = new YardimciHatasi(j.mesaj ?? `HTTP ${yanit.status}`);
+      (e as any).kod = j.kod ?? "ONIZLEME_HATASI";
+      throw e;
+    }
+    return { dosya: relative(this.y.kok, join(this.klasor(id), cikti)), zamanlar, donanim: j.donanim, sure_sn: j.uretim_suresi_sn };
+  }
+
   /** Çalıştırma klasöründeki bir istek dosyasından araç işi hazırlar (ör. seslendirme, kurgu). */
   async hazirlaIs(girdi: string, arac: string, istekDosyasi: string): Promise<AracIsi> {
     return this.aracIsi(this.kimlik(girdi), arac, istekDosyasi);

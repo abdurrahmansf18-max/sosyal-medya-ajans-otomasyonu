@@ -14,11 +14,12 @@ export async function olc(path:string){
   return {raw,genislik:v.width,yukseklik:v.height,fps:n/d,sure:Number(raw.format.duration),codec:v.codec_name,piksel:v.pix_fmt,kare:Number(v.nb_read_frames)};
  }catch{throw new AracHatasi('MEDYA_HATASI','ffprobe metaveriyi okuyamadı.');}
 }
-export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=process.env){
- const frames=kareSayisi(r.sure,r.fps);
- const dir=await mkdtemp(join(tmpdir(),'b2-'));
- try{
-  const result:any=await new Promise((resolve,reject)=>{
+/**
+ * Worker sürecini çalıştırır, ilerlemeyi ve aşama zaman sınırlarını izler; worker'ın tanısını döndürür.
+ * `ek` worker girdisine eklenir (ör. önizleme zamanları). Çıktı dosyaları `dir` içindedir.
+ */
+function isci(r:Istek,kod:string,dir:string,progress:(n:number)=>void,env:NodeJS.ProcessEnv,ek:Record<string,unknown>={}):Promise<any>{
+  return new Promise((resolve,reject)=>{
    const child=spawn(process.execPath,[fileURLToPath(new URL('./worker.js',import.meta.url))],{
     detached:true,stdio:['pipe','pipe','pipe'],env:{
      PATH:process.env.PATH,HOME:dir,TMPDIR:dir,PLAYWRIGHT_BROWSERS_PATH:process.env.PLAYWRIGHT_BROWSERS_PATH,
@@ -61,13 +62,31 @@ export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=pr
     }
    });
    child.stdin.on('error',()=>{});
-   child.stdin.end(JSON.stringify({r,kod,dir}));
+   child.stdin.end(JSON.stringify({r,kod,dir,...ek}));
   });
+}
+export async function render(r:Istek,kod:string,progress:(n:number)=>void,env=process.env){
+ const frames=kareSayisi(r.sure,r.fps);
+ const dir=await mkdtemp(join(tmpdir(),'b2-'));
+ try{
+  const result=await isci(r,kod,dir,progress,env);
   const path=join(dir,'video.mp4'),meta=await olc(path);
   if(meta.codec!=='h264'||meta.piksel!=='yuv420p'||meta.kare!==frames||
      meta.genislik!==r.genislik||meta.yukseklik!==r.yukseklik||meta.fps!==r.fps||Math.abs(meta.sure-r.sure)>1/r.fps)
    throw new AracHatasi('VIDEO_SOZLESME_HATASI','Video istenen boyut/fps/süre/kare koşulunu sağlamadı.');
   // Tanı yalnızca bellekte döner; kalıcı kanıtı isteyen test betiği kaydeder.
   return {bytes:await readFile(path),meta,diagnostic:result};
+ }finally{await rm(dir,{recursive:true,force:true});}
+}
+/**
+ * Önizleme: sahneyi videodaki gibi kurar, yalnızca verilen anları çizer ve yan yana tek JPEG yapar.
+ * Three.js ajanı kendi çizimine bununla bakar; video üretmez. Üst ve alt %22'lik yazı bantları sarı çizgiyle işaretlidir.
+ */
+export async function onizleme(r:Istek,kod:string,zamanlar:number[],env=process.env){
+ kareSayisi(r.sure,r.fps);
+ const dir=await mkdtemp(join(tmpdir(),'b2-'));
+ try{
+  const diagnostic=await isci(r,kod,dir,()=>{},env,{zamanlar});
+  return {bytes:await readFile(join(dir,'onizleme.jpg')),diagnostic};
  }finally{await rm(dir,{recursive:true,force:true});}
 }

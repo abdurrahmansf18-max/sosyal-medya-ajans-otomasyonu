@@ -16,6 +16,7 @@ const KULLANIM = `Kullanım:
   ajans altyazi-aktar <calistirma_id>
   ajans onaya-sun <calistirma_id>
   ajans kalite <calistirma_id> <gecti|kaldi> --not "<ne gördün>"   (bitmiş videonun incelemesi; onaya yalnızca geçen video sunulur)
+  ajans onizleme <calistirma_id> <sahne_no>   (Three.js sahnesinin başını, iki ara anını ve sonunu çizer: <K>/onizleme/sahne-<n>.jpg; video üretmez)
   ajans karar <calistirma_id> <yeniden-dene|geri-gonder|talep-kabul|talep-red|atla|bitir> "<gerekçe>" [--kimden <ajan>] [--kime <ajan>]
   ajans calistir <icerik|analiz> [<ayar>=<değer> ...] --dayanak "<kullanıcının sözü>" [--not <metin>]   (yalnızca konuşmada; ayarlar yalnızca o videoya)
   ajans kuyruk   (yürüyen ve sırada bekleyen çalıştırmalar, sırasıyla ve yaklaşık başlama saatiyle)
@@ -143,6 +144,11 @@ async function main(): Promise<number> {
       if (k.length !== 2) break;
       if (process.env.AJANS_SOHBET_ID) throw new YardimciHatasi("Kalite incelemesi yalnızca çalıştırmada yazılır, konuşmada değil.");
       yaz({ tamam: true, ...(await calistiriciya("/sef/kalite", { calistirma_id: y.kimlik(k[0]), sonuc: k[1], not: s.not ?? "" })) });
+      return 0;
+    }
+    case "onizleme": {
+      if (k.length !== 2) break;
+      yaz({ tamam: true, ...(await y.onizleme(k[0], Number(k[1]))) });
       return 0;
     }
     case "karar": {

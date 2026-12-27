@@ -167,6 +167,33 @@ describe("kalite kapısı: onaya yalnızca kontrolden geçen video", () => {
   });
 });
 
+describe("Three.js önizlemesi", () => {
+  it("ajans onizleme: sahne isteğiyle baş, iki ara an ve son kare istenir; araç hatası kodu ve mesajıyla döner", async () => {
+    const { createServer } = await import("node:http");
+    const gelen: any[] = [];
+    let cevap: [number, unknown] = [200, { dosya: "onizleme/sahne-2.jpg", zamanlar: [], donanim: "gpu", uretim_suresi_sn: 1.5 }];
+    const sunucu = createServer((istek, yanit) => {
+      let g = "";
+      istek.on("data", (p) => (g += p));
+      istek.on("end", () => {
+        gelen.push({ yol: istek.url, govde: JSON.parse(g) });
+        yanit.writeHead(cevap[0], { "content-type": "application/json" }).end(JSON.stringify(cevap[1]));
+      });
+    });
+    await new Promise<void>((r) => sunucu.listen(0, "127.0.0.1", () => r()));
+    kapat.push(() => new Promise((r) => sunucu.close(r)));
+    const { yardimci } = kur("2026-12-05-1", `http://127.0.0.1:${(sunucu.address() as any).port}`);
+    const sonuc = await yardimci.onizleme("2026-12-05-1", 2);
+    expect(gelen[0].yol).toBe("/onizleme");
+    expect(gelen[0].govde).toMatchObject({ sahne_kodu_dosyasi: "sahneler/sahne-2.js", cikti_dosyasi: "onizleme/sahne-2.jpg", sure: 5, fps: 30 });
+    expect(gelen[0].govde.zamanlar).toEqual([0, 53 / 30, 3.5, 149 / 30]);
+    expect(sonuc).toEqual({ dosya: "veri/calistirmalar/2026-12-05-1/onizleme/sahne-2.jpg", zamanlar: gelen[0].govde.zamanlar, donanim: "gpu", sure_sn: 1.5 });
+    cevap = [422, { kod: "SAHNE_CALISMA_HATASI", mesaj: "renderAt(1.77) sırasında hata oluştu: x is not defined (kod satırı 12)" }];
+    await expect(yardimci.onizleme("2026-12-05-1", 2)).rejects.toMatchObject({ kod: "SAHNE_CALISMA_HATASI", message: expect.stringContaining("kod satırı 12") });
+    await expect(yardimci.onizleme("2026-12-05-1", 0)).rejects.toThrow(/Geçersiz sahne numarası/);
+  });
+});
+
 describe("onay listesi (kilit kuralı)", () => {
   it("onaya-sun: paylaşım metniyle bekliyor kaydı ekler, kilidi bırakır, ikinci kez eklemez", async () => {
     const { veri, yardimci } = kur();

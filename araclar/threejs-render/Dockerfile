@@ -4,8 +4,10 @@ WORKDIR /opt/threejs-render
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # Yalnızca headless Chromium; Firefox/WebKit ve GPU/CUDA imajı indirilmez.
+# libegl1/libgles2: ANGLE'ın gl-egl yolu sistemdeki EGL'i (glvnd) yükler; NVIDIA sürücüsünün EGL kitaplığını
+# --gpus all ile NVIDIA Container Toolkit bağlar. Bunlar olmadan ekran kartı yolu WEBGL_YOK verip yazılıma düşer.
 RUN npx playwright install --with-deps --only-shell chromium \
- && apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core python3 python3-venv \
+ && apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core python3 python3-venv libegl1 libgles2 \
  && rm -rf /var/lib/apt/lists/*
 RUN python3 -m venv /opt/validator && /opt/validator/bin/pip install --no-cache-dir 'jsonschema[format-nongpl]==4.26.0'
 COPY tsconfig.json vitest.config.mjs ./
