@@ -1,4 +1,4 @@
-import {AracHatasi,type Istek} from './core.js';
+import {AracHatasi,type Istek,type EkranYazisi,type Kelime} from './core.js';
 const FPS=30;
 export function zamanPlani(r:Istek,audioDuration:number){
   if(r.parcalar.length>32||r.altyazi.kelimeler.length>4000||(r.ekran_yazilari?.length??0)>100)
@@ -24,6 +24,52 @@ export function zamanPlani(r:Istek,audioDuration:number){
   }
   for(const slot of slots)slot.islenen_kare=slot.kare+slot.gecis_kare;
   return {fps:FPS,toplam_kare:total,sure:total/FPS,parcalar:slots};
+}
+
+const BAGLAC=new Set(['bir','iki','bu','şu','ve','ile','ama','çok','daha','gibi','için','her','kez','de','da','ki','mi','mı','ne','o']);
+const sozcukler=(metin:string)=>metin.toLocaleLowerCase('tr').split(/[^a-zçğıöşü0-9]+/u).filter(Boolean);
+/** Türkçe ek farkını tolere eden eşleşme: ilk beş harf (kısa sözcükte sözcüğün tamamı) aynı. */
+const benzer=(a:string,b:string)=>{const n=Math.min(5,a.length,b.length);return n>=3&&a.slice(0,n)===b.slice(0,n)&&(n===5||a===b);};
+/**
+ * Ekran yazısını anlatımla aynı ana taşır. Yazının zamanını video yönetmeni ses üretilmeden, plandaki sahne
+ * sürelerinden yazar; gerçek anlatım kayabilir (yazı cümleden saniyeler önce çıkar). Yazının sözcükleri anlatımda
+ * yan yana geçiyorsa (en az iki anlamlı sözcük; tek sözcüklü yazıda en az beş harfli tek sözcük) yazı o sözcükler
+ * söylenmeden hemen önce belirir ve en az söylendikten 1,2 sn sonrasına kadar kalır. Eşleşme yoksa zaman değişmez.
+ * Ardışık yazılar birbirinin üstüne binmesin diye öndeki, sonrakinin başında biter.
+ */
+export function anlatimaHizala(yazilar:EkranYazisi[],kelimeler:Kelime[],sure:number):EkranYazisi[]{
+  const anlatim=kelimeler.map(k=>sozcukler(k.kelime)[0]??'');
+  const sonuc=yazilar.map((y):EkranYazisi&{tasindi?:boolean}=>{
+    const aranan=[...new Set(sozcukler(y.metin).filter(w=>w.length>=3&&!BAGLAC.has(w)))];
+    const gerekli=aranan.length>=2?2:aranan.length===1&&aranan[0].length>=5?1:0;
+    if(!gerekli)return {...y};
+    // Yazının sözcükleri anlatımda aynı sırayla aranır; en çok sözcüğü tutan (eşitse en erken) yer seçilir.
+    const pencere=aranan.length+2;
+    let enIyi={sayi:0,ilk:-1,son:-1};
+    for(let i=0;i<anlatim.length;i++){
+      let p=0,sayi=0,ilk=-1,son=-1;
+      for(let j=i;j<Math.min(anlatim.length,i+pencere);j++){
+        const q=aranan.findIndex((a,idx)=>idx>=p&&benzer(a,anlatim[j]));
+        if(q<0)continue;
+        if(ilk<0)ilk=j;
+        p=q+1;sayi++;son=j;
+      }
+      if(ilk===i&&sayi>enIyi.sayi)enIyi={sayi,ilk,son};
+    }
+    if(enIyi.sayi>=gerekli){
+      const baslangic=Math.max(0,kelimeler[enIyi.ilk].baslangic-0.15);
+      if(Math.abs(baslangic-y.baslangic)<0.3)return {...y};
+      const bitis=Math.min(sure,Math.max(y.bitis,kelimeler[enIyi.son].bitis+1.2,baslangic+1.2));
+      return {...y,baslangic,bitis,tasindi:true};
+    }
+    return {...y};
+  }).sort((a,b)=>a.baslangic-b.baslangic);
+  // Taşınan yazı komşusunun üstüne binerse öndeki kısalır; yazarın bilerek örtüştürdüğü yazılara dokunulmaz.
+  for(let i=0;i+1<sonuc.length;i++){
+    const a=sonuc[i],b=sonuc[i+1];
+    if((a.tasindi||b.tasindi)&&a.bitis>b.baslangic-0.1)a.bitis=Math.min(a.bitis,Math.max(a.baslangic+0.6,b.baslangic-0.1));
+  }
+  return sonuc.map(({tasindi,...y})=>y);
 }
 
 export interface MetinOlayi {
@@ -83,7 +129,9 @@ export function metinPlani(r:Istek,totalFrames:number):MetinOlayi[]{
     else events.push({ilk:k,son:next,metin:text,tur:'altyazi',lane:0,kelimeler:selected,aktif_kelimeler:aktifIdx});
   });
   const laneEnd:number[]=[];
-  const screens=[...(r.ekran_yazilari??[])].sort((a,b)=>a.baslangic-b.baslangic);
+  for(const s of r.ekran_yazilari??[])if(s.bitis<s.baslangic||s.metin.length>500)
+    throw new AracHatasi('EKRAN_YAZISI_ZAMANI','Ekran yazısı zamanı veya uzunluğu geçersiz.');
+  const screens=anlatimaHizala(r.ekran_yazilari??[],words,totalFrames/30);
   for(const s of screens){
     if(s.bitis<s.baslangic||s.metin.length>500)
       throw new AracHatasi('EKRAN_YAZISI_ZAMANI','Ekran yazısı zamanı veya uzunluğu geçersiz.');

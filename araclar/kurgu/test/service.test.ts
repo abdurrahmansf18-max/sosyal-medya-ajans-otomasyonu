@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {uygulama} from '../dist/app.js';
 import {Semalar} from '../dist/core.js';
-import {zamanPlani,metinPlani} from '../dist/timeline.js';
+import {zamanPlani,metinPlani,anlatimaHizala} from '../dist/timeline.js';
 import {probe,ciktiKontrol} from '../dist/media.js';
 
 const exec=promisify(execFile),app=uygulama(),semalar=new Semalar();
@@ -149,6 +149,32 @@ test('ekran yazısı tam kare aralığı, örtüşen yazıların ayrı şeridi',
   const e=metinPlani(req,90).filter((x:any)=>x.tur==='ekran');
   expect(e.map((x:any)=>[x.ilk,x.son,x.lane])).toEqual([[15,30,0],[24,36,1]]);
 });
+test('ekran yazısı anlatımla aynı ana taşınır; eşleşmeyen yazı yerinde kalır, ardışık yazılar binmez',()=>{
+  const k=(kelime:string,baslangic:number)=>({kelime,baslangic,bitis:baslangic+0.3});
+  const kelimeler=[k('Bardakta',0.2),k('renksiz',0.6),k('su',1),k('denizde',1.3),k('mavi.',1.7),
+    k('Su',6),k('kalınlaştıkça',6.3),k('mavi',6.9),k('koyulaşır.',7.2),k('Bardakta',8),k('görünmez.',8.4)];
+  const s=anlatimaHizala([
+    {metin:'Aynı su, iki renk',baslangic:0.5,bitis:4.5},
+    {metin:'Su kalınlaştıkça mavi koyulaşır',baslangic:2.5,bitis:6.5},
+    {metin:'Denizde mavi!',baslangic:1.2,bitis:4},
+  ],kelimeler,9);
+  // "Aynı su, iki renk": anlamlı sözcükleri ("aynı", "renk") anlatımda geçmiyor → zaman aynı.
+  expect(s.find(x=>x.metin.startsWith('Aynı'))).toMatchObject({baslangic:0.5});
+  // Cümle 6 sn'de söyleniyor (1,7 sn'deki ilk "mavi" değil, sözcüklerin sırayla geçtiği yer): yazı 2,5 sn'de değil
+  // "kalınlaştıkça" söylenmeden hemen önce (6,15 sn) çıkar, söylendikten 1,2 sn sonrasına kadar kalır.
+  const ikinci=s.find(x=>x.metin.startsWith('Su'))!;
+  expect(ikinci.baslangic).toBeCloseTo(6.15,5);expect(ikinci.bitis).toBeCloseTo(8.7,5);
+  // "Denizde mavi!" 1,3 sn'de söyleniyor; fark 0,3 sn'den az olunca yerinde kalır, ama sonraki yazının üstüne binmez.
+  const ucuncu=s.find(x=>x.metin.startsWith('Denizde'))!;
+  expect(ucuncu.baslangic).toBe(1.2);
+  expect(s.map(x=>x.metin)).toEqual(['Aynı su, iki renk','Denizde mavi!','Su kalınlaştıkça mavi koyulaşır']);
+  // Taşınmayan iki yazının bilerek yapılmış örtüşmesine dokunulmaz.
+  expect(s[0].bitis).toBe(4.5);expect(ucuncu.bitis).toBe(4);
+  // Taşınan yazı sonrakinin üstüne binerse sonrakinin başında biter.
+  const t=anlatimaHizala([{metin:'kalınlaştıkça mavi',baslangic:1,bitis:3},{metin:'Bardakta görünmez',baslangic:7.5,bitis:9}],kelimeler,9);
+  expect(t[1].baslangic).toBeCloseTo(7.85,5);expect(t[0].baslangic).toBeCloseTo(6.15,5);expect(t[0].bitis).toBeCloseTo(7.75,5);
+  expect(anlatimaHizala([{metin:'Oran',baslangic:1,bitis:2}],[k('oran',5)],9)[0]).toMatchObject({baslangic:1,bitis:2});
+});
 test('kesme ve soldurma zaman modeli toplamı kısaltmaz; ses uzunsa son parça uzar',()=>{
   const req=small({parcalar:[{sahne_no:1,dosya:'red.png',tur:'gorsel',sure:3,gecis:'soldur'},
     {sahne_no:2,dosya:'blue.png',tur:'gorsel',sure:3}]});
@@ -241,7 +267,9 @@ test('görsel 9:16 doldurulur, daire gerilmez ve yakınlaştırma görünür',as
   expect(sizes[0][0]).toBeLessThan(sizes[1][0]);expect(sizes[1][0]).toBeLessThan(sizes[2][0]);
   const {stdout}=await exec('python3',['-c',`from PIL import Image
 im=Image.open('veri/b3-kanit/zoom-0.png').convert('RGB')
-assert all(im.getpixel(p)[0]>200 and im.getpixel(p)[1]<30 for p in [(5,5),(1074,5),(5,1914),(1074,1914)])
+assert all(im.getpixel(p)[0]>200 and im.getpixel(p)[1]<30 for p in [(5,5),(1074,5)])
+# Alt kenar altyazı karartmasının altında: koyulaşır ama siyah şerit değildir (görüntü kenara kadar uzanır).
+assert all(im.getpixel(p)[0]>80 and im.getpixel(p)[1]<30 for p in [(5,1914),(1074,1914)])
 print('no black bars')`]);
   expect(stdout).toContain('no black bars');await save('zoom-test-bbox.json',boxes);
 });

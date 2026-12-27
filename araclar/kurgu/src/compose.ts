@@ -126,7 +126,11 @@ export async function kurgu(r:Istek,_id:string,progress:(n:number)=>void,options
         }
       }
     }
-    filters.push('['+current+']'+overlay+'[out]');
+    // Altyazı bandının arkasına alttan yukarı yumuşak karartma: parlak sahnede de beyaz altyazı okunur.
+    // Geçiş bir kez hesaplanır (tek kare) ve döngüyle bütün videoya uygulanır; sahne içeriği ortada kalır.
+    filters.push("color=c=0x05080f:s=1080x660:r=30:d=0.0334,format=rgba,geq=r='5':g='8':b='15':a='150*pow(Y/H,1.6)',"+
+      'loop=loop=-1:size=1:start=0,settb=1/30,setpts=N[golge]');
+    filters.push('['+current+'][golge]overlay=x=0:y=1260:shortest=1:eof_action=endall,'+overlay+'[out]');
     const graph=filters.join(';\n');
     const graphPath=join(temp,'filtre.txt');
     await writeFile(graphPath,graph);
