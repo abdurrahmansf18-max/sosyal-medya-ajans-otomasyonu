@@ -144,6 +144,14 @@ test.each([1,2,3,4,5,6])('altyazı sınırı dinamik, her kelime kendi karesinde
     }
   }
 });
+test('altyazıda yeni cümle yeni satırda başlar, cümle içindeki özel ad ayrılmaz',()=>{
+  const req=small({altyazi:{en_fazla_kelime:3,kelimeler:[
+    {kelime:'hiç',baslangic:0.5,bitis:0.8},{kelime:'çıkmıyor',baslangic:0.8,bitis:1.4},{kelime:'Neden',baslangic:1.65,bitis:2},
+    {kelime:'Kesitleri',baslangic:2.24,bitis:2.8},{kelime:'Rölo',baslangic:2.8,bitis:3.1},{kelime:'üçgeni',baslangic:3.1,bitis:3.6}]}});
+  const metinler=[...new Set(metinPlani(req,120).filter((e:any)=>e.tur==='altyazi').map((e:any)=>e.metin))];
+  expect(metinler.some((m:string)=>/Neden Kesitleri/.test(m))).toBe(false);
+  expect(metinler).toContain('Kesitleri Rölo üçgeni');
+});
 test('ekran yazısı tam kare aralığı, örtüşen yazıların ayrı şeridi',()=>{
   const req=small({ekran_yazilari:[{metin:'A',baslangic:.5,bitis:1},{metin:'B',baslangic:.8,bitis:1.2}]});
   const e=metinPlani(req,90).filter((x:any)=>x.tur==='ekran');

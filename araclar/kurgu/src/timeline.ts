@@ -94,7 +94,10 @@ export function metinPlani(r:Istek,totalFrames:number):MetinOlayi[]{
     lastStart=w.baslangic;
     // [başlangıç,bitiş) içinde örnekleme karesi yoksa görünmez; diğer zamanlar kaydırılmaz.
     if(frame(w.bitis)<=frame(w.baslangic))return;
-    if(n===limit||w.baslangic-lastEnd>0.35){g++;n=0;}
+    // Yeni cümle yeni satırda başlar: Kelimelerde noktalama yoktur; büyük harfle başlayan ve kısa da olsa
+    // duraksamadan sonra gelen kelime cümle başıdır ("Neden" | "Kesitleri"). Cümle içindeki özel ad duraksamasızdır.
+    const cumleBasi=n>0&&/^\p{Lu}/u.test(w.kelime)&&w.baslangic-lastEnd>=0.15;
+    if(n===limit||w.baslangic-lastEnd>0.35||cumleBasi){g++;n=0;}
     group[i]=g;n++;lastStart=w.baslangic;lastEnd=w.bitis;
     entry(frame(w.baslangic)).start.push(i);entry(frame(w.bitis)).end.push(i);
   });
